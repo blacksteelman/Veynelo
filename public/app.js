@@ -70,7 +70,7 @@ import {createEventLine} from './room-events-line.js';
 import {UI_SOUNDS,playCue,clipGain,createSoundBus,playClip} from './ui-sounds.js';
 let currentJoinAttempt=null;
 const app = document.getElementById('app');
-const CLIENT_VERSION = '15.0.1';
+const CLIENT_VERSION = '15.1.0';
 const AVATAR_DATA_LIMIT = 28_000_000;
 const AVATAR_SOURCE_LIMIT = 20 * 1024 * 1024;
 const AVATAR_MIMES = new Set(['image/png','image/jpeg','image/webp','image/gif']);
