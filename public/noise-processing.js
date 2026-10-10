@@ -1,5 +1,9 @@
 // RNNoise runs in a local 48 kHz AudioWorklet. Never monitor to speakers.
 let library,binary;
+// 15.1: the noise model (150 KB) and its library are fetched once, ahead of time, while the app is idle — entering a
+// room used to wait for them (seconds on a real network, since the server sends files with «no-store»).
+const loadBinary=()=>binary ||= fetch('/vendor/noise/dist/rnnoise.wasm',{signal:AbortSignal.timeout(12000)}).then(r=>{if(!r.ok)throw Error('Не удалось загрузить модель шумоподавления');return r.arrayBuffer();}).catch(e=>{binary=null;throw e;});
+export function warmNoise(){try{library ||= import('./vendor/noise/dist/index.js');library.catch(()=>{library=null;});loadBinary().catch(()=>{});}catch{}}
 export async function processMicrophone(raw,{enabled=true,gateMode='balanced',clickGuard=false,signal}={}){
   const input=raw.getAudioTracks()[0];let context,source,node,filter,gate,output,stopped=false;
   const stop=()=>{if(stopped)return;stopped=true;raw.getTracks().forEach(t=>t.stop());try{source?.disconnect();filter?.disconnect();gate?.disconnect();node?.destroy();node?.disconnect();}catch{}context?.close().catch(()=>{});};
@@ -13,8 +17,7 @@ export async function processMicrophone(raw,{enabled=true,gateMode='balanced',cl
     if(!context.audioWorklet)throw Error('Для RNNoise нужен браузер с AudioWorklet и HTTPS.');
     library ||= import('./vendor/noise/dist/index.js');
     const {RnnoiseWorkletNode}=await library;
-    binary ||= fetch('/vendor/noise/dist/rnnoise.wasm',{signal:AbortSignal.timeout(12000)}).then(r=>{if(!r.ok)throw Error('Не удалось загрузить модель шумоподавления');return r.arrayBuffer();}).catch(e=>{binary=null;throw e;});
-    const wasmBinary=await binary;
+    const wasmBinary=await loadBinary();
     await context.audioWorklet.addModule('/vendor/noise/dist/rnnoise/workletProcessor.js');
     await context.audioWorklet.addModule('/noise-gate.js');
     if(signal?.aborted)throw new DOMException('Отменено','AbortError');

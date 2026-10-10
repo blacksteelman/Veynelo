@@ -57,7 +57,7 @@ import {attachCreatePreview} from './lobby-preview.js';
 import {createChatSearch,createToastCenter,highlightText,reconcileMessages,rememberMessages,createParticipantInspector,bindDialog} from './conversation.js';
 import {createOutputRouter,createMicrophoneSwitcher,deviceOptions,microphoneErrorText} from './audio-devices.js';
 import {avatarStorage,validAvatarSource} from './avatar-storage.js';
-import {processMicrophone} from './noise-processing.js';
+import {processMicrophone, warmNoise} from './noise-processing.js';
 import {setVoicePlayback,updateVoiceVolume,releaseVoicePlayback,voicePan} from './voice-playback.js';
 import {mountWorkspaceLayout} from './workspace-layout.js';
 import {createServerPresence} from './server-presence.js';
@@ -257,7 +257,7 @@ installExitMotion(document); // every .modal-bg closes with the same short fade
 installShortcutHints(document); // hover/focus hints with the key for dock and header actions
 installRipple(document); installRoomEntrance(document); installSidebarToggle(document); installRootState(document); // press ripple on primary buttons, dock and cards
 setTimeout(() => { if (state.phase !== 'room' && !document.querySelector('.modal-bg')) maybeShowWhatsNew({version: CLIENT_VERSION, icon}); }, 1400);
-installFramePace(); installAvatarStill(); setTimeout(() => installOpenInApp().catch(() => {}), 2500); installOliveWorld({tone: kind => playUiTone(kind)}); installOliveSounds({tone: kind => playUiTone(kind)}); installEntryMotion(); window.__voxoraClickGuard = {redelivered: 0}; installClickGuard({onRedeliver: () => { window.__voxoraClickGuard.redelivered++; }}); document.addEventListener('change', e => { if (e.target?.id !== 'autojoinToggle') return; localStorage.setItem('voxora-autojoin', e.target.checked ? '1' : '0'); showToast(e.target.checked ? 'При следующем запуске VEYNELO зайдёт в последнюю комнату' : 'Автовход выключен', 'good'); });
+installFramePace(); installAvatarStill(); setTimeout(warmNoise, 2500); setTimeout(() => installOpenInApp().catch(() => {}), 2500); installOliveWorld({tone: kind => playUiTone(kind)}); installOliveSounds({tone: kind => playUiTone(kind)}); installEntryMotion(); window.__voxoraClickGuard = {redelivered: 0}; installClickGuard({onRedeliver: () => { window.__voxoraClickGuard.redelivered++; }}); document.addEventListener('change', e => { if (e.target?.id !== 'autojoinToggle') return; localStorage.setItem('voxora-autojoin', e.target.checked ? '1' : '0'); showToast(e.target.checked ? 'При следующем запуске VEYNELO зайдёт в последнюю комнату' : 'Автовход выключен', 'good'); });
 const firstSteps = installFirstSteps({recentRooms: () => recentRooms(), name: () => state.name, toast: (message, tone) => showToast(message, tone)}); installAppUpdateCard({icon, inRoom: () => state.phase === 'room', toast: (message, tone) => showToast(message, tone)});
 installDialogKeys(document);
 // Own window frame (desktop on Windows): the top strip drags the window, the window buttons take the theme's ink.
