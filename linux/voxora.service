@@ -1,0 +1,34 @@
+[Unit]
+Description=VEYNELO voice server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=voxora
+Group=voxora
+WorkingDirectory=/opt/voxora
+EnvironmentFile=/etc/voxora/voxora.env
+ExecStartPre=/usr/bin/node --check /opt/voxora/server.mjs
+ExecStart=/usr/bin/node /opt/voxora/server.mjs
+Restart=always
+RestartSec=3
+TimeoutStopSec=15
+KillSignal=SIGTERM
+UMask=0077
+LimitNOFILE=65536
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectClock=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+SystemCallArchitectures=native
+ReadWritePaths=/var/lib/voxora
+
+[Install]
+WantedBy=multi-user.target

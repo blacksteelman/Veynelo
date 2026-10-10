@@ -1,0 +1,387 @@
+
+
+
+/* Mic switched off: a small squeeze; on: a bounce. */
+@keyframes call-muting{0%{transform:scale(1)}30%{transform:scale(.88) rotate(-4deg)}55%{transform:scale(.95) rotate(3deg)}100%{transform:scale(1)}}
+@keyframes call-unmuting{0%{transform:scale(1)}35%{transform:scale(1.14)}65%{transform:scale(.97)}100%{transform:scale(1)}}
+.field-person.is-muting .field-avatar .avatar-stage{animation:call-muting 520ms cubic-bezier(.3,.7,.3,1)}
+.field-person.is-unmuting .field-avatar .avatar-stage{animation:call-unmuting 520ms cubic-bezier(.3,1.6,.5,1)}
+
+/* Status and screen badges pop in like the raised hand. */
+@keyframes call-badge{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.18)}100%{transform:none;opacity:1}}
+
+
+
+
+
+/* A muted mic breathes gently so it is never forgotten. */
+@keyframes call-mic-off{50%{opacity:.72}}
+
+
+@media(prefers-reduced-motion:reduce){
+
+  .field-person.is-muting .field-avatar .avatar-stage,.field-person.is-unmuting .field-avatar .avatar-stage{animation:none}
+
+}
+
+html:is([data-motion=off],[data-fx=eco]) :is(.field-person.is-muting,.field-person.is-unmuting) .avatar-stage{animation:none}
+
+
+@keyframes mini-in{from{opacity:0;scale:.9}}
+@keyframes mini-out{to{opacity:0;scale:.95}}
+
+
+
+
+
+
+
+
+
+
+
+@keyframes mini-wait{50%{filter:brightness(1.12)}}
+@keyframes mini-go{from{scale:.92}60%{scale:1.04}}
+@keyframes mini-shake{20%{translate:-8px 0}40%{translate:7px 0}60%{translate:-5px 0}80%{translate:3px 0}}
+
+
+
+
+@keyframes mini-cup{0%{scale:.2;rotate:-30deg;opacity:0}60%{scale:1.2;rotate:8deg;opacity:1}100%{scale:1;rotate:0}}
+
+
+
+
+
+
+
+@keyframes mini-row{from{opacity:0;translate:0 6px}}
+
+
+
+
+
+
+
+/* Games chooser */
+.game-chooser{position:fixed;z-index:910;display:grid;gap:6px;width:280px;padding:12px;border-radius:20px;background:color-mix(in srgb,#1d1433 80%,transparent);backdrop-filter:blur(30px) saturate(150%);border:1px solid #ffffff26;box-shadow:0 24px 60px -20px #000c;color:#fff;animation:mini-in 200ms cubic-bezier(.2,1.3,.4,1)}
+html[data-color-scheme=light] .game-chooser{background:color-mix(in srgb,#fff 88%,transparent);border-color:#1c15301f;color:#1c1530}
+.game-chooser>b{font-size:12px;opacity:.7;padding:2px 6px 4px;text-transform:uppercase;letter-spacing:.08em}
+.game-chooser button{display:flex;align-items:center;gap:12px;padding:10px;border:0;border-radius:14px;background:#ffffff0f;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background .15s ease,transform .2s cubic-bezier(.3,1.6,.5,1)}
+.game-chooser button:hover,.game-chooser button:focus-visible{background:#ffffff21;transform:translateX(3px);outline:none}
+.game-chooser button>span{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#ffffff14;font-size:22px}
+.game-chooser strong{display:block;font-size:14px}
+.game-chooser small{font-size:12px;opacity:.7}
+
+/* Tennis table */
+.pong{--pong-ink:#ffffffd9;--pong-accent:var(--design-accent,#ff8a5c);--pong-line:#ffffff30;--pong-ball:#fff;
+  position:fixed;left:50%;top:50%;z-index:900;translate:-50% -50%;width:min(720px,calc(100vw - 32px));padding:12px;border-radius:24px;
+  background:color-mix(in srgb,#1d1433 82%,transparent);backdrop-filter:blur(30px) saturate(150%);border:1px solid #ffffff26;box-shadow:0 30px 80px -24px #000c;color:#fff;animation:mini-in 260ms cubic-bezier(.2,1.3,.4,1)}
+html[data-color-scheme=light] .pong{--pong-ink:#1c1530cc;--pong-line:#1c153026;--pong-ball:#1c1530;background:color-mix(in srgb,#fff 88%,transparent);border-color:#1c15301f;color:#1c1530}
+.pong.is-closing{animation:mini-out 180ms ease-in forwards}
+.pong header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin-bottom:10px}
+
+
+
+
+
+
+@keyframes pong-bump{40%{scale:1.35}}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+@keyframes pong-invite-in{from{opacity:0;translate:-50% 20px}}
+
+
+
+
+
+@keyframes pong-ball-bounce{from{translate:0 -6px}to{translate:0 6px}}
+@media(prefers-reduced-motion:reduce){.pong,.pong *,.game-chooser{animation:none!important}}
+/* Football: a green pitch under the same card. */
+.pong[data-mode=football]{--pong-line:#ffffffb3;--pong-ink:#fff}
+
+
+
+/* Phones: games use the full width; the court keeps its shape, controls stay big enough for a thumb. */
+@media(max-width:560px){
+  .pong{width:calc(100vw - 12px);padding:8px;border-radius:18px}
+  .pong header{grid-template-columns:auto 1fr auto}
+
+
+
+
+  .game-chooser{left:12px!important;right:12px;width:auto}
+}
+
+/* ===== motion-ui.css ===== */
+/* VEYNELO motion & the reworked lobby hero (all palettes). Loaded last; everything calms down for
+   reduced motion, eco mode and "animations off". */
+
+/* ---------- Press ripple (ui-motion.js) ---------- */
+.vx-ripple{position:absolute!important;z-index:0!important;border-radius:50%;pointer-events:none;background:currentColor;opacity:.22;transform:scale(0);animation:vx-ripple 620ms cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes vx-ripple{to{transform:scale(1);opacity:0}}
+
+
+
+@keyframes hero-ring{0%{opacity:.55;transform:scale(1)}100%{opacity:0;transform:scale(1.9)}}
+
+@keyframes hero-float{50%{transform:translateY(-4px) rotate(-2deg)}}
+html:not(#v) #app .lobby-v55 .lobby-greet{background:linear-gradient(100deg,var(--shell-text) 0%,var(--shell-text) 30%,var(--design-accent) 50%,var(--shell-text) 70%,var(--shell-text) 100%);background-size:300% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:greet-shine 2.4s ease-out 1 both}
+@keyframes greet-shine{0%{background-position:100% 0}100%{background-position:0 0}}
+
+html:not(#v) #app .lobby-v55 .desk-eyebrow{display:none!important}
+/* Live line: small chips with a pulsing dot while people talk. */
+html:not(#v) #app .lobby-v55 .lobby-live{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 0!important}
+html:not(#v) #app .lobby-v55 .lobby-live>span{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 12px;border-radius:999px;border:1px solid var(--shell-border);background:color-mix(in srgb,var(--shell-tile) 70%,transparent);font-size:12.5px;color:var(--shell-muted);animation:chip-in .4s cubic-bezier(.2,1.3,.4,1) both}
+html:not(#v) #app .lobby-v55 .lobby-live>span:nth-child(2){animation-delay:.08s}
+html:not(#v) #app .lobby-v55 .lobby-live i{width:7px;height:7px;border-radius:50%;background:#94a3b8}
+html:not(#v) #app .lobby-v55 .lobby-live.is-busy>span:first-child{color:var(--shell-text);border-color:color-mix(in srgb,#34d399 45%,var(--shell-border))}
+html:not(#v) #app .lobby-v55 .lobby-live.is-busy i{background:#34d399;box-shadow:0 0 0 0 #34d39980;animation:live-dot 1.8s ease-out infinite}
+@keyframes live-dot{50%{opacity:.35}}
+@keyframes chip-in{from{opacity:0;transform:translateY(6px) scale(.96)}}
+
+
+
+
+
+
+@keyframes spark-turn{0%,80%,100%{transform:none}88%{transform:rotate(18deg) scale(1.15)}}
+
+
+
+
+
+
+html:not(#v) #app .lobby-v55.lobby-enter :is(.v55-sidebar,.server-presence-panel){animation:side-in .55s cubic-bezier(.2,.9,.25,1) both .1s}
+@keyframes rise-in{from{opacity:0;transform:translateY(14px)}}
+@keyframes side-in{from{opacity:0;transform:translateX(-10px)}}
+html:not(#v) #app .lobby-v55.lobby-enter .server-presence-panel{animation-name:side-in-r}
+@keyframes side-in-r{from{opacity:0;transform:translateX(10px)}}
+/* Connect form opens with a soft spring. */
+html:not(#v) #app .lobby-v55 #lobbyConnectCard{animation:form-in .45s cubic-bezier(.2,1.2,.35,1) both}
+@keyframes form-in{from{opacity:0;transform:translateY(12px) scale(.985)}}
+
+/* ---------- Room cards: a light sweep on hover, springy lift ---------- */
+html:not([data-design=terminal]):not(#v):not(#v) #app .directory-room::before{content:'';position:absolute!important;inset:0;z-index:2!important;pointer-events:none;
+  background:linear-gradient(115deg,transparent 30%,#ffffff40 48%,transparent 62%);transform:translateX(-120%);transition:transform 0s}
+html:not([data-design=terminal]):not(#v):not(#v) #app .directory-room:hover::before{transform:translateX(120%);transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+html:not(#v) #app .directory-room{transition:transform .3s cubic-bezier(.3,1.6,.5,1),box-shadow .25s ease!important}
+html:not(#v) #app .directory-room:active{transform:scale(.97)!important;transition-duration:.08s!important}
+
+/* ---------- Dialogs: spring open, backdrop fade ---------- */
+html:not(#v) .modal-bg{animation:backdrop-in .22s ease both}
+html:not(#v) .modal-bg>.modal,html:not(#v) .modal-bg>.profile-studio{animation:modal-spring .46s cubic-bezier(.2,1.25,.35,1) both}
+@keyframes backdrop-in{from{opacity:0}}
+@keyframes modal-spring{from{opacity:0;transform:translateY(16px) scale(.96)}}
+/* Settings / studio tabs: the active one slides its highlight in. */
+html:not(#v) :is(.settings-tabs,.studio-tabs) button{transition:background-color .2s ease,color .2s ease,transform .25s cubic-bezier(.3,1.6,.5,1)!important}
+html:not(#v) :is(.settings-tabs,.studio-tabs) button:hover{transform:translateX(2px)}
+/* Toasts arrive with a small bounce. */
+html:not(#v) :is(.toast,.toast-item){animation:toast-in .42s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes toast-in{from{opacity:0;transform:translateY(12px) scale(.95)}}
+
+/* ---------- Calm modes ---------- */
+@media(prefers-reduced-motion:reduce){
+  .vx-ripple,html:not(#v) #app .lobby-v55 :is(.lobby-hero-mark>i,.lobby-hero-mark svg,.lobby-greet,.lobby-live>span,.lobby-live i,.lobby-primary-actions button svg,#lobbyConnectCard),
+  html:not(#v) #app .lobby-v55.lobby-enter :is(.lobby-intro>*,.lobby-primary-actions>*,.v55-sidebar,.server-presence-panel),html:not(#v) :is(.modal-bg,.modal-bg>.modal,.modal-bg>.profile-studio,.toast,.toast-item){animation:none!important}
+
+}
+html:is([data-motion=off],[data-fx=eco]) #app .lobby-v55 :is(.lobby-hero-mark>i,.lobby-hero-mark svg,.lobby-greet,.lobby-live i,.lobby-primary-actions button svg){animation:none!important}
+
+
+
+
+
+
+
+
+@keyframes stage-in{from{opacity:0;transform:scale(.94)}}
+@keyframes dock-in{from{opacity:0;transform:translateY(28px) scale(.96)}}
+
+/* ---------- Lobby sidebar: a real empty state and a left-aligned "Недавние" label ---------- */
+html:not(#v):not(#v):not(#v) #app .lobby-v55 .v55-sidebar-empty{display:grid!important;justify-items:start;gap:6px;margin:14px 12px!important;text-align:left!important}
+html:not(#v):not(#v):not(#v) #app .lobby-v55 .v55-sidebar-empty i{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:color-mix(in srgb,var(--design-accent) 14%,transparent);color:var(--design-accent)}
+html:not(#v):not(#v):not(#v) #app .lobby-v55 .v55-sidebar-empty i svg{width:18px;height:18px}
+html:not(#v):not(#v):not(#v) #app .lobby-v55 .v55-sidebar-empty b{font-size:13px;color:var(--shell-text)}
+html:not(#v):not(#v):not(#v) #app .lobby-v55 .v55-sidebar-empty span{font-size:12px;line-height:1.5;color:var(--shell-muted)}
+html:not(#v):not(#v):not(#v) #app .lobby-v55 .v55-sidebar-label{margin:18px 14px 6px!important;text-align:left!important;font-size:12px!important;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--shell-soft)!important}
+
+
+
+/* ---------- "Люди сервера" ---------- */
+/* Monograms in each person's own colour (same hue rule as the room cards). */
+html:not(#v):not(#v):not(#v) #app .presence-monogram{background:linear-gradient(140deg,hsl(var(--av-h,260) 70% 62%),hsl(calc(var(--av-h,260) + 40) 60% 44%))!important;color:#fff!important;font-weight:700;border:0!important}
+
+html:not(#v):not(#v):not(#v) #app .presence-person{border-radius:14px;transition:background-color .15s ease,transform .25s cubic-bezier(.3,1.6,.5,1)}
+html:not(#v):not(#v):not(#v) #app .presence-person:hover{background:color-mix(in srgb,var(--shell-tile) 80%,transparent);transform:translateX(2px)}
+/* Visibility: a switch instead of a bare checkbox. */
+html:not(#v):not(#v):not(#v) #app .presence-visibility label{display:flex!important;align-items:center;gap:10px;cursor:pointer}
+html:not(#v):not(#v):not(#v) #app .presence-visibility input[type=checkbox]{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:36px;height:20px;margin:0;border-radius:999px;border:0!important;
+  background:color-mix(in srgb,var(--shell-muted) 35%,transparent)!important;cursor:pointer;transition:background-color .2s ease}
+html:not(#v):not(#v):not(#v) #app .presence-visibility input[type=checkbox]::after{content:'';position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+html:not(#v):not(#v):not(#v) #app .presence-visibility input[type=checkbox]:checked{background:var(--design-accent)!important}
+html:not(#v):not(#v):not(#v) #app .presence-visibility input[type=checkbox]:checked::after{transform:translateX(16px)}
+html:not(#v):not(#v):not(#v) #app .presence-visibility input[type=checkbox]:focus-visible{outline:2px solid var(--design-accent);outline-offset:2px}
+html:not(#v):not(#v):not(#v) #app .lobby-v55 .v55-sidebar-empty>*{display:block!important;text-align:left!important}html:not(#v):not(#v):not(#v) #app .lobby-v55 .v55-sidebar-empty>i{display:grid!important}
+
+
+
+
+
+
+
+
+
+/* Status list: the chosen one gets a check-like accent bar. */
+html:not(#v):not(#v) .field-pop [data-self-status][aria-checked=true]{box-shadow:inset 3px 0 0 var(--design-accent)}
+
+/* ---------- Chat ---------- */
+/* New messages slide up gently (existing ones are kept by reconcileMessages, so they do not replay). */
+html:not(#v) #app .vox-chat-message{animation:msg-in .32s cubic-bezier(.2,.9,.3,1) both}
+html:not(#v) #app .vox-chat-message.own{animation-name:msg-in-own}
+@keyframes msg-in{from{opacity:0;transform:translateY(8px)}}
+@keyframes msg-in-own{from{opacity:0;transform:translate(8px,6px)}}
+/* Emoji-only messages pop like stickers. */
+html:not(#v) #app .vox-chat-message.is-jumbo .vox-chat-bubble>p{animation:sticker-pop .5s cubic-bezier(.2,1.8,.4,1) both}
+@keyframes sticker-pop{from{transform:scale(.4) rotate(-8deg);opacity:0}}
+/* Reactions bump when they appear or change. */
+html:not(#v) #app .chat-reaction{animation:chip-in .3s cubic-bezier(.2,1.5,.4,1) both;transition:transform .2s cubic-bezier(.3,1.7,.5,1)}
+html:not(#v) #app .chat-reaction:hover{transform:translateY(-2px) scale(1.06)}
+/* Send button: a small lift, and a nudge on press. */
+html:not(#v) #app .vox-chat-composer button[type=submit]{transition:transform .22s cubic-bezier(.3,1.7,.5,1)!important}
+html:not(#v) #app .vox-chat-composer button[type=submit]:hover{transform:translateY(-1px) rotate(-8deg)}
+html:not(#v) #app .vox-chat-composer button[type=submit]:active{transform:translateX(3px) scale(.92)}
+@media(prefers-reduced-motion:reduce){html:not(#v) #app :is(.vox-chat-message,.vox-chat-message.is-jumbo .vox-chat-bubble>p,.chat-reaction){animation:none!important}}
+html:is([data-motion=off],[data-fx=eco]) #app :is(.vox-chat-message,.chat-reaction){animation:none!important}
+
+
+
+/* ---------- Connect form ---------- */
+html:not(#v) #app .andu-join-button b{display:inline-block;transition:transform .3s cubic-bezier(.3,1.7,.5,1)}
+html:not(#v) #app .andu-join-button:hover b{transform:translateX(5px)}
+html:not(#v) #app .andu-join-button{transition:transform .25s cubic-bezier(.3,1.7,.5,1),box-shadow .2s ease!important}
+html:not(#v) #app .andu-join-button:hover{transform:translateY(-1px);box-shadow:0 14px 30px -12px color-mix(in srgb,var(--design-accent) 75%,transparent)!important}
+html:not(#v) #app .v55-connect-form :is(input,textarea):focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--design-accent) 22%,transparent)!important;border-color:var(--design-accent)!important;transition:box-shadow .2s ease}
+html:not(#v) #app .v55-connect-form .mic-check.active .mic-check-icon{animation:live-dot 1.6s ease-out infinite;border-radius:10px}
+
+
+html:not(#v):not(#v) .field-pop input[type=range]{accent-color:var(--design-accent)}
+
+/* ---------- Participant card ---------- */
+html:not(#v):not(#v) .participant-inspector .inspector-buttons{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin-top:6px}
+html:not(#v):not(#v) .participant-inspector .inspector-buttons button{min-height:42px!important;margin:0!important;border-radius:12px!important;font-weight:600}
+html:not(#v):not(#v) .participant-inspector [data-inspector-avatar]{position:relative;display:grid;place-items:center}
+html:not(#v):not(#v) .participant-inspector [data-inspector-avatar]::before{content:'';position:absolute;width:118px;height:118px;border-radius:50%;
+  background:conic-gradient(from 0deg,var(--design-accent),#7c5cff,#12b3a8,var(--design-accent));filter:blur(18px);opacity:.45;animation:insp-halo 8s linear infinite}
+@keyframes insp-halo{to{rotate:360deg}}
+html:not(#v):not(#v) .participant-inspector [data-inspector-avatar]>*{position:relative}
+html:not(#v):not(#v) .participant-inspector input[type=range]{accent-color:var(--design-accent)}
+
+@media(prefers-reduced-motion:reduce){html:not(#v):not(#v) .participant-inspector [data-inspector-avatar]::before{animation:none}}
+
+/* ---------- Empty room: invite card instead of a grey caption ---------- */
+html:not(#v) .live-field.is-alone::after{display:none!important}
+
+
+
+
+
+
+/* ---------- Toasts: tone icon + countdown bar ---------- */
+html:not(#v) .voxora-toast{position:relative;overflow:hidden}
+html:not(#v) .voxora-toast>i{display:grid!important;place-items:center;flex:none;width:22px!important;height:22px!important;border-radius:50%!important;font:800 12px/1 system-ui;font-style:normal;color:#fff;background:#64748b!important}
+html:not(#v) .voxora-toast>i::before{content:'i'}
+html:not(#v) .voxora-toast[data-tone=good]>i{background:#10b981!important}
+html:not(#v) .voxora-toast[data-tone=good]>i::before{content:'✓'}
+html:not(#v) .voxora-toast[data-tone=warn]>i{background:#f59e0b!important}
+html:not(#v) .voxora-toast[data-tone=warn]>i::before{content:'!'}
+html:not(#v) .voxora-toast .toast-timer{position:absolute;left:0;right:0;bottom:0;height:2px;background:currentColor;opacity:.35;transform-origin:left}
+html:not(#v) .voxora-toast[data-tone=good] .toast-timer{background:#10b981;opacity:.8}
+html:not(#v) .voxora-toast[data-tone=warn] .toast-timer{background:#f59e0b;opacity:.8}
+html:not(#v) .voxora-toast:hover .toast-timer{animation-play-state:paused!important}
+@keyframes toast-timer{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+
+/* ---------- Command palette (Ctrl+K) ---------- */
+html:not(#v):not(#v) .command-palette .command-search{display:flex;align-items:center;gap:12px;padding:14px 16px!important;border-bottom:1px solid var(--shell-border)}
+html:not(#v):not(#v) .command-palette .command-search>span{display:grid;place-items:center;width:20px;color:var(--shell-muted)}
+html:not(#v):not(#v) .command-palette .command-search>span svg{width:19px;height:19px}
+html:not(#v):not(#v) .command-palette #commandSearch{flex:1;height:auto!important;padding:4px 0!important;border:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;font-size:17px!important;outline:none}
+html:not(#v):not(#v) .command-palette .command-item{display:flex;align-items:center;gap:14px;padding:10px 12px!important;border-radius:12px!important;transition:background-color .12s ease}
+html:not(#v):not(#v) .command-palette .command-item>i{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:11px;font-style:normal;background:var(--shell-tile);color:var(--shell-muted)}
+html:not(#v):not(#v) .command-palette .command-item>i svg{width:18px;height:18px}
+html:not(#v):not(#v) .command-palette .command-item.selected>i{background:color-mix(in srgb,var(--design-accent) 22%,transparent);color:var(--design-accent)}
+html:not(#v):not(#v) .command-palette .command-item b{font-size:14px!important}
+html:not(#v):not(#v) .command-palette .command-item small{font-size:12px!important}
+html:not(#v):not(#v) .command-palette .command-item.selected{box-shadow:inset 3px 0 0 var(--design-accent)}
+
+/* ---------- Hotkeys: two tidy columns, action left, key right ---------- */
+html:not(#v):not(#v) .shortcuts-modal{width:min(720px,calc(100vw - 24px))!important}
+html:not(#v):not(#v) .shortcuts-modal .shortcut-list{display:grid!important;grid-template-columns:1fr 1fr;gap:4px 18px}
+html:not(#v):not(#v) .shortcuts-modal .shortcut-list>div{display:flex!important;align-items:center;justify-content:space-between;gap:12px;min-height:40px;padding:6px 4px!important;
+  background:transparent!important;border:0!important;border-bottom:1px solid var(--shell-border)!important;border-radius:0!important}
+html:not(#v):not(#v) .shortcuts-modal .shortcut-list span{font-size:13px;color:var(--shell-text)!important}
+html:not(#v):not(#v) .shortcuts-modal kbd{flex:none;min-width:30px;padding:4px 8px;border-radius:8px;border:1px solid var(--shell-border);border-bottom-width:3px;background:var(--shell-tile);font:700 12px/1 ui-monospace,Consolas,monospace;text-align:center;color:var(--shell-text)}
+@media(max-width:620px){html:not(#v):not(#v) .shortcuts-modal .shortcut-list{grid-template-columns:1fr}}
+html:not(#v):not(#v) .command-palette .command-item>span{flex:1;min-width:0;text-align:left}html:not(#v):not(#v) .command-palette .command-item>kbd{margin-left:auto}
+
+/* ===================== Fixes from real use ===================== */
+/* Dropdown lists: themed options instead of a white native list with invisible text. */
+html[data-color-scheme=dark] select{color-scheme:dark}
+html[data-color-scheme=light] select{color-scheme:light}
+html:not(#v) select option{background:var(--shell-panel,#1b1714);color:var(--shell-text,#f2ebe3)}
+html:not(#v) select option:checked{background:color-mix(in srgb,var(--design-accent) 30%,var(--shell-panel,#1b1714));color:var(--shell-text,#fff)}
+html[data-design=glass][data-color-scheme=dark]:not(#v) select option{background:#1d1433}
+
+/* The room never scrolls as a page (a maximised window used to push the call down). */
+html.vx-in-room,html.vx-in-room body{overflow:hidden!important;height:100%}
+html.vx-in-room:not(#v) #app{height:100dvh;overflow:hidden!important}
+html:not(#v) #app #workspaceNavigation svg{transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+
+
+/* Screen share mini player stays inside the call area, never off the window edge. */
+html:not(#v):not(#v) #app .workspace-v6 #screenStage.screen-mini{position:absolute!important;right:16px!important;bottom:96px!important;left:auto!important;width:min(380px,calc(100% - 32px))!important;max-width:calc(100% - 32px)!important}
+html:not(#v):not(#v) #app .lobby-v55.connect-open #lobbyConnectCard{margin-top:8px!important}
+html[data-color-scheme=light]:not(#v):not(#v) #app .lobby-v55 .lobby-live>span{background:#ffffffb3}
+
+
+/* ===================== 8.0: polls ===================== */
+/* Composer: text · poll · emoji · send */
+html:not(#v) #app .workspace-v6 .vox-chat-composer.has-tools{grid-template-columns:minmax(0,1fr) 34px 34px 38px!important}
+html:not(#v) #app .chat-emoji-button svg{width:19px;height:19px}
+/* Poll card */
+.chat-poll{display:grid;gap:6px;margin-top:4px;padding:12px;border-radius:14px;border:1px solid var(--shell-border);background:color-mix(in srgb,var(--shell-tile) 70%,transparent);max-width:420px}
+.chat-poll-q{font-size:14px;color:var(--shell-text)}
+.chat-poll-option{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:38px;padding:0 12px;overflow:hidden;border:1px solid var(--shell-border);border-radius:10px;
+  background:transparent;color:var(--shell-text);font:inherit;font-size:13px;text-align:left;cursor:pointer;isolation:isolate;transition:border-color .15s ease,transform .2s cubic-bezier(.3,1.6,.5,1)}
+.chat-poll-option::before{content:'';position:absolute;inset:0;z-index:-1;width:var(--poll,0%);background:color-mix(in srgb,var(--design-accent) 22%,transparent);transition:width .5s cubic-bezier(.2,.9,.3,1)}
+.chat-poll-option:hover{border-color:color-mix(in srgb,var(--design-accent) 60%,var(--shell-border));transform:translateX(2px)}
+.chat-poll-option.is-mine{border-color:var(--design-accent)}
+.chat-poll-option.is-mine span::before{content:'✓ ';color:var(--design-accent);font-weight:800}
+.chat-poll-option b{font-variant-numeric:tabular-nums;font-size:12px;color:var(--shell-muted)}
+.chat-poll small{font-size:12px;color:var(--shell-muted)}
+.chat-poll-composer{position:fixed;z-index:950;display:grid;gap:8px;width:min(340px,calc(100vw - 16px));padding:14px;border-radius:18px;background:var(--shell-panel);border:1px solid var(--shell-border);box-shadow:0 24px 60px -20px #000c;color:var(--shell-text);animation:modal-spring .4s cubic-bezier(.2,1.25,.35,1) both}
+.chat-poll-composer input{height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--shell-border);background:var(--shell-tile);color:inherit;font:inherit;font-size:13px}
+.chat-poll-composer input:focus{outline:none;border-color:var(--design-accent)}
+.chat-poll-composer div{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+.chat-poll-composer button{height:36px;padding:0 14px;border:0;border-radius:999px;font:inherit;font-weight:650;cursor:pointer;background:var(--shell-tile);color:inherit}
+.chat-poll-composer button[type=submit]{background:var(--design-accent);color:var(--design-on-accent,#1c1530)}
+
+/* Sidebar empty state: stays inside the column (title wrapped past the edge) and keeps its dashed card. */
+html:not(#v):not(#v):not(#v) #app .lobby-v55 .v55-sidebar-empty{box-sizing:border-box;max-width:calc(100% - 24px);min-width:0;border:1px dashed var(--shell-border)!important;border-radius:16px!important;padding:16px!important}
+html:not(#v):not(#v):not(#v) #app .lobby-v55 .v55-sidebar-empty>b{display:block!important;white-space:normal!important;overflow-wrap:anywhere;font-size:13px!important;line-height:1.35}
+html:not(#v):not(#v):not(#v) #app .lobby-v55 .v55-sidebar-empty>span{font-size:12px!important;line-height:1.5!important}

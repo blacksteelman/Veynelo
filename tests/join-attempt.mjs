@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {createJoinAttempt} from '../public/join-attempt.js';
+const timers=new Map(),events=[];let nextId=0;
+const options={setTimer:(callback,ms)=>{timers.set(++nextId,{callback,ms});return nextId;},clearTimer:id=>timers.delete(id),onCancel:(reason,stage)=>events.push([reason,stage])};
+const first=createJoinAttempt(options);first.advance('microphone');assert.equal([...timers.values()][0].ms,60000);
+first.advance('server');assert.equal(timers.size,1);assert.equal([...timers.values()][0].ms,30000);
+assert.equal(first.cancel(),true);assert(first.signal.aborted);assert.equal(timers.size,0);assert.equal(first.cancel(),false);assert.equal(first.advance('server'),false);
+const second=createJoinAttempt(options);second.advance('server');assert.equal(second.finish(),true);assert.equal(second.cancel(),false);assert.equal(timers.size,0);
+const third=createJoinAttempt(options);third.advance('microphone');[...timers.values()][0].callback();assert.equal(third.active,false);assert.deepEqual(events,[['user','server'],['timeout','microphone']]);
+assert.equal(timers.size,0);assert.equal(first.finish(),false);
+console.log('PASS: per-stage deadlines, idempotent cancellation, timer cleanup, completion and independent attempts');

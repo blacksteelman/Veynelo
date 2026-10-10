@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>VEYNELO</title>
+<style>
+  /* 14.0 Л5: the window after a crash — what happened, what is safe, a report to copy. Nothing is sent anywhere. */
+  html,body{height:100%;margin:0;background:#0d0b14;color:#e9e6f2;font:15px/1.5 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif}
+  body{display:grid;place-items:center;padding:24px;box-sizing:border-box}
+  main{max-width:560px;width:100%}
+  h1{font-size:24px;margin:0 0 10px}
+  p{margin:0 0 12px;color:#c9c5d6}
+  ul{margin:0 0 18px;padding-left:20px;color:#c9c5d6}
+  li{margin:4px 0}
+  .row{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 12px}
+  button{height:40px;padding:0 18px;border-radius:10px;border:1px solid #ffffff2e;background:#ffffff12;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+  button.primary{background:#ee9a64;border-color:#ee9a64;color:#17130f}
+  button:focus-visible{outline:2px solid #f4b56d;outline-offset:2px}
+  pre{margin:0;padding:12px;border-radius:10px;background:#00000059;border:1px solid #ffffff1c;font:12.5px/1.5 Consolas,ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:#b9b4c8}
+  #state{min-height:22px;color:#f4b56d}
+  small{color:#8f8aa0}
+</style>
+</head>
+<body>
+<main>
+  <h1>VEYNELO остановилась из-за сбоя</h1>
+  <p>Окно приложения неожиданно закрылось изнутри. Разговор прервался — остальные увидят, что ты вышел.</p>
+  <ul>
+    <li>Настройки, вход и адрес сервера на месте.</li>
+    <li>Недописанные сообщения сохранены как черновики.</li>
+    <li>Переписка хранится на сервере и не пострадала.</li>
+  </ul>
+  <div class="row">
+    <button class="primary" id="reopen" type="button">Открыть снова</button>
+    <button id="copy" type="button">Скопировать отчёт</button>
+  </div>
+  <p id="state" role="status" aria-live="polite"></p>
+  <pre id="report"></pre>
+  <p><small>Отчёт никуда не отправляется сам. Если сбой повторяется — скопируй его и пришли тому, кто ведёт сервер.</small></p>
+</main>
+<script>
+  const q = new URLSearchParams(location.search), bridge = window.voxoraDesktop || {}, $ = id => document.getElementById(id);
+  const WHY = {crashed: 'процесс окна упал', oom: 'не хватило памяти', killed: 'процесс окна был завершён снаружи', 'launch-failed': 'окно не смогло запуститься', 'integrity-failure': 'проверка целостности не прошла', 'abnormal-exit': 'окно завершилось с ошибкой'};
+  const reason = q.get('reason') || 'crashed';
+  const report = ['VEYNELO — отчёт о сбое', 'Когда: ' + (q.get('when') || new Date().toISOString()), 'Версия: ' + (q.get('version') || '—'), 'Что случилось: ' + (WHY[reason] || reason) + ' (' + reason + ', код ' + (q.get('code') || '—') + ')', 'Где: ' + (q.get('room') ? 'в комнате «' + q.get('room') + '»' : 'вне комнаты'), 'Сервер: ' + (q.get('server') || '—'), 'Система: ' + navigator.userAgent].join('\n');
+  $('report').textContent = report;
+  $('copy').onclick = async () => { try { await navigator.clipboard.writeText(report); $('state').textContent = 'Отчёт скопирован.'; } catch { const r = document.createRange(); r.selectNodeContents($('report')); getSelection().removeAllRanges(); getSelection().addRange(r); $('state').textContent = 'Отчёт выделен — нажми Ctrl+C.'; } };
+  $('reopen').onclick = async () => { $('reopen').disabled = true; $('state').textContent = 'Открываю…'; try { await bridge.reopenAfterCrash?.(); } catch { $('state').textContent = 'Не получилось. Закрой и запусти VEYNELO заново.'; $('reopen').disabled = false; } };
+  $('reopen').focus();
+</script>
+</body>
+</html>

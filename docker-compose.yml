@@ -1,0 +1,35 @@
+# Voxora + Caddy (automatic HTTPS). In the Voxora-Linux folder:
+#   echo "VOXORA_DOMAIN=voice.example.com" > .env
+#   docker compose up -d
+# Open ports 80/tcp, 443/tcp+udp and 3478/udp on the server (and forward them on the router if it is at home).
+services:
+  voxora:
+    build: .
+    restart: unless-stopped
+    environment:
+      STUN_PUBLIC_HOST: ${VOXORA_DOMAIN:?set VOXORA_DOMAIN in .env}
+      # Optional TURN (coturn elsewhere): TURN_URLS / TURN_SECRET, then BUILTIN_STUN: "0"
+      TURN_URLS: ${TURN_URLS:-}
+      TURN_SECRET: ${TURN_SECRET:-}
+    volumes:
+      - voxora-data:/data
+    ports:
+      - "3478:3478/udp"
+    expose:
+      - "8787"
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [voxora]
+    environment:
+      VOXORA_DOMAIN: ${VOXORA_DOMAIN}
+    command: ["caddy", "reverse-proxy", "--from", "${VOXORA_DOMAIN}", "--to", "voxora:8787"]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy-data:/data
+volumes:
+  voxora-data:
+  caddy-data:

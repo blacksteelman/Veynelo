@@ -1,0 +1,21 @@
+// 12.1: a press must not be lost when the page is redrawn under it (public/click-guard.js) — the rules.
+import assert from 'node:assert/strict';
+import {buttonSignature, shouldRedeliver} from '../public/click-guard.js';
+const el = (o = {}) => ({tagName: 'BUTTON', id: '', className: '', dataset: {}, textContent: '', getAttribute: () => null, ...o});
+assert.equal(buttonSignature(null), '');
+assert.equal(buttonSignature(el({id: 'copy', textContent: 'Пригласить'})), '#copy', 'an id is enough');
+assert.equal(buttonSignature(el({className: 'primary  wide', textContent: '  Создать\n комнату '})), 'BUTTON|primary.wide||Создать комнату');
+assert.equal(buttonSignature(el({className: 'tab active is-open', textContent: 'Звук'})), buttonSignature(el({className: 'tab', textContent: 'Звук'})), 'state classes do not make it another button');
+assert.notEqual(buttonSignature(el({dataset: {peer: 'a'}, textContent: 'Заглушить'})), buttonSignature(el({dataset: {peer: 'b'}, textContent: 'Заглушить'})), 'the same words for another person are another button');
+assert.equal(buttonSignature(el({dataset: {peer: 'a', qaKey: 'x|1'}, textContent: 'Заглушить'})), buttonSignature(el({dataset: {peer: 'a'}, textContent: 'Заглушить'})));
+assert.equal(buttonSignature(el({getAttribute: n => (n === 'aria-label' ? 'Закрыть' : null), textContent: ''})), 'BUTTON|||Закрыть');
+const lost = {clicked: false, stillThere: false, moved: 2, held: 120, sameButton: true};
+assert.equal(shouldRedeliver(lost), true, 'pressed, the element was replaced by the same button, no click came: deliver it');
+assert.equal(shouldRedeliver({...lost, clicked: true}), false, 'the click came by itself: never twice');
+assert.equal(shouldRedeliver({...lost, stillThere: true}), false, 'the element is still there: the browser decided, not a redraw');
+assert.equal(shouldRedeliver({...lost, moved: 30}), false, 'the pointer left the spot: it was a drag, not a press');
+assert.equal(shouldRedeliver({...lost, held: 4000}), false, 'held too long');
+assert.equal(shouldRedeliver({...lost, sameButton: false}), false, 'something else is under the pointer now: do not press it');
+assert.equal(shouldRedeliver({...lost, disabled: true}), false);
+assert.equal(shouldRedeliver(), false);
+console.log('PASS: click guard rules — what identifies a button across a redraw; a lost press is delivered once, only to the same button, never after a drag or a long hold');

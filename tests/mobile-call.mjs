@@ -1,0 +1,22 @@
+﻿// 13.0 part В3: a call on a phone — rules (public/mobile-call.js).
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {micRecoveryPlan, longAway, isIos, isStandalone, iosTips, MIC_WAIT_MUTED_MS, LONG_AWAY_MS} from '../public/mobile-call.js';
+assert.equal(micRecoveryPlan({}), 'ok');
+assert.equal(micRecoveryPlan({hidden: true, muted: true, visibleForMs: 1e9}), 'wait', 'in the background the microphone is never asked for again (that is the repeated prompt on an iPhone)');
+assert.equal(micRecoveryPlan({hidden: true, ended: true}), 'wait');
+assert.equal(micRecoveryPlan({muted: true, visibleForMs: 1000}), 'wait', 'back on screen: the system is given time to return the microphone');
+assert.equal(micRecoveryPlan({muted: true, visibleForMs: MIC_WAIT_MUTED_MS}), 'recover', 'still muted after five seconds on screen: ask again');
+assert.equal(micRecoveryPlan({ended: true, visibleForMs: 1000}), 'recover', 'a microphone that ended is reopened quickly once the page is on screen');
+assert.equal(longAway(LONG_AWAY_MS), true); assert.equal(longAway(5000), false);
+assert.equal(isIos({ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X)'}), true);
+assert.equal(isIos({ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', platform: 'MacIntel', touchPoints: 5}), true, 'an iPad that says it is a Mac');
+assert.equal(isIos({ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', platform: 'MacIntel', touchPoints: 0}), false);
+assert.equal(isIos({ua: 'Mozilla/5.0 (Linux; Android 14)'}), false);
+assert.equal(isStandalone({navigatorStandalone: true}), true); assert.equal(isStandalone({}), false);
+assert.equal(iosTips({}).length, 3); assert.equal(iosTips({standalone: true}).length, 2, 'installed on the home screen: the «как приложение» tip is not shown');
+assert.ok(iosTips({}).some(([, d]) => /правило iOS/.test(d)), 'the limit of iOS is said plainly');
+const app = fs.readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+assert.ok(/micRecoveryPlan\(/.test(app) && /offerMicrophone\(/.test(app) && /longAway\(/.test(app) && /reloadWhenFree\(/.test(app), 'the app uses the rules: microphone plan, the «включить микрофон» button, the check after a long absence, no reload during a call');
+assert.equal((app.match(/getUserMedia\(/g) || []).length, 1, 'the microphone is asked for in one place only');
+console.log('PASS: phone call rules — no microphone request in the background, a wait on return, one clear button when refused, connection checked after a long absence, page update after the call, iPhone tips once');

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ru" data-release="7">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#191d29" />
+  <meta name="description" content="VEYNELO — приватный P2P-голосовой чат на собственном сервере." />
+  <title>VEYNELO — голосовая комната</title>
+  <link rel="icon" href="/voxora.svg" type="image/svg+xml" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="stylesheet" href="/base.css" />
+  <link rel="stylesheet" href="/ui.css" />
+  <link rel="stylesheet" href="/glass.css" />
+  <link rel="stylesheet" href="/motion.css" />
+  <link rel="stylesheet" href="/themes.css" />
+  <link rel="stylesheet" href="/features.css" />
+  <link rel="stylesheet" href="/system.css" />
+    <link rel="stylesheet" href="/v15.css" />
+</head>
+<body>
+  <div id="app"><div class="vx-boot" role="status" aria-label="VEYNELO запускается"><svg class="vx-boot-mark" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><defs><linearGradient id="vxm18" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4b56d"/><stop offset="1" stop-color="#e2735f"/></linearGradient><radialGradient id="vxm18g" cx=".5" cy=".42" r=".5"><stop offset="0" stop-color="#f4b56d" stop-opacity=".35"/><stop offset="1" stop-color="#f4b56d" stop-opacity="0"/></radialGradient></defs><rect width="128" height="128" rx="30" fill="#17130f"/><rect width="128" height="128" rx="30" fill="url(#vxm18g)"/><g fill="none" stroke-width="10" stroke-linecap="round"><path d="M26 38v14" stroke="#f4b56d"/><path d="M41 38v34" stroke="#f1a868"/><path d="M56 38v52" stroke="#ee9a64"/><path d="M72 38v52" stroke="#ea8c62"/><path d="M87 38v34" stroke="#e67f60"/><path d="M102 38v14" stroke="#e2735f"/></g></svg><span class="vx-boot-line"><i></i></span></div></div>
+  <!-- modulepreload:start -->
+<link rel="modulepreload" href="/app-update.js">
+<link rel="modulepreload" href="/appearance-studio.js">
+<link rel="modulepreload" href="/audio-devices.js">
+<link rel="modulepreload" href="/avatar-crop.js">
+<link rel="modulepreload" href="/avatar-still.js">
+<link rel="modulepreload" href="/avatar-storage.js">
+<link rel="modulepreload" href="/avatar-visuals.js">
+<link rel="modulepreload" href="/brand.js">
+<link rel="modulepreload" href="/channels.js">
+<link rel="modulepreload" href="/chat-extras.js">
+<link rel="modulepreload" href="/chat-files.js">
+<link rel="modulepreload" href="/chat-links.js">
+<link rel="modulepreload" href="/chat-media.js">
+<link rel="modulepreload" href="/chat-polls.js">
+<link rel="modulepreload" href="/chat-rich.js">
+<link rel="modulepreload" href="/chat-roulette.js">
+<link rel="modulepreload" href="/click-guard.js">
+<link rel="modulepreload" href="/collaboration.js">
+<link rel="modulepreload" href="/conversation.js">
+<link rel="modulepreload" href="/design.js">
+<link rel="modulepreload" href="/emoji-picker.js">
+<link rel="modulepreload" href="/enter-send.js">
+<link rel="modulepreload" href="/entry-motion.js">
+<link rel="modulepreload" href="/first-steps.js">
+<link rel="modulepreload" href="/frame-drag.js">
+<link rel="modulepreload" href="/frame-pace.js">
+<link rel="modulepreload" href="/friends.js">
+<link rel="modulepreload" href="/home15.js">
+<link rel="modulepreload" href="/ice-config.js">
+<link rel="modulepreload" href="/join-attempt.js">
+<link rel="modulepreload" href="/keymap.js">
+<link rel="modulepreload" href="/link-bar.js">
+<link rel="modulepreload" href="/lobby-keys.js">
+<link rel="modulepreload" href="/lobby-preview.js">
+<link rel="modulepreload" href="/mobile-call.js">
+<link rel="modulepreload" href="/motion.js">
+<link rel="modulepreload" href="/nav-width.js">
+<link rel="modulepreload" href="/noise-processing.js">
+<link rel="modulepreload" href="/notify-center.js">
+<link rel="modulepreload" href="/olive-sounds.js">
+<link rel="modulepreload" href="/olive-wall.js">
+<link rel="modulepreload" href="/olive-world.js">
+<link rel="modulepreload" href="/open-in-app.js">
+<link rel="modulepreload" href="/own-sounds.js">
+<link rel="modulepreload" href="/owner15.js">
+<link rel="modulepreload" href="/plain-error.js">
+<link rel="modulepreload" href="/process-audio.js">
+<link rel="modulepreload" href="/quiet-hours.js">
+<link rel="modulepreload" href="/room-drafts.js">
+<link rel="modulepreload" href="/room-events-line.js">
+<link rel="modulepreload" href="/room-social.js">
+<link rel="modulepreload" href="/room-views.js">
+<link rel="modulepreload" href="/room15.js">
+<link rel="modulepreload" href="/schedule.js">
+<link rel="modulepreload" href="/screen-presentation.js">
+<link rel="modulepreload" href="/server-presence.js">
+<link rel="modulepreload" href="/settings-extra.js">
+<link rel="modulepreload" href="/theme-sounds.js">
+<link rel="modulepreload" href="/touch-gestures.js">
+<link rel="modulepreload" href="/ui-hints.js">
+<link rel="modulepreload" href="/ui-motion.js">
+<link rel="modulepreload" href="/ui-sounds.js">
+<link rel="modulepreload" href="/voice-activity.js">
+<link rel="modulepreload" href="/voice-meter.js">
+<link rel="modulepreload" href="/voice-playback.js">
+<link rel="modulepreload" href="/voice-tune.js">
+<link rel="modulepreload" href="/voice-visual.js">
+<link rel="modulepreload" href="/watch-together.js">
+<link rel="modulepreload" href="/whats-new.js">
+<link rel="modulepreload" href="/workspace-layout.js">
+<!-- modulepreload:end -->
+<script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+// Mechanical release markers; never replace bare decimal numbers in assets.
+import fs from 'node:fs';
+const files=['server.mjs','VERSION','public/app.js','public/sw.js','public/design.css','public/refinement.css','desktop/main.mjs','desktop/server-connection.mjs','windows/start-voxora.ps1','self-test.mjs','README_START_HERE_RU.md','DESKTOP_RU.md','START_HERE_RU.txt','INSTALL_LINUX_RU.md','REPLIT_RU.md','OPEN_SOURCE_NOTES.md','tests/verify-package.mjs','tests/server-connection.mjs'];
+for(const file of files){let value=fs.readFileSync(file,'utf8');value=value.replaceAll('6.16.0','6.17.0').replaceAll('VEYNELO 6.16','VEYNELO 6.17').replaceAll('v6.16','v6.17').replaceAll('QA_V6_16','QA_V6_17');if(file==='desktop/server-connection.mjs')value=value.replace('6\\.16\\.','6\\.17\\.');fs.writeFileSync(file,value);}
+for(const file of ['package.json','package-lock.json']){const data=JSON.parse(fs.readFileSync(file));data.version='6.17.0';if(data.packages?.[''])data.packages[''].version='6.17.0';fs.writeFileSync(file,JSON.stringify(data,null,2)+'\n');}
+const sw=fs.readFileSync('public/sw.js','utf8').replaceAll("'/refinement.css',","'/refinement.css', '/product.css',");fs.writeFileSync('public/sw.js',sw);

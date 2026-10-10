@@ -1,0 +1,6 @@
+entrypoint = "server.mjs"
+run = "HOST=0.0.0.0 PORT=3000 BUILTIN_STUN=0 node server.mjs"
+
+[[ports]]
+localPort = 3000
+externalPort = 80

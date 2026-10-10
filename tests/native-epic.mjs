@@ -1,0 +1,27 @@
+import {spawn,spawnSync,execFile} from 'node:child_process';
+import {once} from 'node:events';
+import {promisify} from 'node:util';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import {createEpicLibrary} from '../desktop/epic-library.mjs';
+import {createActivityMonitor} from '../desktop/activity.mjs';
+const base=await fs.mkdtemp(path.join(os.tmpdir(),'voxora-epic-native-'));
+const folder=path.join(base,'Epic Library','Unlisted Game'),manifests=path.join(base,'Manifests');
+await fs.mkdir(path.join(folder,'bin'),{recursive:true});await fs.mkdir(manifests);
+const exe=path.join(folder,'bin/UnknownEpicGame.exe');
+const compiler=path.join(process.env.WINDIR||'C:/Windows','Microsoft.NET/Framework64/v4.0.30319/csc.exe');
+assert.equal(spawnSync(compiler,['/nologo','/platform:x64','/out:'+exe,path.resolve('tests/GameFixture.cs')],{stdio:'inherit',windowsHide:true}).status,0);
+await fs.writeFile(path.join(manifests,'fixture.item'),JSON.stringify({AppName:'voxora-owned-qa',DisplayName:'Unknown Epic QA',InstallLocation:folder,LaunchExecutable:'bin/UnknownEpicGame.exe',AppCategories:['games']}));
+const library=createEpicLibrary({manifestDir:manifests}),run=promisify(execFile);
+const scan=async names=>{const data=await library.load();const pending=run(path.resolve('desktop/native/Voxora.ProcessAudio.exe'),['games-v3',...names],{windowsHide:true,timeout:8000});pending.child.stdin.end(data.input);return {...data,output:(await pending).stdout};};
+async function running(file,check){const child=spawn(file,[],{windowsHide:true,stdio:['pipe','pipe','pipe']});try{await once(child.stdout,'data');await check();}finally{if(child.exitCode===null){const end=once(child,'exit');child.stdin.end('\n');await end;}}}
+const monitor=createActivityMonitor(scan);monitor.configure({enabled:true,joined:true});
+await running(exe,async()=>{const result=await monitor.poll();assert.equal(result.name,'Unknown Epic QA',JSON.stringify(result));assert.equal(result.epicGames,1);const data=await scan(['unused']);assert.match(data.output,/@epic:[a-f0-9]{24}\|/);assert(!data.output.includes(base)&&!data.output.toLowerCase().includes('unknownepicgame'));});
+assert.equal((await monitor.poll(true)).name,'','Exit clears activity');
+const sibling=folder+' Extra';await fs.mkdir(sibling);await fs.copyFile(exe,path.join(sibling,'UnknownEpicGame.exe'));
+await running(path.join(sibling,'UnknownEpicGame.exe'),async()=>assert.equal((await scan(['unused'])).output.trim(),''));
+const helper=path.join(folder,'bin/EOSOverlayRenderer.exe');await fs.copyFile(exe,helper);
+await running(helper,async()=>assert.equal((await scan(['unused'])).output.trim(),'','Overlay is not game activity'));
+console.log('PASS: Epic .item → real unknown EXE → native ID → activity; close clears; neighboring folder and overlay excluded; paths stay local');

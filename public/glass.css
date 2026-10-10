@@ -1,0 +1,111 @@
+/* VEYNELO "Стекло" — the look chosen in direction Б.
+   A living gradient behind the whole app; every surface on top is translucent glass.
+   Applies only with the Glass palette (html[data-design=glass]); other palettes are untouched. */
+html[data-design=glass]{
+  --glass-a:var(--design-accent,#ff8a5c);--glass-b:#7c5cff;--glass-c:#12b3a8;
+  --glass-panel:#14111f9e;--glass-panel-strong:#1c1829c7;--glass-line:#ffffff17;--glass-blur:blur(30px) saturate(125%);
+  --glass-shadow:0 24px 60px -24px #00000080;
+  background:#0d0b14!important;
+}
+html[data-design=glass][data-color-scheme=light]{--glass-b:#a58bff;--glass-c:#4fd1c5;--glass-panel:#ffffff9e;--glass-panel-strong:#ffffffcc;--glass-line:#ffffffcc;--glass-shadow:0 24px 60px -28px #3b2a7a40;background:#f1ecff!important}
+
+/* The ambient: three soft light sources, slowly breathing. */
+html[data-design=glass] body{background:transparent!important}
+html[data-design=glass] body::before{content:'';position:fixed;inset:-10%;z-index:-1;pointer-events:none;
+  background:radial-gradient(45% 55% at 12% 18%,color-mix(in srgb,var(--glass-a) 30%,transparent),transparent 68%),
+    radial-gradient(42% 50% at 90% 4%,color-mix(in srgb,var(--glass-b) 40%,transparent),transparent 70%),
+    radial-gradient(50% 46% at 62% 108%,color-mix(in srgb,var(--glass-c) 26%,transparent),transparent 70%),#0d0b14;
+  animation:none}
+html[data-design=glass][data-color-scheme=light] body::before{background:radial-gradient(45% 55% at 12% 18%,color-mix(in srgb,var(--glass-a) 55%,transparent),transparent 70%),radial-gradient(45% 55% at 88% 8%,color-mix(in srgb,var(--glass-b) 55%,transparent),transparent 70%),radial-gradient(55% 60% at 60% 105%,color-mix(in srgb,var(--glass-c) 45%,transparent),transparent 70%),#f4efff}
+@keyframes glass-drift{to{transform:translate3d(2%,-2%,0) scale(1.06)}}
+@media(prefers-reduced-motion:reduce){html[data-design=glass] body::before{animation:none}}
+html[data-design=glass][data-motion=off] body::before{animation:none}
+
+/* Layout layers are see-through so the ambient shows; the regions float as glass. */
+html[data-design=glass]:not(#v):not(#v) #app,html[data-design=glass]:not(#v):not(#v) #app :is(.voxora-v55,.v55-workspace,.v55-connect-surface,.room-shell,.andu-shell,.room-content,.workspace-v6,.lobby-v55,.product-v7){background:transparent!important}
+html[data-design=glass]:not(#v):not(#v) #app :is(.v55-topbar,.room-header){background:var(--glass-panel)!important;backdrop-filter:var(--glass-blur);border-bottom:1px solid var(--glass-line)!important;box-shadow:none!important}
+html[data-design=glass]:not(#v):not(#v) #app :is(.v55-sidebar,.server-presence-panel,aside,.vox-chat-panel,.andu-members){background:var(--glass-panel)!important;backdrop-filter:var(--glass-blur);border-color:var(--glass-line)!important}
+
+
+
+/* Dialogs, popovers, menus: stronger glass so text stays readable over the ambient. */
+html[data-design=glass] .modal-bg>.modal,html[data-design=glass] :is(.field-pop,.room-preview,.shortcut-tip,.chat-mention-picker,.chat-reaction-picker){background:color-mix(in srgb,#17141f 95%,transparent)!important;backdrop-filter:blur(34px) saturate(120%);border:1px solid var(--glass-line)!important;box-shadow:var(--glass-shadow)!important}
+html[data-design=glass][data-color-scheme=light] .modal-bg>.modal,html[data-design=glass][data-color-scheme=light] :is(.field-pop,.room-preview,.shortcut-tip,.chat-mention-picker,.chat-reaction-picker){background:color-mix(in srgb,#ffffff 80%,transparent)!important}
+html[data-design=glass] .modal-bg{background:#06050bb8!important;backdrop-filter:blur(10px)}
+
+/* Header lockup: mark + name. */
+.vx-brand .vx-name{font:750 19px/1 "Segoe UI Variable Display","Segoe UI",system-ui;letter-spacing:-.02em;color:var(--shell-text)}
+
+
+
+
+
+/* Room cards: the room's own gradient, big, with glass details. */
+html[data-design]:not([data-design=terminal]):not(#v):not(#v) #app .directory-room{position:relative;overflow:hidden;border:0!important;border-radius:24px!important;color:#fff!important;
+  background:linear-gradient(150deg,var(--rt-a,#ff9a62),var(--rt-b,#d9407a))!important;box-shadow:0 18px 44px -22px var(--rt-b,#d9407a)!important;transition:transform .18s ease,box-shadow .18s ease}
+html[data-design]:not([data-design=terminal]):not(#v):not(#v) #app .directory-room::after{content:'';position:absolute;inset:0;background:radial-gradient(90% 70% at 100% 0%,#ffffff45,transparent 60%);pointer-events:none}
+html[data-design]:not([data-design=terminal]):not(#v):not(#v) #app .directory-room:hover{transform:translateY(-3px);box-shadow:0 26px 54px -22px var(--rt-b,#d9407a)!important}
+html[data-design]:not([data-design=terminal]):not(#v):not(#v) #app .directory-room *{color:#fff!important;position:relative;z-index:1}
+html[data-design]:not([data-design=terminal]):not(#v):not(#v) #app .directory-room :is(small,span,em){color:#ffffffd6!important}
+html[data-design]:not([data-design=terminal]):not(#v):not(#v) #app .directory-room .vx-room-tile{background:#ffffff33!important;box-shadow:inset 0 1px 0 #ffffff55!important;color:#fff!important}
+html[data-design]:not([data-design=terminal]):not(#v):not(#v) #app .directory-room .vx-room-tile .vx-room-icon,html[data-design]:not([data-design=terminal]):not(#v):not(#v) #app .directory-room .vx-room-tile b{color:#fff!important}
+html[data-design]:not([data-design=terminal]):not(#v):not(#v) #app .directory-room.is-current{outline:2px solid #ffffffb0;outline-offset:3px}
+
+/* Inputs and neutral buttons read as frosted glass. */
+html[data-design=glass]:not(#v):not(#v) #app :is(input[type=text],input[type=search],input:not([type]),input[type=password],textarea,select){background:#ffffff14!important;border:1px solid var(--glass-line)!important;backdrop-filter:blur(10px)}
+html[data-design=glass][data-color-scheme=light]:not(#v):not(#v) #app :is(input[type=text],input[type=search],input:not([type]),input[type=password],textarea,select){background:#ffffffb3!important}
+
+/* Room screen: the dock row and stage keep no legacy backdrop. */
+html[data-design=glass]:not(#v):not(#v) #app :is(.room-content>footer,.control-dock-row,.room-footer,.room-stage,.v6-stage,.live-field-host){background:transparent!important;box-shadow:none!important;border-color:transparent!important}
+html[data-design=glass]:not(#v):not(#v) #app .product-directory-search input{background:transparent!important;border:0!important;backdrop-filter:none!important;box-shadow:none!important}
+html[data-design=glass]:not(#v):not(#v) #app .product-directory-search{background:#ffffff14!important;border:1px solid var(--glass-line)!important;backdrop-filter:blur(10px)}
+
+/* Room cards like the direction-Б mockup: badge top-left, state top-right, big title low,
+   then a stack of initials and a "N говорят" pill. The foot row exists only on glass. */
+
+html[data-design]:not([data-design=terminal]):not(#v):not(#v) #app .directory-room{display:grid!important;grid-template-columns:auto 1fr!important;grid-template-rows:auto 1fr auto!important;grid-template-areas:"tile meta" "info info" "foot foot"!important;
+  align-items:start!important;gap:10px 12px!important;padding:16px 16px 14px!important;min-height:176px!important;text-align:left!important}
+html[data-design]:not([data-design=terminal]):not(#v):not(#v) #app .directory-room .directory-emblem{grid-area:tile;margin:0!important}
+html[data-design]:not([data-design=terminal]):not(#v):not(#v) #app .directory-room .directory-room-meta{grid-area:meta;justify-self:end;display:flex!important;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#0000002e;backdrop-filter:blur(6px);font-size:12px!important}
+html[data-design]:not([data-design=terminal]):not(#v):not(#v) #app .directory-room .directory-room-meta b{font-size:12px!important}
+html[data-design]:not([data-design=terminal]):not(#v):not(#v) #app .directory-room .directory-room-info{grid-area:info;align-self:end;display:grid!important;gap:2px;min-width:0}
+html[data-design]:not([data-design=terminal]):not(#v):not(#v) #app .directory-room .directory-room-info>b{font:750 22px/1.15 var(--font-display)!important;letter-spacing:-.02em!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 12px #0003}
+html[data-design]:not([data-design=terminal]):not(#v):not(#v) #app .directory-room .directory-room-info>small{font-size:12px!important;opacity:.8}
+html[data-design]:not([data-design=terminal]):not(#v):not(#v) #app .directory-room :is(.directory-people,.directory-private){display:none!important}
+html[data-design]:not([data-design=terminal]) .directory-glass-foot{grid-area:foot;display:flex;align-items:center;justify-content:space-between;gap:8px}
+html[data-design]:not([data-design=terminal]) .directory-stack{display:flex;}
+html[data-design]:not([data-design=terminal]) .directory-stack i{display:grid;place-items:center;width:28px;height:28px;margin-left:-8px;border-radius:50%;font:700 12px/1 var(--font-display);font-style:normal;color:#fff!important;
+  background:linear-gradient(140deg,hsl(var(--av-h,260) 80% 66%),hsl(calc(var(--av-h,260) + 40) 70% 46%));box-shadow:0 0 0 2px #ffffff80}
+html[data-design]:not([data-design=terminal]) .directory-stack i.is-more{background:#00000040;font-size:12px}
+html[data-design]:not([data-design=terminal]) .directory-talk-pill{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 11px;border-radius:999px;background:#ffffff38;backdrop-filter:blur(8px);font-size:12px;font-weight:650;color:#fff!important;white-space:nowrap}
+html[data-design]:not([data-design=terminal]) .directory-talk-pill em{width:7px;height:7px;border-radius:50%;background:#5cffa0;box-shadow:0 0 8px #5cffa0;animation:talk-dot 1.6s ease-in-out infinite}
+html[data-design]:not([data-design=terminal]) .directory-talk-pill.is-quiet{background:#00000026;font-weight:600}
+@keyframes talk-dot{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){html[data-design]:not([data-design=terminal]) .directory-talk-pill em{animation:none}}
+html[data-design]:not([data-design=terminal]):not(#v):not(#v) #app .directory-room .directory-room-meta>*{display:inline!important;margin:0!important;white-space:nowrap;line-height:1.2!important}
+html[data-design]:not([data-design=terminal]):not(#v):not(#v) #app .directory-room .directory-room-meta>small::before{opacity:.6}
+html[data-design]:not([data-design=terminal]) .directory-stack{padding-left:0}
+html[data-design]:not([data-design=terminal]) .directory-stack i:first-child{margin-left:0}
+/* Search field: one frosted pill, no inner box (light theme included). */
+html[data-design=glass][data-color-scheme]:not(#v):not(#v) #app .product-directory-search input{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
+html[data-design=glass][data-color-scheme=light]:not(#v):not(#v) #app .product-directory-search{background:#ffffffb3!important;border-color:#1c15301a!important}
+html[data-design]:not([data-design=terminal]):not(#v):not(#v) #app .directory-room .directory-room-meta{flex-direction:row!important;width:auto!important;min-width:0!important}
+html[data-design]:not([data-design=terminal]):not(#v):not(#v) #app .directory-room .directory-room-meta>b{display:none!important}
+html[data-design]:not([data-design=terminal]):not(#v):not(#v) #app .directory-room .directory-room-meta>small::before{content:none}
+html[data-design]:not([data-design=terminal]):not(#v):not(#v) #app .directory-room .directory-room-meta>small{color:#fff!important;font-weight:650}
+html[data-design]:not([data-design=terminal]):not(#v):not(#v) #app .directory-room .directory-room-meta>small{opacity:1!important}
+
+/* Sticky "add your sound" bar: solid enough that the pads scrolling under it never show through. */
+html[data-design=glass] .custom-sound-upload{background:color-mix(in srgb,#1d1433 94%,transparent)!important;backdrop-filter:blur(20px)}
+html[data-design=glass][data-color-scheme=light] .custom-sound-upload{background:#fffffff2!important}
+/* Chat composer: one frosted pill; the textarea inside is bare (no box in a box). */
+html[data-design=glass]:not(#v):not(#v) #app .vox-chat-composer textarea{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
+
+
+
+
+/* Chat composer in the light theme: the bare textarea wins over the light input frosting too. */
+html[data-design=glass][data-color-scheme=light]:not(#v):not(#v) #app .vox-chat-composer textarea{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
+/* Narrow cards: the state chip shrinks with an ellipsis instead of being cut by the card edge. */
+html[data-design]:not([data-design=terminal]):not(#v):not(#v) #app .directory-room .directory-room-meta{max-width:calc(100% - 8px);min-width:0;overflow:hidden}
+html[data-design]:not([data-design=terminal]):not(#v):not(#v) #app .directory-room .directory-room-meta>small{overflow:hidden;text-overflow:ellipsis}

@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {searchMessages,highlightText} from '../public/conversation.js';
+const messages=[{id:'1',name:'Анна',text:'Встречаемся в 20:00. [a+b]'}, {id:'2',name:'Илья',text:'Анна, ПРИВЕТ!'}, {id:'3',name:'Лев',text:'<img src=x onerror=alert(1)> & "тест"'}];
+const esc=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
+assert.deepEqual(searchMessages(messages,' анна '),['1','2']);
+assert.deepEqual(searchMessages(messages,'привет'),['2']);
+assert.deepEqual(searchMessages(messages,'[a+b]'),['1']);
+assert.deepEqual(searchMessages(messages,'.*'),[]);
+assert.deepEqual(searchMessages(messages,'  '),[]);
+assert.equal(highlightText('<script>АнНа & анна</script>','анна',esc),'&lt;script&gt;<mark>АнНа</mark> &amp; <mark>анна</mark>&lt;/script&gt;');
+assert.equal(highlightText('a+b\na+b','a+b',esc),'<mark>a+b</mark><br><mark>a+b</mark>');
+assert.equal(highlightText('<b>','<b>',esc),'<mark>&lt;b&gt;</mark>');
+assert.equal(highlightText('Привет\nмир','',esc),'Привет<br>мир');
+assert.deepEqual(searchMessages(Array.from({length:150},(_,id)=>({id,name:'Тест',text:'найди'})),'найди').length,150);
+console.log('PASS: literal Unicode search, author matching, regex characters, bounded history, escaped highlights and line breaks');

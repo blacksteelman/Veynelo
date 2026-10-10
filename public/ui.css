@@ -1,0 +1,949 @@
+/* Components: studio, avatar, live field, hearth palette, chat extras, brand, dialogs, emoji picker. Order inside matters (cascade); see tools/css-prune.mjs and tools/css-dedupe.mjs. */
+/* ===== ambient.css ===== */
+/* Atmosphere — a quiet light source behind the main canvas, never a gaming effect.
+   One recipe feeds both the workspace and the picker tiles, so the preview is exact.
+   Colours follow the chosen accent; intensity maps 0–100% to a perceptible range. */
+[data-atmosphere]{
+  --amb-a:color-mix(in srgb,var(--design-accent,#9295ff) 46%,transparent);
+  --amb-b:color-mix(in srgb,#57b9cc 40%,transparent);
+  --amb-warm:color-mix(in srgb,#e8a66b 40%,transparent);
+  --amb-dot:color-mix(in srgb,var(--shell-text,#e6ebf2) 24%,transparent);
+  --ambient-size:100% 100%;--ambient-mask:none
+}
+:root[data-color-scheme=light] [data-atmosphere],:root[data-color-scheme=light][data-atmosphere]{
+  --amb-a:color-mix(in srgb,var(--design-accent,#9295ff) 30%,transparent);--amb-b:color-mix(in srgb,#57b9cc 24%,transparent);
+  --amb-warm:color-mix(in srgb,#e8a66b 34%,transparent);--amb-dot:#1b263b33
+}
+[data-atmosphere=void]{--ambient-image:none}
+[data-atmosphere=aurora]{--ambient-image:radial-gradient(ellipse 70% 58% at 18% -10%,var(--amb-a),transparent 72%),radial-gradient(ellipse 62% 52% at 86% -14%,var(--amb-b),transparent 74%)}
+[data-atmosphere=horizon]{--ambient-image:radial-gradient(ellipse 80% 36% at 50% 106%,var(--amb-warm),transparent 70%),radial-gradient(ellipse 46% 20% at 50% 103%,var(--amb-a),transparent 76%)}
+[data-atmosphere=dots]{--ambient-image:radial-gradient(circle,var(--amb-dot) 1px,transparent 1.4px);--ambient-size:22px 22px;--ambient-mask:radial-gradient(ellipse 70% 66% at 50% 45%,#000 12%,transparent 80%)}
+
+html:not(#v) #app .product-v7 :is(.v55-connect-surface,.room-content){isolation:isolate;position:relative}
+html:not(#v) #app .product-v7 :is(.v55-connect-surface,.room-content)::before{
+  content:'';display:block!important;position:absolute;inset:0;width:auto;height:auto;aspect-ratio:auto;z-index:-1;pointer-events:none;border-radius:0;transform:none;filter:none;transition:none;
+  background-image:var(--ambient-image)!important;background-size:var(--ambient-size);background-repeat:repeat;background-position:0 0;
+  -webkit-mask-image:var(--ambient-mask);mask-image:var(--ambient-mask);
+  opacity:calc(.2 + var(--ambient-strength,.4) * .8);animation:none
+}
+html[data-atmosphere=void]:not(#v) #app .product-v7 :is(.v55-connect-surface,.room-content)::before{display:none!important}
+/* Let the light pass through the empty catalogue instead of framing a dark box. */
+
+/* The lobby used to carry a permanent faint line grid; "Чисто" must really be clean. */
+html:not(#v) #app .product-v7 .v55-connect-surface::after{display:none!important}
+
+@keyframes ambient-drift{from{background-position:0 0,0 0}to{background-position:7% 3%,-6% 4%}}
+@keyframes ambient-breathe{from{opacity:calc(.14 + var(--ambient-strength,.4) * .6)}to{opacity:calc(.2 + var(--ambient-strength,.4) * .8)}}
+@media(prefers-reduced-motion:no-preference){
+  html[data-motion=on]:not([data-fx=eco]):not([data-background="1"])[data-atmosphere=aurora]:not(#v) #app .product-v7 :is(.v55-connect-surface,.room-content)::before{animation:ambient-drift 48s ease-in-out infinite alternate}
+  html[data-motion=on]:not([data-fx=eco]):not([data-background="1"])[data-atmosphere=horizon]:not(#v) #app .product-v7 :is(.v55-connect-surface,.room-content)::before{animation:ambient-breathe 16s ease-in-out infinite alternate}
+}
+
+/* Picker tile: same recipe on a miniature of the workspace. */
+.ambient-sample{display:block;position:relative;aspect-ratio:16/10;border-radius:6px;overflow:hidden;background-color:var(--design-bg,#0d1015);border:1px solid var(--shell-border,#ffffff18);isolation:isolate}
+.ambient-sample::before{content:'';position:absolute;inset:0;background-image:var(--ambient-image);background-size:var(--ambient-size);-webkit-mask-image:var(--ambient-mask);mask-image:var(--ambient-mask);opacity:calc(.2 + var(--ambient-strength,.4) * .8)}
+.ambient-sample[data-atmosphere=dots]{--ambient-size:9px 9px}
+.ambient-sample::after{content:'';position:absolute;left:10%;right:10%;bottom:12%;height:14%;border-radius:4px;background:color-mix(in srgb,var(--shell-text,#e6ebf2) 8%,transparent)}
+
+/* ===== studio.css ===== */
+/* Profile & appearance studio: one live preview column + one content column.
+   Sections are separated by hairlines, not nested cards. */
+.modal-bg.profile-studio-bg{display:grid;place-items:center;padding:16px!important}
+.profile-studio{
+  --st-line:var(--shell-border,#ffffff17);--st-muted:var(--shell-muted,#8e98aa);--st-text:var(--shell-text,#e6ebf2);--st-field:var(--shell-canvas,#0d1015);--st-accent:var(--design-accent,#e9a15b);
+  width:min(980px,100%);height:min(720px,calc(100dvh - 32px));display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+  background:var(--shell-panel,#151920);color:var(--st-text);border:1px solid var(--st-line);border-radius:12px;overflow:hidden;box-shadow:0 30px 80px -30px #000a;font-size:13px
+}
+.profile-studio :is(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--st-accent);outline-offset:2px}
+.studio-head{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:24px;padding:0 12px 0 20px;min-height:56px;border-bottom:1px solid var(--st-line)}
+.studio-head h3{margin:0;font-size:15px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+.studio-tabs{display:flex;gap:18px;align-self:stretch}
+.studio-tabs button{border:0;border-bottom:2px solid transparent;background:none;color:var(--st-muted);font:inherit;font-weight:500;padding:0 2px;cursor:pointer;margin-bottom:-1px}
+.studio-tabs button[aria-selected=true]{color:var(--st-text);border-bottom-color:var(--st-accent)}
+.studio-close{width:34px;height:34px;border:0;border-radius:8px;background:none;color:var(--st-muted);font-size:22px;line-height:1;cursor:pointer}
+.studio-close:hover{background:var(--shell-tile,#1d222c);color:var(--st-text)}
+.studio-body{display:grid;grid-template-columns:292px minmax(0,1fr);min-height:0}
+.studio-preview{display:flex;flex-direction:column;gap:16px;padding:20px;border-right:1px solid var(--st-line);overflow:auto;min-height:0}
+.studio-scene{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;aspect-ratio:1/.92;padding:16px;border-radius:10px;overflow:hidden;background:var(--design-bg,#0d1015);border:1px solid var(--st-line)}
+.studio-scene::before{content:'';position:absolute;inset:0;z-index:-1;background-image:var(--ambient-image);background-size:var(--ambient-size);-webkit-mask-image:var(--ambient-mask);mask-image:var(--ambient-mask);opacity:calc(.2 + var(--ambient-strength,.4) * .8)}
+.studio-scene[data-atmosphere=void]::before{display:none}
+.studio-hero{position:relative;padding:0;border:0;background:none;border-radius:50%;cursor:pointer;color:inherit}
+.studio-hero .avatar-stage{width:124px!important;height:124px!important}
+.studio-drop-copy{position:absolute;inset:14px;display:grid;place-content:center;justify-items:center;gap:4px;border-radius:50%;background:#000a;color:#fff;font-size:12px;font-weight:600;opacity:0;transition:opacity 140ms;z-index:5}
+.studio-drop-copy svg{width:18px;height:18px}
+.studio-hero:is(:hover,:focus-visible,.drag-over) .studio-drop-copy{opacity:1}
+.studio-hero-name{font-size:16px;font-weight:600;margin-top:4px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.studio-hero-state{font-size:12px;color:var(--st-muted);text-align:center}
+.studio-row-preview{display:flex;align-items:center;gap:12px;padding:4px 4px 0}
+.studio-row-preview .avatar-stage{width:42px!important;height:42px!important}
+.studio-row-preview span{display:flex;flex-direction:column;min-width:0}
+.studio-row-preview b{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.studio-row-preview small{font-size:12px;color:var(--st-muted)}
+.studio-switch{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--st-muted);cursor:pointer}
+.studio-switch input,.studio-toggle input{position:absolute;opacity:0;width:1px;height:1px}
+.studio-switch i,.studio-toggle i{position:relative;flex:none;width:30px;height:18px;border-radius:9px;background:var(--shell-tile,#262b36);border:1px solid var(--st-line);transition:background 140ms}
+.studio-switch i::after,.studio-toggle i::after{content:'';position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--st-muted);transition:transform 140ms,background 140ms}
+.studio-switch input:checked+i,.studio-toggle input:checked+i{background:var(--st-accent);border-color:transparent}
+.studio-switch input:checked+i::after,.studio-toggle input:checked+i::after{transform:translateX(12px);background:#fff}
+.studio-switch input:focus-visible+i,.studio-toggle input:focus-visible+i{outline:2px solid var(--st-accent);outline-offset:2px}
+
+.studio-content{overflow:auto;min-height:0;padding:0 28px 12px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--st-text) 22%,transparent) transparent}
+.studio-content::-webkit-scrollbar{width:8px}.studio-content::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--st-text) 20%,transparent);border-radius:4px;border:2px solid transparent;background-clip:padding-box}.studio-content::-webkit-scrollbar-track{background:transparent}
+.studio-section{padding:20px 0;border-bottom:1px solid var(--st-line)}
+.studio-section:last-child{border-bottom:0}
+.studio-section h4{margin:0 0 12px;font-size:12px;font-weight:600;color:var(--st-text)}
+.studio-note{margin:12px 0 0;font-size:12px;line-height:1.6;color:var(--st-muted)}
+.studio-field{display:grid;gap:6px}
+.studio-field>span{font-size:12px;color:var(--st-muted)}
+.studio-field :is(input:not([type=color]),select,textarea){width:100%;min-height:36px;padding:8px 12px;border:1px solid var(--st-line);border-radius:8px;background:var(--st-field);color:var(--st-text);font:inherit;box-sizing:border-box}
+.studio-field textarea{resize:vertical;line-height:1.5}
+.studio-field input[type=color],.studio-color input{width:36px;height:28px;padding:0;border:0;border-radius:6px;background:none;cursor:pointer}
+.studio-photo{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:14px}
+.studio-photo small{flex-basis:100%;font-size:12px;color:var(--st-muted);line-height:1.5}
+.studio-button{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:0 14px;border:1px solid var(--st-line);border-radius:8px;background:transparent;color:var(--st-text);font:inherit;font-weight:500;cursor:pointer}
+.studio-button:hover{background:var(--shell-tile,#1d222c)}
+.studio-button svg{width:16px;height:16px}
+.studio-link{border:0;background:none;padding:4px 2px;color:var(--st-accent);font:inherit;font-weight:500;cursor:pointer}
+.studio-primary{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 16px;border:0;border-radius:8px;background:var(--st-accent);color:var(--design-on-accent,#000);font:inherit;font-weight:600;cursor:pointer}
+.studio-primary svg{width:16px;height:16px}
+.studio-primary:disabled{opacity:.6;cursor:progress}
+
+.studio-options{display:grid;gap:10px}
+.studio-options.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.studio-options.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.studio-option{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;padding:12px;border:1px solid var(--st-line);border-radius:10px;background:transparent;color:var(--st-text);font:inherit;text-align:left;cursor:pointer;transition:border-color 120ms,background 120ms}
+.studio-option:hover{background:color-mix(in srgb,var(--st-text) 3%,transparent)}
+.studio-option[aria-pressed=true]{border-color:var(--st-accent);background:color-mix(in srgb,var(--st-accent) 8%,transparent)}
+.studio-option .avatar-stage{width:52px!important;height:52px!important;margin-bottom:6px}
+.studio-option .ambient-sample{width:100%;margin-bottom:6px}
+.studio-option b{font-size:12px;font-weight:600}
+.studio-option small{font-size:12px;line-height:1.4;color:var(--st-muted)}
+.studio-accents{display:flex;flex-wrap:wrap;gap:12px}
+.studio-accent{width:30px;height:30px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;display:grid;place-items:center}
+.studio-accent i{width:22px;height:22px;border-radius:50%;background:var(--sw)}
+.studio-accent[aria-checked=true]{box-shadow:0 0 0 2px var(--shell-panel,#151920),0 0 0 4px var(--sw)}
+.studio-accent.accent-violet{--sw:#a79ee6}.studio-accent.accent-violet i{background:conic-gradient(from 30deg,rgb(var(--voice-amber)),rgb(var(--voice-rose)),rgb(var(--voice-violet)),rgb(var(--voice-blue)),rgb(var(--voice-cyan)),rgb(var(--voice-green)),rgb(var(--voice-amber)))}.studio-accent.accent-blue{--sw:rgb(var(--voice-blue))}.studio-accent.accent-cyan{--sw:rgb(var(--voice-cyan))}.studio-accent.accent-green{--sw:rgb(var(--voice-green))}.studio-accent.accent-amber{--sw:rgb(var(--voice-amber))}.studio-accent.accent-rose{--sw:rgb(var(--voice-rose))}
+.studio-segmented{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border:1px solid var(--st-line);border-radius:9px;background:var(--st-field)}
+.studio-segmented button{min-height:30px;padding:0 12px;border:0;border-radius:7px;background:none;color:var(--st-muted);font:inherit;font-weight:500;cursor:pointer}
+.studio-segmented button:is([aria-checked=true],[aria-pressed=true]){background:var(--shell-tile,#262b36);color:var(--st-text)}
+.studio-segmented.small button{min-height:26px;padding:0 10px;font-size:12px}
+.studio-presets{display:flex;flex-wrap:wrap;gap:8px}
+.studio-presets button,.studio-color{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:0 12px 0 6px;border:1px solid var(--st-line);border-radius:999px;background:transparent;color:var(--st-text);font:inherit;cursor:pointer}
+.studio-presets button i{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,var(--sample) 50%,var(--swatch) 50%);box-shadow:inset 0 0 0 1px #ffffff1a}
+.studio-presets button b{font-weight:500}
+.studio-presets button[aria-pressed=true]{border-color:var(--st-accent)}
+.studio-color span{font-size:12px;color:var(--st-muted)}
+.studio-range{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 12px;margin-top:14px}
+.studio-range>span{font-size:12px;color:var(--st-muted)}
+.studio-range output{font-size:12px;font-variant-numeric:tabular-nums}
+.studio-range input{grid-column:1/-1;width:100%;margin:0;accent-color:var(--st-accent)}
+.studio-range input:disabled{opacity:.4}
+.profile-studio input[type=range]{-webkit-appearance:none;appearance:none;height:18px;background:transparent;cursor:pointer}
+.profile-studio input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:color-mix(in srgb,var(--st-text) 16%,transparent)}
+.profile-studio input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;background:var(--st-accent);box-shadow:0 0 0 3px var(--shell-panel,#151920)}
+.profile-studio input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:color-mix(in srgb,var(--st-text) 16%,transparent)}
+.profile-studio input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:var(--st-accent)}
+.studio-toggle{position:relative;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 0;cursor:pointer}
+.studio-toggle span,.studio-inline>span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.studio-toggle b,.studio-inline b{font-size:13px;font-weight:500}
+.studio-toggle small,.studio-inline small{font-size:12px;color:var(--st-muted);line-height:1.45}
+.studio-inline{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 16px;padding:10px 0}
+.studio-details summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--st-muted);list-style-position:inside}
+.studio-details[open] summary{margin-bottom:6px}
+.studio-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 20px;margin-top:10px}
+.studio-grid .studio-range{margin-top:10px}
+.studio-emblems{display:flex;flex-wrap:wrap;gap:8px}
+.studio-emblems button{width:40px;height:40px;border:1px solid var(--st-line);border-radius:10px;background:transparent;color:var(--st-text);font-size:17px;cursor:pointer}
+.studio-emblems button[aria-pressed=true]{border-color:var(--st-accent);color:var(--st-accent)}
+.profile-studio .room-cover-preview{min-height:120px;margin:0;border-radius:10px;border:1px solid var(--st-line)}
+
+.studio-actions{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 20px;border-top:1px solid var(--st-line)}
+.studio-reset{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.studio-reset small{font-size:12px;color:var(--st-muted)}
+.studio-commit{display:flex;gap:8px;flex:none}
+.profile-studio-bg.avatar-processing .studio-hero{opacity:.6;pointer-events:none}
+
+@media(max-width:860px){.studio-body{grid-template-columns:240px minmax(0,1fr)}.studio-options.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){
+  .modal-bg.profile-studio-bg{padding:0!important}
+  .profile-studio{height:100dvh;border-radius:0;border:0}
+  .studio-head{grid-template-columns:1fr auto;gap:0 12px;padding:10px 8px 0 16px}
+  .studio-tabs{grid-column:1/-1;grid-row:2;min-height:40px}
+  .studio-body{grid-template-columns:1fr;overflow:auto}
+  .studio-preview{flex-direction:row;flex-wrap:wrap;align-items:center;border-right:0;border-bottom:1px solid var(--st-line);overflow:visible;padding:14px 16px}
+  .studio-scene{aspect-ratio:auto;flex:1 1 100%;flex-direction:row;justify-content:flex-start;gap:14px;padding:12px}
+  .studio-hero .avatar-stage{width:72px!important;height:72px!important}
+  .studio-scene .studio-hero-name{margin:0}
+  .studio-row-preview{display:none}
+  .studio-content{overflow:visible;padding:0 16px 12px}
+  .studio-options.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .studio-option{padding:10px 8px}
+  .studio-option small{display:none}
+  .studio-grid{grid-template-columns:1fr}
+  .studio-actions{padding:10px 16px}
+  .studio-reset small{display:none}
+}
+@media(max-width:420px){.studio-actions{flex-wrap:wrap}.studio-commit{flex:1 1 100%}.studio-commit button{flex:1;justify-content:center}}
+@media(prefers-reduced-motion:reduce){.profile-studio *{transition:none!important}}
+
+/* ===== avatar.css ===== */
+/* VEYNELO avatar — the single visual system for identity, frame and voice.
+   Geometry scales with the avatar itself (container units), so the same
+   component reads correctly from a 28px presence row to a 160px stage tile.
+   Layers, outside in: voice halo room | ring (frame at rest, voice while speaking) | gap | photo.
+   This sheet is loaded last and owns the internals; older sheets only size the box. */
+html:not(#v):not(#v) .avatar-stage.avatar-v2{
+  --av-voice:#46d69b;--av-voice-soft:#46d69b33;--av-line:#ffffff2e;--av-accent:#9b8cff;
+  --av-halo:clamp(1.5px,6cqi,6px);--av-gap:clamp(1.25px,3.2cqi,3px);--av-ring:1px;
+  container-type:inline-size;contain:layout style!important;position:relative!important;isolation:isolate;
+  aspect-ratio:1!important;padding:0!important;border:0!important;border-radius:50%!important;background:none!important;
+  box-shadow:none!important;filter:none!important;transform:none!important;animation:none!important;will-change:auto!important;overflow:visible!important;flex-shrink:0!important
+}
+:root[data-color-scheme=light]:not(#v):not(#v) .avatar-stage.avatar-v2{--av-line:#2a221c2b}
+/* Each person's accent is their voice light (tokens.css); frame, voice ring and the field aura share it. */
+html:not(#v):not(#v) .avatar-v2.accent-violet{--av-rgb:var(--voice-violet,170 160 232)}html:not(#v):not(#v) .avatar-v2.accent-blue{--av-rgb:var(--voice-blue,131 171 226)}html:not(#v):not(#v) .avatar-v2.accent-cyan{--av-rgb:var(--voice-cyan,112 192 182)}
+html:not(#v):not(#v) .avatar-v2.accent-green{--av-rgb:var(--voice-green,150 197 140)}html:not(#v):not(#v) .avatar-v2.accent-amber{--av-rgb:var(--voice-amber,235 165 96)}html:not(#v):not(#v) .avatar-v2.accent-rose{--av-rgb:var(--voice-rose,230 140 140)}
+html:not(#v):not(#v) .avatar-stage.avatar-v2[class*=accent-]{--av-accent:rgb(var(--av-rgb));--av-voice:rgb(var(--av-rgb));--av-voice-soft:rgb(var(--av-rgb) / .24)}
+html:not(#v):not(#v) .avatar-v2::before,html:not(#v):not(#v) .avatar-v2::after{display:none!important}
+
+/* Photo / initials. The photo never scales, glows or brightens with voice. */
+html:not(#v):not(#v) .avatar-stage.avatar-v2>.avatar-media{
+  position:absolute!important;inset:calc(var(--av-halo) + 1.5px + var(--av-gap))!important;width:auto!important;height:auto!important;
+  display:grid!important;place-items:center!important;border-radius:50%!important;overflow:hidden!important;border:0!important;z-index:1;
+  background:color-mix(in srgb,var(--av-accent) 13%,var(--design-raised,#232734))!important;
+  box-shadow:inset 0 0 0 1px #ffffff0d!important;filter:none!important;transform:none!important;animation:none!important
+}
+:root[data-color-scheme=light]:not(#v):not(#v) .avatar-stage.avatar-v2>.avatar-media{background:color-mix(in srgb,var(--av-accent) 16%,#eef1f6)!important;box-shadow:inset 0 0 0 1px #0000000d!important}
+html:not(#v):not(#v) .avatar-v2>.avatar-media img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important;border-radius:inherit!important;filter:none!important;transform:none!important;animation:none!important}
+html:not(#v):not(#v) .avatar-v2 .avatar-initials{font-size:clamp(12px,30cqi,44px)!important;line-height:1!important;font-weight:620!important;letter-spacing:-.02em!important;color:#eef0f6!important;text-shadow:none!important;user-select:none}
+:root[data-color-scheme=light]:not(#v):not(#v) .avatar-v2 .avatar-initials{color:#243049!important}
+
+/* Frame ring at rest. Three honest options: nothing, a hairline, an accent line. */
+html:not(#v):not(#v) .avatar-v2>.avatar-ring,html:not(#v):not(#v) .avatar-v2>.avatar-voice{position:absolute;inset:var(--av-halo);border-radius:50%;pointer-events:none;z-index:2}
+html:not(#v):not(#v) .avatar-v2>.avatar-ring{box-shadow:inset 0 0 0 var(--av-ring) var(--av-line);transition:opacity 220ms ease-out}
+html:not(#v):not(#v) .avatar-v2.frame-none>.avatar-ring{opacity:0}
+html:not(#v):not(#v) .avatar-v2.frame-soft{--av-ring:1.5px}
+html:not(#v):not(#v) .avatar-v2.frame-soft>.avatar-ring{box-shadow:inset 0 0 0 var(--av-ring) color-mix(in srgb,var(--av-accent) 78%,transparent)}
+
+/* Voice. Replaces the frame while speaking; thickness and a soft outer band
+   follow the measured level (attack/release are applied in JS). */
+html:not(#v):not(#v) .avatar-v2>.avatar-voice{
+  opacity:0;transition:opacity 260ms ease-out;
+  box-shadow:inset 0 0 0 calc(1.5px + var(--voice-level,0) * (var(--av-gap) * .9)) var(--av-voice),0 0 0 calc(var(--voice-level,0) * var(--av-halo)) var(--av-voice-soft)
+}
+html:not(#v):not(#v) .avatar-v2.is-speaking>.avatar-voice{opacity:1;transition-duration:80ms}
+html:not(#v):not(#v) .avatar-v2.is-speaking>.avatar-ring{opacity:0;transition-duration:80ms}
+html:not(#v):not(#v) .avatar-v2.motion-quiet>.avatar-voice{box-shadow:inset 0 0 0 2px var(--av-voice)}
+html:not(#v):not(#v) .avatar-v2.motion-off>.avatar-voice{display:none}
+html:not(#v):not(#v) .avatar-v2.motion-off.is-speaking>.avatar-ring{opacity:1}
+/* No level-driven motion when the user or the device asks for calm. */
+html:is([data-motion=off],[data-fx=eco]):not(#v):not(#v) .avatar-v2.motion-reactive>.avatar-voice{box-shadow:inset 0 0 0 2px var(--av-voice)}
+@media(prefers-reduced-motion:reduce){html:not(#v):not(#v) .avatar-v2.motion-reactive>.avatar-voice{box-shadow:inset 0 0 0 2px var(--av-voice)}html:not(#v):not(#v) .avatar-v2>:is(.avatar-ring,.avatar-voice){transition:none!important}}
+
+/* Status badge (microphone) sits on the ring, cut out of the surface behind it. */
+html:not(#v):not(#v) .avatar-wrap{position:relative}
+html:not(#v):not(#v) .avatar-wrap>.mic-state{position:absolute!important;right:4%!important;bottom:4%!important;left:auto!important;top:auto!important;width:clamp(16px,24%,22px)!important;height:clamp(16px,24%,22px)!important;min-width:0!important;
+  display:grid!important;place-items:center!important;padding:0!important;border-radius:50%!important;border:2px solid var(--shell-canvas,var(--design-bg,#0d1015))!important;
+  background:var(--shell-tile,#1d222c)!important;color:var(--shell-muted,#9aa3b3)!important;box-shadow:none!important;z-index:3;font-size:12px!important;line-height:1!important;opacity:0;transition:opacity 160ms}
+html:not(#v):not(#v) .avatar-wrap>.mic-state svg{width:58%!important;height:58%!important}
+html:not(#v):not(#v) .avatar-wrap>.mic-state.off{opacity:1;background:#c4525a!important;color:#fff!important}
+
+
+/* ===== live-field.css ===== */
+/* Live room field — the room as a quiet spatial field instead of a card list.
+   Colours come from the shell tokens so dark and light themes stay parallel. */
+.live-field-host{display:none}
+
+
+html[data-room-view=field] #app .product-v7 .live-field-host{display:block;position:relative;flex:1 1 auto;min-height:340px;margin:0 -24px -24px;border-top:1px solid var(--shell-border)}
+
+
+
+.live-field{
+  --field-dot:color-mix(in srgb,var(--shell-text,#e6ebf2) 20%,transparent);
+  --field-zone:color-mix(in srgb,var(--shell-text,#e6ebf2) 26%,transparent);
+  --field-label:var(--shell-muted,#8e98aa);--field-light:64%;
+  position:absolute;inset:0;overflow:hidden;isolation:isolate;touch-action:none;user-select:none;
+  background:radial-gradient(ellipse 60% 56% at 50% 50%,color-mix(in srgb,var(--design-accent) 9%,transparent),transparent 74%)
+}
+:root[data-color-scheme=light] .live-field{--field-dot:#1b263b33;--field-zone:#1b263b47;--field-light:40%}
+.live-field>canvas{position:absolute;inset:0;pointer-events:none}
+
+.field-person{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:6px;z-index:2;will-change:transform;transition:transform 220ms cubic-bezier(.2,.7,.2,1)}
+.field-person.is-dragging{transition:none;z-index:4}
+.field-person .avatar-stage{width:76px!important;height:76px!important}
+.field-person.is-self .avatar-stage{width:92px!important;height:92px!important}
+.field-avatar{display:block;padding:0;margin:0;border:0;background:none;border-radius:50%;cursor:grab;touch-action:none;color:inherit}
+.field-person.is-dragging .field-avatar{cursor:grabbing}
+.field-avatar:focus-visible{outline:2px solid var(--design-accent,#e9a15b);outline-offset:3px}
+@media(hover:hover){.field-avatar:hover .avatar-stage{filter:brightness(1.06)!important}}
+
+
+
+/* Compact: icon · game · session time. "Играет в" and the room count stay in the card view. */
+
+.field-person.is-silenced .avatar-stage,.live-field.is-deafened .field-person:not(.is-self) .avatar-stage{opacity:.45}
+
+
+
+.field-pop{position:absolute;left:0;top:0;z-index:6;width:232px;padding:14px;border-radius:12px;background:var(--shell-panel,#151920);border:1px solid var(--shell-border);color:var(--shell-text);box-shadow:0 18px 50px -14px #0008}
+.field-pop[hidden]{display:none}
+.field-pop header b{display:block;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.field-pop header small{display:block;font-size:12px;color:var(--shell-muted);margin:3px 0 12px}
+.field-pop label{display:flex;justify-content:space-between;font-size:12px;color:var(--shell-muted);margin-bottom:6px}
+.field-pop output{color:var(--shell-text);font-variant-numeric:tabular-nums}
+.field-pop input[type=range]{width:100%;accent-color:var(--design-accent,#e9a15b);margin:0}
+
+
+
+
+
+
+
+
+.live-field.is-alone::after{content:'Ты в комнате один. Пригласи друзей — они появятся вокруг тебя';position:absolute;left:50%;top:calc(50% + 78px);transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);text-align:center;font-size:12px;color:var(--shell-muted)}
+
+
+
+.layout-preview.layout-field{display:grid;place-items:center;position:relative;border-radius:50%}
+.layout-preview.layout-field i{position:absolute;width:10px;height:10px;border-radius:50%;background:currentColor;opacity:.55}
+.layout-preview.layout-field i:nth-child(1){width:14px;height:14px;opacity:.9}
+.layout-preview.layout-field i:nth-child(2){transform:translate(-20px,-12px)}
+.layout-preview.layout-field i:nth-child(3){transform:translate(20px,-8px)}
+.layout-preview.layout-field i:nth-child(4){transform:translate(4px,18px)}
+
+@media(max-width:760px){
+  html[data-room-view=field] #app .product-v7 .live-field-host{margin:0 -16px -16px;min-height:300px}
+  .field-person .avatar-stage{width:58px!important;height:58px!important}
+  .field-person.is-self .avatar-stage{width:72px!important;height:72px!important}
+
+}
+@media(prefers-reduced-motion:reduce){.field-person{transition:none}}
+
+/* Voice on the field (stage 1): every value below follows --lv, the person's
+   smoothed loudness on a perceptual scale. Nothing moves in silence. */
+.field-avatar,.field-self{transform:scale(calc(1 + var(--lv,0) * .07));transform-origin:50% 50%;transition:transform 70ms linear,opacity 260ms ease}
+
+
+
+
+@keyframes field-arrive{from{opacity:0;transform:scale(.6)}60%{opacity:1}to{opacity:1;transform:scale(1)}}
+@keyframes field-leave{to{opacity:0;transform:scale(.85);filter:blur(2px)}}
+.field-person.is-arriving :is(.field-avatar,.field-self){animation:field-arrive 620ms cubic-bezier(.2,.8,.2,1)}
+.field-person.is-arriving :is(.field-name,.field-volume,.field-activity){animation:field-arrive 620ms 120ms both}
+.field-person.is-leaving{pointer-events:none;transition:none}
+.field-person.is-leaving>*{animation:field-leave 460ms ease-in forwards}
+@media(prefers-reduced-motion:reduce){.field-avatar,.field-self{transform:none!important}.field-person :is(.field-avatar,.field-self,.field-name,.field-volume,.field-activity){animation:none!important}}
+
+/* Room event line: one quiet pill, top centre, never a stack. */
+.event-line{position:absolute;top:10px;left:50%;z-index:7;display:flex;align-items:center;gap:8px;max-width:calc(100% - 32px);padding:6px 14px 6px 10px;border-radius:999px;
+  background:color-mix(in srgb,var(--shell-panel) 88%,transparent);border:1px solid var(--shell-border);color:var(--shell-muted);font-size:12px;line-height:1.35;
+  backdrop-filter:blur(8px);box-shadow:0 8px 24px -16px #0008;pointer-events:none;opacity:0;transform:translate(-50%,-6px);transition:opacity 220ms ease,transform 220ms ease}
+.event-line.is-visible{opacity:1;transform:translate(-50%,0)}
+.event-line i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--design-accent)}
+.event-line[data-kind=leave] i{background:var(--shell-soft)}
+.event-line[data-kind=screen] i{background:rgb(var(--voice-blue))}
+.event-line[data-kind=sound] i{background:rgb(var(--voice-rose))}
+.event-line b{color:var(--shell-text);font-weight:600}
+.event-line .event-line-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.event-line span span{color:var(--shell-muted)}
+@media(prefers-reduced-motion:reduce){.event-line{transition:none}}
+
+/* Stage 2: game satellite, quick actions, focus, reactions, touch. */
+.field-avatar,.field-self{position:relative}
+
+
+
+
+
+
+
+
+
+
+
+
+
+.field-pop [data-pop-focus][aria-pressed=true]{background:color-mix(in srgb,var(--design-accent) 18%,transparent);border-color:transparent;color:var(--shell-text)}
+.field-pop.is-sheet{left:8px!important;right:8px;top:auto!important;bottom:8px;width:auto!important;transform:none!important;border-radius:18px;padding:16px 16px 12px}
+
+
+
+
+@keyframes field-reaction{0%{opacity:0;scale:.4}15%{opacity:1;scale:1.25}30%{scale:1}80%{opacity:1;translate:0 -26px}100%{opacity:0;translate:0 -40px}}
+.event-line[data-kind=reaction] i{background:rgb(var(--voice-rose))}
+/* Touch: larger targets, no accidental text selection, sheet controls sized for thumbs. */
+@media(pointer:coarse){
+  .field-avatar::after{content:'';position:absolute;inset:-12px;border-radius:50%}
+  .field-pop :is(button,input[type=range]){min-height:44px}
+
+}
+
+@keyframes field-sound{0%{opacity:0;scale:.7}10%{opacity:1;scale:1.06}18%{scale:1}82%{opacity:1}100%{opacity:0;translate:-50% calc(-100% - 10px)}}
+
+/* Stage B: social layer on the field. Badges sit on the avatar rim, never over the face. */
+.field-avatar.field-self{cursor:pointer}
+
+
+
+
+
+@keyframes field-hand{0%{transform:translateY(8px) scale(.4);opacity:0}60%{transform:translateY(-3px) rotate(-12deg)}80%{transform:rotate(8deg)}100%{transform:none;opacity:1}}
+/* Busy / DND / away: presence fades, voice still shows when they speak. */
+.field-person[data-status=away] :is(.field-avatar .avatar-stage,.field-name){opacity:.5;filter:saturate(.4)}
+
+/* Weak connection: the avatar dims and the aura flickers (tick in live-field.js). */
+.field-person.is-weak .field-avatar .avatar-stage{animation:field-weak 1.6s ease-in-out infinite}
+.field-person.is-reconnecting .field-avatar .avatar-stage{opacity:.4;filter:grayscale(.8)}
+
+
+@keyframes field-weak{0%,100%{opacity:1}50%{opacity:.55}}
+
+
+@keyframes field-greet-in{from{opacity:0;transform:translateY(-6px)}}
+@keyframes field-greet-out{to{opacity:0;transform:translateY(-4px)}}
+/* @mention: the avatar glows briefly. */
+.field-person.is-mentioned .field-avatar .avatar-stage{animation:field-mention 1.2s ease-out 2}
+@keyframes field-mention{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--design-accent) 70%,transparent)}100%{box-shadow:0 0 0 18px transparent}}
+
+
+
+
+
+
+
+.field-pop :is(.field-pop-self,.field-pop-status) button:focus-visible{outline:2px solid var(--design-accent);outline-offset:1px}
+/* Participant list marks. */
+.person-card .hand-tag,.person-card .status-tag{background:var(--shell-tile);color:var(--shell-text)}
+.person-card.hand-raised{box-shadow:inset 3px 0 0 var(--design-accent,#e9a15b)}
+@media(prefers-reduced-motion:reduce){.field-person.is-weak .field-avatar .avatar-stage,.field-person.is-mentioned .field-avatar .avatar-stage{animation:none}}
+.presence-social{font-size:12px;font-weight:400;margin-left:2px}
+
+/* Stage C: one motion language. Popovers open like dialogs (rise + fade, 180 ms). */
+.field-pop:not([hidden]):not(.is-closing){animation:field-pop-in 180ms cubic-bezier(.2,.8,.2,1)}
+.field-pop.is-closing{pointer-events:none}
+@keyframes field-pop-in{from{opacity:0;translate:0 6px;scale:.985}}
+/* Loading rooms: calm placeholders instead of a spinner. */
+.directory-skeleton{display:grid;gap:8px;width:100%;margin-top:14px}
+.directory-skeleton i{display:block;height:54px;border-radius:12px;background:linear-gradient(90deg,var(--shell-tile,#ffffff0d) 0%,color-mix(in srgb,var(--shell-tile,#ffffff0d) 60%,var(--shell-text,#fff) 6%) 50%,var(--shell-tile,#ffffff0d) 100%);background-size:220% 100%;animation:directory-shimmer 1.4s ease-in-out infinite}
+.directory-skeleton i:nth-child(2){opacity:.7}.directory-skeleton i:nth-child(3){opacity:.45}
+@keyframes directory-shimmer{from{background-position:120% 0}to{background-position:-100% 0}}
+@media(prefers-reduced-motion:reduce){.field-pop:not([hidden]){animation:none}.directory-skeleton i{animation:none}}
+html[data-motion=off] .directory-skeleton i,html[data-motion=off] .field-pop{animation:none}
+
+/* ===== hearth.css ===== */
+/* VEYNELO "Очаг" — the whole-application visual language.
+   Principles: one canvas, hairlines instead of boxes; only things that float
+   (dock, popovers, dialogs) are elevated; warm light marks what is alive.
+   Colours come only from tokens.css / design.js. Loaded last; selectors use
+   :not(#v) to outrank older layered sheets instead of adding more !important. */
+html:not(#v){
+  --h-r-s:10px;--h-r-m:14px;--h-r-l:18px;--h-pill:999px;
+  --h-float:0 18px 48px -22px rgb(0 0 0 / .55),0 2px 6px -2px rgb(0 0 0 / .18);
+  --h-tonal:color-mix(in srgb,var(--shell-text) 6%,transparent);
+  --h-tonal-hover:color-mix(in srgb,var(--shell-text) 10%,transparent);
+  --h-live:rgb(var(--voice-amber));
+  accent-color:var(--design-accent);
+}
+:root[data-color-scheme=light]:not(#v){--h-float:0 18px 44px -24px rgb(60 40 20 / .35),0 2px 6px -2px rgb(60 40 20 / .12)}
+html:not(#v) ::selection{background:color-mix(in srgb,var(--design-accent) 35%,transparent)}
+html:not(#v) *{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--shell-text) 16%,transparent) transparent}
+html:not(#v) ::-webkit-scrollbar{width:10px;height:10px}
+html:not(#v) ::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--shell-text) 15%,transparent)!important;border:3px solid transparent;border-radius:10px;background-clip:padding-box}
+html:not(#v) ::-webkit-scrollbar-track{background:transparent!important}
+html:not(#v) :is(button,a,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--design-accent)!important;outline-offset:2px}
+
+/* ── Topbar ─────────────────────────────────────────────────────────── */
+html:not(#v) #app .product-v7 .v55-topbar{background:transparent!important;border-bottom:1px solid var(--shell-border)!important;box-shadow:none!important}
+html:not(#v) #app .product-v7 .v55-brand{gap:10px!important;font-family:var(--font-display);font-weight:650!important;letter-spacing:-.02em;color:var(--shell-text)!important}
+html:not(#v) #app .product-v7 :is(.v55-brand,.v55-room-brand) img{width:28px!important;height:28px!important;border-radius:8px;filter:none!important}
+html:not(#v) #app .product-v7 .v55-top-actions button{background:transparent!important;border:0!important;color:var(--shell-muted)!important;border-radius:var(--h-pill)!important;padding:6px 12px!important}
+html:not(#v) #app .product-v7 .v55-top-actions button:hover{background:var(--h-tonal)!important;color:var(--shell-text)!important}
+html:not(#v) #app .product-v7 .theme-switch{border:0!important;background:var(--h-tonal)!important;border-radius:var(--h-pill)!important;color:var(--shell-muted)!important}
+
+/* ── Navigation (lobby sidebar and room channels): a quiet list ─────── */
+html:not(#v) #app .product-v7 :is(.v55-sidebar,.andu-channels){background:var(--shell-canvas)!important;border-right:1px solid var(--shell-border)!important;box-shadow:none!important}
+html:not(#v) #app .product-v7 .v55-sidebar-head span{font-size:12px!important;letter-spacing:.02em!important;text-transform:none!important;color:var(--shell-soft)!important;font-weight:600!important}
+html:not(#v) #app .product-v7 :is(.v55-sidebar nav>button,.v55-sidebar-links button,.andu-channel,.desk-room-navigation>button){border:0!important;border-radius:var(--h-r-s)!important;background:transparent!important;color:var(--shell-muted)!important;box-shadow:none!important;min-height:40px}
+html:not(#v) #app .product-v7 :is(.v55-sidebar nav>button,.v55-sidebar-links button,.andu-channel,.desk-room-navigation>button):hover{background:var(--h-tonal)!important;color:var(--shell-text)!important}
+html:not(#v) #app .product-v7 :is(.v55-sidebar nav>button.active,.andu-channel.active,.desk-room-navigation .current){background:var(--h-tonal)!important;color:var(--shell-text)!important;box-shadow:inset 3px 0 0 var(--design-accent)!important}
+html:not(#v) #app .product-v7 :is(.v55-sidebar nav>button.active,.andu-channel.active) :is(svg,span){color:var(--design-accent)!important}
+
+html:not(#v) #app .product-v7 .sidebar-profile-button{border:0!important;background:transparent!important;border-radius:var(--h-r-m)!important}
+html:not(#v) #app .product-v7 .sidebar-profile-button:hover{background:var(--h-tonal)!important}
+
+
+
+/* ── Buttons: one primary (amber pill), tonal secondary, quiet ghost ── */
+html:not(#v) #app .product-v7 :is(#newRoomRail,#copy.invite-button,.andu-join-button,[data-directory-create],#stageInvite){background:var(--design-accent)!important;color:var(--design-on-accent)!important;border:0!important;border-radius:var(--h-pill)!important;box-shadow:0 8px 22px -12px color-mix(in srgb,var(--design-accent) 70%,transparent)!important;font-weight:650!important}
+html:not(#v) #app .product-v7 :is(#newRoomRail,#copy.invite-button,.andu-join-button,[data-directory-create],#stageInvite):hover{filter:brightness(1.06)}
+html:not(#v) #app .product-v7 .mini-action,html:not(#v) #app .product-v7 .directory-refresh{background:var(--h-tonal)!important;border:0!important;border-radius:var(--h-pill)!important;color:var(--shell-text)!important;box-shadow:none!important}
+
+
+/* ── Lobby: a greeting and a room shelf, not a dashboard ─────────────── */
+html:not(#v) #app .product-v7 .v55-connect-surface{background:transparent!important}
+
+
+
+html:not(#v) #app .product-v7 .desk-eyebrow{text-transform:none!important;letter-spacing:0!important;font-size:12px!important;color:var(--shell-soft)!important;font-family:ui-monospace,'Cascadia Mono',Consolas,monospace}
+html:not(#v) #app .product-v7 .server-directory-head h2{font-family:var(--font-display);font-size:17px!important;font-weight:620!important}
+html:not(#v) #app .product-v7 .product-directory-search{border:0!important;background:var(--h-tonal)!important;border-radius:var(--h-pill)!important;padding:4px 16px!important;box-shadow:none!important}
+html:not(#v) #app .product-v7 .product-directory-search input{background:transparent!important;border:0!important;color:var(--shell-text)!important}
+html:not(#v) #app .product-v7 .directory-filters button{border:0!important;border-radius:var(--h-pill)!important;background:transparent!important;color:var(--shell-muted)!important;padding:6px 12px!important}
+html:not(#v) #app .product-v7 .directory-filters button[aria-pressed=true]{background:var(--h-tonal)!important;color:var(--shell-text)!important}
+/* Room shelf: tiles; rooms where people talk carry a warm light. */
+html:not(#v) #app .product-v7 .lobby-discovery-panel .directory-group{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin:0 0 20px!important}
+html:not(#v) #app .product-v7 .lobby-discovery-panel .directory-group h4{grid-column:1/-1;margin:12px 0 0!important;text-transform:none!important;letter-spacing:0!important;font-size:13px!important;color:var(--shell-muted)!important;font-weight:600!important}
+html:not(#v) #app .product-v7 .lobby-discovery-panel .directory-room{display:grid!important;grid-template-columns:40px minmax(0,1fr);grid-template-rows:auto auto;align-items:start;gap:4px 12px!important;min-height:112px!important;padding:16px!important;margin:0!important;
+  border:1px solid var(--shell-border)!important;border-radius:var(--h-r-l)!important;background:var(--shell-panel)!important;box-shadow:none!important;text-align:left;transition:transform 160ms ease,border-color 160ms ease,background 160ms ease}
+html:not(#v) #app .product-v7 .lobby-discovery-panel .directory-room:hover{border-color:color-mix(in srgb,var(--design-accent) 45%,var(--shell-border))!important;transform:translateY(-1px)}
+html:not(#v) #app .product-v7 .lobby-discovery-panel .directory-room.is-active{background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--h-live) 16%,transparent),transparent 60%),var(--shell-panel)!important;border-color:color-mix(in srgb,var(--h-live) 38%,var(--shell-border))!important}
+html:not(#v) #app .product-v7 .lobby-discovery-panel .directory-emblem{grid-row:1/3;width:40px!important;height:40px!important;border-radius:50%!important;display:grid!important;place-items:center;background:var(--h-tonal)!important;color:var(--design-accent)!important;font-size:17px}
+html:not(#v) #app .product-v7 .lobby-discovery-panel .directory-room.is-active .directory-emblem{background:color-mix(in srgb,var(--h-live) 22%,transparent)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--h-live) 10%,transparent)}
+html:not(#v) #app .product-v7 .lobby-discovery-panel .directory-room-info b{font-family:var(--font-display);font-size:15px!important;font-weight:620}
+html:not(#v) #app .product-v7 .lobby-discovery-panel .directory-room-info small{color:var(--shell-soft)!important;font-family:ui-monospace,'Cascadia Mono',Consolas,monospace;font-size:12px}
+html:not(#v) #app .product-v7 .lobby-discovery-panel .directory-room-meta{grid-column:2;display:flex!important;align-items:baseline;gap:8px;flex-direction:row!important;text-align:left!important}
+html:not(#v) #app .product-v7 .lobby-discovery-panel .directory-room-meta b{font-size:13px!important}
+html:not(#v) #app .product-v7 .lobby-discovery-panel .directory-room-meta>small{color:var(--design-accent)!important;font-weight:600}
+html:not(#v) #app .product-v7 .lobby-discovery-panel .directory-people>span{background:var(--h-tonal)!important;border-radius:var(--h-pill)!important;padding:2px 8px!important}
+html:not(#v) #app .product-v7 .lobby-discovery-panel .directory-people i{background:var(--h-live)!important}
+html:not(#v) #app .product-v7 .directory-empty{border:1px dashed var(--shell-border)!important;border-radius:var(--h-r-l)!important;background:transparent!important;align-items:flex-start;padding:32px!important}
+html:not(#v) #app .product-v7 .directory-empty-mark{color:var(--design-accent)!important}
+/* Join form: a floating sheet, not a boxed form. */
+html:not(#v) #app .product-v7 .v55-connect-form{border:1px solid var(--shell-border)!important;border-radius:var(--h-r-l)!important;background:var(--shell-panel)!important;box-shadow:var(--h-float)!important}
+html:not(#v) #app .product-v7 .v55-connect-form :is(input,select,textarea),html:not(#v) .modal :is(input:not([type=range]):not([type=checkbox]):not([type=color]),select,textarea){background:var(--shell-canvas)!important;border:1px solid var(--shell-border)!important;border-radius:var(--h-r-s)!important;color:var(--shell-text)!important;box-shadow:none!important}
+html:not(#v) #app .product-v7 .v55-connect-form :is(input,select,textarea):focus{border-color:var(--design-accent)!important}
+
+/* ── People panel ──────────────────────────────────────────────────── */
+html:not(#v) #app .product-v7 .server-presence-panel{background:var(--shell-canvas)!important}
+html:not(#v) #app .product-v7 .presence-heading h2{font-family:var(--font-display);font-weight:620}
+html:not(#v) #app .product-v7 .presence-monogram{border-radius:50%!important;border:0!important;background:var(--h-tonal)!important;color:var(--shell-text)!important}
+html:not(#v) #app .product-v7 .presence-monogram i{border-color:var(--shell-canvas)!important;background:var(--h-live)!important}
+html:not(#v) #app .product-v7 .presence-person[data-status=away] .presence-monogram i{background:rgb(var(--voice-rose))!important}
+html:not(#v) #app .product-v7 .presence-tabs button[aria-pressed=true]{border-color:var(--design-accent)!important}
+
+html:not(#v) #app .product-v7 .room-emblem{border:0!important;background:color-mix(in srgb,var(--design-accent) 16%,transparent)!important;color:var(--design-accent)!important;border-radius:50%!important}
+
+
+
+html:not(#v) #app .product-v7 #roomViewQuick{border:0!important;background:var(--h-tonal)!important;border-radius:var(--h-pill)!important;color:var(--shell-text)!important}
+
+
+
+
+
+
+
+/* ── Chat ──────────────────────────────────────────────────────────── */
+html:not(#v) #app .product-v7 .vox-chat-panel{background:var(--shell-canvas)!important;border-left:1px solid var(--shell-border)!important;box-shadow:none!important}
+html:not(#v) #app .product-v7 .vox-chat-panel>header b{font-family:var(--font-display);font-weight:620}
+html:not(#v) #app .product-v7 .vox-chat-bubble{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+html:not(#v) #app .product-v7 .vox-chat-message.own .vox-chat-bubble{background:transparent!important}
+html:not(#v) #app .product-v7 .vox-chat-bubble header b{color:var(--who,var(--shell-text))!important}
+html:not(#v) #app .product-v7 .vox-chat-avatar{border-radius:50%!important;background:color-mix(in srgb,var(--who,var(--shell-text)) 18%,transparent)!important;color:var(--who,var(--shell-text))!important;border:0!important}
+html:not(#v) #app .product-v7 .vox-chat-composer{border:1px solid var(--shell-border)!important;border-radius:var(--h-r-m)!important;background:var(--shell-panel)!important;box-shadow:none!important}
+html:not(#v) #app .product-v7 .vox-chat-composer button[type=submit]{background:var(--design-accent)!important;color:var(--design-on-accent)!important;border-radius:10px!important;border:0!important}
+
+/* ── Dialogs: floating sheets with one quiet navigation ────────────── */
+html:not(#v) .modal-bg{background:color-mix(in srgb,var(--shell-canvas) 70%,transparent)!important;backdrop-filter:blur(10px) saturate(110%)!important}
+html:not(#v) .modal:not(.profile-studio){background:var(--shell-panel)!important;border:1px solid var(--shell-border)!important;border-radius:22px!important;box-shadow:var(--h-float)!important;color:var(--shell-text)!important}
+html:not(#v) .modal:not(.profile-studio) :is(h2,h3){font-family:var(--font-display);letter-spacing:-.02em}
+html:not(#v) .settings-modal-v55 [data-settings-tab]{border:0!important;border-radius:var(--h-r-s)!important;background:transparent!important;color:var(--shell-muted)!important;box-shadow:none!important}
+html:not(#v) .settings-modal-v55 [data-settings-tab][aria-pressed=true]{background:var(--h-tonal)!important;color:var(--shell-text)!important;box-shadow:inset 3px 0 0 var(--design-accent)!important}
+html:not(#v) .modal:not(.profile-studio) :is(.secondary-button,.mini-action,button.ghost){background:var(--h-tonal)!important;border:0!important;border-radius:var(--h-pill)!important;color:var(--shell-text)!important}
+html:not(#v) .modal:not(.profile-studio) :is(.primary,.compact-primary){background:var(--design-accent)!important;color:var(--design-on-accent)!important;border:0!important;border-radius:var(--h-pill)!important}
+html:not(#v) .modal:not(.profile-studio) :is(.mic-meter,.level-meter,.mic-level){background:var(--h-tonal)!important;border-radius:var(--h-pill)!important}
+html:not(#v) :is(#micLevelFill,.lobby-meter i){background:linear-gradient(90deg,rgb(var(--voice-green)),var(--design-accent))!important;border-radius:var(--h-pill)!important}
+html:not(#v) .toast-host .toast{background:var(--shell-panel)!important;border:1px solid var(--shell-border)!important;border-radius:var(--h-r-m)!important;box-shadow:var(--h-float)!important;color:var(--shell-text)!important}
+
+@media(prefers-reduced-motion:reduce){html:not(#v) #app .product-v7 .lobby-discovery-panel .directory-room{transition:none}}
+
+html:not(#v) #app .product-v7:is(.room-shell,.lobby-v55){background:var(--shell-canvas)!important;background-image:none!important}
+
+html:not(#v) #app .product-v7 .vox-chat-panel>header :is(b,small){color:var(--shell-text)!important}
+html:not(#v) #app .product-v7 .vox-chat-panel>header small{color:var(--shell-muted)!important}
+html:not(#v) #app .product-v7 .vox-chat-panel>header>div>span{background:var(--h-tonal)!important;border:0!important;color:var(--design-accent)!important;border-radius:50%!important}
+/* Tile meta reads as one line: "2 / 6 · Присоединиться". */
+html:not(#v) #app .product-v7 .lobby-discovery-panel .directory-room-meta b{display:inline-flex!important;align-items:baseline;gap:2px}
+html:not(#v) #app .product-v7 .lobby-discovery-panel .directory-room-meta b small{display:inline!important;color:var(--shell-soft)!important;font-size:12px!important}
+html:not(#v) #app .product-v7 .directory-filters{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}
+html:not(#v) #app .product-v7 .directory-filters button{white-space:nowrap!important;flex:none}
+@media(max-width:760px){
+
+  html:not(#v) #app .product-v7 .lobby-discovery-panel .directory-group{grid-template-columns:1fr}
+  html:not(#v) #app .product-v7 .lobby-discovery-panel .directory-room{min-height:96px!important}
+}
+html:not(#v) #app .product-v7 .lobby-discovery-panel .directory-room-meta b,html:not(#v) #app .product-v7 .lobby-discovery-panel .directory-room-meta b small{display:inline!important;white-space:nowrap!important;width:auto!important}
+html:not(#v) #app .product-v7 .lobby-discovery-panel .directory-room-meta{flex-wrap:wrap;white-space:nowrap}
+
+
+/* Mid widths (≈900–1200px): the room header yields before it overflows under the people panel. */
+html:not(#v) #app .product-v7 :is(.room-app,.room-header,.room-title-wrap){min-width:0!important}
+
+
+@media(max-width:1200px){html:not(#v) #app .product-v7 #copy.invite-button span{display:none!important}html:not(#v) #app .product-v7 #copy.invite-button{padding:0 12px!important;min-width:40px}}
+
+
+/* ===== chat-extras.css ===== */
+/* Chat extras: reactions under messages, reaction picker, @mentions, mention suggestions. */
+html:not(#v) .vox-chat-message .chat-reactions{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+html:not(#v) .chat-reaction{display:inline-flex;align-items:center;gap:4px;min-height:24px;padding:0 8px;border-radius:999px;border:1px solid var(--shell-border);background:var(--shell-tile);color:var(--shell-text);font:inherit;font-size:12px;line-height:1;cursor:pointer;transition:background 120ms ease,border-color 120ms ease}
+html:not(#v) .chat-reaction span{font-size:13px}
+html:not(#v) .chat-reaction b{font-weight:600;font-variant-numeric:tabular-nums;color:var(--shell-muted)}
+html:not(#v) .chat-reaction.is-mine{border-color:color-mix(in srgb,var(--design-accent) 55%,transparent);background:color-mix(in srgb,var(--design-accent) 16%,var(--shell-tile))}
+html:not(#v) .chat-reaction.is-mine b{color:var(--shell-text)}
+html:not(#v) .chat-reaction:hover{border-color:color-mix(in srgb,var(--design-accent) 40%,var(--shell-border))}
+html:not(#v) .chat-reaction:focus-visible,html:not(#v) .chat-reaction-picker button:focus-visible{outline:2px solid var(--design-accent);outline-offset:1px}
+html:not(#v) .chat-reaction-picker{display:flex;gap:2px;margin-top:6px;padding:3px;width:max-content;border-radius:999px;background:var(--shell-panel);border:1px solid var(--shell-border);box-shadow:0 8px 20px -12px #0009;animation:chat-picker-in 160ms cubic-bezier(.2,.8,.2,1)}
+html:not(#v) .chat-reaction-picker button{width:30px;height:30px;border:0;border-radius:50%;background:transparent;font-size:16px;line-height:1;cursor:pointer;transition:transform 120ms ease,background 120ms ease}
+html:not(#v) .chat-reaction-picker button:hover{background:var(--shell-tile);transform:scale(1.12)}
+@keyframes chat-picker-in{from{opacity:0;translate:0 -4px}}
+html:not(#v) .chat-mention{padding:0 3px;border-radius:4px;background:color-mix(in srgb,var(--design-accent) 16%,transparent);color:inherit;font-weight:600}
+html:not(#v) .chat-mention.is-me{background:color-mix(in srgb,var(--design-accent) 34%,transparent)}
+html:not(#v) .vox-chat-message.mentions-me .vox-chat-bubble{box-shadow:inset 3px 0 0 var(--design-accent)}
+html:not(#v) .chat-mention-picker{position:absolute;left:10px;bottom:calc(100% + 6px);z-index:20;display:grid;min-width:180px;max-width:calc(100% - 20px);padding:4px;border-radius:10px;background:var(--shell-panel);border:1px solid var(--shell-border);box-shadow:0 14px 34px -16px #000a}
+html:not(#v) .chat-mention-picker[hidden]{display:none}
+html:not(#v) .chat-mention-picker button{min-height:32px;padding:0 10px;border:0;border-radius:7px;background:transparent;color:var(--shell-text);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+html:not(#v) .chat-mention-picker button[aria-selected=true],html:not(#v) .chat-mention-picker button:hover{background:var(--shell-tile)}
+html:not(#v) #chatForm{position:relative}
+@media(prefers-reduced-motion:reduce){html:not(#v) .chat-reaction-picker{animation:none}}
+html[data-motion=off] .chat-reaction-picker{animation:none}
+
+/* Emoji-only messages (1–3 emoji): large, no extra framing — like stickers. */
+html:not(#v) #app .vox-chat-message.is-jumbo .vox-chat-bubble>p{font-size:38px!important;line-height:1.15!important;letter-spacing:2px}
+
+[data-chat-react-open] svg{width:15px;height:15px}
+
+/* ===== interactions.css ===== */
+/* Interaction helpers: shortcut tooltips, drop zones, lobby room preview, create-room card. */
+
+/* Shortcut tooltip: one element, positioned by ui-hints.js, never takes clicks. */
+.shortcut-tip{position:fixed;left:0;top:0;z-index:900;display:flex;align-items:center;gap:8px;padding:5px 6px 5px 10px;border-radius:8px;background:var(--shell-panel,#1b1814);border:1px solid var(--shell-border,#ffffff1a);color:var(--shell-text,#eee);font:500 12px/1.2 var(--font-ui,inherit);box-shadow:0 10px 26px -12px #000a;pointer-events:none;white-space:nowrap;animation:tip-in 140ms ease-out}
+.shortcut-tip[hidden]{display:none}
+.shortcut-tip kbd{min-width:20px;padding:2px 6px;border-radius:5px;background:var(--shell-tile,#ffffff12);border:1px solid var(--shell-border,#ffffff1a);font:600 12px/1.3 var(--font-mono,ui-monospace,monospace);color:var(--shell-text,#eee);text-align:center}
+@keyframes tip-in{from{opacity:0;translate:0 3px}}
+
+/* Drop zones: a dashed ring and a sentence, green-ish when OK, red when the file is wrong. */
+.drop-ready,.drop-bad{position:relative;outline:2px dashed color-mix(in srgb,var(--design-accent,#e9a15b) 80%,transparent)!important;outline-offset:3px}
+.drop-bad{outline-color:#d0595f!important}
+.drop-ready::after,.drop-bad::after{content:attr(data-drop-hint);position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:10px;border-radius:inherit;background:color-mix(in srgb,var(--shell-canvas,#100e0c) 72%,transparent);color:var(--shell-text,#fff);font:600 13px/1.3 var(--font-ui,inherit);text-align:center;pointer-events:none}
+.drop-bad::after{color:#f1a2a6}
+
+/* Lobby: live room preview next to the hovered card. */
+.room-preview{position:fixed;left:0;top:0;z-index:600;width:260px;padding:12px;border-radius:14px;background:var(--shell-panel,#1b1814);border:1px solid var(--shell-border,#ffffff1a);color:var(--shell-text,#eee);box-shadow:0 18px 44px -18px #000b;pointer-events:none;animation:field-pop-in 180ms cubic-bezier(.2,.8,.2,1)}
+.room-preview header{display:flex;gap:10px;align-items:center}
+
+.room-preview header b{display:block;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px}
+.room-preview header small{display:block;margin-top:2px;font-size:12px;color:var(--shell-muted,#999)}
+.room-preview-live{display:flex;align-items:center;gap:7px;margin:10px 0 0;font-size:12px;color:var(--shell-muted,#aaa)}
+.room-preview-live i{width:7px;height:7px;border-radius:50%;background:var(--shell-muted,#888);flex:none}
+.room-preview-live.is-live{color:var(--shell-text,#eee)}
+.room-preview-live.is-live i{background:#6fcf97;box-shadow:0 0 0 0 #6fcf9788;animation:preview-live 1.6s ease-out infinite}
+@keyframes preview-live{to{box-shadow:0 0 0 8px transparent}}
+.room-preview-people{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.room-preview-person{display:flex;flex-direction:column;align-items:center;gap:3px;width:48px}
+.room-preview-person i{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--shell-tile,#ffffff12);font-style:normal;font-size:12px;font-weight:700;box-shadow:0 0 0 2px transparent;transition:box-shadow 160ms ease}
+.room-preview-person.is-speaking i{box-shadow:0 0 0 2px #6fcf97,0 0 12px #6fcf9766}
+.room-preview-person small{max-width:48px;font-size:12px;color:var(--shell-muted,#aaa);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.room-preview-note{margin:8px 0 0;font-size:12px;color:var(--shell-muted,#aaa)}
+
+/* Create room: how the card will look in the catalogue. */
+.create-room-preview{margin:-2px 0 12px}
+.create-room-preview-label{display:block;margin-bottom:6px;font-size:12px;color:var(--shell-muted,#999)}
+.create-room-preview-card{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px dashed var(--shell-border,#ffffff22);background:var(--shell-tile,#ffffff08)}
+.create-room-preview-card .directory-emblem{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:9px;background:color-mix(in srgb,var(--design-accent,#e9a15b) 18%,transparent)}
+.create-room-preview-card b{display:block;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.create-room-preview-card small{display:block;font-size:12px;color:var(--shell-muted,#999)}
+.create-room-preview-card>span:nth-child(2){flex:1;min-width:0}
+.create-room-preview-card em{font-style:normal;font-size:12px;color:var(--shell-muted,#999);white-space:nowrap}
+
+@media(prefers-reduced-motion:reduce){.shortcut-tip,.room-preview,.room-preview-live.is-live i{animation:none}}
+html[data-motion=off] :is(.shortcut-tip,.room-preview,.room-preview-live.is-live i){animation:none}
+
+/* ===== brand.css ===== */
+/* VEYNELO brand: lockup in headers and the lobby hero ("витрина"). */
+.vx-brand{display:inline-flex;align-items:center;gap:9px;color:var(--shell-text);line-height:0}
+.vx-brand .vx-mark{flex:none;filter:drop-shadow(0 2px 6px color-mix(in srgb,#e98a5f 35%,transparent))}
+.vx-brand .vx-wordmark{display:block;flex:none}
+.vx-brand small{line-height:1;margin-left:2px;padding:3px 7px;border-radius:999px;background:var(--shell-tile);color:var(--shell-muted);font:600 12px/1 var(--font-ui,inherit);letter-spacing:.02em}
+html:not(#v) #app .v55-brand{display:inline-flex;align-items:center;gap:0;padding:6px 8px;border-radius:12px;background:transparent}
+html:not(#v) #app .v55-brand:hover{background:var(--shell-tile)}
+html:not(#v) #app .v55-brand>img,html:not(#v) #app .v55-room-brand>img{display:none}
+html:not(#v) #app .v55-room-brand{display:flex;align-items:center}
+.first-run-brand{display:flex;align-items:center;gap:12px}
+.first-run-brand b{display:block;line-height:0;color:var(--shell-text,#f1e9df)}
+.about-mark{display:inline-block;line-height:0;background:none!important;box-shadow:none!important}
+.application-about h2{line-height:0;color:var(--shell-text)}
+
+
+
+
+
+
+@keyframes hero-glow{50%{box-shadow:0 18px 56px -10px color-mix(in srgb,#e98a5f 75%,transparent),0 0 0 1px color-mix(in srgb,#f4b56d 40%,transparent)}}
+@keyframes hero-breathe{50%{transform:scale(1.06);opacity:.7}}
+@media(max-width:640px){
+
+
+
+  .vx-brand .vx-wordmark{height:15px;width:auto}
+}
+@media(prefers-reduced-motion:reduce){html:not(#v) #app .lobby-v55 :is(.lobby-hero-mark,.v55-connect-copy::before){animation:none}}
+
+
+/* Legacy rules size every svg in buttons/headers; the brand keeps its own size. */
+html:not(#v) svg.vx-mark,html:not(#v) svg.vx-wordmark{width:var(--vx-w)!important;height:var(--vx-h)!important;min-width:0!important;max-width:none!important;flex:none!important}
+@media(max-width:640px){html:not(#v) .vx-brand svg.vx-wordmark{--vx-w:78px!important;--vx-h:15px!important}}
+html:not(#v) #app .vx-brand{display:inline-flex!important;flex-direction:row!important;align-items:center!important;gap:9px!important;width:auto!important}
+
+/* Boot splash (index.html), visible until the first render replaces #app. */
+.vx-boot{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:22px;background:#141110}
+@media(prefers-color-scheme:light){.vx-boot{background:#f5efe7}}
+.vx-boot-mark{width:88px;height:88px;border-radius:22px;box-shadow:0 18px 50px -14px #e98a5f99;animation:hero-glow 2.4s ease-in-out infinite}
+.vx-boot-line{width:120px;height:3px;border-radius:3px;background:#ffffff14;overflow:hidden}
+.vx-boot-line i{display:block;width:40%;height:100%;border-radius:3px;background:linear-gradient(90deg,#f4b56d,#e2735f);animation:boot-slide 1.2s ease-in-out infinite}
+@keyframes boot-slide{from{transform:translateX(-110%)}to{transform:translateX(260%)}}
+@media(prefers-reduced-motion:reduce){.vx-boot-mark,.vx-boot-line i{animation:none}}
+
+/* First run presets: a small picture of each palette. */
+.vx-preset{display:flex!important;gap:5px;align-items:flex-end;padding:10px;border-radius:12px;background:#14110f!important;min-height:64px}
+.vx-preset[data-surface=graphite]{background:#0d1015!important}.vx-preset[data-surface=ink]{background:#090c12!important}.vx-preset[data-surface=slate]{background:#151d23!important}
+.vx-preset i{flex:1;border-radius:6px;background:#ffffff12;height:22px}
+.vx-preset i:nth-child(2){height:38px;background:var(--p-accent);box-shadow:0 0 18px -2px var(--p-accent)}
+.vx-preset i:nth-child(3){height:14px}
+
+/* Catalogue: the room's first letter, warm and legible. */
+html:not(#v) #app .directory-emblem.is-letter{font:700 18px/1 var(--font-display,inherit);color:#f4b56d;letter-spacing:0}
+html[data-color-scheme=light] #app .directory-emblem.is-letter{color:#c9763d}
+
+/* Room tile: rounded square, the room's own warm gradient, letter or emblem, live dot, lock. */
+.vx-room-tile{position:relative;display:inline-grid!important;place-items:center;flex:none;border-radius:32%!important;background:linear-gradient(140deg,var(--rt-a),var(--rt-b))!important;color:#23170f!important;box-shadow:inset 0 1px 0 #ffffff55,inset 0 -8px 16px -10px #0000004d,0 6px 16px -10px var(--rt-b)!important;border:0!important;padding:0!important;line-height:1}
+.vx-room-tile b{font:750 1em/1 var(--font-display,var(--font-ui,inherit));letter-spacing:-.02em;text-shadow:0 1px 0 #ffffff40}
+
+
+.vx-room-tile-l{width:38px!important;height:38px!important;min-width:38px!important;font-size:17px!important;font-weight:750!important}
+.vx-room-tile.is-live::after{content:'';position:absolute;right:-3px;top:-3px;width:10px;height:10px;border-radius:50%;background:#6fcf97;box-shadow:0 0 0 2px var(--shell-panel,#1b1714),0 0 6px #6fcf97aa}
+@keyframes tile-live{50%{opacity:.4}}
+.vx-room-lock{position:absolute;right:-4px;bottom:-4px;display:grid;place-items:center;width:15px;height:15px;border-radius:50%;background:var(--shell-panel,#1b1714);color:var(--shell-text,#eee);box-shadow:0 0 0 1.5px var(--shell-border,#ffffff1a)}
+html:not(#v) #app .directory-emblem.is-tile,html:not(#v) .inline-room-tile{display:inline-grid;place-items:center;width:auto!important;height:auto!important;background:none!important;box-shadow:none!important;border:0!important;padding:0!important}
+@media(prefers-reduced-motion:reduce){.vx-room-tile.is-live::after{animation:none}}
+html[data-motion=off] .vx-room-tile.is-live::after{animation:none}
+
+/* First run in the Hearth language (was violet legacy). */
+html:not(#v) .first-run-modal{background:radial-gradient(90% 70% at 0% 0%,color-mix(in srgb,#e98a5f 12%,transparent),transparent 60%),var(--shell-panel,#1b1714)!important;border:1px solid var(--shell-border)!important;border-radius:24px!important;color:var(--shell-text)!important}
+html:not(#v) .first-run-head{display:flex!important;align-items:center!important;justify-content:space-between!important;padding:22px 28px 16px!important;min-height:0!important}
+html:not(#v) .first-run-brand span{display:block;margin-top:5px;font:600 12px/1 var(--font-ui,inherit)!important;letter-spacing:.14em;color:var(--shell-muted)!important;text-transform:uppercase}
+html:not(#v) #skipFirstRun{font:500 13px/1 var(--font-ui,inherit)!important;padding:9px 14px!important;border-radius:999px!important;background:var(--shell-tile)!important;color:var(--shell-muted)!important;border:0!important;height:auto!important}
+html:not(#v) #skipFirstRun:hover{color:var(--shell-text)!important}
+html:not(#v) .first-run-progress i{background:var(--shell-tile)!important}
+html:not(#v) .first-run-progress i.active{background:linear-gradient(90deg,#f4b56d,#e2735f)!important;box-shadow:none!important}
+html:not(#v) .first-run-kicker{color:#e9a15b!important}
+html:not(#v) .first-run-step h2{letter-spacing:-.02em}
+html:not(#v) .first-run-presets .preset-card{border-radius:16px!important;border:1px solid var(--shell-border)!important;background:var(--shell-tile)!important}
+html:not(#v) .first-run-presets .preset-card.selected{border-color:#e9a15b!important;box-shadow:0 0 0 3px color-mix(in srgb,#e9a15b 22%,transparent)!important;background:color-mix(in srgb,#e9a15b 8%,var(--shell-tile))!important}
+html:not(#v) .first-run-presets .preset-card b{font-size:14px!important}
+html:not(#v) .first-run-presets .preset-card small{font-size:12px!important;color:var(--shell-muted)!important}
+html:not(#v) #firstRunBack{font:600 14px/1 var(--font-ui,inherit)!important;padding:13px 20px!important;border-radius:999px!important}
+html:not(#v) .first-run-modal :is(.primary,.compact-primary){background:linear-gradient(135deg,#f4b56d,#e2735f)!important;color:#23170f!important;box-shadow:0 10px 26px -12px #e2735f!important}
+html:not(#v) .first-run-ready{background:linear-gradient(135deg,#f4b56d,#e2735f)!important;color:#23170f!important}
+
+
+/* Room marks: drawn icons inside tiles; the studio picker is a grid of real tiles with names. */
+.vx-room-tile .vx-room-icon{width:56%;height:56%;color:#23170f}
+
+html:not(#v) .vx-mark-grid{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
+html:not(#v) .vx-mark-choice{display:flex!important;flex-direction:column;align-items:center;gap:6px;height:auto!important;width:auto!important;padding:10px 4px 8px!important;border-radius:14px!important;border:1px solid transparent!important;background:transparent!important;color:var(--shell-muted)!important;font:inherit;cursor:pointer}
+html:not(#v) .vx-mark-choice:hover{background:var(--shell-tile)!important}
+html:not(#v) .vx-mark-choice[aria-pressed=true]{background:color-mix(in srgb,var(--design-accent) 14%,transparent)!important;border-color:color-mix(in srgb,var(--design-accent) 50%,transparent)!important;color:var(--shell-text)!important}
+.vx-mark-choice small{font-size:12px}
+
+/* ===== dialogs.css ===== */
+/* Secondary dialogs in the Hearth language: palette, shortcuts, invite, room centre,
+   soundboard, catalogue. Loaded last; beats legacy colours without touching behaviour. */
+:root{--dlg-accent:var(--design-accent,#e9a15b);--dlg-soft:color-mix(in srgb,var(--dlg-accent) 14%,transparent);--dlg-line:color-mix(in srgb,var(--dlg-accent) 40%,transparent)}
+
+/* Shared: every dialog panel is a warm surface, eyebrow in accent. */
+html:not(#v) .modal-bg>.modal{background:radial-gradient(80% 60% at 100% 0%,color-mix(in srgb,var(--dlg-accent) 7%,transparent),transparent 60%),var(--shell-panel)!important;border:1px solid var(--shell-border)!important;border-radius:22px!important;color:var(--shell-text)!important}
+html:not(#v) .modal-bg>.modal>header>div>span:first-child{color:var(--dlg-accent)!important;letter-spacing:.14em}
+html:not(#v) .modal-bg>.modal>header button[aria-label="Закрыть"]{border-radius:999px!important;background:var(--shell-tile)!important;color:var(--shell-muted)!important;border:0!important}
+html:not(#v) .modal-bg>.modal>header button[aria-label="Закрыть"]:hover{color:var(--shell-text)!important}
+html:not(#v) .modal-bg kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border-radius:7px;background:var(--shell-tile)!important;border:1px solid var(--shell-border)!important;box-shadow:inset 0 -2px 0 #0000002e!important;color:var(--shell-text)!important;font:600 12px/1 var(--font-mono,ui-monospace,monospace)!important;white-space:nowrap}
+
+/* Command palette. */
+html:not(#v) .command-palette .command-search{background:transparent!important;border-bottom:1px solid var(--shell-border)!important}
+html:not(#v) .command-palette .command-search>span{background:var(--dlg-soft)!important;color:var(--dlg-accent)!important;border-radius:9px!important}
+html:not(#v) .command-palette .command-search input{background:transparent!important;border:0!important;box-shadow:none!important;font-size:16px!important;color:var(--shell-text)!important}
+html:not(#v) .command-palette .command-item{border-radius:12px!important;background:transparent!important;border:0!important}
+html:not(#v) .command-palette .command-item i{background:var(--shell-tile)!important;color:var(--dlg-accent)!important;border-radius:10px!important;font-style:normal}
+html:not(#v) .command-palette .command-item.selected,html:not(#v) .command-palette .command-item:hover{background:var(--dlg-soft)!important;box-shadow:inset 3px 0 0 var(--dlg-accent)!important}
+html:not(#v) .command-palette .command-item b{color:var(--shell-text)!important}
+html:not(#v) .command-palette .command-item small,html:not(#v) .command-palette footer{color:var(--shell-muted)!important}
+
+/* Shortcuts. */
+html:not(#v) .shortcut-list>div{display:flex!important;align-items:center;gap:14px!important;border-radius:12px!important;background:var(--shell-tile)!important;border:0!important}
+html:not(#v) .shortcut-list>div kbd{min-width:64px}
+html:not(#v) .shortcut-note{background:var(--dlg-soft)!important;border:1px solid var(--dlg-line)!important;border-radius:14px!important}
+html:not(#v) .shortcut-note b{color:var(--dlg-accent)!important}
+
+/* Invite. */
+html:not(#v) .invite-room-card{background:var(--shell-tile)!important;border:1px solid var(--shell-border)!important;border-radius:16px!important}
+html:not(#v) .invite-room-card span{color:var(--shell-muted)!important}
+html:not(#v) .invite-room-icon{background:none!important;border:0!important;box-shadow:none!important;width:auto!important;height:auto!important}
+html:not(#v) .invite-link-field>div{border-radius:14px!important;overflow:hidden;border:1px solid var(--shell-border)!important;background:var(--shell-canvas,#141110)!important}
+html:not(#v) .invite-link-field input{background:transparent!important;border:0!important}
+html:not(#v) #copyInviteLink{background:var(--dlg-soft)!important;color:var(--shell-text)!important;border:0!important;border-left:1px solid var(--shell-border)!important;font-weight:600!important}
+html:not(#v) #copyInviteLink:hover{background:color-mix(in srgb,var(--dlg-accent) 24%,transparent)!important}
+
+/* Room centre. */
+html:not(#v) .room-center-title{display:flex!important;align-items:center;gap:12px;font-size:22px!important;letter-spacing:-.01em}
+html:not(#v) .room-center-title>span:last-child{all:unset;font:inherit;color:var(--shell-text)}
+html:not(#v) .room-center-hero{background:radial-gradient(90% 140% at 100% 0%,var(--dlg-soft),transparent 60%),var(--shell-tile)!important;border:1px solid var(--shell-border)!important;border-radius:16px!important}
+html:not(#v) .room-center-grid>div{background:var(--shell-tile)!important;border:1px solid transparent!important;border-radius:14px!important}
+html:not(#v) .room-center-grid>div>span{color:var(--dlg-accent)!important;letter-spacing:.12em}
+html:not(#v) .room-center-grid>div>small{color:var(--shell-muted)!important;font-size:12px!important}
+html:not(#v) .room-center-actions button{justify-content:center!important;text-align:center!important;font-weight:600!important}
+
+/* Soundboard. */
+html:not(#v) .sound-favorite{background:transparent!important;border:0!important;box-shadow:none!important;color:var(--shell-muted)!important;opacity:.55}
+html:not(#v) .sound-favorite:hover{opacity:1}
+html:not(#v) .sound-favorite.active{color:var(--dlg-accent)!important;opacity:1}
+html:not(#v) .soundboard-empty.is-quiet{min-height:0!important;padding:14px 16px!important;border:1px dashed var(--shell-border)!important;border-radius:14px!important;background:transparent!important;text-align:left!important;display:grid!important;gap:4px}
+html:not(#v) .soundboard-empty.is-quiet b{font-size:13px!important}
+html:not(#v) .soundboard-empty.is-quiet small{font-size:12px!important;color:var(--shell-muted)!important}
+
+/* Catalogue / directory. */
+html:not(#v) .room-directory-modal .directory-room{background:var(--shell-tile)!important;border:1px solid var(--shell-border)!important;border-radius:16px!important}
+html:not(#v) .room-directory-modal .directory-room.is-current{border-color:var(--dlg-line)!important;background:var(--dlg-soft)!important}
+html:not(#v) .modal-bg>.modal>header{background:transparent!important;box-shadow:none!important;backdrop-filter:none!important}
+
+/* Selects: warm field with a drawn chevron instead of the system look. */
+html:not(#v) .modal-bg select,html:not(#v) #app select{appearance:none;-webkit-appearance:none;background:var(--shell-canvas,#141110) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23b8a898' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center!important;padding-right:38px!important;border:1px solid var(--shell-border)!important;border-radius:12px!important;color:var(--shell-text)!important;cursor:pointer}
+html:not(#v) .modal-bg select:hover,html:not(#v) #app select:hover{border-color:var(--dlg-line)!important}
+html:not(#v) .modal-bg select:focus-visible,html:not(#v) #app select:focus-visible{outline:2px solid var(--dlg-accent)!important;outline-offset:2px}
+
+/* Dangerous confirmations (remove a participant, delete a room): calm panel, one clear red action. */
+html:not(#v) .kick-modal-bg>.modal>header>div>span:first-child{color:#e0787c!important}
+html:not(#v) .modal-bg :is(.danger-action,.delete-room-actions button[type=submit]){background:#c9505a!important;color:#fff!important;border:0!important;border-radius:999px!important;font-weight:650!important;box-shadow:0 10px 24px -14px #c9505a!important}
+html:not(#v) .modal-bg :is(.danger-action,.delete-room-actions button[type=submit]):disabled{opacity:.45;box-shadow:none!important}
+html:not(#v) .modal-bg input[type=text],html:not(#v) .modal-bg input:not([type]),html:not(#v) .modal-bg input[type=password]{border-radius:12px!important;border:1px solid var(--shell-border)!important;background:var(--shell-canvas,#141110)!important;color:var(--shell-text)!important}
+
+
+/* Light theme: legacy dialog text was drawn in fixed light greys. */
+html:not(#v) .room-center-grid>div>b,html:not(#v) .room-center-hero>b{color:var(--shell-text)!important}
+html:not(#v) .room-center-hero>b em,html:not(#v) .room-center-hero>small,html:not(#v) .room-center-hero>span{color:var(--shell-muted)!important}
+html[data-color-scheme=light] .modal-bg>.modal :is(h2,h3,h4,strong):not(.vx-room-tile *){color:var(--shell-text)!important}
+html[data-color-scheme=light] .modal-bg>.modal :is(p,small):not(button *){color:var(--shell-muted)}
+html:not(#v) .delete-room-actions button{font-size:14px!important;padding:12px 20px!important;border-radius:999px!important}
+html[data-color-scheme=light] .modal-bg>.modal b:not(button *):not(.vx-room-tile *){color:var(--shell-text)!important}
+
+/* Switches everywhere: the theme accent instead of the legacy violet. */
+html:not(#v) :is(.toggle-row,.desktop-app-preferences label,.studio-toggle,label) input[type=checkbox]:checked+i{background:color-mix(in srgb,var(--dlg-accent) 70%,transparent)!important;border-color:transparent!important;box-shadow:none!important}
+html:not(#v) :is(.toggle-row,.desktop-app-preferences label,.studio-toggle,label) input[type=checkbox]:checked+i::after{background:#fff!important;box-shadow:0 1px 3px #0005!important}
+html:not(#v) :is(.toggle-row,.desktop-app-preferences label,label) input[type=checkbox]:not(:checked)+i{background:var(--shell-tile)!important;border:1px solid var(--shell-border)!important}
+html:not(#v) input[type=range]{accent-color:var(--dlg-accent)}
+
+/* Room header tile: beats the legacy round emblem. */
+html:not(#v) #app button.room-emblem.vx-room-tile{border-radius:32%!important;background:linear-gradient(140deg,var(--rt-a),var(--rt-b))!important;color:#23170f!important;border:0!important;box-shadow:inset 0 1px 0 #ffffff55,0 6px 16px -10px var(--rt-b)!important;font-weight:750!important}
+
+/* Lobby mic check icon. */
+html:not(#v) .mic-check-icon{background:var(--dlg-soft)!important;color:var(--dlg-accent)!important;border:0!important}
+
+/* Settings → Room: one link to the room's look in the studio. */
+.room-style-link{display:flex;align-items:center;gap:14px;width:100%;margin:14px 0 6px;padding:12px 14px;border-radius:16px;border:1px solid var(--shell-border);background:var(--shell-tile);color:var(--shell-text);font:inherit;text-align:left;cursor:pointer;transition:border-color .15s ease,background .15s ease}
+.room-style-link:hover{border-color:var(--dlg-line);background:var(--dlg-soft)}
+.room-style-link>span:not(.vx-room-tile){flex:1;min-width:0}.room-style-link>span:not(.vx-room-tile) b{display:block;font-size:14px}.room-style-link>span:not(.vx-room-tile) small{display:block;margin-top:3px;font-size:12px;color:var(--shell-muted)}
+.room-style-link em{font-style:normal;color:var(--dlg-accent);font-size:18px}
+
+
+
+
+@keyframes field-burst{0%{opacity:0;transform:translate(0,0) scale(.3)}15%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translate(var(--bx),var(--by)) rotate(var(--br)) scale(var(--bs))}}
+
+/* Studio: "Авто" (stored as the legacy 'violet' id) is ringed in the theme accent, not violet. */
+html:not(#v) .studio-accent.accent-violet[aria-checked=true]{box-shadow:0 0 0 2px var(--shell-panel),0 0 0 4px var(--dlg-accent)!important}
+/* Empty chat: warm icon. */
+html:not(#v) #app .vox-chat-empty>span{background:var(--dlg-soft)!important;color:var(--dlg-accent)!important;border:0!important}
+
+
+/* Lobby info dialogs (Как это работает / Саундборд / P2P / Сервер): tiles from palette tokens, not fixed charcoal. */
+html:not(#v) .andu-info-bg :is(.andu-info-list>div,.andu-info-sounds button){background:var(--shell-tile)!important;border:1px solid var(--shell-border)!important;border-radius:16px!important;color:var(--shell-text)!important;transition:transform .2s cubic-bezier(.3,1.6,.5,1),background-color .15s ease}
+html:not(#v) .andu-info-bg .andu-info-sounds button:hover{background:color-mix(in srgb,var(--design-accent) 12%,var(--shell-tile))!important;transform:translateY(-2px)}
+html:not(#v) .andu-info-bg .andu-info-sounds span{background:color-mix(in srgb,var(--design-accent) 16%,var(--shell-panel))!important;border-radius:14px!important}
+html:not(#v) .andu-info-bg .andu-info-sounds button.playing>span{background:var(--design-accent)!important}
+html:not(#v) .andu-info-bg :is(.andu-info-sounds small,.andu-info-list span){color:var(--shell-muted)!important}
+html:not(#v) .andu-info-bg :is(.andu-info-sounds b,.andu-info-list b){color:var(--shell-text)!important}
+html:not(#v) .andu-info-bg .andu-info-list>div>:first-child{color:var(--design-accent)!important}
+
+/* Room centre: a banner in the room's own gradient, tiles with icons and a state colour, icon buttons. */
+html:not(#v) .room-center-bg .room-center-modal>header{position:relative;margin:-1px -1px 0;padding:24px 24px 20px!important;border-radius:inherit;border-bottom-left-radius:0;border-bottom-right-radius:0;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--rt-a,#ff9a62) 38%,transparent),color-mix(in srgb,var(--rt-b,#d9407a) 22%,transparent) 70%,transparent)!important;border-bottom:1px solid var(--shell-border)!important}
+html:not(#v) .room-center-bg .room-center-modal>header h3{font-size:26px!important;letter-spacing:-.03em}
+html:not(#v) .room-center-bg .room-center-grid>div{position:relative;padding-left:62px!important;min-height:84px;display:grid;align-content:center}
+html:not(#v) .room-center-bg .room-center-icon{position:absolute;left:14px;top:50%;translate:0 -50%;display:grid;place-items:center;width:36px;height:36px;border-radius:12px;font-style:normal;
+  background:color-mix(in srgb,#34d399 16%,transparent);color:#34d399}
+html:not(#v) .room-center-bg .room-center-grid>[data-tone=warn] .room-center-icon{background:color-mix(in srgb,#f59e0b 18%,transparent);color:#f59e0b}
+html:not(#v) .room-center-bg .room-center-icon svg{width:19px;height:19px}
+html[data-color-scheme=light]:not(#v) .room-center-bg .room-center-icon{color:#0f9f6e}
+html[data-color-scheme=light]:not(#v) .room-center-bg .room-center-grid>[data-tone=warn] .room-center-icon{color:#b86e00}
+html:not(#v) .room-center-bg .room-center-actions{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+html:not(#v) .room-center-bg .room-center-actions button{display:inline-flex!important;align-items:center;justify-content:center;gap:8px;min-height:44px!important;padding:0 12px!important;font-size:13px!important;font-weight:650!important;white-space:nowrap}
+html:not(#v) .room-center-bg .room-center-actions button svg{width:16px;height:16px;flex:none}
+@media(max-width:640px){html:not(#v) .room-center-bg .room-center-actions{grid-template-columns:1fr 1fr}}
+
+html:not(#v) .room-center-bg .room-center-modal>header p{color:var(--shell-muted)!important;opacity:1!important}
+
+/* Room description: a slim line under the header instead of a big "О КОМНАТЕ" box (all palettes). */
+html:not(#v) #app .room-design-banner{display:flex!important;align-items:center;gap:10px;min-height:0!important;margin:10px 0 4px!important;padding:8px 14px!important;
+  border:1px solid var(--shell-border)!important;border-radius:14px!important;background-color:color-mix(in srgb,var(--shell-tile) 70%,transparent)!important;
+  background-size:cover!important;cursor:pointer;box-shadow:none!important;transition:background-color .15s ease}
+html:not(#v) #app .room-design-banner:hover{background-color:var(--shell-tile)!important}
+html:not(#v) #app .room-design-banner.has-cover{min-height:52px!important;color:#fff}
+html:not(#v) #app .room-design-banner>i{display:grid;place-items:center;flex:none;width:22px;height:22px;color:var(--design-accent)}
+html:not(#v) #app .room-design-banner>i svg{width:17px;height:17px}
+html:not(#v) #app .room-design-banner p{flex:1;min-width:0;margin:0!important;font-size:13px!important;line-height:1.45!important;color:var(--shell-text)!important;text-shadow:none!important;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:not(#v) #app .room-design-banner.has-cover p{color:#fff!important;text-shadow:0 1px 6px #000a!important}
+html:not(#v) #app .room-design-banner.is-open p{white-space:normal;overflow-wrap:anywhere}
+
+/* "Ты в комнате один" sits below the voice ring, not across it. */
+html:not(#v) .live-field.is-alone::after{top:calc(50% + 118px)!important}
+
+/* Settings navigation: icon + label. */
+html:not(#v) .settings-tabs button{display:flex!important;align-items:center;gap:10px}
+html:not(#v) .settings-tabs button svg{width:17px;height:17px;flex:none;opacity:.8}
+html:not(#v) .settings-tabs [data-settings-tab].active svg{opacity:1;color:var(--design-accent)}
+
+/* ===== emoji-picker.css ===== */
+/* Windows ships no flag glyphs (🇷🇺 renders as "RU"): a local Twemoji flags font covers only flag code points. */
+@font-face{font-family:"Twemoji Country Flags";src:url('/vendor/emoji/TwemojiCountryFlags.woff2') format('woff2');font-display:swap;
+  unicode-range:U+1F1E6-1F1FF,U+1F3F4,U+E0062-E0063,U+E0065,U+E0067,U+E006C,U+E006E,U+E0073-E0074,U+E0077,U+E007F}
+html:not(#v) :is(.emoji-picker,.vox-chat-panel,.chat-reaction,.chat-reaction-picker,.field-reaction,.field-burst,.field-greet,.field-pop-react,.field-pop-cheer,.toast,.notification-stack){
+  font-family:"Twemoji Country Flags",'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif,"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji"}
+html:not(#v) .vox-chat-panel :is(button,input,textarea){font-family:inherit}
+/* Emoji picker: frosted panel, category tabs, a dense grid, name of the hovered emoji below. */
+.emoji-picker{position:fixed;left:0;top:0;z-index:950;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;width:352px;height:400px;padding:10px;border-radius:20px;
+  background:color-mix(in srgb,#1d1433 80%,transparent);backdrop-filter:blur(34px) saturate(150%);border:1px solid #ffffff26;box-shadow:0 24px 60px -20px #000a;color:#fff;
+  animation:emoji-in 160ms cubic-bezier(.2,.8,.2,1)}
+html[data-color-scheme=light] .emoji-picker{background:color-mix(in srgb,#fff 88%,transparent);border-color:#1c15301f;color:#1c1530}
+@keyframes emoji-in{from{opacity:0;translate:0 6px;scale:.98}}
+.emoji-picker :is(button,input){box-sizing:border-box;min-width:0;min-height:0;margin:0;padding:0;box-shadow:none;color:inherit}
+.emoji-picker-top input{width:100%;height:36px;padding:0 12px;border-radius:12px;border:1px solid #ffffff26;background:#ffffff14;color:inherit;font:inherit;font-size:13px;outline:none}
+html[data-color-scheme=light] .emoji-picker-top input{background:#1c15300d;border-color:#1c15301f}
+.emoji-picker-top input:focus-visible{border-color:var(--design-accent,#ff8a5c)}
+.emoji-picker-tabs{display:flex;gap:2px;margin:8px 0 6px;padding-bottom:6px;border-bottom:1px solid #ffffff1a}
+.emoji-picker-tabs button{flex:1;height:30px;border:0;border-radius:9px;background:transparent;font-size:16px;cursor:pointer;opacity:.6;transition:opacity .12s ease,background .12s ease}
+.emoji-picker-tabs button:hover{opacity:1;background:#ffffff14}
+.emoji-picker-tabs button[aria-selected=true]{opacity:1;background:color-mix(in srgb,var(--design-accent,#ff8a5c) 28%,transparent)}
+.emoji-picker-grid{overflow-y:auto;overflow-x:hidden;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-auto-rows:40px;align-content:start;gap:2px;padding-right:2px;scrollbar-width:thin}
+.emoji-picker-grid button{aspect-ratio:1;border:0;border-radius:9px;background:transparent;font-size:22px;line-height:1;cursor:pointer;transition:transform .1s ease,background .1s ease}
+.emoji-picker-grid button:hover,.emoji-picker-grid button:focus-visible{background:#ffffff1f;transform:scale(1.15);outline:none}
+.emoji-picker-empty{grid-column:1/-1;padding:40px 8px;text-align:center;font-size:13px;opacity:.7}
+.emoji-picker-foot{min-height:22px;padding:6px 4px 0;font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-top:1px solid #ffffff1a;margin-top:4px}
+@media(prefers-reduced-motion:reduce){.emoji-picker{animation:none}}
+/* "＋" next to quick reactions, and the emoji button in the chat composer. */
+.emoji-more{font-size:15px!important;font-weight:600;opacity:.75}
+.emoji-more:hover{opacity:1}
+html:not(#v) #app .workspace-v6 .vox-chat-composer.has-tools{column-gap:4px;align-items:center}
+html:not(#v) #app .workspace-v6 .vox-chat-composer.has-tools>:not(textarea,button){grid-column:1/-1}
+html:not(#v) #app .chat-emoji-button{box-shadow:none!important;display:grid;place-items:center;width:36px;height:36px;flex:none;border:0;border-radius:12px;background:transparent;color:var(--shell-muted);font-size:20px;cursor:pointer}
+html:not(#v) #app .chat-emoji-button:hover{background:var(--shell-tile);color:var(--shell-text)}

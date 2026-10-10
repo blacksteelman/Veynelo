@@ -1,0 +1,490 @@
+/* THEMES — contents (rules are layered: a later section refines an earlier one, so the order is part of the design;
+   search for the heading text to jump to a section)
+   · terminal.css
+   · Surfaces: black panels with phosphor hairlines, square-ish corners.
+   · Dialogs: square terminal windows, square keys.
+   · Terminal world: boot log, wrist-computer bar, mascot, radar
+   · Wrist-computer bar over the room: tabs + status line.
+   · Notifications read like the wrist computer's log.
+   · Tennis on the terminal: green court. Chooser and invites as terminal windows.
+   · Chat as a terminal log: [NAME] 08:25 then the line; avatars become square badges.
+   · zone.css
+   · ---------- The device ----------
+   · ---------- Screen furniture ----------
+   · Section headers on a slanted dark plate (like the PDA's «Контакты» bar).
+   · Controls: flat PDA keys; primary = amber.
+   · Lobby hero: a PDA window, not a glass card.
+   · The field: a dark map screen with amber marks
+   · The PDA has no light scheme: light mode keeps the same device (screens are dark).
+   · Tab strip: full width of the field, status on its own line below; PDA wording in normal case.
+   · Dialogs and cards: square PDA windows.
+   · ---------- Contacts as PDA cards ----------
+   · Narrow PDA screen: header labels stay on one line and end with an ellipsis instead of being clipped.
+   · Terminal wrist computer (terminal-world.js wrist(): #vxWrist + #vxWristKeys), dark scheme, desktop widths
+   · Wrist case: slimmer left column so the room header keeps its title on 1280-px screens.
+   · Framed themes (wrist case, PDA) leave less width: keep the room header readable.
+   · Zone PDA, closer to the field device: light brushed aluminium, rubber bumpers, camera lens, d-pad
+   · Screen content that reads like the devices (9.0)
+   · «Терминал», dark: a phosphor screen made of thin lines — no fills, no rounded cards, headings with a rule.
+   · Bottom controls: one strip of tabs with separators, like the device's menu row.
+   · Avatars: square phosphor frames instead of soft circles.
+   · A small green square in front of list items, like the PDA's menu markers.
+   · «Зона»: PDA bottom strip, header plates everywhere, portrait-like logo
+   · Lobby greeting like the PDA's profile card: square portrait in a thin frame, no glow.
+   · «Терминал» wrist computer: device typography, stronger phosphor, segmented top bar, richer case
+   · 9.0 theme pass 3: dialogs, roulette, field effects, portraits
+   · «Терминал», dark: dialogs use the same line language as the screen.
+   · Both device themes: the chat roulette is a plain device readout, not a casino.
+   · Party poppers and coins on the field would break the device picture: tint them to the screen.
+   · «Зона»: people and rooms look like PDA contact portraits — square, desaturated, thin frame.
+   · Dialog titles on the PDA's slanted plate.
+   · Zone d-pad: a round PDA key with four arrow ticks and a rectangular centre (replaces the rough square).
+   · Terminal light: roulette options kept white text from the casino look — ink them like the screen.
+   · 9.0 theme pass 4: field, people, chat, leave
+   · «Зона»: people are PDA contact portraits; the chat reads like the PDA's message log.
+   · 9.0: thread link, @ badge and thread bar in the device themes
+   · 9.0: channel sheet lives outside #app — keep Terminal green-only and device corners there too
+   · 9.0: device cases come alive (terminal-world.js wireWrist / pdaKeys)
+   · Lists: selected row = sunken strip with yellow text; unread markers are small squares.
+   · Field: flat olive, square portraits with a bevel, yellow ring for the speaker.
+   · Switches and checkboxes: square.
+   · «Олива»: everything square; the roulette is a sunken readout with the winner as a selected row.
+   · «Олива»: secondary text is a readable pale olive grey (never faded), values and captions stay yellow.
+   · Checkboxes and progress: sunken square with a yellow tick; progress as yellow blocks.
+   · Dialog title reads like a window caption: dim, small, with the close box as a bevelled square.
+   · Sidebar entries read like the same menu: amber label, underlined first letter, flare on hover.
+   · «Олива» 9.0.2: the old game menu everywhere, not only in the lobby
+   · Device themes: a person card opens above the device tab bar, never under it.
+   · Sidebar inline forms (new channel, add friend): the field shrinks, the button always fits (all themes).
+   · Framed themes: lobby room cards without the default coloured glow; people chips and the hero mark are square.
+   · «Олива» 10.0: tabs with breathing room, square sliders, classic drop-downs, segmented progress.
+   · One-time note about the working case controls (terminal-world.js caseHint).
+   · Square-portrait themes: the same square portraits in the grid, compact and stage views and in people lists.
+   · Device themes 10.0: unread counters and a short "incoming" signal (finite animations, nothing loops).
+   · PDA screen wakes with a short scan when the theme starts (one pass).
+*/
+/* Palettes with their own look: Terminal, Neon, Zone. Order inside matters (cascade); see tools/css-prune.mjs and tools/css-dedupe.mjs. */
+/* ===== terminal.css ===== */
+/* VEYNELO "Терминал" — the whole app as a wrist computer from a retro-future wasteland:
+   green phosphor on a black tube, monospace type, scanlines, a soft glow and a CRT power-on.
+   Applies only with the Terminal palette (html[data-design=terminal]); the light pair is
+   dark-green ink on pale terminal paper, without the tube effects. */
+
+/* Type: one monospace face everywhere, a little glow on dark. */
+
+@keyframes term-cursor{50%{opacity:0}}
+
+/* The tube: background glow, scanlines, vignette, faint flicker (dark only). */
+
+@keyframes term-flicker{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.86}49%{opacity:1}}
+/* Power-on: the picture opens from a bright line, once per load. */
+
+@keyframes term-on{0%{transform:scaleY(.004) scaleX(.6);filter:brightness(4)}40%{transform:scaleY(.004) scaleX(1);filter:brightness(3)}70%{transform:scaleY(1);filter:brightness(1.6)}100%{transform:none;filter:none}}
+
+
+
+@keyframes pip-in{from{opacity:0;clip-path:inset(0 50% 0 50%)}}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+@keyframes mascot-wave{0%,100%{rotate:0deg}50%{rotate:-4deg}}
+
+/* Field as a radar: a slow phosphor sweep around you (dark only). */
+
+@keyframes radar-sweep{to{rotate:360deg}}
+
+
+@keyframes rad-jitter{50%{transform:translateX(-2px)}}
+@keyframes pip-blink{0%{filter:brightness(2.2)}33%{filter:brightness(.4)}66%{filter:brightness(1.6)}100%{filter:none}}
+/* A slow bright band rolls down the tube, like an old monitor's refresh. */
+
+@keyframes term-roll{to{transform:translateY(140vh)}}
+@keyframes mascot-in{from{opacity:0;transform:translateY(24px) scale(.8)}}
+
+
+
+
+
+
+@keyframes lvl-in{from{opacity:0;transform:scale(.6)}}
+
+
+
+
+
+
+
+
+@keyframes door-spin{0%,15%{transform:rotate(0)}55%{transform:rotate(-120deg)}100%{transform:rotate(-120deg)}}
+@keyframes door-roll{0%,55%{transform:translateX(0) rotate(0)}100%{transform:translateX(120vw) rotate(360deg)}}
+@keyframes door-bg{0%,55%{opacity:1}100%{opacity:0}}
+@keyframes door-text{0%{opacity:0}20%{opacity:1}35%{opacity:.2}45%{opacity:1}80%{opacity:0}}
+/* Button labels flicker for a moment on hover. */
+
+@keyframes term-hover{33%{text-shadow:none;opacity:.7}66%{text-shadow:0 0 12px rgb(var(--term-rgb) / .9)}}
+
+
+/* Chat as a terminal log: [NAME] 08:25 then the line; avatars become square badges. */
+
+@keyframes term-line{from{opacity:0;clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+
+/* Light scheme: paper-green blocks instead of black CRT ones (composer, chat avatars, palette icons, keys). */
+
+/* ===== neon.css ===== */
+/* «Неон» — synthwave night: a striped sun over a perspective grid, magenta + cyan light.
+   Everything here is static (no endless animation) so it stays cheap on any GPU. */
+
+/* stripes through the sun */
+
+/* perspective grid floor */
+
+/* Layout layers see-through, panels as dark neon glass */
+
+/* Neon type */
+
+/* Primary actions: magenta → cyan tube */
+
+/* Field: cyan rings on the grid */
+
+/* Light neon: pastel dusk, soft inputs, no dark stripes. */
+
+/* ===== zone.css ===== */
+/* «Зона» — the whole app sits inside a rugged field PDA: brushed-steel bezel with status LEDs and
+   side buttons, a dark blue-grey screen, headers on slanted plates, contact cards with fields,
+   a bottom tab strip with // separators and a clock. Menu buttons look like rusty metal plates.
+   Original drawing in CSS — no logos, portraits or art from any game. Static (cheap on any GPU). */
+
+/* ---------- The device ---------- */
+@media(min-width:1000px) and (min-height:560px){
+  /* Workbench behind the device: dark planks and grime. */
+  
+  /* Bezel: brushed steel, rounded, with a rubber outer edge. */
+  
+  /* Right-hand controls: call buttons and a d-pad (decoration). */
+  
+  /* The screen: the app lives here. */
+  
+  
+  
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+@keyframes zone-enter{0%{opacity:0}12%{opacity:1}80%{opacity:1}100%{opacity:0}}
+
+
+
+
+
+
+
+@media(min-width:1000px) and (min-height:560px){
+  /* Call buttons on the right side: a red and a green handset. */
+  
+  
+  
+}
+
+
+/* Dialogs and cards: square PDA windows. */
+
+@media(min-width:1000px) and (min-height:560px){
+  /* Fixed-position panels inside the app (people list, mini player) stay within the PDA screen. */
+  
+}
+/* ---------- Contacts as PDA cards ---------- */
+.presence-fields{display:none}
+
+/* Narrow PDA screen: header labels stay on one line and end with an ellipsis instead of being clipped. */
+
+/* ===== Terminal wrist computer (terminal-world.js wrist(): #vxWrist + #vxWristKeys), dark scheme, desktop widths ===== */
+@media (min-width:761px){
+
+
+
+
+
+
+
+
+
+
+
+
+  @keyframes vx-needle{0%,100%{transform:rotate(-62deg)}35%{transform:rotate(-40deg)}60%{transform:rotate(-55deg)}80%{transform:rotate(-30deg)}}
+
+
+
+
+
+
+
+
+
+
+
+
+
+  /* Dialogs keep a straight phosphor frame on top of the case. */
+  
+}
+
+
+
+
+/* ===== Zone PDA, closer to the field device: light brushed aluminium, rubber bumpers, camera lens, d-pad ===== */
+@media (min-width:761px){
+  
+  /* Rubber bumpers on the top and bottom edges. */
+  
+  
+  
+  /* Right column: a d-pad between the two call keys. */
+  
+  /* Screen: dark glass inside a double frame. */
+  
+}
+
+
+/* ===== 9.0 theme pass 3: dialogs, roulette, field effects, portraits ===== */
+
+/* «Терминал», dark: dialogs use the same line language as the screen. */
+
+/* Both device themes: the chat roulette is a plain device readout, not a casino. */
+html:is([data-design=terminal],[data-design=zone],[data-design=olive]) .chat-roulette :is(.roulette-bulbs,.roulette-coins,.roulette-glass,.roulette-pay){display:none!important}
+html:is([data-design=terminal],[data-design=zone],[data-design=olive]):not(#v):not(#v) .chat-roulette{background:transparent!important;border-radius:0!important;box-shadow:none!important;animation:none!important}
+html:is([data-design=terminal],[data-design=zone],[data-design=olive]):not(#v):not(#v) .chat-roulette :is(.roulette-marquee,.roulette-window,.roulette-result){background:transparent!important;border-radius:0!important;box-shadow:none!important;text-shadow:none!important}
+html:is([data-design=terminal],[data-design=zone],[data-design=olive]):not(#v):not(#v) .chat-roulette .roulette-marquee>span{display:none!important}
+html:is([data-design=terminal],[data-design=zone],[data-design=olive]):not(#v):not(#v) .chat-roulette .roulette-list button,html:is([data-design=terminal],[data-design=zone],[data-design=olive]):not(#v):not(#v) .chat-roulette .roulette-list>*{border-radius:0!important;background:transparent!important;box-shadow:none!important}
+@keyframes vx-pda-hit{0%{background-color:#0000003a}100%{background-color:transparent}}
+@keyframes vx-lens{0%,70%{background-position:120% 0}85%,100%{background-position:-20% 0}}
+@keyframes vx-colon{50%{opacity:.15}}
+@keyframes vx-pda-static{0%{opacity:.9;transform:translateY(-2px)}50%{opacity:.5;transform:translateY(1px)}100%{opacity:0;transform:none}}
+
+html[data-fx=eco] :is(#vxWrist,#vxPdaLeds,#vxPdaKeys) *{transition:none!important}
+
+
+/* ===== «Олива»: an early-2000s desktop game launcher (original look: olive panels, bevelled edges, yellow captions) =====
+   Raised = light top/left edge + dark bottom/right edge; sunken = the reverse. No rounding, no glass, no glow. */
+html[data-design=olive]{--ol-bg:#3e4637;--ol-panel:#4c5844;--ol-raised:#5a6a50;--ol-hi:#8c9a80;--ol-lo:#282e23;--ol-ink:#dfe5d8;--ol-dim:#a0aa95;--ol-yellow:#c4b550;--ol-sel:#958831;
+  --vx-radius-pill:0px;--vx-radius-l:0px;--vx-radius-m:0px;--vx-radius-s:0px;--design-radius:0px;
+  --font-text:Tahoma,Verdana,"Segoe UI",sans-serif;--font-display:Tahoma,Verdana,"Segoe UI",sans-serif;
+  --shell-text:#dfe5d8;--shell-muted:#a0aa95;--shell-panel:#4c5844;--shell-border:#282e23;
+  --field-dot:#8c9a8040;--field-zone:#a0aa9555;--field-center:#c4b550;color-scheme:dark}
+html[data-design=olive] body{background:var(--ol-bg)!important;font-family:Tahoma,Verdana,"Segoe UI",sans-serif!important}
+html[data-design=olive] :is(body,body *){text-shadow:none!important}
+html[data-design=olive] :is(#app,.modal-bg,.channel-sheet) *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html[data-design=olive] body::before,html[data-design=olive] body::after{display:none!important}
+/* Scrollbars with arrow buttons. */
+html[data-design=olive] ::-webkit-scrollbar{width:16px;height:16px;background:var(--ol-bg)}
+html[data-design=olive] ::-webkit-scrollbar-track{background:var(--ol-bg);box-shadow:inset 1px 1px 0 var(--ol-lo)}
+html[data-design=olive] ::-webkit-scrollbar-thumb{background:var(--ol-panel);border:1px solid;border-color:var(--ol-hi) var(--ol-lo) var(--ol-lo) var(--ol-hi);border-radius:0}
+html[data-design=olive] ::-webkit-scrollbar-button:single-button{display:block;width:16px;height:16px;background:var(--ol-panel) no-repeat 50% 50%/7px 5px;border:1px solid;border-color:var(--ol-hi) var(--ol-lo) var(--ol-lo) var(--ol-hi)}
+html[data-design=olive] ::-webkit-scrollbar-button:single-button:vertical:decrement{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 5'%3E%3Cpath d='M0 5L3.5 0L7 5z' fill='%23dfe5d8'/%3E%3C/svg%3E")}
+html[data-design=olive] ::-webkit-scrollbar-button:single-button:vertical:increment{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 5'%3E%3Cpath d='M0 0L3.5 5L7 0z' fill='%23dfe5d8'/%3E%3C/svg%3E")}
+html[data-design=olive] ::-webkit-scrollbar-corner{background:var(--ol-bg)}
+/* The window: panel colour everywhere, hairline bevels between areas. */
+html[data-design=olive]:not(#v):not(#v) #app{background:var(--ol-panel)!important}
+html[data-design=olive]:not(#v):not(#v):not(#v) #app :is(.v55-sidebar,.andu-sidebar,.v55-topbar,.room-header,.presence-panel,.lobby-presence,.vox-chat-panel,.v6-stage,.room-content,.control-dock,.lobby-v55>main,.v55-main){background:var(--ol-panel)!important;box-shadow:none!important}
+html[data-design=olive]:not(#v):not(#v):not(#v) #app :is(.v55-topbar,.room-header){border-bottom:1px solid var(--ol-lo)!important;box-shadow:0 1px 0 var(--ol-hi)!important}
+/* Buttons: raised bevel; pressed/selected: sunken with yellow text. */
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) :is(#app,.modal-bg,.channel-sheet,.field-pop,.emoji-picker,.voxora-toast) button:not(:is(.channel-link,.friend-link,.andu-channel,.vox-chat-actions button,.v55-sidebar nav>button,.v55-sidebar-links button,[role=option],.chat-reaction,.presence-person,.directory-room,.field-person,.field-person *,.channel-thread-link,.vox-chat-reply-ref,.emoji-picker-grid button,.emoji-grid button,.sound-favorite,[data-mention-index],.vox-chat-actions *)){
+  background:var(--ol-panel)!important;background-image:none!important;border:1px solid!important;border-color:var(--ol-hi) var(--ol-lo) var(--ol-lo) var(--ol-hi)!important;border-radius:0!important;box-shadow:none!important;color:var(--ol-ink)!important;font-family:Tahoma,Verdana,sans-serif!important;text-transform:none!important;letter-spacing:0!important;filter:none!important}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) :is(#app,.modal-bg,.channel-sheet) button:not(:is(.channel-link,.friend-link,.andu-channel,.v55-sidebar nav>button,.directory-room,.field-person *)):is(:active,[aria-pressed=true],[aria-selected=true],.active,.selected,.is-active){
+  background:var(--ol-bg)!important;border-color:var(--ol-lo) var(--ol-hi) var(--ol-hi) var(--ol-lo)!important;color:var(--ol-yellow)!important}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) :is(#app,.modal-bg,.channel-sheet) button:hover:not(:disabled){color:#fff!important}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) :is(#app,.modal-bg,.channel-sheet) :is(.primary,[type=submit].primary,.channel-send,#join,.lobby-primary-actions button:first-child){outline:1px solid #000!important;outline-offset:0}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) :is(#app,.modal-bg) :is(.danger,#leave,.round-control.danger){color:#e8907a!important}
+html[data-design=olive] :is(#app,.modal-bg,.channel-sheet) button:focus-visible{outline:1px dotted var(--ol-ink)!important;outline-offset:-4px!important}
+/* Fields and lists: sunken. */
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) :is(#app,.modal-bg,.channel-sheet) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),textarea,select,.product-directory-search,.vox-chat-composer,.channel-composer,.channel-list,.vox-chat-list,.chat-log,.directory-list){
+  background:var(--ol-bg)!important;border:1px solid!important;border-color:var(--ol-lo) var(--ol-hi) var(--ol-hi) var(--ol-lo)!important;border-radius:0!important;box-shadow:none!important;color:var(--ol-ink)!important;font-family:Tahoma,Verdana,sans-serif!important}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) :is(#app,.modal-bg,.channel-sheet) :is(.product-directory-search,.vox-chat-composer,.channel-composer) :is(input,textarea){border:0!important;background:transparent!important}
+/* Cards, dialogs and pop-ups: raised panels. */
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) :is(.modal-bg>.modal,.channel-sheet,.field-pop,.emoji-picker,.chat-mention-picker,.voxora-toast,.room-preview,.shortcut-tip,#app .v55-connect-copy,#app .directory-room,#app .directory-empty,#app .field-empty-card,#app .v55-sidebar-empty,#app .chat-roulette,#app .chat-poll,#app .friends-login,#app .field-invite){
+  background:var(--ol-panel)!important;background-image:none!important;border:1px solid!important;border-color:var(--ol-hi) var(--ol-lo) var(--ol-lo) var(--ol-hi)!important;border-radius:0!important;box-shadow:1px 1px 0 #000!important;color:var(--ol-ink)!important}
+html[data-design=olive] .modal-bg{background:#1a1e1680!important}
+/* Dialog title bar: small bold title on the panel with a rule under it, like a desktop window. */
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) .modal>header{border-bottom:1px solid var(--ol-lo)!important;box-shadow:0 1px 0 var(--ol-hi)!important;background:transparent!important}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) .modal>header :is(h2,h3){font-size:16px!important;font-weight:700!important;letter-spacing:0!important;color:var(--ol-ink)!important}
+/* Section captions: yellow capitals (MY GAMES / AVAILABLE). */
+html[data-design=olive]:not(#v):not(#v):not(#v) :is(#app,.modal-bg) :is(.channels-head>span,.andu-category>span,.v55-sidebar-head>span,.room-kicker,.first-run-kicker,.modal>header span:first-child:not(:only-child),.settings-section>h4,.studio-section>h4,.presence-heading small){color:var(--ol-yellow)!important;text-transform:uppercase!important;letter-spacing:.04em!important;font-weight:700!important}
+html[data-design=olive]:not(#v):not(#v):not(#v) #app :is(h1,h2){color:var(--ol-ink)!important;font-family:Tahoma,Verdana,sans-serif!important;letter-spacing:0!important}
+html[data-design=olive]:not(#v):not(#v):not(#v) #app :is(small,.muted,time){color:var(--ol-dim)}
+/* Lists: selected row = sunken strip with yellow text; unread markers are small squares. */
+html[data-design=olive]:not(#v):not(#v):not(#v) #app :is(.channel-link,.friend-link,.andu-channel,.v55-sidebar nav>button){border-radius:0!important;background:transparent!important;box-shadow:none!important;color:var(--ol-ink)!important}
+html[data-design=olive]:not(#v):not(#v):not(#v) #app :is(.channel-link,.friend-link,.andu-channel,.v55-sidebar nav>button):hover{background:var(--ol-raised)!important}
+
+html[data-design=olive] :is(.channel-dot,.channel-at){border-radius:0!important;background:var(--ol-yellow)!important;color:#1f2419!important}
+/* Chat: a plain log on the sunken list — names in yellow, no bubbles. */
+html[data-design=olive]:not(#v):not(#v):not(#v) :is(#app,.channel-sheet) .vox-chat-bubble{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding-left:0!important}
+html[data-design=olive]:not(#v):not(#v):not(#v) :is(#app,.channel-sheet) .vox-chat-bubble>header b{color:var(--ol-yellow)!important}
+html[data-design=olive]:not(#v):not(#v):not(#v) :is(#app,.channel-sheet) .vox-chat-bubble>p{color:var(--ol-ink)!important}
+html[data-design=olive] :is(.vox-chat-avatar,.presence-monogram,.vx-room-tile,.avatar,.avatar-stage,.avatar-stage *,.andu-channel img,.room-emblem){border-radius:0!important}
+html[data-design=olive] .chat-mention{background:var(--ol-sel)!important;color:#fff!important;border-radius:0!important}
+html[data-design=olive] a{color:var(--ol-yellow)}
+/* Field: flat olive, square portraits with a bevel, yellow ring for the speaker. */
+html[data-design=olive]:not(#v):not(#v):not(#v) #app .live-field{box-shadow:inset 1px 1px 0 var(--ol-lo),inset -1px -1px 0 var(--ol-hi)!important}
+html[data-design=olive]:not(#v):not(#v):not(#v) #app .field-person .avatar-stage{box-shadow:0 0 0 1px var(--ol-lo),0 0 0 2px var(--ol-hi)!important}
+html[data-design=olive]:not(#v):not(#v):not(#v) #app .field-person.is-speaking .avatar-stage{box-shadow:0 0 0 2px var(--ol-yellow)!important}
+/* Switches and checkboxes: square. */
+html[data-design=olive] :is(.studio-toggle i,.desktop-app-preferences i,.switch,.toggle,[role=switch]){border-radius:0!important}
+html[data-design=olive] :is(.studio-toggle i,.desktop-app-preferences i)::after{border-radius:0!important}
+/* Preset swatch. */
+html[data-design=olive] .vx-preset[data-surface=olive],html .vx-preset[data-surface=olive]{background:linear-gradient(135deg,#4c5844,#3e4637)!important;box-shadow:inset 1px 1px 0 #8c9a80,inset -1px -1px 0 #282e23!important}
+/* «Олива»: everything square; the roulette is a sunken readout with the winner as a selected row. */
+html[data-design=olive]:not(#v):not(#v):not(#v) :is(#app,.modal-bg,.channel-sheet,.field-pop,.emoji-picker,.voxora-toast) :is(*,*::before,*::after){border-radius:0!important}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) :is(#app,.modal-bg,.channel-sheet) button{clip-path:none!important}
+html[data-design=olive]:not(#v):not(#v) .chat-roulette{background:var(--ol-bg)!important;border:1px solid!important;border-color:var(--ol-lo) var(--ol-hi) var(--ol-hi) var(--ol-lo)!important}
+html[data-design=olive]:not(#v):not(#v) .chat-roulette :is(.roulette-marquee b,.roulette-result,.roulette-result *){color:var(--ol-yellow)!important}
+
+html[data-design=olive]:not(#v):not(#v) :is(#app,.modal-bg) :is(.lobby-live>span,.directory-talk-pill,.status-chip,.pill){background:var(--ol-bg)!important;border:1px solid!important;border-color:var(--ol-lo) var(--ol-hi) var(--ol-hi) var(--ol-lo)!important;box-shadow:none!important}
+html[data-design=olive] .vx-brand .vx-mark{filter:none!important;box-shadow:none!important}
+/* «Олива»: secondary text is a readable pale olive grey (never faded), values and captions stay yellow. */
+html[data-design=olive]:not(#v):not(#v) :is(#app,.modal-bg,.channel-sheet) :is(p,small,em,summary,time,label>span,.meter-copy span,.invite-footnote span,.invite-room-card span,.room-center-grid>div>span,.room-events-empty small){color:var(--ol-dim)!important;opacity:1!important}
+html[data-design=olive]:not(#v):not(#v) :is(#app,.modal-bg,.channel-sheet) :is(b,strong,h4,.sound-pad>b,.sound-pad>span){opacity:1!important}
+/* Checkboxes and progress: sunken square with a yellow tick; progress as yellow blocks. */
+html[data-design=olive] :is(#app,.modal-bg) input[type=checkbox]{accent-color:var(--ol-yellow)}
+html[data-design=olive] :is(#app,.modal-bg) :is(progress,.meter,.mic-meter,.first-run-meter){background:var(--ol-bg)!important;border:1px solid!important;border-color:var(--ol-lo) var(--ol-hi) var(--ol-hi) var(--ol-lo)!important;border-radius:0!important}
+html[data-design=olive] :is(#app,.modal-bg) :is(.mic-meter i,.meter i,.first-run-meter i,.meter-fill){background:repeating-linear-gradient(90deg,var(--ol-yellow) 0 6px,transparent 6px 8px)!important;border-radius:0!important;box-shadow:none!important}
+/* Dialog title reads like a window caption: dim, small, with the close box as a bevelled square. */
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) .modal>header :is(#closeModal,#closeInvite,#closeAnduInfo,#closeShortcuts,#closeRoomEvents,[data-close]){width:22px!important;height:22px!important;min-width:22px!important;padding:0!important;font-size:14px!important}
+html[data-design=olive]:not(#v):not(#v):not(#v) .modal-bg :is(.soundboard-controls label span,.room-center-grid>div>span,.room-center-grid>div>small,.invite-room-card span,.invite-room-card small){color:var(--ol-ink)!important;opacity:1!important}
+
+/* ===== «Олива»: the old game main menu inside the launcher (original rendition: no logos, no copied assets) =====
+   Dark hero with a faded ring emblem, a wide-spaced title, amber text entries with the first letter underlined
+   that flare brighter under the pointer, a build number in the corner, brown-amber selected rows. */
+html[data-design=olive]{--ol-amber:#e0a33a;--ol-amber-hot:#ffd65a;--ol-row:#5c4214}
+
+
+
+
+
+
+
+
+
+
+/* Sidebar entries read like the same menu: amber label, underlined first letter, flare on hover. */
+html[data-design=olive]:not(#v):not(#v):not(#v) #app :is(.v55-sidebar nav>button,.andu-channel,.v55-sidebar-links button){color:var(--ol-amber)!important}
+html[data-design=olive]:not(#v):not(#v):not(#v) #app :is(.v55-sidebar nav>button,.v55-sidebar-links button)>span{display:inline-block}
+html[data-design=olive]:not(#v):not(#v):not(#v) #app :is(.v55-sidebar nav>button,.v55-sidebar-links button)>span::first-letter{text-decoration:underline;text-underline-offset:3px}
+html[data-design=olive]:not(#v):not(#v):not(#v) #app :is(.v55-sidebar nav>button,.andu-channel,.v55-sidebar-links button,.channel-link,.friend-link):hover{background:transparent!important;color:var(--ol-amber-hot)!important;text-shadow:0 0 6px #ffc83a88!important}
+/* Selected row: a brown-amber bar with bright text, as in the old server/game lists. */
+html[data-design=olive]:not(#v):not(#v):not(#v) #app :is(.channel-link.is-open,.andu-channel.active,.v55-sidebar nav>button.active){background:var(--ol-row)!important;color:var(--ol-amber-hot)!important;box-shadow:none!important}
+html[data-design=olive]:not(#v):not(#v):not(#v) #app .directory-room:hover{background:#51452a!important}
+html[data-design=olive]:not(#v):not(#v) .chat-roulette .roulette-list :is(.is-win,[aria-current=true]){background:var(--ol-row)!important;color:var(--ol-amber-hot)!important}
+html[data-design=olive]:not(#v):not(#v) :is(#app,.modal-bg) [role=option][aria-selected=true]{background:var(--ol-row)!important;color:var(--ol-amber-hot)!important}
+
+/* ===== «Олива» 9.0.2: the old game menu everywhere, not only in the lobby ===== */
+/* Dark stone with a faded ring emblem: dialogs and the room field. */
+html[data-design=olive]{--ol-stone:radial-gradient(circle at 82% 30%,transparent 0 120px,#ffffff0b 121px 138px,transparent 139px 160px,#ffffff07 161px 167px,transparent 168px),radial-gradient(120% 90% at 30% 20%,#ffffff08,transparent 60%),repeating-radial-gradient(circle at 17% 31%,#ffffff05 0 1px,transparent 1px 3px),repeating-radial-gradient(circle at 71% 67%,#00000014 0 1px,transparent 1px 4px),linear-gradient(160deg,#2b3026,#1b1f18)}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v):not(#v) .modal-bg>.modal{background:var(--ol-stone)!important}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v):not(#v) .modal-bg>.modal :is(.settings-nav,.settings-sidebar,.settings-body,.settings-section,.modal-body,.settings-main){background:transparent!important}
+html[data-design=olive]:not(#v):not(#v):not(#v) #app .live-field{background:var(--ol-stone)!important}
+/* Titles: big, wide-spaced, faded — like a sub-menu heading. */
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v):not(#v) .modal>header :is(h2,h3){font:400 26px/1.1 "Trebuchet MS",Tahoma,Verdana,sans-serif!important;text-transform:uppercase;letter-spacing:.3em!important;color:#cfd4c8!important;opacity:.85}
+html[data-design=olive]:not(#v):not(#v):not(#v) #app :is(.room-title-wrap h2,.room-heading-line h2,.v6-stage-heading h1){text-transform:uppercase;letter-spacing:.24em!important;font-weight:400!important;font-family:"Trebuchet MS",Tahoma,Verdana,sans-serif!important}
+/* Menu entries: amber text, first letter underlined, flare on hover — dialog actions, settings tabs, the call dock. */
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v):not(#v) :is(.modal-bg .modal :is(.secondary-button,.primary,.compact-primary,[data-settings-tab],.settings-tabs button),#app .control-dock .round-control){
+  background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important;color:var(--ol-amber)!important;font-family:"Trebuchet MS",Tahoma,Verdana,sans-serif!important;transition:color .08s,text-shadow .08s}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v):not(#v) .modal-bg .modal :is(.secondary-button,.primary,.compact-primary){font-size:16px!important;padding:4px 8px!important;justify-content:flex-start!important}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v):not(#v) :is(.modal-bg .modal :is(.secondary-button,.primary,.compact-primary,[data-settings-tab],.settings-tabs button),#app .control-dock .round-control):is(:hover,:focus-visible){color:var(--ol-amber-hot)!important;text-shadow:0 0 6px #ffc83a99,0 0 14px #ffb02a55!important}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v):not(#v) .modal-bg .modal :is([data-settings-tab],.settings-tabs button):is(.active,[aria-selected=true]){background:var(--ol-row)!important;color:var(--ol-amber-hot)!important}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v):not(#v) :is(.modal-bg .modal :is(.secondary-button,.primary,.compact-primary,[data-settings-tab]),#app .control-dock .round-control) :is(span,small,b)::first-letter{text-decoration:underline;text-underline-offset:3px}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v):not(#v) :is(.modal-bg .modal :is(.secondary-button,.primary,.compact-primary,[data-settings-tab]),#app .control-dock .round-control) :is(span,small,b){display:inline-block;color:inherit!important}
+
+
+
+/* Framed themes on narrow windows: the people panel sits in its own grid column instead of floating over the room
+   (the case makes #app narrower than the window, so a window-sized panel would cover «Выйти» and the field). */
+
+/* Square portraits: the voice ring follows the portrait's square shape and the theme's own colour
+   (it was a round ring in the user's accent colour sitting inside the square frame). */
+
+/* «Олива»: pop-ups on <body> (games chooser, tennis/football table, reaction race) get the same launcher look;
+   the games chooser is an old-menu list — amber titles with the first letter underlined, flaring under the pointer. */
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) :is(.game-chooser,.pong,.mini-game,.pong-invite,.mini-game-card){background:var(--ol-stone)!important;border:1px solid!important;border-color:var(--ol-hi) var(--ol-lo) var(--ol-lo) var(--ol-hi)!important;border-radius:0!important;box-shadow:1px 1px 0 #000!important;backdrop-filter:none!important;color:var(--ol-ink)!important}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) :is(.game-chooser,.pong,.mini-game) *{border-radius:0!important;text-shadow:none}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) .game-chooser>b{color:var(--ol-yellow)!important;letter-spacing:.3em!important;font:400 15px/1.2 "Trebuchet MS",Tahoma,sans-serif!important;text-transform:uppercase}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) .game-chooser [data-game-pick]{background:transparent!important;border:0!important;box-shadow:none!important}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) .game-chooser [data-game-pick]>span{background:transparent!important;box-shadow:none!important;filter:grayscale(.3)}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) .game-chooser [data-game-pick] strong{color:var(--ol-amber)!important;font:17px/1.2 "Trebuchet MS",Tahoma,sans-serif!important;display:inline-block}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) .game-chooser [data-game-pick] strong::first-letter{text-decoration:underline;text-underline-offset:3px}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) .game-chooser [data-game-pick] small{color:var(--ol-dim)!important}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) .game-chooser [data-game-pick]:is(:hover,:focus-visible) strong{color:var(--ol-amber-hot)!important;text-shadow:0 0 6px #ffc83a99,0 0 14px #ffb02a55!important}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) .game-chooser [data-game-pick]>div{display:grid!important;gap:2px;justify-items:start}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) .game-chooser [data-game-pick] small{display:block!important}
+/* Device themes: a person card opens above the device tab bar, never under it. */
+
+/* Sidebar inline forms (new channel, add friend): the field shrinks, the button always fits (all themes). */
+html:not(#v):not(#v) :is([data-channels-nav],[data-friends-nav]) .channel-new{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:6px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;min-width:0!important}
+html:not(#v):not(#v) :is([data-channels-nav],[data-friends-nav]) .channel-new input{width:100%!important;min-width:0!important;max-width:none!important;box-sizing:border-box!important}
+html:not(#v):not(#v) :is([data-channels-nav],[data-friends-nav]) .channel-new button{white-space:nowrap!important;min-width:0!important;width:auto!important;padding:0 10px!important}
+/* Framed themes: lobby room cards without the default coloured glow; people chips and the hero mark are square. */
+html:is([data-design=zone],[data-design=terminal],[data-design=olive]):not(#v):not(#v):not(#v) #app .directory-room{box-shadow:none!important}
+
+/* Framed themes: every chip and tile on a lobby card is square (people stack, room emblem, room tile and its inner letter). */
+html:is([data-design=zone],[data-design=terminal],[data-design=olive]):not(#v):not(#v):not(#v) #app .directory-room :is(.directory-stack,.directory-stack *,.directory-emblem,.directory-emblem *,.vx-room-tile,.vx-room-tile *,.directory-people *){border-radius:2px!important}
+/* «Олива» 10.0: tabs with breathing room, square sliders, classic drop-downs, segmented progress. */
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v):not(#v) :is(.modal-bg,.profile-studio,#app) [role=tab]{padding-left:14px!important;padding-right:14px!important;margin-right:2px}
+html[data-design=olive] :is(#app,.modal-bg,.field-pop) input[type=range]{-webkit-appearance:none;appearance:none;height:16px;background:transparent!important;border:0!important}
+html[data-design=olive] :is(#app,.modal-bg,.field-pop) input[type=range]::-webkit-slider-runnable-track{height:6px;background:var(--ol-bg);border:1px solid;border-color:var(--ol-lo) var(--ol-hi) var(--ol-hi) var(--ol-lo);border-radius:0}
+html[data-design=olive] :is(#app,.modal-bg,.field-pop) input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:11px;height:18px;margin-top:-7px;background:var(--ol-panel);border:1px solid;border-color:var(--ol-hi) var(--ol-lo) var(--ol-lo) var(--ol-hi);border-radius:0;box-shadow:none}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) :is(#app,.modal-bg,.channel-sheet) select{appearance:none;-webkit-appearance:none;padding-right:26px!important;
+  background-image:linear-gradient(var(--ol-panel),var(--ol-panel)),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 5'%3E%3Cpath d='M0 0L3.5 5L7 0z' fill='%23dfe5d8'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 1px center,right 7px center!important;background-size:20px calc(100% - 2px),7px 5px!important;background-blend-mode:normal}
+html[data-design=olive] :is(#app,.modal-bg) progress{appearance:none;-webkit-appearance:none;height:14px}
+html[data-design=olive] :is(#app,.modal-bg) progress::-webkit-progress-bar{background:var(--ol-bg)}
+html[data-design=olive] :is(#app,.modal-bg) progress::-webkit-progress-value{background:repeating-linear-gradient(90deg,var(--ol-yellow) 0 7px,transparent 7px 9px)}
+html[data-design=olive] select option{background:#3e4637;color:#dfe5d8}
+
+
+
+
+
+
+
+
+
+
+@keyframes vx-strip-new{50%{color:#e8a33a;text-shadow:0 0 6px #e8a33a}}
+@keyframes vx-led-msg{50%{opacity:1;box-shadow:0 0 12px #57c65b}}
+@keyframes vx-key-new{50%{background:radial-gradient(circle at 45% 40%,#fff3c4,#ffb13a 40%,#c45a12 80%);box-shadow:0 0 0 4px #7d7a58,0 0 0 6px #2c2a1c,0 0 22px #ffae3aaa}}
+/* PDA screen wakes with a short scan when the theme starts (one pass). */
+
+@keyframes vx-pda-wake{0%{filter:brightness(.35) contrast(1.3)}60%{filter:brightness(1.15)}100%{filter:none}}}

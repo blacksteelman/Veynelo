@@ -1,0 +1,99 @@
+{
+  "name": "voxora-desktop",
+  "version": "15.0.1",
+  "description": "VEYNELO — голосовые комнаты, чат и саундборд для Windows, Linux и браузера",
+  "private": true,
+  "type": "module",
+  "main": "desktop/main.mjs",
+  "author": "VEYNELO",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "node server.mjs",
+    "self-test": "node self-test.mjs",
+    "desktop": "electron .",
+    "desktop:check": "node --check desktop/main.mjs && node --check desktop/preload.cjs",
+    "dist:win": "node desktop/build-native.mjs && electron-builder --win portable nsis --x64 --config.electronDist=node_modules/electron/dist",
+    "dist:linux": "electron-builder --linux AppImage --x64"
+  },
+  "devDependencies": {
+    "electron": "44.0.0",
+    "electron-builder": "26.15.7"
+  },
+  "build": {
+    "appId": "io.voxora.desktop",
+    "productName": "VEYNELO",
+    "asar": true,
+    "directories": {
+      "output": "desktop-dist",
+      "buildResources": "public"
+    },
+    "files": [
+      "desktop/**/*",
+      "!desktop/native/**",
+      "!desktop/build-native.mjs",
+      "!desktop/installer.nsh"
+    ],
+    "extraResources": [
+      {
+        "from": "public",
+        "to": "app-runtime/public"
+      },
+      {
+        "from": "server.mjs",
+        "to": "app-runtime/server.mjs"
+      },
+      {
+        "from": "VERSION",
+        "to": "app-runtime/VERSION"
+      }
+    ],
+    "extraMetadata": {
+      "main": "desktop/main.mjs"
+    },
+    "win": {
+      "extraResources": [
+        {
+          "from": "desktop/native/Voxora.ProcessAudio.exe",
+          "to": "native/Voxora.ProcessAudio.exe"
+        }
+      ],
+      "icon": "public/icon-512.png",
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "Voxora-Portable-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "include": "desktop/installer.nsh",
+      "artifactName": "Voxora-Setup-${version}-${arch}.${ext}",
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "VEYNELO"
+    },
+    "linux": {
+      "icon": "public/icon-512.png",
+      "target": [
+        "AppImage"
+      ],
+      "category": "Network;Chat",
+      "artifactName": "Voxora-Desktop-${version}-${arch}.${ext}"
+    }
+  }
+}

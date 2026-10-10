@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {createVoiceActivityDetector,visibleVoiceState} from '../public/voice-activity.js';
+const detector=createVoiceActivityDetector();let now=0;
+const sample=(rms,extra={})=>detector.sample({rms,now:now+=40,...extra});
+for(let i=0;i<300;i++)assert.equal(sample(.002).speaking,false,'Room noise must stay idle');
+assert.equal(sample(.07).speaking,false,'A single click is not speech');
+for(let i=0;i<10;i++)assert.equal(sample(0).speaking,false);
+sample(.045);sample(.045);assert.equal(sample(.045).speaking,true,'Sustained speech starts within 80ms');
+for(let i=0;i<5;i++)assert.equal(sample(0).speaking,true,'Brief syllable gaps retain state');
+sample(0);assert.equal(sample(0).speaking,false,'Speech releases after 280ms silence');
+sample(.1);sample(.1);sample(.1);assert.equal(sample(.1,{muted:true}).speaking,false,'Mute immediately stops activity');
+assert.equal(sample(.1).speaking,false,'Unmute does not restore stale state');
+detector.reset();assert.equal(sample(NaN).level,0);
+assert.deepEqual(visibleVoiceState({speaking:true,muted:true,voiceLevel:.8},100),{speaking:false,voiceLevel:0});
+assert.equal(visibleVoiceState({speaking:true,voiceUpdatedAt:0},2201).speaking,false,'Lost state expires');
+assert.equal(visibleVoiceState({speaking:true,voiceUpdatedAt:1000},2201).speaking,true);
+assert.equal(visibleVoiceState({speaking:false,voiceLevel:.9},1000).voiceLevel,0,'Loudness never invents speech');
+console.log('PASS: noise, click, attack, hangover, mute, invalid samples and remote expiry');

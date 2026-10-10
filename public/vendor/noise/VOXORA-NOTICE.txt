@@ -1,0 +1,8 @@
+Vendored @sapphi-red/web-noise-suppressor 0.4.1 from npm (MIT).
+https://github.com/sapphi-red/web-noise-suppressor
+Uses @shiguredo/rnnoise-wasm 2022.2.0 (Apache-2.0) and RNNoise (BSD).
+Their license texts are included alongside this notice.
+Only the RNNoise runtime, main module and required binary are distributed.
+Voxora modification: worklet posts ready/error to its MessagePort and starts
+the port, so initialization failures and destroy requests can be handled.
+No audio or telemetry is sent to the library authors or a third-party service.
