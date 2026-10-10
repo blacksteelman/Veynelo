@@ -6,7 +6,7 @@ const escHtml = v => String(v ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '
 
 export const SETTINGS_TABS = [
   ['audio', 'Звук', 'headphones'], ['voice', 'Голос', 'mic'], ['video', 'Видео', 'tv'], ['share', 'Трансляция', 'screen'],
-  ['interface', 'Уведомления', 'bell'], ['keys', 'Клавиши', 'settings'], ['look', 'Вид', 'palette'], ['app', 'Приложение', 'grid'],
+  ['interface', 'Уведомления', 'bell'], ['keys', 'Клавиши', 'keyboard'], ['look', 'Тема и вид', 'palette'], ['app', 'Приложение', 'grid'],
   ['diagnostics', 'Сеть', 'shield'], ['about', 'О приложении', 'spark'],
 ];
 // Which sections each tab shows (CSS selectors over .settings-section).
@@ -112,7 +112,7 @@ export const VALUE_DEFAULTS = {noiseGateMode: 'balanced', lookPerformance: 'auto
 export function markChanged(wrap) {
   for (const [id, def] of Object.entries(VALUE_DEFAULTS)) {
     const input = wrap.querySelector('#' + id), row = input?.closest('label') || (input && wrap.querySelector(`label[for="${id}"]`)); if (!input || !row) continue;
-    const changed = String(input.value) !== def; let tag = row.querySelector('.settings-changed');
+    const changed = String(input.value) !== (input.dataset.default || def); let tag = row.querySelector('.settings-changed');
     if (changed && !tag) { tag = wrap.ownerDocument.createElement('em'); tag.className = 'settings-changed'; tag.textContent = 'изменено'; const o = [...input.options || []].find(x => x.value === def); tag.title = 'По умолчанию: ' + (o ? o.textContent : def); const span = row.querySelector('span'); if (span) span.append(tag); else if (input.parentNode === row) row.insertBefore(tag, input); else row.append(tag); } else if (!changed) tag?.remove();
   }
   for (const [id, def] of Object.entries(SWITCH_DEFAULTS)) {
@@ -123,7 +123,7 @@ export function markChanged(wrap) {
 }
 
 export function restructureSettings({wrap, content, icon = () => '', close = () => {}, selectTab = () => {}, keys = [], keyLabel = c => c, openKeys = () => {}, openAppearance = () => {}, openActivity = () => {}, openServer = null, mountKeys = null, network = null, codecs = [],
-  scheme = () => 'dark', setScheme = () => {}, performance = () => 'auto', setPerformance = () => {}, toast = () => {}, storage = globalThis.localStorage, reload = () => location.reload(), inRoom = false} = {}) {
+  scheme = () => 'dark', setScheme = () => {}, surface = () => 'glass', setSurface = () => {}, performanceDefault = () => 'auto', performance = () => 'auto', setPerformance = () => {}, toast = () => {}, storage = globalThis.localStorage, reload = () => location.reload(), inRoom = false} = {}) {
   const doc = wrap.ownerDocument, nav = wrap.querySelector('.settings-tabs');
   const get = k => { try { return storage.getItem(k); } catch { return null; } }, set = (k, v) => { try { storage.setItem(k, v); } catch {} };
   // ---- tabs: one order, one name each ----
@@ -210,9 +210,11 @@ export function restructureSettings({wrap, content, icon = () => '', close = () 
     test.onclick = async () => { try { const r = await m.testPush(); toast(r.sent ? 'Отправлено — должно прийти через несколько секунд' : 'Сервер не нашёл подписку этого устройства — выключи и включи заново', r.sent ? 'good' : 'warn'); } catch (e) { toast(e.message, 'warn'); } };
     paint();
   }).catch(() => {});
-  const look = section('look-settings', 'Вид', 'Тема, цвета и плавность. Подробности — в окне «Оформление».',
-    `<div class="settings-choice" role="group" aria-label="Схема">${[['dark', 'Тёмная'], ['light', 'Светлая'], ['auto', 'Как в системе']].map(([v, t]) => `<button type="button" data-look-scheme="${v}" aria-pressed="${scheme() === v}">${t}</button>`).join('')}</div>
-     <label class="setting-label" for="lookPerformance">Плавность и эффекты</label><select id="lookPerformance">${[['auto', 'Авто — по мощности компьютера'], ['full', 'Полные эффекты'], ['balanced', 'Сбалансированно'], ['eco', 'Экономно — без лишнего движения']].map(([v, t]) => opt(v, t, performance())).join('')}</select>
+  const look = section('look-settings', 'Тема и вид', 'Оформление, тёмная или светлая тема, размер текста. Аватар, рамка и цвет — в окне «Оформление».',
+    `<span class="setting-label">Оформление</span><div class="settings-choice look-surfaces" role="group" aria-label="Оформление">${[['glass', 'Главная', 'Стекло и мягкий свет'], ['olive', 'Олива', 'Как меню старой игры']].map(([v, t, d]) => `<button type="button" data-look-surface="${v}" aria-pressed="${surface() === v}"><i class="look-swatch look-${v}" aria-hidden="true"></i><b>${t}</b><small>${d}</small></button>`).join('')}</div>
+     <span class="setting-label" data-scheme-part>Тёмная или светлая</span><div class="settings-choice" role="group" aria-label="Тёмная или светлая тема" data-scheme-part>${[['dark', 'Тёмная'], ['light', 'Светлая'], ['system', 'Как в системе']].map(([v, t]) => `<button type="button" data-look-scheme="${v}" aria-pressed="${scheme() === v}">${t}</button>`).join('')}</div>
+     <p class="settings-note" data-scheme-olive hidden>У «Оливы» один вид — тёмный.</p>
+     <label class="setting-label" for="lookPerformance">Плавность и эффекты</label><select id="lookPerformance" data-default="${performanceDefault()}">${[['auto', 'Авто — по мощности компьютера'], ['full', 'Полные эффекты'], ['balanced', 'Сбалансированно'], ['eco', 'Экономно — без лишнего движения']].map(([v, t]) => opt(v, t, performance())).join('')}</select>
      <label class="setting-label" for="textScale">Размер текста и кнопок</label><select id="textScale">${[['1', 'Обычный — 100 %'], ['1.15', 'Крупнее — 115 %'], ['1.3', 'Крупный — 130 %']].map(([v, t]) => opt(v, t, get('voxora-text-scale') || '1')).join('')}</select>
      ${toggle('enterSendToggle', 'Отправлять сообщение по Enter', 'Включено: Enter отправляет, Shift+Enter — новая строка. Выключено: Enter — новая строка, отправка по Ctrl+Enter.', get('voxora-enter-send') !== 'ctrl')}
      ${toggle('themeSoundsToggle', 'Звуки темы', 'Щелчки меню, открытие окон и запуск темы в «Оливе». Сигналы о людях и сообщениях это не трогает.', get('voxora-theme-sounds') !== '0')}
@@ -222,6 +224,10 @@ export function restructureSettings({wrap, content, icon = () => '', close = () 
     <label class="setting-label" for="oliveScene">Фон «Оливы»</label><select id="oliveScene">${[['menu', 'Меню — чёрный фон, серый знак, как в старой игре'], ['hall', 'Зал — колонны идут навстречу'], ['skyline', 'Горизонт — силуэты на закате'], ['haze', 'Дымка — тёплый туман и искры']].map(([v, t]) => opt(v, t, get('voxora-olive-scene') || 'menu')).join('')}</select>
     <div class="settings-actions"><button type="button" class="secondary-button" id="settingsOpenLook">Тема, фон, аватар и рамка…</button></div>`);
   look.querySelectorAll('[data-look-scheme]').forEach(b => b.onclick = () => { setScheme(b.dataset.lookScheme); look.querySelectorAll('[data-look-scheme]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
+  // 15.1: the Olive backdrop is one still picture of the «Меню» scene — the motion switch and the scene list have nothing to change
+  { const m = look.querySelector('#oliveMotionToggle')?.closest('.toggle-row'); if (m) m.hidden = true; const sc = look.querySelector('#oliveScene'); if (sc) { sc.hidden = true; const l = look.querySelector('label[for="oliveScene"]'); if (l) l.hidden = true; } }
+  const schemeParts = () => { const olive = surface() === 'olive'; look.querySelectorAll('[data-scheme-part]').forEach(e => { e.hidden = olive; }); look.querySelector('[data-scheme-olive]').hidden = !olive; }; schemeParts();
+  look.querySelectorAll('[data-look-surface]').forEach(b => b.onclick = () => { setSurface(b.dataset.lookSurface); look.querySelectorAll('[data-look-surface]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); schemeParts(); });
   look.querySelector('#lookPerformance').onchange = e => setPerformance(e.target.value);
   look.querySelector('#enterSendToggle').onchange = e => { set('voxora-enter-send', e.target.checked ? 'enter' : 'ctrl'); markChanged(wrap); };
   look.querySelector('#startSoundToggle').onchange = e => { set('voxora-start-sound', e.target.checked ? '1' : '0'); markChanged(wrap); };

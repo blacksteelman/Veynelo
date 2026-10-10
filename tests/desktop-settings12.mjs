@@ -5,7 +5,7 @@ import {app,BrowserWindow} from 'electron';
 import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import assert from 'node:assert/strict';
 import {audioProfile,currentAudioProfile,AUDIO_PROFILES,SETTINGS_TABS,SETTINGS_GROUPS,EXTRA_RESET} from '../public/settings-extra.js';
 // ---- rules ----
-assert.deepEqual(SETTINGS_TABS.map(t=>t[1]),['Звук','Голос','Видео','Трансляция','Уведомления','Клавиши','Вид','Приложение','Сеть','О приложении']);
+assert.deepEqual(SETTINGS_TABS.map(t=>t[1]),['Звук','Голос','Видео','Трансляция','Уведомления','Клавиши','Тема и вид','Приложение','Сеть','О приложении']);
 for(const [id] of SETTINGS_TABS)assert.ok(SETTINGS_GROUPS[id],'sections for '+id);
 assert.deepEqual(Object.keys(AUDIO_PROFILES),['home','headphones','speakers','studio','noisy']);assert.equal(audioProfile('nope'),null);
 assert.equal(audioProfile('headphones')['voxora-echo'],'0');assert.equal(audioProfile('speakers')['voxora-noise-gate'],'strong');assert.equal(audioProfile('headphones')['voxora-spatial'],'1');
@@ -32,7 +32,7 @@ async function run(){try{
  await open();
  // ---- ten sections, in order, each with something to show ----
  const tabs=await js('[...document.querySelectorAll(".settings-tabs [data-settings-tab]")].filter(b=>!b.hidden).map(b=>[b.dataset.settingsTab,b.textContent.trim(),Boolean(b.querySelector("svg"))])');
- assert.deepEqual(tabs.map(t=>t[1]),['Звук','Голос','Видео','Трансляция','Уведомления','Клавиши','Вид','Приложение','Сеть','О приложении']);
+ assert.deepEqual(tabs.map(t=>t[1]),['Звук','Голос','Видео','Трансляция','Уведомления','Клавиши','Тема и вид','Приложение','Сеть','О приложении']);
  assert.ok(tabs.every(t=>t[2]),'every section has its icon');
  assert.equal(await js('[...document.querySelectorAll(".settings-tabs > button")].filter(b=>!b.hidden&&!b.dataset.settingsTab).length'),0,'no stray buttons between the sections');
  const seen={};
