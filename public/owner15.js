@@ -32,8 +32,10 @@ export function createOwnerPanel({esc, icon, memberKey, name, toast = () => {}, 
   function body() {
     if (!staff()) return info.hasOwner
       ? `<section><h2>У сервера есть хозяин</h2><p class="o15-note">Панель открыта хозяину и помощникам. Твоя роль — ${ROLE[info.role] || 'гость'}.</p></section>`
-      : `<section><h2>У сервера пока нет хозяина</h2><p class="o15-note">Хозяином становится аккаунт, который введёт код с самого сервера. Код лежит в папке данных сервера, в файле <b>owner-claim.txt</b>. На Linux:</p><pre class="h15-lcd">sudo cat /var/lib/voxora/owner-claim.txt</pre>
-         ${info.role === 'guest' ? '<p class="o15-warn">Сначала войди в аккаунт (слева, «Друзья» → «Войти или создать аккаунт») — роль получает аккаунт, а не устройство.</p>' : `<form class="o15-row" data-o15-form="claim"><input name="code" inputmode="numeric" maxlength="8" placeholder="8 цифр" aria-label="Код хозяина" autocomplete="off"><button class="h15-pill" type="submit">Стать хозяином</button></form>`}</section>`;
+      : `<section class="o15-claim"><h2>У сервера пока нет хозяина</h2><p class="o15-note">Хозяин — тот, кто поставил сервер. Ему открыты объявление, роли, приглашения и журнал. Чтобы сервер убедился, что это ты, нужен код, который лежит на нём самом.</p>
+         <ol class="o15-steps"><li class="${info.role === 'guest' ? 'is-now' : 'is-done'}"><b>Войди в аккаунт</b><span>Хозяином становится аккаунт, а не это устройство.</span>${info.role === 'guest' ? '<button type="button" class="h15-pill" data-o15="login">Войти или создать аккаунт</button>' : '<em>Готово — ты в аккаунте.</em>'}</li>
+         <li><b>Посмотри код на сервере</b><span>Зайди на сервер и выполни команду — она покажет 8 цифр. Если сервер ставили в другую папку данных, файл <u>owner-claim.txt</u> лежит в ней.</span><div class="o15-cmd"><pre class="h15-lcd">sudo cat /var/lib/voxora/owner-claim.txt</pre><button type="button" class="h15-ghost" data-o15="copy-claim">Скопировать</button></div></li>
+         <li class="${info.role === 'guest' ? '' : 'is-now'}"><b>Введи код здесь</b><span>Код одноразовый: после него файл на сервере удаляется.</span><form class="o15-row" data-o15-form="claim"><input name="code" inputmode="numeric" maxlength="8" placeholder="8 цифр" aria-label="Код хозяина" autocomplete="off" ${info.role === 'guest' ? 'disabled' : ''}><button class="h15-pill" type="submit" ${info.role === 'guest' ? 'disabled' : ''}>Стать хозяином</button></form></li></ol></section>`;
     if (!data) return '<p class="o15-note">Загружаю…</p>';
     const owner = data.role === 'owner', backups = data.backups;
     return `<section><h2>Сервер</h2><div class="o15-cards"><span class="h15-lcd"><small>ВЕРСИЯ</small><b>${esc(data.version)}</b></span><span class="h15-lcd"><small>КОМНАТ</small><b>${data.rooms}</b></span><span class="h15-lcd"><small>В РАЗГОВОРЕ</small><b>${data.peers}</b></span><span class="h15-lcd"><small>КОПИИ</small><b>${backups && backups.count ? esc(String(backups.count)) + ' ШТ' : 'НЕТ'}</b></span></div>
@@ -62,6 +64,8 @@ export function createOwnerPanel({esc, icon, memberKey, name, toast = () => {}, 
     const keep = e.target.closest('[data-o15-keep]'); if (keep && !keep.disabled) return act(() => call('/api/server/set', {retentionDays: Number(keep.dataset.o15Keep)}), 'Сохранено');
     const create = e.target.closest('[data-o15-create]'); if (create && !create.disabled) return act(() => call('/api/server/set', {createRooms: create.dataset.o15Create}), 'Сохранено');
     const role = e.target.closest('[data-o15-role]'); if (role) return act(() => call('/api/server/set-role', {id: role.dataset.o15Role, role: role.dataset.to}), role.dataset.to === 'helper' ? 'Назначен помощником' : 'Больше не помощник');
+    if (e.target.closest('[data-o15="copy-claim"]')) { navigator.clipboard?.writeText('sudo cat /var/lib/voxora/owner-claim.txt').then(() => toast('Команда скопирована', 'good'), () => toast('Не получилось скопировать — выдели команду и скопируй вручную', 'warn')); return; }
+    if (e.target.closest('[data-o15="login"]')) { close(); document.querySelector('[data-account-open]')?.click(); return; }
     const revoke = e.target.closest('[data-o15-revoke]'); if (revoke) return act(() => call('/api/server/revoke-invite', {id: revoke.dataset.o15Revoke}), 'Приглашение отозвано');
   }
   function onSubmit(e) {
