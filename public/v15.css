@@ -859,3 +859,10 @@ html.vx15:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i
 @media (min-width:761px) and (min-height:481px){.h15 .r15-dock .r15-b.r15-more{display:none}
 .r15 .r15-stage{container-type:size}
 .r15 .r15-circle{inset:auto!important;left:50%!important;top:calc(50% - 34px)!important;transform:translate(-50%,-50%);width:min(100cqw,(100cqh - 70px) * 1.45)!important;height:calc(100cqh - 70px)!important}}
+/* 16.0 UI: «… заходят» shows above the dock, not over the ring labels */
+html.vx15:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i) body>.event-line{top:auto!important;bottom:124px!important;height:auto!important;min-height:0!important;max-height:48px!important}
+@media (max-width:760px),(max-height:480px){html.vx15:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i) body>.event-line{top:auto!important;bottom:96px!important}}
+/* the room's right column: the three panels and the actions are tighter */
+@media (min-width:761px) and (min-height:481px){.r15 .r15-side{gap:6px!important}.r15 .r15-side .h15-lcd{padding:8px 12px!important;min-height:0!important}.r15 .r15-side .h15-ghost{min-height:38px!important;height:38px!important;font-size:13.5px}}
+/* a quiet «Дом» on a big screen is not one huge empty card */
+@media (min-height:900px){.h15 .h15-hero.h15-quiet{min-height:clamp(320px,52vh,560px)}}
