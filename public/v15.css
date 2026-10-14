@@ -854,3 +854,4 @@ html.vx15:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i
 }
 /* 16.0: on a phone the person card is a sheet above the dock — it no longer covers the person it belongs to */
 @media (max-width:760px){.r15 .r15-pop{left:8px!important;right:8px!important;top:auto!important;bottom:84px!important;width:auto!important;max-height:58%!important}}
+@media (max-width:760px) and (min-height:481px){.r15 .r15-circle .r15-orbit.is-far{width:98%!important}.r15 .r15-circle .r15-orbit u{line-height:1.4;padding:2px 8px}.r15 .r15-circle .r15-orbit.is-far u{top:-8px}}
