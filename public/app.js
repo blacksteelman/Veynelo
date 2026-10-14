@@ -4454,8 +4454,9 @@ function openSettings() {
     const reset = wrap.querySelector('.settings-reset'); if (reset) { reset.hidden = !SETTINGS_SECTIONS[tab]; reset.dataset.tab = tab; }
   };
   wrap.querySelector('#resetSettingsSection')?.addEventListener('click', () => resetSettingsSection(wrap.querySelector('.settings-reset').dataset.tab));
-  wrap.querySelectorAll('[data-settings-tab]').forEach(button => button.addEventListener('click', () => { const q = wrap.querySelector('.settings-search'); if (q) q.value = ''; clearSettingsFilter(wrap); selectSettingsTab(button.dataset.settingsTab); }));
-  selectSettingsTab('audio');
+  wrap.querySelectorAll('[data-settings-tab]').forEach(button => button.addEventListener('click', () => { const q = wrap.querySelector('.settings-search'); if (q) q.value = ''; clearSettingsFilter(wrap); selectSettingsTab(button.dataset.settingsTab); try { localStorage.setItem('voxora-settings-tab', button.dataset.settingsTab); } catch {} }));
+  // 16.0: settings open where they were left last time
+  { let last = ''; try { last = localStorage.getItem('voxora-settings-tab') || ''; } catch {} selectSettingsTab(last && wrap.querySelector(`[data-settings-tab="${last}"]`) ? last : 'audio'); }
   // Search: show every section that mentions the words, and inside it only the matching rows.
   const search = wrap.querySelector('.settings-search');
   search?.addEventListener('input', () => {

@@ -874,3 +874,14 @@ html.vx15:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i
 .h15 .h15-hero .h15-chips{padding-right:0}.h15 .h15-hero .h15-chip:not(.is-speaking)>span:last-child{display:none}.h15 .h15-hero .h15-chip:not(.is-speaking){padding:3px!important}
 .h15 .h15-hero .h15-chip:not(.is-speaking){background:none!important;box-shadow:none!important}.h15 .h15-hero .h15-chips{gap:0!important}.h15 .h15-hero .h15-chip+.h15-chip{margin-left:-8px}.h15 .h15-hero .h15-chip.h15-more{min-width:36px;height:36px;border-radius:999px;align-self:center;justify-content:center;margin-left:4px}
 .h15 .h15-recent{display:flex;align-items:center;gap:10px;margin-top:6px}.h15 .h15-recent>i{font-style:normal;font-size:12.5px;color:var(--dim)}
+/* 16.0: settings easier to read — a narrower list on the left, the content wider and in larger letters, each section's title stays on top while scrolling */
+@media (min-width:761px) and (min-height:481px){
+html.vx15:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(#k):not(#l):not(#m):not(#n):not(#o) .modal.settings-modal-v55{width:min(1080px,calc(100vw - 314px))!important;max-width:none!important;grid-template-columns:200px minmax(0,1fr)!important}
+html.vx15:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(#k):not(#l):not(#m):not(#n):not(#o) .settings-modal-v55 .settings-content{font-size:14px!important}
+html.vx15:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(#k):not(#l):not(#m):not(#n):not(#o) .settings-modal-v55 .settings-content :is(.toggle-row span,.settings-note,small,p){font-size:13px!important;line-height:1.45!important}
+html.vx15:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(#k):not(#l):not(#m):not(#n):not(#o) .settings-modal-v55 .settings-content .toggle-row b{font-size:14.5px!important}
+html.vx15:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(#k):not(#l):not(#m):not(#n):not(#o) .settings-modal-v55 .settings-content .setting-heading{position:sticky;top:-1px;z-index:2;padding:10px 0 8px!important;background:inherit}
+}
+html.vx15:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(#k):not(#l):not(#m):not(#n):not(#o)[data-color-scheme=light]:not([data-design=olive]) .settings-modal-v55 .settings-content .setting-heading{background:#fbf9f5}
+html.vx15:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(#k):not(#l):not(#m):not(#n):not(#o):not([data-color-scheme=light]):not([data-design=olive]) .settings-modal-v55 .settings-content .setting-heading{background:#111217}
+html.vx15:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(#k):not(#l):not(#m):not(#n):not(#o)[data-design=olive] .settings-modal-v55 .settings-content .setting-heading{background:#4c5845}
