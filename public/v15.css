@@ -812,3 +812,7 @@ html.vx15:not(#a):not(#b):not(#c) [data-has-animated].avatar-motion-off canvas.a
 .h15-head h1 em{background-image:var(--em,linear-gradient(90deg,#ffb24a,#ff7a3d))}
 .h15.is-olive .h15-head h1 em{background-image:none;color:#e8b24a}
 .h15 .h15-me-id i{white-space:nowrap}.h15 .h15-me .h15-key{flex:none}
+/* 15.1: the volume badge over a portrait while the wheel turns it; the value stays visible when it is not 100 % */
+.r15-voltip{position:absolute;z-index:30;transform:translate(-50%,-100%);padding:5px 10px;border-radius:999px;background:#000c;color:#fff;font:700 13px/1 "Cascadia Mono",Consolas,monospace;pointer-events:none;box-shadow:0 6px 18px #0008}
+.is-olive .r15-voltip{border-radius:0;background:#2c3327;color:#e8b24a;box-shadow:inset 1px 1px 0 #93a187,inset -1px -1px 0 #252b20}
+.r15-p:not(.is-self) .r15-face{cursor:ns-resize}

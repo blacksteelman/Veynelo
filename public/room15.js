@@ -231,6 +231,21 @@ export function createRoom15({linkStats = () => '', linkState = () => 'good', st
     const shadow = shell.attachShadow({mode: 'open'});
     adoptV15(shadow, shell); shadow.innerHTML = '<section class="h15 r15"><canvas class="h15-wall" hidden aria-hidden="true"></canvas><aside class="h15-rack" aria-label="Навигация"></aside><i class="h15-scrim"></i><div class="r15-away"></div><div class="r15-main"><header class="r15-head"></header><div class="r15-banners"><slot name="banner-a"></slot><slot name="banner-b"></slot><slot name="banner-c"></slot></div><div class="r15-glow" aria-hidden="true"></div><canvas class="r15-dots" aria-hidden="true"></canvas><div class="r15-fx" aria-hidden="true"></div><div class="r15-pop" role="dialog" aria-label="Человек" hidden></div><div class="r15-body"><div class="r15-stage"></div><aside class="r15-side"></aside><aside class="r15-chat"><slot name="chat"></slot></aside></div><footer class="r15-dock" role="toolbar" aria-label="Звонок"></footer></div></section>';
     root = shadow.querySelector('.h15'); root.addEventListener('click', onClick);
+    // 15.1: volume without opening anything — the mouse wheel over a portrait, 5 % a notch, with a badge showing the value;
+    // a double click puts it back to 100 %. The ring placement still works as before.
+    let wheelTip = 0;
+    root.addEventListener('wheel', e => {
+      const el = e.target.closest?.('[data-r15-person]'); if (!el || el.classList.contains('is-self')) return;
+      e.preventDefault(); const p = people().find(x => x.id === el.dataset.r15Person); if (!p) return;
+      const v = Math.max(0, Math.min(200, Math.round((p.volume + (e.deltaY < 0 ? 5 : -5)) / 5) * 5)); actions.setVolume(p.id, v); volTip(el, v);
+    }, {passive: false});
+    root.addEventListener('dblclick', e => { const el = e.target.closest?.('[data-r15-person]'); if (!el || el.classList.contains('is-self')) return; actions.setVolume(el.dataset.r15Person, 100); volTip(el, 100); });
+    function volTip(el, v) {
+      let t = root.querySelector('.r15-voltip'); if (!t) { t = document.createElement('span'); t.className = 'r15-voltip'; root.querySelector('.r15-main').append(t); }
+      const host = root.querySelector('.r15-main').getBoundingClientRect(), r = el.getBoundingClientRect();
+      t.textContent = v === 0 ? 'Не слышно' : v + ' %'; t.style.left = (r.left + r.width / 2 - host.left) + 'px'; t.style.top = (r.top - host.top - 8) + 'px'; t.hidden = false;
+      clearTimeout(wheelTip); wheelTip = setTimeout(() => { t.hidden = true; }, 1100);
+    }
     root.addEventListener('pointerdown', onDown); root.addEventListener('pointermove', onMove); root.addEventListener('pointerup', onUp); root.addEventListener('pointercancel', onUp);
     root.addEventListener('keydown', e => { if (e.key === 'Escape' && popFor) { e.stopPropagation(); closePop(); } });
     if (!escapeBound) { escapeBound = true;   // once for the page: the room is mounted again and again
