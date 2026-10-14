@@ -60,6 +60,9 @@ async function run(){try{
  const fps=all.map(x=>+(/(\d+) к\/с/.exec(x)||[])[1]||0);// Six windows and five software encoders on one computer: the frame rate here is a limit of THIS machine (P2P mesh encodes
  // once per viewer), not a network result. The picture must keep moving for everyone; the numbers go to the report.
  assert.ok(Math.min(...fps)>=3,'five viewers still get a moving picture (local): '+fps.join(', ')+' к/с');
+ const frames=()=>Promise.all(viewers.map(w=>js(w,'(()=>{const v=[...document.querySelectorAll("video")].find(v=>v.videoWidth>0&&v.readyState>=2);return v?.getVideoPlaybackQuality().totalVideoFrames||0;})()')));
+ const before=await frames();await wait(2000);const after=await frames();
+ assert.ok(after.every((n,i)=>n-before[i]>=6),'actual decoded frames advance for every viewer: '+after.map((n,i)=>n-before[i]).join(', '));
  await shot(viewers[0],'Screen-viewers-viewer.png');
  // «Экономия трафика»: only this viewer's picture gets smaller.
  const eco=await js(v1,'(()=>{const b=document.querySelector("[data-screen-economy]");return b?{hidden:b.hidden,text:b.textContent.trim(),pressed:b.getAttribute("aria-pressed")}:null;})()');

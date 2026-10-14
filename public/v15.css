@@ -774,3 +774,41 @@ html.vx15:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i
 html.vx15:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(#k):not(#l):not(#m):not(#n):not(#o) :is(.desktop-app-preferences label,.studio-toggle,.studio-switch,.feature-toggle,.o15-toggle) input[type=checkbox]:checked+i{background:linear-gradient(180deg,#ffb24a,#ff7a3d)!important}html.vx15:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(#k):not(#l):not(#m):not(#n):not(#o) :is(.desktop-app-preferences label,.studio-toggle,.studio-switch,.feature-toggle,.o15-toggle) input[type=checkbox]:checked+i::after{left:21px!important;background:#fff!important}
 html.vx15:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(#k):not(#l):not(#m):not(#n):not(#o)[data-color-scheme=light]:not([data-design=olive]) :is(.desktop-app-preferences label,.studio-toggle,.studio-switch,.feature-toggle,.o15-toggle) input[type=checkbox]+i{background:#1c181333!important}html.vx15:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(#k):not(#l):not(#m):not(#n):not(#o)[data-color-scheme=light]:not([data-design=olive]) :is(.desktop-app-preferences label,.studio-toggle,.studio-switch,.feature-toggle,.o15-toggle) input[type=checkbox]:checked+i{background:linear-gradient(180deg,#f08a1a,#e0521a)!important}
 html.vx15:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(#k):not(#l):not(#m):not(#n):not(#o)[data-design=olive] :is(.desktop-app-preferences label,.studio-toggle,.studio-switch,.feature-toggle,.o15-toggle) input[type=checkbox]+i{border-radius:0!important;background:#2c3327!important;box-shadow:inset 1px 1px 0 #252b20,inset -1px -1px 0 #93a187!important}html.vx15:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(#k):not(#l):not(#m):not(#n):not(#o)[data-design=olive] :is(.desktop-app-preferences label,.studio-toggle,.studio-switch,.feature-toggle,.o15-toggle) input[type=checkbox]+i::after{border-radius:0!important}html.vx15:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(#k):not(#l):not(#m):not(#n):not(#o)[data-design=olive] :is(.desktop-app-preferences label,.studio-toggle,.studio-switch,.feature-toggle,.o15-toggle) input[type=checkbox]:checked+i{background:#e8b24a!important;box-shadow:inset 1px 1px 0 #f4d488,inset -1px -1px 0 #6b4a10!important}
+.sound-upload-draft:not([hidden]){display:grid;gap:12px;margin-top:12px}
+.sound-upload-draft .setting-label{display:grid;gap:6px}
+.sound-upload-draft input{width:100%;box-sizing:border-box}
+.sound-upload-draft audio{width:100%;max-width:100%}
+.sound-upload-draft p{margin:0;line-height:1.5}
+/* Sound editor uses the same quiet panels and warm action colour as settings. */
+html.vx15:not(#a):not(#b):not(#c):not(#d) .soundboard-modal .custom-sound-upload{position:static!important;background:var(--soft,#ffffff08)!important;border:1px solid var(--line,#ffffff18)!important;border-radius:16px!important;padding:18px!important}
+html.vx15:not(#a):not(#b):not(#c):not(#d) .soundboard-modal .custom-sound-upload button{background:var(--key,#ffffff0c)!important;color:var(--ink,#ecebf0)!important;border:1px solid var(--line,#ffffff18)!important;border-radius:var(--pill,99px)!important}
+html.vx15:not(#a):not(#b):not(#c):not(#d) .soundboard-modal .custom-sound-upload [data-sound-save]{background:linear-gradient(135deg,#ffb44e,#ff7e35)!important;color:#21160b!important;border-color:transparent!important}
+html.vx15:not(#a):not(#b):not(#c):not(#d) .soundboard-modal .custom-sound-upload input:not([type=range]){background:var(--well,#00000020)!important;color:var(--ink,#ecebf0)!important;border:1px solid var(--line,#ffffff18)!important;border-radius:12px!important;padding:10px 12px!important;min-height:42px!important}
+.sound-preview-player{display:grid;grid-template-columns:auto minmax(60px,1fr) auto;gap:12px;align-items:center}.sound-preview-player output{font-size:12px;font-variant-numeric:tabular-nums}.sound-preview-player input{accent-color:#ff9a3c}
+.soundboard-current{padding:10px 14px;border-radius:12px;background:var(--soft,#ffffff08);border:1px solid var(--line,#ffffff18);font-size:13px;color:var(--ink,#ecebf0);overflow-wrap:anywhere;margin:10px 0}
+.r15-sound-tag{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);z-index:5;width:max-content;max-width:220px;padding:7px 12px;border-radius:12px;background:var(--panel,#202127);color:var(--ink,#ecebf0);border:1px solid var(--line,#ffffff22);box-shadow:0 5px 16px #0003;font-size:12px;line-height:1.35;overflow-wrap:anywhere;pointer-events:none}
+.r15-p{position:relative}.r15-strip{padding-top:38px}
+.r15-game{position:absolute;right:-8px;bottom:18px;display:grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--panel,#202127);box-shadow:0 0 0 2px var(--bg,#121317)}.r15-game img{display:block;width:22px;height:22px;object-fit:contain}.r15-game svg{width:18px;height:18px}
+.r15-sound-layer{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:visible}
+.h15 canvas.avatar-still{display:block;width:100%;height:100%;border-radius:inherit;object-fit:cover}.h15 img[data-animated]{display:none!important}
+.h15 [data-has-animated]:is(:hover,:focus-visible,:focus-within):not(.avatar-motion-off) img[data-animated]{display:block!important}.h15 [data-has-animated]:is(:hover,:focus-visible,:focus-within):not(.avatar-motion-off) canvas.avatar-still{display:none}
+.h15 [data-has-animated].avatar-motion-off img[data-animated]{display:none!important}.h15 [data-has-animated].avatar-motion-off canvas.avatar-still{display:block!important}
+html.vx15:not(#a):not(#b):not(#c) .profile-studio .studio-hero.avatar-motion-off img[data-animated]{display:none!important}html.vx15:not(#a):not(#b):not(#c) .profile-studio .studio-hero.avatar-motion-off canvas.avatar-still{display:block!important}
+.h15 [data-has-animated]:not(.avatar-motion-off) img[data-animated]{display:block!important}
+.h15 [data-has-animated]:not(.avatar-motion-off) canvas.avatar-still{display:none!important}
+html.vx15:not(#a):not(#b):not(#c) [data-has-animated]:not(.avatar-motion-off) img[data-animated]{display:block!important}
+html.vx15:not(#a):not(#b):not(#c) [data-has-animated]:not(.avatar-motion-off) canvas.avatar-still{display:none!important}
+html.vx15:not(#a):not(#b):not(#c) [data-has-animated].avatar-motion-off img[data-animated]{display:none!important}
+html.vx15:not(#a):not(#b):not(#c) [data-has-animated].avatar-motion-off canvas.avatar-still{display:block!important}
+.custom-sound-upload [data-upload-status][data-state=neutral]{color:var(--dim,#a9a5b0)!important}
+/* Keep the call controls in a reserved footer when chat uses the second column. */
+@media (min-width:901px) and (min-height:481px){
+  .r15.has-chat .r15-body{padding-bottom:104px;box-sizing:border-box}
+  .r15.has-chat .r15-dock{left:50%;max-width:calc(100% - 24px)}
+}
+.h15 .h15-key[data-h15=help] b{font:700 15px/1 inherit}
+.h15.is-olive .h15-me [data-h15=help]{display:none}
+/* 15.1: the highlighted word of the «Дом» headline never disappears (a transparent text over an undefined gradient) */
+.h15-head h1 em{background-image:var(--em,linear-gradient(90deg,#ffb24a,#ff7a3d))}
+.h15.is-olive .h15-head h1 em{background-image:none;color:#e8b24a}
+.h15 .h15-me-id i{white-space:nowrap}.h15 .h15-me .h15-key{flex:none}

@@ -35,6 +35,6 @@ for (const f of ['DESKTOP_RU.md', 'INSTALL_LINUX_RU.md', 'README_START_HERE_RU.m
 }
 let u = fs.readFileSync(P(`UPDATE_${pu}_RU.txt`), 'utf8').split(`VEYNELO ${ps} —`).join(`VEYNELO ${ns} —`).split(`v${ps}`).join(`v${ns}`).split(`version:${prev}`).join(`version:${next}`).split(`Setup-${prev}`).join(`Setup-${next}`);
 fs.writeFileSync(P(`UPDATE_${nu}_RU.txt`), u);
-fs.writeFileSync(P(`QA_V${nu}_RU.md`), `# VEYNELO ${ns} — что проверено и что нет\n\n(заполнить)\n\n` + fs.readFileSync(P(`QA_V${pu}_RU.md`), 'utf8').replace(/^# VEYNELO [\d.]+ — что проверено и что нет/, `# VEYNELO ${ps}`));
+if (ps !== ns) fs.writeFileSync(P(`QA_V${nu}_RU.md`), `# VEYNELO ${ns} — что проверено и что нет\n\n(заполнить)\n\n` + fs.readFileSync(P(`QA_V${pu}_RU.md`), 'utf8').replace(/^# VEYNELO [\d.]+ — что проверено и что нет/, `# VEYNELO ${ps}`));
 fs.writeFileSync(P('CHANGELOG_RU.md'), `# VEYNELO ${ns} — ${title}\n\n- Обновление: UPDATE_${nu}_RU.txt. Проверки: QA_V${nu}_RU.md.\n\n` + fs.readFileSync(P('CHANGELOG_RU.md'), 'utf8'));
 console.log(`${prev} → ${next}. Fill in CHANGELOG_RU.md, QA_V${nu}_RU.md and the "ЧТО ПОПРОБОВАТЬ" part of UPDATE_${nu}_RU.txt.`);

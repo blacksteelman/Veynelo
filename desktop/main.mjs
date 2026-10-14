@@ -10,9 +10,10 @@ import {readDefaultServer, serverCandidates, movedTo, rememberFallback, parseInv
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {nativeAudioAvailable,resolveWindowProcess,startProcessAudio} from './process-audio.mjs';
-import {normalizeGameRules,createActivityMonitor} from './activity.mjs';
+import {normalizeGameRules,normalizeGameOverrides,createActivityMonitor} from './activity.mjs';
 import {createSteamLibrary} from './steam-library.mjs';
 import {createEpicLibrary} from './epic-library.mjs';
+import {createInstalledLibrary} from './installed-library.mjs';
 import {normalizeRemoteOrigin,verifyVoxoraServer} from './server-connection.mjs';
 import {createUpdater, newerVersion} from './updater.mjs';
 import {trayState, trayTip, trayBitmap} from './tray-icons.mjs';
@@ -33,18 +34,20 @@ const runHelper=promisify(execFile);
 let approvedAudioSource=null,applicationAudio=null,activityTimer=null;
 const steamLibrary=createSteamLibrary();
 const epicLibrary=createEpicLibrary();
+const installedLibrary=createInstalledLibrary(async()=>{const {stdout}=await runHelper(nativeHelper,['installed-games'],{windowsHide:true,timeout:8000,maxBuffer:1048576,encoding:'utf8'});return stdout;});
 const activityMonitor=createActivityMonitor(async (names,force)=>{
-  const [library,epic]=await Promise.all([
+  const [library,epic,installed]=await Promise.all([
     steamLibrary.load(force).catch(()=>({catalog:{},input:'',steamGames:0,steamStatus:'error'})),
-    epicLibrary.load(force).catch(()=>({catalog:{},input:'',epicGames:0,epicStatus:'error'}))
+    epicLibrary.load(force).catch(()=>({catalog:{},input:'',epicGames:0,epicStatus:'error'})),
+    installedLibrary.load(force).catch(()=>({catalog:{},input:'',installedGames:0,installedStatus:'error'}))
   ]);
   const pending=runHelper(nativeHelper,['games-v4',...names],{windowsHide:true,timeout:8000,maxBuffer:1048576,encoding:'utf8'});
-  pending.child.stdin.on('error',()=>{});pending.child.stdin.end(library.input.replace(/^(\d+)\|/gm,'@steam:$1|')+epic.input);
-  const {stdout}=await pending;return {output:stdout,catalog:{...library.catalog,...epic.catalog},steamGames:library.steamGames,steamStatus:library.steamStatus,epicGames:epic.epicGames,epicStatus:epic.epicStatus};
+  pending.child.stdin.on('error',()=>{});pending.child.stdin.end(library.input.replace(/^(\d+)\|/gm,'@steam:$1|')+epic.input+installed.input);
+  const {stdout}=await pending;return {output:stdout,catalog:{...library.catalog,...epic.catalog,...installed.catalog},steamGames:library.steamGames,steamStatus:library.steamStatus,epicGames:epic.epicGames,epicStatus:epic.epicStatus,eaGames:installed.eaGames||0,ubisoftGames:installed.ubisoftGames||0,installedStatus:installed.installedStatus};
 });
 function stopApplicationAudio(){approvedAudioSource=null;applicationAudio?.stop();applicationAudio=null;}
 async function pollActivity(force=false){
-  activityMonitor.configure({enabled:desktopPreferences.automaticActivity&&process.platform==='win32',joined:roomState.joined,rules:desktopPreferences.gameRules});
+  activityMonitor.configure({enabled:desktopPreferences.automaticActivity&&process.platform==='win32',joined:roomState.joined,rules:desktopPreferences.gameRules,overrides:desktopPreferences.gameOverrides});
   return activityMonitor.poll(force===true);
 }
 let mainWindow = null;
@@ -84,14 +87,15 @@ function readDesktopPreferences() {
       closeToTray: value.closeToTray !== false,
       notifications: value.notifications !== false,
       startAtLogin: value.startAtLogin === true,
-      automaticActivity: value.automaticActivity === true,
+      automaticActivity: value.automaticActivity !== false,
       startMinimized: value.startMinimized === true,   // start in the tray without opening the window
       gameRules:normalizeGameRules(value.gameRules),
+      gameOverrides:normalizeGameOverrides(value.gameOverrides),
       // 12.0: the servers this person switches between, and when each was last looked at
       servers: (Array.isArray(value.servers) ? value.servers : []).map(item => ({ url: safeOrigin(item?.url || ''), name: String(item?.name || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40) })).filter(item => item.url).slice(0, 12),
       serverSeen: value.serverSeen && typeof value.serverSeen === 'object' ? Object.fromEntries(Object.entries(value.serverSeen).filter(([url, at]) => safeOrigin(url) === url && Number.isFinite(Number(at))).slice(0, 12).map(([url, at]) => [url, Number(at)])) : {}
     };
-  } catch { return { serverUrl:'', closeToTray:true, notifications:true, startAtLogin:false, automaticActivity:false }; }
+  } catch { return { serverUrl:'', closeToTray:true, notifications:true, startAtLogin:false, automaticActivity:true }; }
 }
 function syncLoginItemSettings() {
   if (!app.isReady() || !app.isPackaged || !['win32','darwin'].includes(process.platform)) return;
@@ -102,9 +106,11 @@ function syncLoginItemSettings() {
     });
   } catch (error) { console.error(`[voxora-desktop] login item unavailable: ${error?.message || error}`); }
 }
-function saveDesktopPreferences(patch = {}) {
-  desktopPreferences = { ...desktopPreferences, ...patch };
-  try { fs.writeFileSync(preferencesFile(), JSON.stringify(desktopPreferences, null, 2)); } catch {}
+function saveDesktopPreferences(patch = {}, {strict = false} = {}) {
+  const next = { ...desktopPreferences, ...patch };
+  try { const target=preferencesFile(),temp=target+'.tmp';fs.writeFileSync(temp,JSON.stringify(next,null,2));fs.renameSync(temp,target); }
+  catch { if(strict)throw Error('Не удалось сохранить настройки на этом компьютере. Проверь свободное место и доступ к папке профиля.'); }
+  desktopPreferences = next;
   syncLoginItemSettings();
   refreshTrayMenu();
   return { ...desktopPreferences };
@@ -581,7 +587,7 @@ function configureDesktopBridge() {
         const result=await dialog.showMessageBox(mainWindow,{type:'question',title:'VEYNELO — игровая активность',message:'Автоматически показывать запущенную игру?',detail:'Пока ты в комнате, VEYNELO локально сверяет процессы с каталогом игр и папками Steam/Epic. Участники получают название, значок EXE и время запуска распознанной игры. В каталоге публичной комнаты видны твоё имя и название игры. Список остальных программ, пути и заголовки окон не отправляются. Выключить можно в «Игровой активности».',buttons:['Отмена','Включить'],defaultId:0,cancelId:0,noLink:true});
         if(result.response!==1||!mainFrame(event))return {enabled:false,name:''};
       }
-      saveDesktopPreferences({automaticActivity:enabled});
+      saveDesktopPreferences({automaticActivity:enabled},{strict:true});
     }
     return pollActivity(typeof enabled==='boolean');
   });
@@ -597,11 +603,20 @@ function configureDesktopBridge() {
     const rule=normalizeGameRules({[exe]:name});if(!rule[exe])throw new Error('Общий процесс Java/Node нельзя однозначно связать с игрой. Выбери отдельный EXE игры.');
     const rules=normalizeGameRules(desktopPreferences.gameRules);
     if(!rules[exe]&&Object.keys(rules).length>=32)throw new Error('Можно добавить до 32 игр. Удали лишнее правило.');
-    saveDesktopPreferences({gameRules:{...rules,...rule}});return {...await pollActivity(true),added:{exe,name}};
+    saveDesktopPreferences({gameRules:{...rules,...rule}},{strict:true});return {...await pollActivity(true),added:{exe,name}};
   });
   ipcMain.handle('voxora:remove-game-rule',async(event,exe)=>{
     if(!mainFrame(event))return null;
-    const rules=normalizeGameRules(desktopPreferences.gameRules);delete rules[String(exe)];saveDesktopPreferences({gameRules:rules});return pollActivity(true);
+    const rules=normalizeGameRules(desktopPreferences.gameRules);delete rules[String(exe)];saveDesktopPreferences({gameRules:rules},{strict:true});return pollActivity(true);
+  });
+  ipcMain.handle('voxora:update-game-override',async(event,key,value)=>{
+    if(!mainFrame(event)||process.platform!=='win32')throw Error('Открой Windows Desktop.');
+    const item=normalizeGameOverrides({[String(key)]:value});const normalized=String(key).toLowerCase();
+    if(!item[normalized])throw Error('Некорректная программа.');
+    const overrides=normalizeGameOverrides(desktopPreferences.gameOverrides);
+    if(!overrides[normalized]&&Object.keys(overrides).length>=100)throw Error('Можно сохранить до 100 исправлений.');
+    if(value?.reset===true)delete overrides[normalized];else overrides[normalized]=item[normalized];
+    saveDesktopPreferences({gameOverrides:overrides},{strict:true});return pollActivity(true);
   });
   activityTimer=setInterval(pollActivity,3500);activityTimer.unref();
   ipcMain.handle('voxora:screen-sources', async event => {
@@ -670,7 +685,7 @@ function configureDesktopBridge() {
       const invite = parseInvite(value), room = invite?.server ? invite.room : '';
       const origin = normalizeRemoteOrigin(invite?.server || value);
       if (!origin) throw new Error('Укажи адрес сервера');
-      const info = origin === localOrigin ? { version:'15.1.0' } : await verifyVoxoraServer(origin);
+      const info = origin === localOrigin ? { version:'15.1.2' } : await verifyVoxoraServer(origin);
       markServerSeen(activeOrigin); rememberServer(origin); markServerSeen(origin);
       activeOrigin = origin; offline = null;
       connectionFailure = '';
@@ -704,7 +719,7 @@ function configureDesktopBridge() {
     connectionFailure = '';
     saveServerPreference('');
     setTimeout(() => mainWindow?.loadURL(`${localOrigin}/?desktop=1`).catch(error => console.error(error)), 80);
-    return { ok:true, url:localOrigin, version:'15.1.0' };
+    return { ok:true, url:localOrigin, version:'15.1.2' };
   });
 }
 function stopServer() {

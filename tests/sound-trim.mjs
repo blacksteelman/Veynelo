@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {trimWav} from '../public/sound-trim.js';
+const buffer={duration:1,sampleRate:8000,length:8000,numberOfChannels:1,getChannelData:()=>new Float32Array(8000).fill(.5)};
+const wav=trimWav(buffer,.2,.6),view=new DataView(await wav.arrayBuffer());
+assert.equal(wav.type,'audio/wav');assert.equal(view.getUint32(40,true),3200*2);
+assert.equal(view.getUint32(24,true),8000);assert.equal(view.getUint16(22,true),1);
+assert.ok(Math.abs(view.getInt16(44,true)-16384)<=1);
+for(const [start,end] of [[-1,.5],[.5,.5],[.7,.2],[0,2],[NaN,.5]])assert.throws(()=>trimWav(buffer,start,end));
+assert.throws(()=>trimWav({...buffer,duration:40},0,35));
+console.log('PASS: WAV fragment duration, format, sample amplitude and invalid bounds');

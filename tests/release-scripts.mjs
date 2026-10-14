@@ -30,7 +30,7 @@ console.log(`PASS: Linux updater accepts ${version} and every later release (7.3
   if (bashList) assert.deepEqual(bashList.sort(), [...new Set(linked)].sort(), 'bash extracts the same list as index.html');
   // A packaged Linux release (if present) passes the same check.
   const version = fs.readFileSync(new URL('../VERSION', import.meta.url), 'utf8').trim(), short = version.split('.').slice(0, 2).join('.');
-  const pkg = new URL(`../../../outputs/Voxora-Linux-v${short}/`, import.meta.url);
+  const pkg = new URL(`../../../outputs/Voxora-Linux-v${version.endsWith('.0')?short:version}/`, import.meta.url);
   if (fs.existsSync(pkg)) for (const f of [...fixed, ...linked, 'vendor/noise/dist/rnnoise.wasm']) assert(fs.existsSync(new URL('public/' + f, pkg)), `release has public/${f}`);
   void cmd;
   console.log(`PASS: updater requires ${fixed.length + linked.length} files — all present${bashList ? ' (bash list = index.html)' : ''}`);

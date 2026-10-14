@@ -1,4 +1,5 @@
 import { createCollaborationFeatures, bindAnswerMedia, volumePreference, SCREEN_CODECS } from './collaboration.js';
+import {sendsNow, storedEnterMode} from './enter-send.js';
 import {AVATAR_FRAMES,VOICE_STYLES,avatarFrame,voiceStyle,smoothVoice,effectiveAccent} from './avatar-visuals.js';
 import {normalizeRoomDesign,normalizeDesign,loadDesign,saveDesign,applyDesign,DESIGN_PRESETS} from './design.js';
 import {openAppearanceStudio} from './appearance-studio.js';
@@ -70,7 +71,7 @@ import {createEventLine} from './room-events-line.js';
 import {UI_SOUNDS,playCue,clipGain,createSoundBus,playClip} from './ui-sounds.js';
 let currentJoinAttempt=null;
 const app = document.getElementById('app');
-const CLIENT_VERSION = '15.1.0';
+const CLIENT_VERSION = '15.1.2';
 const AVATAR_DATA_LIMIT = 28_000_000;
 const AVATAR_SOURCE_LIMIT = 20 * 1024 * 1024;
 const AVATAR_MIMES = new Set(['image/png','image/jpeg','image/webp','image/gif']);
@@ -526,10 +527,11 @@ function soundPadMarkup(item, {quick=false, owner=false}={}) {
   return `<div class="sound-pad-wrap ${quick?'quick':''} ${allowed?'':'locked'}" data-sound-search="${esc(`${item.name} ${item.hint||''}`.toLowerCase())}"><button class="sound-pad ${item.kind==='custom'?'custom':''}" ${attrs} data-sound-key="${esc(item.key)}" ${allowed?'':'disabled'}><span>${item.emoji}</span><b>${esc(item.name)}</b><small>${esc(item.hint||'')}</small></button><button class="sound-favorite ${favorite?'active':''}" data-sound-favorite="${esc(item.key)}" aria-label="${favorite?'Убрать из избранного':'Добавить в избранное'}"><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M8,2l1.9,3.9l4.1,.6l-3,3l.7,4.2L8,11.7L4.3,13.7L5,9.5l-3,-3l4.1,-.6z></path></svg></button>${item.kind==='custom'&&owner?`<button class="delete-custom-sound" data-delete-sound="${esc(item.id)}" title="Удалить"><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M3,3l10,10M13,3L3,13></path></svg></button>`:''}</div>`;
 }
 
-function addRoomEvent(type, title, detail='', emoji='•') {
+function addRoomEvent(type, title, detail='', emoji='•', authorId='') {
   if(state.phase!=='room')return; const event={id:`${Date.now()}-${Math.random().toString(36).slice(2,6)}`,type,title:String(title||'').slice(0,80),detail:String(detail||'').slice(0,120),emoji,at:Date.now()};
   state.roomEvents.unshift(event); if(state.roomEvents.length>60)state.roomEvents.length=60;
   if(!document.querySelector('.room-events-modal-bg')) state.roomEventsUnread=Math.min(99,state.roomEventsUnread+1); refreshRoomEventsBadge();
+  if(type==='sound'){room15?.showSound?.(authorId||state.selfId,event.detail);const current=document.querySelector('[data-sound-current]');if(current)current.textContent=`${event.title}: ${event.detail}`;return;}
   // Your own actions and network notices are not announced; joins/leaves announce themselves with names.
   // In the field a sound is shown at its author's avatar instead of the line.
   if(['sound','room','screen'].includes(type)&&!/^Ты /.test(event.title)) eventLine.announce({kind:type,title:event.title,detail:event.detail});
@@ -1142,15 +1144,15 @@ async function validateSoundFile(file) {
   if(!file) throw new Error('Выбери аудиофайл');
   if(file.size>(state.soundMaxBytes||10*1024*1024)) throw new Error(`Файл превышает лимит сервера: ${Math.round((state.soundMaxBytes||10*1024*1024)/1024/1024*10)/10} МБ`);
   const allowed=['audio/mpeg','audio/ogg','audio/wav','audio/x-wav','audio/webm']; if(!allowed.includes(soundMime(file))) throw new Error('Нужен MP3, OGG, WAV или WebM');
-  const duration=await new Promise((resolve,reject)=>{const a=document.createElement('audio'),url=URL.createObjectURL(file);let timer;const finish=(error)=>{clearTimeout(timer);const d=Number(a.duration);a.removeAttribute('src');a.load();URL.revokeObjectURL(url);error?reject(error):resolve(d);};a.preload='metadata';a.onloadedmetadata=()=>finish();a.onerror=()=>finish(new Error('Не удалось прочитать аудиофайл'));timer=setTimeout(()=>finish(new Error('Не удалось прочитать длительность за 10 секунд. Попробуй MP3 или WAV.')),10000);a.src=url;});
+  const duration=await new Promise((resolve,reject)=>{const a=document.createElement('audio'),url=URL.createObjectURL(file);let timer,done=false;const finish=(error)=>{if(done)return;done=true;clearTimeout(timer);const d=Number(a.duration);a.onloadedmetadata=a.onerror=null;a.removeAttribute('src');a.load();URL.revokeObjectURL(url);error?reject(error):resolve(d);};a.preload='metadata';a.onloadedmetadata=()=>finish();a.onerror=()=>finish(new Error('Не удалось прочитать аудиофайл'));timer=setTimeout(()=>finish(new Error('Не удалось прочитать длительность за 10 секунд. Попробуй MP3 или WAV.')),10000);a.src=url;});
   if(!Number.isFinite(duration)||duration<=0||duration>30.5) throw new Error('Свой звук должен быть не длиннее 30 секунд'); return duration;
 }
 function soundMime(file){return ({mp3:'audio/mpeg',ogg:'audio/ogg',oga:'audio/ogg',wav:'audio/wav',webm:'audio/webm'})[String(file?.name||'').split('.').pop().toLowerCase()]||file?.type;}
-async function uploadCustomSound(file, button) {
+async function uploadCustomSound(file, button, chosenName = '') {
   if(state.soundUploadBusy)return; state.soundUploadBusy=true; if(button){button.disabled=true;button.textContent='Загружаем…';}
   const session=state.selfId,credentials=auth();
-  try { const duration=await validateSoundFile(file); const dataUrl=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result||''));r.onerror=()=>reject(new Error('Не удалось прочитать файл'));r.readAsDataURL(new Blob([file],{type:soundMime(file)}))});if(session!==state.selfId)return; const base=String(file.name||'Свой звук').replace(/\.[^.]+$/,'').trim().slice(0,28); const data=await api('/api/sounds/custom',{...credentials,name:base,dataUrl,duration});if(session!==state.selfId)return; state.customSounds=Array.isArray(data.sounds)?data.sounds:state.customSounds; state.customSoundsLoaded=true; showToast(`Добавлен звук «${base}»`,'good'); if(document.querySelector('.soundboard-modal-bg'))openSoundboard(); }
-  catch(error){showToast(error.message||'Не удалось добавить звук','warn');const status=document.querySelector('[data-upload-status]');if(status)status.textContent=error.message||'Загрузка не удалась';} finally{state.soundUploadBusy=false;if(button?.isConnected){button.disabled=false;button.textContent='＋ Добавить свой звук';}const input=document.querySelector('#customSoundFile');if(input)input.value='';}
+  try { const duration=await validateSoundFile(file); const dataUrl=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result||''));r.onerror=()=>reject(new Error('Не удалось прочитать файл'));r.readAsDataURL(new Blob([file],{type:soundMime(file)}))});if(session!==state.selfId)return false; const base=(String(chosenName).trim()||String(file.name||'Свой звук').replace(/\.[^.]+$/,'').trim()).slice(0,28); const data=await api('/api/sounds/custom',{...credentials,name:base,dataUrl,duration});if(session!==state.selfId)return false; state.customSounds=Array.isArray(data.sounds)?data.sounds:state.customSounds; state.customSoundsLoaded=true; showToast(`Добавлен звук «${base}»`,'good'); if(document.querySelector('.soundboard-modal-bg'))openSoundboard(); return true; }
+  catch(error){showToast(error.message||'Не удалось добавить звук','warn');const status=document.querySelector('[data-upload-status]');if(status)status.textContent=error.message||'Загрузка не удалась';return false;} finally{state.soundUploadBusy=false;if(button?.isConnected){button.disabled=false;button.textContent='Добавить в комнату';}const input=document.querySelector('#customSoundFile');if(input)input.value='';}
 }
 async function deleteCustomSound(id) { try{const data=await api('/api/sounds/delete',{...auth(),id});state.customSounds=Array.isArray(data.sounds)?data.sounds:[];state.customSoundsLoaded=true;showToast('Звук удалён','neutral');document.querySelector('.soundboard-modal-bg')?.remove();openSoundboard();}catch(error){showToast(error.message||'Не удалось удалить звук','warn');} }
 
@@ -1179,13 +1181,62 @@ async function openSoundboard() {
     <div class="soundboard-note"><span>${icon('spark')}</span><div><b>Независимый слой</b><p>Саундборд не вмешивается в голосовой Opus-канал. Избранное синхронизировать никуда не нужно — оно локальное.</p></div></div>
   </section>`;
   document.body.appendChild(wrap);
-  const close=()=>{document.removeEventListener('keydown',onSoundKeys);wrap.remove();if(activeSoundboardClose===close)activeSoundboardClose=null;};activeSoundboardClose=close; wrap.querySelector('#closeSoundboard')?.addEventListener('click',close); wrap.addEventListener('mousedown',e=>{if(e.target===wrap)close()});
+  let disposeDraft = () => {};
+  const close=()=>{disposeDraft();document.removeEventListener('keydown',onSoundKeys);wrap.remove();if(activeSoundboardClose===close)activeSoundboardClose=null;};activeSoundboardClose=close; wrap.querySelector('#closeSoundboard')?.addEventListener('click',close); wrap.addEventListener('mousedown',e=>{if(e.target===wrap)close()});
   const runPad=(el)=>{if(!el)return; if(el.dataset.soundEffect)triggerSoundboard(el.dataset.soundEffect); else if(el.dataset.customSound)triggerCustomSound(el.dataset.customSound)};
   wrap.querySelectorAll('[data-sound-effect],[data-custom-sound]').forEach(el=>el.addEventListener('click',()=>runPad(el)));
   wrap.querySelectorAll('[data-sound-favorite]').forEach(el=>el.addEventListener('click',e=>{e.stopPropagation();toggleSoundboardFavorite(el.dataset.soundFavorite);close();openSoundboard()}));
   wrap.querySelectorAll('[data-delete-sound]').forEach(el=>el.addEventListener('click',e=>{e.stopPropagation();deleteCustomSound(el.dataset.deleteSound)}));
   const search=wrap.querySelector('#soundSearch'); const filter=()=>{const q=String(search?.value||'').trim().toLocaleLowerCase('ru-RU');let visible=0;wrap.querySelectorAll('.sound-pad-wrap').forEach(node=>{const show=!q||String(node.dataset.soundSearch||'').includes(q);node.hidden=!show;if(show)visible++});const empty=wrap.querySelector('#soundSearchEmpty');if(empty)empty.hidden=visible>0}; search?.addEventListener('input',filter);
-  const file=wrap.querySelector('#customSoundFile'); const upload=wrap.querySelector('#uploadCustomSound'); upload?.addEventListener('click',()=>file?.click()); file?.addEventListener('change',()=>uploadCustomSound(file.files?.[0],upload));
+  const file=wrap.querySelector('#customSoundFile'); const upload=wrap.querySelector('#uploadCustomSound');
+  const draft=document.createElement('div');draft.hidden=true;draft.className='sound-upload-draft';
+  draft.innerHTML='<label class="setting-label">Название звука <input type="text" maxlength="28" data-sound-name></label><p>Предпрослушивание слышно только тебе. В комнату звук попадёт после сохранения.</p><audio controls preload="metadata" aria-label="Предпрослушивание своего звука"></audio><div class="device-actions"><button type="button" class="secondary-button" data-sound-save>Добавить в комнату</button><button type="button" class="secondary-button" data-sound-cancel>Отменить</button></div>';
+  wrap.querySelector('.custom-sound-upload')?.append(draft);
+  const preview=draft.querySelector('audio'),name=draft.querySelector('input'),save=draft.querySelector('[data-sound-save]'),cancel=draft.querySelector('[data-sound-cancel]'),status=wrap.querySelector('[data-upload-status]');
+  save.style.setProperty('background','linear-gradient(135deg,#ffb44e,#ff7e35)','important');save.style.setProperty('color','#21160b','important');
+  preview.controls=false;preview.hidden=true;
+  const player=document.createElement('div');player.className='sound-preview-player';player.innerHTML='<button type="button" class="secondary-button" data-preview-play>Прослушать</button><input type="range" min="0" max="1" step="0.01" value="0" aria-label="Позиция предпрослушивания"><output>0:00</output>';
+  preview.after(player);const play=player.querySelector('button'),seek=player.querySelector('input'),time=player.querySelector('output');
+  const previewVolume=document.createElement('label');previewVolume.className='setting-label';previewVolume.innerHTML='Громкость предпрослушивания<input type="range" data-preview-volume min="0" max="100" value="65" aria-label="Громкость предпрослушивания">';player.after(previewVolume);previewVolume.querySelector('input').oninput=e=>{preview.volume=Number(e.target.value)/100;};
+  const clock=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+  play.onclick=async()=>{if(!preview.paused){preview.pause();return;}try{await preview.play();}catch(error){status.textContent='Не удалось воспроизвести файл: '+error.message;}};
+  preview.onplay=()=>{play.textContent='Пауза';play.setAttribute('aria-pressed','true');};preview.onpause=()=>{play.textContent='Прослушать';play.setAttribute('aria-pressed','false');};
+  preview.onloadedmetadata=()=>{seek.max=String(Number.isFinite(preview.duration)?preview.duration:1);time.textContent=`0:00 / ${clock(Number(preview.duration)||0)}`;};
+  preview.ontimeupdate=()=>{seek.value=String(preview.currentTime);time.textContent=`${clock(preview.currentTime)} / ${clock(Number(preview.duration)||0)}`;};seek.oninput=()=>{if(Number.isFinite(preview.duration))preview.currentTime=Number(seek.value);};
+  const last=state.roomEvents.find(e=>e.type==='sound'),current=document.createElement('p');current.className='soundboard-current';current.dataset.soundCurrent='';current.setAttribute('role','status');current.textContent=last?`${last.title}: ${last.detail}`:'Здесь появится имя участника и название включённого звука.';wrap.querySelector('.soundboard-toolbar')?.after(current);
+  const trim=document.createElement('div');trim.className='audio-device-grid';trim.innerHTML='<label class="setting-label">Начало, секунды<input data-trim-start type="number" min="0" step="0.1" value="0"></label><label class="setting-label">Конец, секунды<input data-trim-end type="number" min="0" step="0.1"></label><button type="button" class="secondary-button" data-trim-apply>Обрезать и прослушать</button>';preview.after(trim);
+  const trimStart=trim.querySelector('[data-trim-start]'),trimEnd=trim.querySelector('[data-trim-end]'),trimApply=trim.querySelector('button');
+  let selected=null,url='',revision=0;
+  const clearDraft=()=>{revision++;selected=null;preview.pause();preview.removeAttribute('src');preview.load();if(url)URL.revokeObjectURL(url);url='';draft.hidden=true;};disposeDraft=clearDraft;
+  upload?.addEventListener('click',()=>{file.value='';file.click();});
+  const choose=async chosen=>{
+    if(!chosen||state.soundUploadBusy)return;
+    const op=++revision;status.dataset.state='neutral';status.textContent='Проверяем файл…';
+    try{const duration=await validateSoundFile(chosen);if(op!==revision||!wrap.isConnected)return;
+      clearDraft();selected=chosen;url=URL.createObjectURL(chosen);preview.src=url;preview.volume=Number(previewVolume.querySelector('input').value)/100;
+      name.value=String(chosen.name||'Свой звук').replace(/\.[^.]+$/,'').trim().slice(0,28);draft.hidden=false;
+      trimStart.value='0';trimEnd.value=String(duration);trimStart.max=trimEnd.max=String(duration);
+      status.textContent=`${duration.toFixed(1)} с · ${Math.round(chosen.size/1024)} КБ. Проверь звук и нажми «Добавить в комнату».`;
+      outputRouter.apply(preview).catch(error=>{if(wrap.isConnected)status.textContent='Выбери аудиовыход: '+error.message;});name.focus();
+    }catch(error){if(op===revision&&wrap.isConnected)status.textContent=error.message||'Не удалось прочитать файл';}
+  };
+  file?.addEventListener('change',()=>choose(file.files?.[0]));
+  cancel.onclick=()=>{if(state.soundUploadBusy)return;clearDraft();status.textContent='Добавление отменено.';if(wrap.dataset.libraryChanged==='1')openSoundboard();};
+  trimApply.onclick=async()=>{
+    if(!selected||state.soundUploadBusy)return;
+    const op=revision,current=selected;trimApply.disabled=true;save.disabled=true;let context;
+    try{const {trimWav}=await import('./sound-trim.js');context=new AudioContext();const buffer=await context.decodeAudioData(await current.arrayBuffer());const blob=trimWav(buffer,Number(trimStart.value),Number(trimEnd.value));
+      if(blob.size>(state.soundMaxBytes||10*1024*1024))throw Error('WAV-фрагмент превышает лимит сервера. Выбери более короткий.');
+      if(op!==revision||!wrap.isConnected)return;
+      preview.pause();URL.revokeObjectURL(url);selected=new File([blob],current.name.replace(/\.[^.]+$/,'')+'.wav',{type:'audio/wav'});url=URL.createObjectURL(selected);preview.src=url;
+      const duration=Number(trimEnd.value)-Number(trimStart.value);trimStart.value='0';trimEnd.value=String(duration);trimStart.max=trimEnd.max=String(duration);status.dataset.state='neutral';status.textContent='Фрагмент готов. Прослушай его перед добавлением.';
+    }catch(error){if(op===revision&&wrap.isConnected)status.textContent=error.message||'Не удалось обрезать запись';}
+    finally{context?.close().catch(()=>{});if(wrap.isConnected){trimApply.disabled=false;save.disabled=false;}}
+  };
+  save.onclick=async()=>{if(!selected||state.soundUploadBusy)return;if(!name.value.trim()){status.textContent='Введи название звука.';name.focus();return;}preview.pause();cancel.disabled=true;name.disabled=true;try{await uploadCustomSound(selected,save,name.value);}finally{if(wrap.isConnected){cancel.disabled=false;name.disabled=false;}}};
+  draft.addEventListener('dragover',e=>{e.preventDefault();});
+  wrap.querySelector('.custom-sound-upload')?.addEventListener('dragover',e=>{if(canUseSoundboard()){e.preventDefault();e.stopPropagation();}});
+  wrap.querySelector('.custom-sound-upload')?.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();if(canUseSoundboard())choose(e.dataTransfer?.files?.[0]);});
   const slider=wrap.querySelector('#soundboardVolume'); slider?.addEventListener('input',()=>{state.soundboardVolume=Math.max(0,Math.min(100,Number(slider.value)||0));localStorage.setItem('voxora-soundboard-volume',String(state.soundboardVolume));const strong=slider.parentElement?.querySelector('strong');if(strong)strong.textContent=`${state.soundboardVolume}%`;});
   wrap.querySelector('#soundboardEnabled')?.addEventListener('change',e=>{state.soundboardEnabled=Boolean(e.currentTarget.checked);localStorage.setItem('voxora-soundboard-enabled',state.soundboardEnabled?'1':'0');});
   wrap.querySelector('#soundboardDuckVoice')?.addEventListener('change',e=>{state.soundboardDuckVoice=Boolean(e.currentTarget.checked);localStorage.setItem('voxora-soundboard-duck-voice',state.soundboardDuckVoice?'1':'0');});
@@ -2384,7 +2435,9 @@ function mountRoom15() {
     // 15.0: the old room stays in the page for its controls and sound, but is not laid out or painted, and its field stops drawing
     oldRoomOff: () => { for (const el of app.children) if (!el.classList.contains('h15-shell')) el.style.setProperty('display', 'none', 'important'); },
     actions: {direct: {mute: () => { if (!state.ptt) setMuted(!state.muted); }, deafen: () => toggleDeafen(), shareScreen: () => collaborationFeatures.toggleScreen(), leave: () => leaveRoom(), soundboard: () => openSoundboard(), settings: () => openSettings(),
-        roomCenterHeader: () => openRoomCenter(), eventsRail: () => { setAnduMobilePanel(''); openRoomEvents(); }, copy: () => copyInvite(), appearanceRail: () => { setAnduMobilePanel(''); openAppearance(); }, watchTogetherButton: () => watchTogether.start()},
+        roomCenterHeader: () => openRoomCenter(), eventsRail: () => { setAnduMobilePanel(''); openRoomEvents(); }, copy: () => copyInvite(), appearanceRail: () => { setAnduMobilePanel(''); openAppearance(); }, watchTogetherButton: () => watchTogether.start(),
+      // 15.1: what the old room offered and the new one had lost
+      roomSettings: () => { openSettings(); document.querySelector('.settings-modal-v55 [data-settings-tab=room]')?.click(); }, ptt: () => togglePtt(), repair: () => repairConnections()},
       pttHold: down => { if (state.ptt) setMuted(!down, {cue: 'ptt'}); },
       hand: () => toggleMyHand(), cheer: emoji => sendCheer(emoji), setChat: open => { if (Boolean(state.chatOpen) !== Boolean(open)) setAnduMobilePanel(open ? 'chat' : ''); },
       setVolume: (id, volume) => setVolume(id, volume, null), muteLocal: id => toggleRemoteMute(id), react: (id, emoji) => { if (sendReaction(id, emoji) === false) return false; liveField.reaction(state.selfId, id, emoji); return true; },
@@ -3051,12 +3104,12 @@ function openEvents() {
     if (data.peerId === state.selfId) state.name = nextName;
     if (nameChanged) renderRoom(); else refreshPeerProfileUi(data.peerId);
   });
-  es.addEventListener('sound-library', e => { const data=JSON.parse(e.data||'{}'); state.customSounds=Array.isArray(data.sounds)?data.sounds:state.customSounds; state.customSoundsLoaded=true; refreshQuickSoundDock(); const open=document.querySelector('.soundboard-modal-bg'); if(open){open.remove(); openSoundboard();} });
+  es.addEventListener('sound-library', e => { const data=JSON.parse(e.data||'{}'); state.customSounds=Array.isArray(data.sounds)?data.sounds:state.customSounds; state.customSoundsLoaded=true; refreshQuickSoundDock(); const open=document.querySelector('.soundboard-modal-bg'); if(open){if(open.querySelector('.sound-upload-draft:not([hidden])'))open.dataset.libraryChanged='1';else{open.remove(); openSoundboard();}} });
   es.addEventListener('soundboard', e => {
     const data = JSON.parse(e.data || '{}');
     const effect=String(data.effect||'');
-    if (SOUNDBOARD_IDS.has(effect)) { const item=soundboardEffect(effect); room15?.burst(String(data.peerId||''), item?.emoji||'♫'); if (!social.dnd()) playSoundboardEffect(effect, String(data.name || 'Участник')); addRoomEvent('sound',`${String(data.name||'Участник')} · звук`,item?`${item.emoji} ${item.name}`:'Саундборд','♫'); }
-    else if (effect.startsWith('custom:')) { const id=effect.slice(7); const item=(state.customSounds||[]).find(x=>String(x.id)===id); room15?.burst(String(data.peerId||''), '♫'); if (!social.dnd()) playCustomSound(id, String(data.name || 'Участник')); addRoomEvent('sound',`${String(data.name||'Участник')} · свой звук`,item?.name||'Свой звук','♫'); }
+    if (SOUNDBOARD_IDS.has(effect)) { const item=soundboardEffect(effect); room15?.burst(String(data.peerId||''), item?.emoji||'♫'); if (!social.dnd()) playSoundboardEffect(effect, String(data.name || 'Участник')); addRoomEvent('sound',`${String(data.name||'Участник')} · звук`,item?`${item.emoji} ${item.name}`:'Саундборд','♫',String(data.peerId||'')); }
+    else if (effect.startsWith('custom:')) { const id=effect.slice(7); const item=(state.customSounds||[]).find(x=>String(x.id)===id); room15?.burst(String(data.peerId||''), '♫'); if (!social.dnd()) playCustomSound(id, String(data.name || 'Участник')); addRoomEvent('sound',`${String(data.name||'Участник')} · свой звук`,item?.name||String(data.soundName||'Свой звук'),'♫',String(data.peerId||'')); }
   });
   es.addEventListener('chat-message', e => {
     const data = JSON.parse(e.data || '{}');

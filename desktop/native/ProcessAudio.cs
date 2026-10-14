@@ -78,8 +78,33 @@ namespace Voxora.Native {
       if (!IsWindow(handle) || GetWindowThreadProcessId(handle, out pid) == 0 || pid == 0) throw new InvalidOperationException("Window closed");
       return pid;
     }
+    static void InstallRow(string name,string location,string source) {
+      if(String.IsNullOrWhiteSpace(name)||String.IsNullOrWhiteSpace(location))return;
+      location=location.Trim().Trim('"');
+      if(!System.Text.RegularExpressions.Regex.IsMatch(location,@"^[a-zA-Z]:[\\/]"))return;
+      try{if(new DriveInfo(Path.GetPathRoot(location)).DriveType==DriveType.Network)return;}catch{return;}
+      Console.WriteLine(source+"|"+Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(name))+"|"+Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(location)));
+    }
+    static void InstalledGames() {
+      foreach(var hive in new[]{Microsoft.Win32.Registry.LocalMachine,Microsoft.Win32.Registry.CurrentUser}) {
+        foreach(string section in new[]{@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall",@"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall",@"SOFTWARE\EA Games",@"SOFTWARE\WOW6432Node\EA Games",@"SOFTWARE\Ubisoft\Launcher\Installs",@"SOFTWARE\WOW6432Node\Ubisoft\Launcher\Installs"}) {
+          try{using(var root=hive.OpenSubKey(section,false)){if(root==null)continue;int count=0;
+            foreach(string child in root.GetSubKeyNames()){if(++count>512)break;try{using(var item=root.OpenSubKey(child,false)){
+              if(item==null)continue;string source=section.IndexOf("EA Games",StringComparison.OrdinalIgnoreCase)>=0?"ea":section.IndexOf("Ubisoft",StringComparison.OrdinalIgnoreCase)>=0?"ubisoft":"";
+              string publisher=Convert.ToString(item.GetValue("Publisher"));
+              if(source==""){if(System.Text.RegularExpressions.Regex.IsMatch(publisher,@"Electronic Arts|EA Games",System.Text.RegularExpressions.RegexOptions.IgnoreCase))source="ea";else if(publisher.IndexOf("Ubisoft",StringComparison.OrdinalIgnoreCase)>=0)source="ubisoft";else if(System.Text.RegularExpressions.Regex.IsMatch(publisher,@"Bethesda|Rockstar|Larian|CD PROJEKT|Activision|Blizzard|2K Games",System.Text.RegularExpressions.RegexOptions.IgnoreCase))source="installed";else continue;}
+              string location=Convert.ToString(item.GetValue("InstallLocation")??item.GetValue("Install Dir")??item.GetValue("InstallDir"));
+              string name=Convert.ToString(item.GetValue("DisplayName")??item.GetValue("Name"));
+              if(String.IsNullOrWhiteSpace(name)&&!String.IsNullOrWhiteSpace(location))name=Path.GetFileName(location.TrimEnd('\\','/'));
+              InstallRow(name,location,source);
+            }}catch{}}
+          }}catch{}
+        }
+      }
+    }
     [MTAThread] static int Main(string[] args) {
       try {
+        if(args.Length==1&&args[0]=="installed-games"){Console.OutputEncoding=new System.Text.UTF8Encoding(false);InstalledGames();return 0;}
         if (args.Length == 2 && args[0] == "resolve") { Console.WriteLine(WindowProcess(args[1])); return 0; }
         if (args.Length > 1 && (args[0] == "games" || args[0] == "games-v2" || args[0] == "games-v3" || args[0] == "games-v4")) {
           Console.OutputEncoding=new System.Text.UTF8Encoding(false);
@@ -91,7 +116,7 @@ namespace Voxora.Native {
               string[] pair=line.Split('|');uint id;string key;
               if(pair.Length!=2)continue;
               if(args[0]=="games-v2") {if(!uint.TryParse(pair[0],out id))continue;key="@steam:"+id;}
-              else {key=pair[0];if(!System.Text.RegularExpressions.Regex.IsMatch(key,@"^(@steam:\d{1,10}|@epic:[a-f0-9]{24})$"))continue;}
+              else {key=pair[0];if(!System.Text.RegularExpressions.Regex.IsMatch(key,@"^(@steam:\d{1,10}|@epic:[a-f0-9]{24}|@installed:[a-f0-9]{24})$"))continue;}
               try {
                 string decoded=System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(pair[1]));
                 if(!System.Text.RegularExpressions.Regex.IsMatch(decoded,@"^[a-zA-Z]:[\\/]"))continue;
@@ -107,6 +132,7 @@ namespace Voxora.Native {
           uint foreground; GetWindowThreadProcessId(GetForegroundWindow(), out foreground);
           foreach (Process process in Process.GetProcesses()) using (process) {
             try { string name = process.ProcessName.ToLowerInvariant();
+              if(GameHelper(name)||name=="steam"||name=="steamservice"||name=="battle.net"||name=="riotclientservices"||name=="eadesktop"||name=="ealauncher"||name=="eabackgroundservice"||name.StartsWith("eaanticheat")||name=="origin"||name=="originwebhelperservice"||name=="originclientservice"||name=="ubisoftconnect"||name=="ubisoftgamelauncher"||name=="uplaywebcore"||name=="upc")continue;
               string matched="";
               for (int i=1;i<args.Length;i++) if (name == args[i]) {matched=name;break;}
               if(matched==""&&roots.Count>0&&!GameHelper(name)) {
@@ -119,7 +145,7 @@ namespace Voxora.Native {
                   long started=0;string image="";
                   try{started=(long)(process.StartTime.ToUniversalTime()-new DateTime(1970,1,1,0,0,0,DateTimeKind.Utc)).TotalMilliseconds;}catch{}
                   try{using(var ico=System.Drawing.Icon.ExtractAssociatedIcon(ExecutablePath(process.Id)))using(var bitmap=ico.ToBitmap())using(var scaled=new System.Drawing.Bitmap(bitmap,32,32))using(var memory=new MemoryStream()){scaled.Save(memory,System.Drawing.Imaging.ImageFormat.Png);if(memory.Length<=16384)image=Convert.ToBase64String(memory.ToArray());}}catch{}
-                  extra="|"+started+"|"+image;
+                  extra="|"+started+"|"+image+"|"+name;
                 }
                 Console.WriteLine(matched+"|"+(process.Id==foreground?"1":"0")+extra);
               }

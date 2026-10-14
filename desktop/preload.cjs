@@ -36,6 +36,7 @@ contextBridge.exposeInMainWorld('voxoraDesktop', Object.freeze({
   checkActivity: () => ipcRenderer.invoke('voxora:check-activity'),
   addGameRule: title => ipcRenderer.invoke('voxora:add-game-rule',String(title||'')),
   removeGameRule: exe => ipcRenderer.invoke('voxora:remove-game-rule',String(exe||'')),
+  updateGameOverride: (key,value) => ipcRenderer.invoke('voxora:update-game-override',String(key||''),value),
   setAutomaticActivity: enabled => ipcRenderer.invoke('voxora:automatic-activity',enabled===true),
   startApplicationAudio: () => ipcRenderer.invoke('voxora:start-application-audio'),
   stopApplicationAudio: id => ipcRenderer.invoke('voxora:stop-application-audio',String(id)),

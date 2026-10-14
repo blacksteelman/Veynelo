@@ -4,6 +4,7 @@
 // All data comes from the modules that already hold it (rooms, people, notices, events); this file only draws.
 import {paintOliveWall} from './olive-wall.js';
 import {ago, adoptV15} from './owner15.js';
+import {patchMarkup} from './stable-markup.js';
 
 export const plural = (n, one, few, many) => { const a = Math.abs(n) % 10, b = Math.abs(n) % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
 const NUM = ['', 'один', 'двое', 'трое', 'четверо', 'пятеро', 'шестеро', 'семеро', 'восьмеро', 'девятеро', 'десятеро'];
@@ -31,7 +32,7 @@ export const PIC = /^(\/api\/avatars\/[a-f0-9]{64}\.(?:png|jpeg|webp|gif)|\/api\
 const pics = new Map();
 export function picKey(url) { if (typeof url !== 'string' || !PIC.test(url)) return ''; const key = url.length < 160 ? url : 'local-' + url.length + '-' + url.slice(-32).replace(/[^A-Za-z0-9]/g, ''); pics.set(key, url); return key; }
 export function hydratePics(scope) {
-  for (const el of scope.querySelectorAll('[data-pic]')) { const key = el.dataset.pic; if (!key || el.firstElementChild?.dataset.key === key) continue; const url = pics.get(key); if (!url) continue;
+  for (const el of scope.querySelectorAll('[data-pic]')) { const key = el.dataset.pic; if (!key || el.querySelector('img[data-key]')?.dataset.key === key) continue; const url = pics.get(key); if (!url) continue;
     const img = document.createElement('img'); img.alt = ''; img.draggable = false; img.decoding = 'async'; img.dataset.key = key; img.src = url; el.replaceChildren(img); }
 }
 export function clock(at, now = Date.now()) { const d = new Date(at), same = new Date(now).toDateString() === d.toDateString(); const t = d.toLocaleTimeString('ru', {hour: '2-digit', minute: '2-digit'}); return {time: t, day: same ? 'сегодня' : d.toLocaleDateString('ru', {weekday: 'long'})}; }
@@ -62,7 +63,7 @@ export function createHome15({state, esc, icon, markSvg, wordmarkSvg, rooms, peo
       ${(actions.recentList?.() || []).filter(n => !list.some(r => r.id === n)).slice(0, 3).map(n => `<button type="button" class="h15-ch ${n === active && !away ? 'is-on' : ''}" data-h15-room="${esc(n)}" data-title="${esc(n)}" title="Недавняя комната не из общего списка">${icon('clock')}<span>${esc(n)}</span></button>`).join('')}
       <button type="button" class="h15-ch" data-h15="sounds">${icon('music')}<span>Саундборд</span></button><button type="button" class="h15-ch" data-h15="appearance">${icon('palette')}<span>Оформление</span></button>${ownerLine()}
       <div class="h15-slot"><slot name="channels"></slot></div><div class="h15-slot"><slot name="friends"></slot></div>
-      <div class="h15-me"><button type="button" class="h15-me-id" data-h15="profile" title="Профиль и аватар">${av({name: state.name || 'V', ...self()}, 'm')}<span><b>${esc(state.name.trim() || 'Без имени')}</b><i>● в сети</i></span></button><button type="button" class="h15-key h15-bell" data-h15="bell" aria-label="Уведомления" title="Уведомления">${icon('bell')}${unreadNotices() ? `<u>${Math.min(99, unreadNotices())}</u>` : ''}</button><button type="button" class="h15-key" data-h15="theme" aria-label="Тёмная или светлая тема" title="Тёмная или светлая тема">${icon('sun')}</button><button type="button" class="h15-key" data-h15="settings" aria-label="Настройки" title="Настройки">${icon('settings')}</button></div>`;
+      <div class="h15-me"><button type="button" class="h15-me-id" data-h15="profile" title="Профиль и аватар">${av({name: state.name || 'V', ...self()}, 'm')}<span><b>${esc(state.name.trim() || 'Без имени')}</b><i>● в сети</i></span></button><button type="button" class="h15-key h15-bell" data-h15="bell" aria-label="Уведомления" title="Уведомления">${icon('bell')}${unreadNotices() ? `<u>${Math.min(99, unreadNotices())}</u>` : ''}</button><button type="button" class="h15-key" data-h15="theme" aria-label="Тёмная или светлая тема" title="Тёмная или светлая тема">${icon('sun')}</button><button type="button" class="h15-key" data-h15="help" aria-label="Справка: как всё устроено" title="Справка: как всё устроено"><b aria-hidden="true">?</b></button><button type="button" class="h15-key" data-h15="settings" aria-label="Настройки" title="Настройки">${icon('settings')}</button></div>`;
   }
   function side() {
     const away = notices().filter(n => !n.read).slice(-4).reverse(), plan = events().filter(e => e.at > Date.now() - 3600000).sort((a, b) => a.at - b.at).slice(0, 3), online = people().filter(p => p.status !== 'offline');
@@ -99,11 +100,11 @@ export function createHome15({state, esc, icon, markSvg, wordmarkSvg, rooms, peo
     const rackHtml = rack(), mainHtml = isOlive ? menu() : scenes(), sig = rackHtml + '\u0000' + mainHtml + isOlive + light + still + rackOpen;
     if (sig === lastSig) return; lastSig = sig;
     root.className = 'h15' + (isOlive ? ' is-olive' : '') + (light ? ' is-light' : '') + (still ? ' is-still' : '') + (rackOpen ? ' rack-open' : '') + (entering ? ' is-enter' : '');
-    root.querySelector('.h15-tabs').innerHTML = `<button type="button" class="is-on" data-h15="home">${icon('grid')}<span>${isOlive ? 'Меню' : 'Дом'}</span></button><button type="button" data-h15="rooms">${icon('users')}<span>Комнаты</span></button><button type="button" data-h15-ui="rack">${icon('chat')}<span>Каналы</span></button><button type="button" data-h15="settings">${icon('settings')}<span>Настройки</span></button>`;
+    patchMarkup(root.querySelector('.h15-tabs'), `<button type="button" class="is-on" data-h15="home">${icon('grid')}<span>${isOlive ? 'Меню' : 'Дом'}</span></button><button type="button" data-h15="rooms">${icon('users')}<span>Комнаты</span></button><button type="button" data-h15-ui="rack">${icon('chat')}<span>Каналы</span></button><button type="button" data-h15="settings">${icon('settings')}<span>Настройки</span></button>`);
     // only when it really changes: writing the same class again would wake the observer below for ever
     { const c = html.classList; if (!c.contains('vx15')) c.add('vx15'); if (c.contains('vx15-room')) c.remove('vx15-room'); if (c.contains('vx15-away')) c.remove('vx15-away'); }
-    root.querySelector('.h15-rack').innerHTML = rackHtml;
-    const mainEl = root.querySelector('.h15-main'); mainEl.className = 'h15-main ' + (isOlive ? 'h15-menu' : 'h15-home'); mainEl.innerHTML = mainHtml; hydratePics(root);
+    patchMarkup(root.querySelector('.h15-rack'), rackHtml);
+    const mainEl = root.querySelector('.h15-main'); mainEl.className = 'h15-main ' + (isOlive ? 'h15-menu' : 'h15-home'); patchMarkup(mainEl, mainHtml); hydratePics(root);
     const wall = root.querySelector('.h15-wall'); wall.hidden = true; if (false) {   /* 15.0.1: the approved backdrop (olive-world.js) is the wall again */ const go = (left = 20) => requestAnimationFrame(() => { if (wall.isConnected && !wall.hidden && paintOliveWall(wall) === false && wall.clientWidth < 50 && left) go(left - 1); }); go(); }
   }
   function onClick(e) {

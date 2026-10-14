@@ -118,7 +118,7 @@ console.log('\nVOXORA — самопроверка\n');
 let exit=0;
 try {
   const health=await waitForServer();
-  if(health.version!=='15.1.0') fail('Версия сервера');
+  if(health.version!=='15.1.2') fail('Версия сервера');
   ok(`Сервер запущен · v${health.version}`);
   if(!health.builtinStun) fail('Встроенный STUN');
   ok('Встроенный STUN включён');
@@ -128,7 +128,7 @@ try {
   ok('Сервер отдаёт версию протокола, runtime и uptime');
   const readyGet=await fetch(`${BASE}/api/ready`); const ready=await readyGet.json();
   const readyHead=await fetch(`${BASE}/api/ready`,{method:'HEAD'});
-  if(!readyGet.ok || !ready.ready || ready.version!=='15.1.0' || !readyHead.ok || (await readyHead.text())!=='') fail('Readiness endpoint v7.2');
+  if(!readyGet.ok || !ready.ready || ready.version!=='15.1.2' || !readyHead.ok || (await readyHead.text())!=='') fail('Readiness endpoint v7.2');
   ok('GET/HEAD /api/ready подходит для мониторинга и reverse proxy');
   const mapped=await stunTest(); ok(`STUN отвечает · ${mapped}`);
   await turnCredentialTest(); ok('Временные TURN-учётные данные подписываются корректно');
@@ -173,7 +173,7 @@ try {
   ok('SSE heartbeat поддерживает долгие сессии и явный контроль канала');
   if(!clientJs.includes('Позови друзей в комнату') || !clientJs.includes('openAppearance') || !clientJs.includes('avatarFileToData') || !clientJs.includes('PROFILE_FRAMES') || !clientJs.includes('ROOM_SCENES') || !clientJs.includes('PERFORMANCE_MODES') || !clientJs.includes('AUDIO_QUALITY_MODES') || !clientJs.includes('audioBitrateTarget') || !clientJs.includes('automaticAudioBitrateTarget') || !clientJs.includes('maybeAdaptAudioBitrate') || !clientJs.includes('runNetworkTest') || !clientJs.includes('qualitySamples') || !clientJs.includes('remote-inbound-rtp') || !clientJs.includes('remoteLossPct') || !clientJs.includes('rebuildPeerConnection') || !clientJs.includes('runTelemetryLoop') || !clientJs.includes('peer-profile') || !clientJs.includes('openShortcuts') || !clientJs.includes('recoverMicrophone') || !clientJs.includes('devicechange') || !clientJs.includes("setTimeout(tick, document.visibilityState === 'hidden' ? 100 : 40)") || !clientJs.includes('refreshLocalControlUi') || clientJs.includes('if (mutedChanged) renderRoom()') || clientJs.includes('statsTimer = setInterval') || !clientCss.includes('.appearance-modal') || !clientCss.includes('.avatar-stage') || !clientCss.includes('.frame-crystal') || !clientCss.includes('html[data-fx="eco"]') || !clientCss.includes('html[data-theme="royal"]') || !clientCss.includes('.shortcuts-modal') || !clientCss.includes('safe-area-inset-bottom') || !clientJs.includes('mountRoom15') || !clientCss.includes('.adaptive-audio-note') || !clientCss.includes('.network-test-result') || !clientCss.includes('contain:layout paint style') || !clientJs.includes('playOutputTest') || !clientJs.includes('signalingHeartbeatStale') || !clientJs.includes('recoverStaleSignaling') || !clientJs.includes('signalingRecoveryDelay') || !clientCss.includes('.device-actions') || !clientJs.includes('ROOM_VIEW_MODES') || !clientJs.includes('refreshParticipantGrid') || !clientJs.includes('saveRoomTitle') || !clientCss.includes('[data-room-view=\"stage\"]') || !clientCss.includes('.room-title-editor') || !clientJs.includes('createRoom15') || clientJs.includes("grid.innerHTML = list.map(p => participantCard(p)).join('')") || !clientJs.includes('ROOM_MOODS') || !clientJs.includes('ROOM_EMBLEMS') || !clientJs.includes('saveRoomStyle') || !clientJs.includes('refreshRoomAccessUi') || !clientJs.includes('runRoomViewTransition') || !clientCss.includes('data-room-mood') || !clientJs.includes('SOUNDBOARD_EFFECTS') || !clientJs.includes('openSoundboard') || !clientJs.includes('playSoundboardEffect') || !clientJs.includes("api('/api/soundboard'") || !clientJs.includes("runKeyAction(") || !clientJs.includes('outputRouter.apply(state.uiAudioContext)') || !clientCss.includes('.soundboard-modal') || !clientCss.includes('.sound-pad')) fail('Интерфейс v3.0');
   if(!clientJs.includes('recoverAfterWake') || !clientJs.includes('startLifecycleWatchdog') || !clientJs.includes('applyActiveSpeaker') || !clientJs.includes('mediaStallSamples') || !clientJs.includes("document.documentElement.dataset.background") || !clientJs.includes("card.classList.toggle('local-silenced'") || !clientJs.includes('refreshSignalingUi') || !clientJs.includes('refreshDeafenUi') || !clientJs.includes('refreshPttUi') || !clientJs.includes('sessionMetrics') || !clientJs.includes('micSystemMuteTimer') || !clientJs.includes('track.onmute') || !clientJs.includes('repairConnections') || !clientJs.includes('refreshPeerProfileUi') || !clientJs.includes('activeSpeakerRibbonMarkup') || !clientCss.includes('.person-card.active-speaker') || !clientCss.includes('html[data-background="1"]') || !clientCss.includes('.active-speaker-ribbon') || !clientCss.includes('.session-health')) fail('Lifecycle/active-speaker v3.0');
-  if(!clientJs.includes("const CLIENT_VERSION = '15.1.0'") || !clientJs.includes('versionMismatchBanner') || !clientJs.includes('refreshClientBuild') || !clientJs.includes("key.startsWith('voxora-')") || !clientCss.includes('.version-banner')) fail('Build coherence v7.2');
+  if(!clientJs.includes("const CLIENT_VERSION = '15.1.2'") || !clientJs.includes('versionMismatchBanner') || !clientJs.includes('refreshClientBuild') || !clientJs.includes("key.startsWith('voxora-')") || !clientCss.includes('.version-banner')) fail('Build coherence v7.2');
   // Icons are vendored Lucide; a version bump must never rewrite their coordinates.
   const lucideJs=await (await fetch(`${BASE}/vendor/icons/lucide.js`)).text();
   if(!clientJs.includes('LUCIDE[UI_ICONS[name]]') || !lucideJs.includes('"search":"<path d=\\"m21 21-4.34-4.34\\"/><circle cx=\\"11\\" cy=\\"11\\" r=\\"8\\"/>"') || !lucideJs.includes('"settings":"<path d=\\"M9.671') || /7\.10\.0|\b6\.16\b/.test(lucideJs)) fail('SVG icon geometry changed with release number');
@@ -277,8 +277,8 @@ try {
   if(!manifestResponse.ok || manifest.short_name!=='VEYNELO') fail('PWA manifest');
   ok('PWA manifest корректен');
   const swText=await (await fetch(`${BASE}/sw.js`)).text();
-  if(!swText.includes('voxora-v15.1.0') || !swText.includes('NETWORK_FIRST')) fail('PWA cache version');
-  ok('Service Worker использует cache v15.1.0 и network-first для изменяемых файлов');
+  if(!swText.includes('voxora-v15.1.2') || !swText.includes('NETWORK_FIRST')) fail('PWA cache version');
+  ok('Service Worker использует cache v15.1.2 и network-first для изменяемых файлов');
 
   const unicodePeer=await post('/api/join',{roomId:'Вечерний чат',roomTitle:'Вечерний чат',name:'Тест',password:''});
   if(unicodePeer.roomId!=='вечерний-чат' || unicodePeer.room?.title!=='Вечерний чат') fail('Русское название комнаты');

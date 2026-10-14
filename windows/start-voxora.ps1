@@ -21,7 +21,7 @@ if ($major -lt 22) {
 try {
   $health = Invoke-RestMethod -Uri 'http://127.0.0.1:8787/api/health' -TimeoutSec 1
   if ($health.ok -and $health.mode -eq 'p2p-mesh') {
-    if ([string]$health.version -eq '15.1.0') {
+    if ([string]$health.version -eq '15.1.2') {
       Write-Host 'VEYNELO already running. Opening browser...'
       Start-Process 'http://localhost:8787'
       exit 0

@@ -12,6 +12,13 @@ if (-not $env:STUN_PORT) { $env:STUN_PORT = '3499' }   # never the port of an in
 $env:VOXORA_QA_OUT = $logs
 $unit = 'release-scripts','home15','prune-themes','prune-dead-css','module-preload','push15','server-roles','server-place','server-push','room15','audio-profile-auto','olive-sounds','own-sounds','native-helper-name','frame-drag','touch-gestures','link-bar','quiet-hours','enter-send','room-views','nav-width','lobby-keys','tray-icons','server-connection','chat-extras','presence','community','conversation','design-motion','accounts-server','channels-server','room-deletion','workspace-layout','activity','audio-devices','avatar-race','join-attempt','profile-save-race','voice-activity','screen-policy','notify-window','server-backup','server-upgrade','server-security','files-server','rooms-server','people-server','desktop-shell-units','olive-world','avatar-crop','voice-tune','turn-server','click-guard','frame-pace','default-server','open-in-app','update-gate','mobile-call','avatar-still','room-drafts'
 $desktop = 'desktop-v8','desktop-chat-links','desktop-channels','desktop-friends','desktop-hand','desktop-call-quality','desktop-overlay','desktop-app-update','desktop-server-restart','desktop-boost','desktop-audio-resume','desktop-reload-restore','desktop-lobby-scroll','desktop-tour','desktop-theme-sounds','desktop-ui-consistency','desktop-mobile-shots','desktop-text-audit','desktop-first-run','desktop-v9-usability','desktop-keyboard','desktop-lobby-settings','desktop-screens-audit','desktop-screen-measure','desktop-screen-e2e','desktop-screen-quality','desktop-screen','desktop-capture-fps','desktop-notify','desktop-frame','desktop-join-leave','desktop-chat-cap','desktop-long-call','desktop-network-drop','desktop-screen-viewers','desktop-screen-source','desktop-lobby-search','desktop-notify-settings','desktop-settings-search','desktop-finite-anim','desktop-frame-contrast','desktop-no-overlap','desktop-screen-multi','desktop-chat-files','desktop-rooms12','desktop-people','desktop-app12','desktop-windows12','desktop-avatars12','desktop-voice12','desktop-turn12','desktop-room12','desktop-first12','desktop-settings12','desktop-fixes121','desktop-entry-shots','desktop-buttons121','desktop-buttons15','desktop-room-file15','desktop-polish151','desktop-slow-net151','desktop-scroll121','desktop-idle13','desktop-crash14','desktop-hand-queue14','desktop-own-server13','desktop-update-gate13','desktop-update-gate13-bad','desktop-phone13','desktop-icons13','desktop-focus13'
+$desktop += 'desktop-stable-home'
+$desktop += 'desktop-chat-enter'
+$desktop += 'desktop-mic-comparison'
+$desktop += 'desktop-sound-draft'
+$desktop += 'desktop-activity-personalization'
+$unit += 'sound-trim'
+$unit += 'installed-library'
 $failed = @(); $started = Get-Date
 function Report($name, $ok, $why, $sec) { $line = '{0} {1,-30} {2,5:N0}s  {3}' -f $(if ($ok) { 'OK  ' } else { 'FAIL' }), $name, $sec, $why; Write-Output $line }
 if ($Only -ne 'desktop') {
@@ -20,6 +27,7 @@ if ($Only -ne 'desktop') {
   foreach ($t in $unit) {
     if ($Tests.Count -and $t -notin $Tests) { continue }
     $t0 = Get-Date; $o = & node (Join-Path $root "tests\$t.mjs") 2>&1; $ok = $LASTEXITCODE -eq 0
+    $o | Out-File -LiteralPath (Join-Path $logs "$t.unit.log") -Encoding utf8
     $why = if ($ok) { '' } else { ("$($o | Select-Object -Last 1)") }
     Report $t $ok $why.Substring(0, [Math]::Min(150, $why.Length)) ((Get-Date) - $t0).TotalSeconds; if (-not $ok) { $failed += $t }
   }
@@ -35,7 +43,7 @@ if ($Only -ne 'unit') {
     # nothing of this project may be left running from the test before (it would hold the port of the local core)
     Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { ($_.Name -in 'electron.exe','node.exe') -and $_.CommandLine -like "*$root*" -and ($_.CommandLine -like '*tests*' -or $_.CommandLine -like '*server.mjs*') } | ForEach-Object { try { Stop-Process -Id $_.ProcessId -Force -ErrorAction Stop } catch {} }
     $log = Join-Path $logs "$t.log"; $err = Join-Path $logs "$t.err"; $t0 = Get-Date
-    $dir = if ($t -in 'desktop-activity','desktop-audio') { $root } else { $runDir }
+    $dir = if ($t -in 'desktop-activity','desktop-audio','desktop-activity-personalization') { $root } else { $runDir }
     # measuring which style rules are really used: the test runs inside the recorder (tools/prune-unused-css.mjs reads the result)
     $entry = "$root\tests\$t.mjs"; if ($env:VOXORA_CSS_COVERAGE) { $env:VOXORA_COVERAGE_TEST = $entry; $entry = "$root\tests\css-coverage-run.mjs" }
     $p = Start-Process $electron -ArgumentList "`"$entry`"" -WorkingDirectory $dir -WindowStyle Hidden -PassThru -RedirectStandardOutput $log -RedirectStandardError $err

@@ -6,7 +6,7 @@ assert.throws(()=>normalizeRemoteOrigin('http://example.com'),/HTTPS/);
 assert.throws(()=>normalizeRemoteOrigin('https://user:secret@example.com'),/пароль/);
 assert.throws(()=>normalizeRemoteOrigin('not a domain'),/Проверь адрес/);
 const reply = (data,status=200)=>async()=>new Response(JSON.stringify(data),{status});
-assert.deepEqual(await verifyVoxoraServer('https://example.com',1000,reply({ready:true,version:'15.1.0'})),{version:'15.1.0', preferredOrigin:''});
+assert.deepEqual(await verifyVoxoraServer('https://example.com',1000,reply({ready:true,version:'15.1.2'})),{version:'15.1.2', preferredOrigin:''});
 assert.deepEqual(await verifyVoxoraServer('https://example.com',1000,reply({ready:true,version:'7.3.2'})),{version:'7.3.2', preferredOrigin:''});
 await assert.rejects(verifyVoxoraServer('https://example.com',1000,reply({},502)),/HTTP 502/);
 await assert.rejects(verifyVoxoraServer('https://example.com',1000,reply({ready:false})),/не готов/);

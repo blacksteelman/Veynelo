@@ -181,6 +181,9 @@ export function openAppearanceStudio(ctx,focus=''){
   });
   wrap.querySelector('#closeAppearance').addEventListener('click',close);
   wrap.querySelector('#cancelAppearance').addEventListener('click',close);
+  const restoreSaved=document.createElement('button');restoreSaved.type='button';restoreSaved.className='studio-button';restoreSaved.dataset.restoreSaved='';restoreSaved.textContent='Вернуть сохранённое';
+  wrap.querySelector('#resetAppearance').after(restoreSaved);
+  restoreSaved.addEventListener('click',()=>{if(saving)return;avatarRequest++;avatarFileName='';wrap.classList.remove('avatar-processing');Object.assign(draft,{...original,design:{...original.design},roomDesign:{...original.roomDesign},sampleVoice:false});renderTab();profileChanged();designChanged();showToast('Предпросмотр возвращён к сохранённому оформлению.','neutral');});
   wrap.querySelector('#resetAppearance').addEventListener('click',()=>{
     Object.assign(draft,{...STYLE_DEFAULTS,design:normalizeDesign()});renderTab();profileChanged();designChanged();
     showToast('Оформление сброшено в предпросмотре. Имя и фото не изменились. Нажми «Сохранить», чтобы применить.','neutral');

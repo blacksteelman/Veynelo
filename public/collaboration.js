@@ -1,6 +1,7 @@
 // Local microphone round-trip, room discovery and screen sharing.
 // Process detection remains in the consent-gated desktop bridge. Microphone tests stay local.
 import {attachApplicationAudio} from './process-audio.js';
+import {mountMicComparison} from './mic-comparison.js';
 import {createScreenPresentation} from './screen-presentation.js';
 import {animateArrival} from './motion.js';
 import {attachRoomPreview} from './lobby-preview.js';
@@ -267,23 +268,25 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, showTo
 
   function openMicCheck() {
     micClose?.();
-    const view = modal('mic-listen-modal', 'Как тебя слышат', 'Локальная проверка через тот же захват голоса и кодек Opus, что в разговоре.', `
-      <div class="feature-body"><div class="feature-notice">Надень наушники, чтобы не получить эхо. Проверка не отправляет звук участникам и не меняет mute в комнате. Качество реальной сети здесь не моделируется.</div>
+    const view = modal('mic-listen-modal', 'Проверка микрофона', 'Сравнение обработки и локальное прослушивание через Opus.', `
+      <div class="feature-body"><details><summary>Непрерывное прослушивание через Opus</summary><div class="feature-notice">Надень наушники, чтобы не получить эхо. Проверка не отправляет звук участникам и не меняет mute в комнате. Качество реальной сети здесь не моделируется.</div>
       <div class="mic-listen-status" role="status">Нажми «Слушать себя» и говори обычным голосом.</div><div class="mic-listen-meter"><i></i></div>
       <label class="feature-field">Громкость прослушивания <input id="micListenVolume" type="range" min="0" max="100" value="65"></label>
-      <button id="micListenStart" class="primary compact-primary">Слушать себя</button><small class="feature-footnote">Остановится при закрытии окна или через 2 минуты. После смены устройства или обработки запусти проверку заново.</small></div>`);
+      <button id="micListenStart" class="primary compact-primary">Слушать себя</button><small class="feature-footnote">Остановится при закрытии окна или через 2 минуты. После смены устройства или обработки запусти проверку заново.</small></details></div>`);
     micClose = view.close;
-    let monitor = null, epoch = 0, timeout, controller;
+    let monitor = null, pendingStream = null, epoch = 0, timeout, controller;
     const button = view.wrap.querySelector('#micListenStart'), status = view.wrap.querySelector('.mic-listen-status');
-    const stop = () => { epoch++; controller?.abort(); clearTimeout(timeout); monitor?.stop(); monitor=null; button.disabled=false; button.textContent='Слушать себя'; view.wrap.querySelector('.mic-listen-meter i').style.width='0%'; };
-    view.setCleanup(() => { stop(); if (micClose===view.close) micClose=null; });
+    const stop = () => { epoch++; controller?.abort(); clearTimeout(timeout); monitor?.stop(); pendingStream?.getTracks().forEach(t=>t.stop()); pendingStream=null; monitor=null; button.disabled=false; button.textContent='Слушать себя'; view.wrap.querySelector('.mic-listen-meter i').style.width='0%'; };
+    const closeComparison = mountMicComparison(view.wrap.querySelector('.feature-body'), {openMicrophone, routeOutput, processingEnabled: () => state.noiseSuppression, registerOutput: audio => { micOutputs.add(audio); return () => micOutputs.delete(audio); }});
+    view.setCleanup(() => { closeComparison(); stop(); if (micClose===view.close) micClose=null; });
     button.onclick = async () => {
       if (monitor) { stop(); status.textContent='Прослушивание остановлено.'; return; }
       const operation = ++epoch; button.disabled=true; status.textContent='Подключаем микрофон и локальный Opus…';
       controller=new AbortController();
       try {
-        const stream = await openMicrophone();
+        const stream = await openMicrophone(undefined, {signal:controller.signal});
         if (operation!==epoch) { stream.getTracks().forEach(track=>track.stop()); return; }
+        pendingStream = stream;
         stream.getAudioTracks()[0]?.addEventListener('ended',()=>{if(operation===epoch){stop();status.textContent='Микрофон отключён. Выбери устройство и запусти проверку снова.';}},{once:true});
         const next = await createMicrophoneMonitor({stream, addSpeechTransceiver, bitrate:audioBitrateTarget(), sinkId:state.selectedOutput, signal:controller.signal,
           routeOutput,registerOutput:audio=>{micOutputs.add(audio);return()=>micOutputs.delete(audio);},
@@ -583,30 +586,49 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, showTo
     const automatic=await bridge?.getAutomaticActivity?.().catch(()=>null);
     const view=modal('game-activity-modal','Игровая активность','Играй. VEYNELO обновит статус в комнате автоматически.',`<div class="feature-body"><label class="toggle-row"><div><b>Определять игру автоматически</b><span>${capability?.automaticActivity?'Проверка раз в несколько секунд, только пока ты в комнате. На сервер отправляются название, значок игры и время запуска, не список процессов и не пути.':'Нужен Windows-клиент VEYNELO Desktop. Сайт в браузере и запуск через CMD не могут распознавать игры.'}</span></div><input id="activityAutomatic" type="checkbox" ${automatic?.enabled?'checked':''} ${!capability?.automaticActivity?'disabled':''}><i></i></label><div class="activity-detection-status" role="status"><span class="activity-status-dot"></span><div><b data-auto-status>Проверяем состояние…</b><small data-auto-detail></small></div></div>${capability?.automaticActivity?`<button id="activityCheck" class="secondary-button">Проверить сейчас</button><section class="activity-rule-editor"><h4>Не видит твою игру?</h4><p>Steam-игры определяются по установленной библиотеке, даже с неизвестным EXE. Для других игр добавь EXE самой игры, не лаунчера. Общие процессы javaw и electron не подходят.</p><label class="feature-field">Название для участников<input id="activityRuleName" maxlength="64" placeholder="Например, моя игра" autocomplete="off"></label><button id="activityAddRule" class="secondary-button">Выбрать EXE игры</button><div class="activity-rules" data-activity-rules></div></section>`:''}<fieldset data-manual-activity ${automatic?.enabled?'disabled':''}><legend>Ручной статус</legend><label class="feature-field">Название игры<input id="activityGame" maxlength="64" value="${esc(current?.name||'')}" placeholder="Например, Minecraft" autocomplete="off"></label><label class="toggle-row"><div><b>Показывать ручной статус</b><span>Используется, когда автоматический режим выключен.</span></div><input id="activityEnabled" type="checkbox" ${current?.enabled?'checked':''}><i></i></label><button id="activitySave" class="primary compact-primary">Сохранить статус</button></fieldset><p data-activity-error role="status"></p></div>`);
     view.wrap.querySelector('.activity-rule-editor p')?.replaceChildren(document.createTextNode('Игры Steam и Epic распознаются по локальной библиотеке, в том числе с неизвестным EXE. Для остальных выбери EXE самой игры, не лаунчера. Общие процессы javaw и electron не подходят.'));
-    if(capability?.automaticActivity)view.wrap.querySelector('.activity-detection-status').insertAdjacentHTML('afterend','<div class="activity-library-grid"><div><b>Steam</b><span data-steam-library></span></div><div><b>Epic Games</b><span data-epic-library></span></div></div>');
-    let closed=false,polling=false,rulesMarkup='';
+    if(capability?.automaticActivity)view.wrap.querySelector('.activity-detection-status').insertAdjacentHTML('afterend','<div class="activity-library-grid"><div><b>Steam</b><span data-steam-library></span></div><div><b>Epic Games</b><span data-epic-library></span></div><div><b>EA App</b><span data-ea-library></span></div><div><b>Ubisoft Connect</b><span data-ubisoft-library></span></div></div>');
+    let closed=false,polling=false,rulesMarkup='',editingKey='',draftIcon='',editorDirty=false,iconBusy=false,iconEpoch=0,lastResult=null;
     const errorLine=view.wrap.querySelector('[data-activity-error]');
+    let editor=null;
+    if(bridge?.updateGameOverride&&capability?.automaticActivity){
+      editor=document.createElement('section');editor.className='settings-section';editor.hidden=true;
+      editor.innerHTML='<h4>Исправить обнаруженную игру</h4><p data-game-exe></p><label class="feature-field">Название<input data-game-name maxlength="64"></label><div class="device-actions"><button type="button" class="secondary-button" data-game-icon>Выбрать иконку</button><button type="button" class="secondary-button" data-game-icon-auto>Иконка из EXE</button><button type="button" class="secondary-button" data-game-apply>Сохранить исправление</button><button type="button" class="secondary-button" data-game-hide>Скрыть программу</button></div><img data-game-icon-preview alt="Иконка игры" width="32" height="32" hidden><input data-game-icon-file type="file" accept="image/png,image/jpeg,image/webp" hidden><small>Исправление хранится на этом компьютере и применяется при следующем запуске.</small>';
+      view.wrap.querySelector('.activity-detection-status')?.after(editor);
+      const revert=document.createElement('button');revert.type='button';revert.className='secondary-button';revert.dataset.gameRevert='';revert.textContent='Отменить изменения';editor.querySelector('.device-actions').append(revert);
+      revert.onclick=()=>{iconEpoch++;iconBusy=false;editorDirty=false;editingKey='';paint(lastResult);};
+      editor.querySelector('[data-game-name]').oninput=()=>{editorDirty=true;};
+      editor.querySelector('[data-game-apply]').onclick=e=>action(e.currentTarget,async()=>{if(iconBusy)throw Error('Дождись подготовки иконки.');const name=editor.querySelector('[data-game-name]').value.trim();if(!name)throw Error('Укажи название игры.');const result=await bridge.updateGameOverride(editingKey,{name,icon:draftIcon,hidden:false});editorDirty=false;return result;});
+      editor.querySelector('[data-game-hide]').onclick=e=>action(e.currentTarget,async()=>{const result=await bridge.updateGameOverride(editingKey,{name:editor.querySelector('[data-game-name]').value,icon:draftIcon,hidden:true});editorDirty=false;iconEpoch++;return result;});
+      const image=editor.querySelector('[data-game-icon-preview]'),file=editor.querySelector('[data-game-icon-file]');
+      editor.querySelector('[data-game-icon]').onclick=()=>{file.value='';file.click();};
+      editor.querySelector('[data-game-icon-auto]').onclick=()=>{iconEpoch++;iconBusy=false;editorDirty=true;draftIcon='';image.hidden=true;errorLine.textContent='При сохранении будет использована найденная иконка EXE.';};
+      file.onchange=async()=>{const f=file.files?.[0];if(!f)return;const key=editingKey,request=++iconEpoch;editorDirty=true;iconBusy=true;let bitmap;try{if(f.size>5*1024*1024)throw Error('Иконка должна быть до 5 МБ.');bitmap=await createImageBitmap(f);const canvas=document.createElement('canvas');canvas.width=canvas.height=32;const ctx=canvas.getContext('2d'),scale=Math.min(32/bitmap.width,32/bitmap.height);ctx.drawImage(bitmap,(32-bitmap.width*scale)/2,(32-bitmap.height*scale)/2,bitmap.width*scale,bitmap.height*scale);const icon=canvas.toDataURL('image/png');if(closed||key!==editingKey||request!==iconEpoch)return;draftIcon=icon;image.src=icon;image.hidden=false;image.dataset.custom='1';}catch(error){if(!closed&&request===iconEpoch)errorLine.textContent=error.message;}finally{bitmap?.close();if(request===iconEpoch)iconBusy=false;}};
+    }
     function paint(result){
       if(closed||!result)return;
+      lastResult=result;
+      if(editor&&!editorDirty){if(result.key){editingKey=result.key;draftIcon=result.overrides?.[editingKey]?.icon||'';editor.hidden=false;editor.querySelector('[data-game-exe]').textContent=editingKey+'.exe';const input=editor.querySelector('[data-game-name]');if(input.value!==(result.name||''))input.value=result.name||'';const img=editor.querySelector('[data-game-icon-preview]');img.src=draftIcon||result.icon||'';img.hidden=!draftIcon&&!result.icon;img.dataset.custom=draftIcon?'1':'0';}else{editor.hidden=true;editingKey='';}}
       const enabled=Boolean(result.enabled),status=result.status||(!enabled?'disabled':'waiting');
       view.wrap.querySelector('#activityAutomatic').checked=enabled;
       view.wrap.querySelector('[data-manual-activity]').disabled=enabled;
       view.wrap.querySelector('.activity-detection-status').dataset.status=status;
       view.wrap.querySelector('[data-auto-status]').textContent=({disabled:'Автоопределение выключено','outside-room':'Зайди в голосовую комнату',waiting:'Ожидаем проверку',scanning:'Проверяем запущенные игры…',error:result.error,ready:result.name?`Играешь в ${result.name}`:'Запущенная игра не распознана'})[status]||'Нет данных';
       view.wrap.querySelector('[data-auto-detail]').textContent=result.checkedAt?`Проверено в ${new Date(result.checkedAt).toLocaleTimeString()}. EXE-каталог: ${result.catalogSize||0}. Проверка библиотек — локально, без передачи путей на сервер.`:capability?.automaticActivity?'Включи определение: Steam и Epic проверяются только во время разговора.':bridge?'Компонент определения игр недоступен. Нужен актуальный Windows Desktop.':'Автоматическая активность недоступна в браузере.';
-      for(const source of ['steam','epic']){
+      for(const source of ['steam','epic','ea','ubisoft']){
         const label=view.wrap.querySelector(`[data-${source}-library]`);if(!label)continue;
-        label.textContent=({ready:`Найдено игр: ${result[source+'Games']||0}`,partial:`Найдено: ${result[source+'Games']||0} · часть данных недоступна`,error:'Не удалось прочитать библиотеку','not-installed':'Библиотека не найдена'})[result[source+'Status']]||'Ещё не проверена';
+        label.textContent=({ready:`Найдено игр: ${result[source+'Games']||0}`,partial:`Найдено: ${result[source+'Games']||0} · часть данных недоступна`,error:'Не удалось прочитать библиотеку','not-installed':'Библиотека не найдена'})[result[source+'Status']||(['ea','ubisoft'].includes(source)?result.installedStatus:'')]||'Ещё не проверена';
       }
       const target=view.wrap.querySelector('[data-activity-rules]');
-      const markup=Object.entries(result.rules||{}).map(([exe,name])=>`<div><span><b>${esc(name)}</b><small>${esc(exe)}.exe</small></span><button class="secondary-button" data-remove-rule="${esc(exe)}" aria-label="Удалить ${esc(name)}">Удалить</button></div>`).join('');
-      if(target&&rulesMarkup!==markup){target.innerHTML=markup;rulesMarkup=markup;target.querySelectorAll('[data-remove-rule]').forEach(button=>button.onclick=()=>action(button,()=>bridge.removeGameRule(button.dataset.removeRule)));}
+      const markup=Object.entries(result.rules||{}).map(([exe,name])=>`<div><span><b>${esc(name)}</b><small>${esc(exe)}.exe</small></span><button class="secondary-button" data-remove-rule="${esc(exe)}" aria-label="Удалить ${esc(name)}">Удалить</button></div>`).join('')+Object.entries(result.overrides||{}).map(([key,item])=>`<div><span><b>${esc(item.name||key)}</b><small>${esc(key)} · ${item.hidden?'скрыта':'исправлено'}</small></span>${item.hidden?`<button type="button" class="secondary-button" data-game-unhide="${esc(key)}">Показывать</button>`:''}<button type="button" class="secondary-button" data-game-reset="${esc(key)}">Сбросить исправление</button></div>`).join('');
+      if(target&&rulesMarkup!==markup){target.innerHTML=markup;rulesMarkup=markup;target.querySelectorAll('[data-remove-rule]').forEach(button=>button.onclick=()=>action(button,()=>bridge.removeGameRule(button.dataset.removeRule)));target.querySelectorAll('[data-game-reset]').forEach(button=>button.onclick=()=>action(button,()=>bridge.updateGameOverride(button.dataset.gameReset,{reset:true})));target.querySelectorAll('[data-game-unhide]').forEach(button=>button.onclick=()=>action(button,()=>bridge.updateGameOverride(button.dataset.gameUnhide,{...result.overrides[button.dataset.gameUnhide],hidden:false})));}
     }
     async function action(button,work){
+      const controls=editor?[...editor.querySelectorAll('input,button')].map(el=>[el,el.disabled]):[];
+      controls.forEach(([el])=>el.disabled=true);
       button.disabled=true;errorLine.textContent='';
       try{const result=await work();if(closed)return;paint(result);await syncAutomaticActivity();}
       catch(error){if(!closed)errorLine.textContent=error.message;}
-      finally{if(!closed)button.disabled=false;}
+      finally{if(!closed){controls.forEach(([el,disabled])=>el.disabled=disabled);button.disabled=false;}}
     }
     async function refresh(){
       if(polling||closed||!capability?.automaticActivity)return;polling=true;
@@ -1039,7 +1061,10 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, showTo
     sound.setAttribute('aria-pressed',String(isSelf?Boolean(owner.screenAudio):!screenListenMuted));
     slot.querySelector('[data-screen-volume]').closest('label').hidden=isSelf||!owner.screenAudio;
     const capture=stream?.getVideoTracks()[0]?.getSettings?.()||{};
-    slot.querySelector('[data-screen-audio-status]').textContent=`${owner.screenAudio?'Со звуком':'Без звука'} · ${video.videoWidth||capture.width||'—'} × ${video.videoHeight||capture.height||'—'}${isSelf?` · захват ${Math.round(capture.frameRate||0)} FPS / цель ${screenQuality.fps}`:''}`;
+    const audioStatus=slot.querySelector('[data-screen-audio-status]');
+    let statusCopy=audioStatus.querySelector('[data-screen-status-copy]');
+    if(!statusCopy){statusCopy=document.createElement('span');statusCopy.dataset.screenStatusCopy='';const live=audioStatus.querySelector('[data-screen-live]');audioStatus.replaceChildren(statusCopy,...(live?[live]:[]));}
+    statusCopy.textContent=`${owner.screenAudio?'Со звуком':'Без звука'} · ${video.videoWidth||capture.width||'—'} × ${video.videoHeight||capture.height||'—'}${isSelf?` · захват ${Math.round(capture.frameRate||0)} FPS / цель ${screenQuality.fps}`:''}`;
     watchScreenStats(slot,owner.id,isSelf);
     { const t=slot.querySelector('[data-screen-more-toggle]'),m=slot.querySelector('[data-screen-more]'); if(t&&m){ t.hidden=!view.watching; if(!view.watching)m.hidden=true; } }
     {

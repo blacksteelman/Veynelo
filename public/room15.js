@@ -4,6 +4,7 @@
 // chat, stream, dialogs): this file draws from `state` and presses the old controls by their ids.
 import {nameHue, plural, placeLine, picKey, hydratePics} from './home15.js';
 import {adoptV15} from './owner15.js';
+import {patchMarkup} from './stable-markup.js';
 
 // Pure enough to test with a DOM: brings the stage to the new markup person by person. A portrait that is already
 // there is never recreated (so an animated picture keeps playing); only what changed is touched.
@@ -84,10 +85,11 @@ export function createRoom15({linkStats = () => '', linkState = () => 'good', st
   // «⏳ занят», «🌙 не беспокоить», «💤 нет на месте» — nothing for the ordinary «в разговоре»
   const statusLine = key => { const s = actions.statuses?.()?.[key]; return s?.icon && s.short ? s.icon + ' ' + esc(s.short) : ''; };
   const statusBadge = key => { const s = actions.statuses?.()?.[key]; return s?.icon ? `<s class="r15-st" title="${esc(s.label)}" aria-label="${esc(s.label)}">${s.icon}</s>` : ''; };
+  const gameBadge=p=>{const game=state.participants.get(p.id)?.activity;if(!game?.enabled||!game.name)return '';const image=/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]{0,22000}$/.test(game.icon||'')?game.icon:'';return `<span class="r15-game" data-r15-game="${esc(p.id)}" title="${esc(game.name)}">${image?`<img src="${esc(image)}" alt="">`:icon('game')}</span>`;};
   let escapeBound = false;
   const newcomers = new Map();   // id → until when the portrait invites a wave
   const sub = p => !p.self && p.volume === 0 ? ['заглушён у тебя', 'bad'] : !p.self && (newcomers.get(p.id) || 0) > Date.now() && !p.speaking && !p.sharing ? ['помаши 👋', 'acc'] : p.link === 'reconnecting' ? ['связь восстанавливается', 'bad'] : p.link === 'poor' ? ['слабая связь', 'bad'] : p.sharing ? ['показывает экран', 'acc'] : p.speaking ? ['говорит', 'acc'] : p.hand ? ['✋ просит слово', 'acc'] : p.muted ? ['микрофон выключен', 'bad'] : p.deafened ? ['звук выключен', 'bad'] : statusLine(p.st) ? [statusLine(p.st), ''] : p.self ? ['это ты', ''] : [p.game ? esc(p.game) : 'слушает', ''];
-  const person = (p, cls = '', style = '') => { const [text, tone] = sub(p); return `<button type="button" class="r15-p ${cls} ${p.voice ? 'vs-' + p.voice : ''} ${p.self ? 'is-self' : ''} ${p.speaking ? 'is-speaking' : ''} ${p.muted ? 'is-muted' : ''} ${seen.has(p.id) ? '' : 'is-new'}" data-r15-person="${esc(p.id)}" data-link="${p.link}" data-status="${esc(p.st)}" style="--h:${nameHue(p.name)};${p.color ? `--c:${p.color};` : ''}${style}" title="${esc(p.name)}"><span class="r15-face"><i class="r15-ring" data-r15-ring="${esc(p.id)}"></i><span class="r15-av ${p.pic ? 'has-pic' : ''} ${p.color ? 'has-col' : ''} ${p.frame ? 'f-' + p.frame : ''}" ${p.pic ? `data-pic="${esc(p.pic)}"` : ''}>${p.pic ? '' : esc(p.name.trim().slice(0, 1).toUpperCase() || '?')}</span>${p.owner ? '<u title="Хозяин комнаты">★</u>' : ''}${statusBadge(p.st)}${!p.self && p.volume !== 100 ? `<em class="r15-vol" title="Громкость для тебя">${p.volume}%</em>` : ''}</span><b>${esc(p.name)}</b><small class="${tone}">${text}</small></button>`; };
+  const person = (p, cls = '', style = '') => { const [text, tone] = sub(p); return `<button type="button" class="r15-p ${cls} ${p.voice ? 'vs-' + p.voice : ''} ${p.self ? 'is-self' : ''} ${p.speaking ? 'is-speaking' : ''} ${p.muted ? 'is-muted' : ''} ${seen.has(p.id) ? '' : 'is-new'}" data-r15-person="${esc(p.id)}" data-link="${p.link}" data-status="${esc(p.st)}" style="--h:${nameHue(p.name)};${p.color ? `--c:${p.color};` : ''}${style}" title="${esc(p.name)}"><span class="r15-face"><i class="r15-ring" data-r15-ring="${esc(p.id)}"></i><span class="r15-av ${p.pic ? 'has-pic' : ''} ${p.color ? 'has-col' : ''} ${p.frame ? 'f-' + p.frame : ''}" ${p.pic ? `data-pic="${esc(p.pic)}"` : ''}>${p.pic ? '' : esc(p.name.trim().slice(0, 1).toUpperCase() || '?')}</span>${p.owner ? '<u title="Хозяин комнаты">★</u>' : ''}${statusBadge(p.st)}${gameBadge(p)}${!p.self && p.volume !== 100 ? `<em class="r15-vol" title="Громкость для тебя">${p.volume}%</em>` : ''}</span><b>${esc(p.name)}</b><small class="${tone}">${text}</small></button>`; };
   // alone in the room: what this place remembers
   function alone() {
     const r = place() || {}, regs = (r.place?.regulars || []).filter(n => n !== (state.name.trim() || '')), memory = r.place?.lastActiveAt || r.nextEvent ? placeLine({...r, topic: ''}) : '';
@@ -114,7 +116,10 @@ export function createRoom15({linkStats = () => '', linkState = () => 'good', st
       <span class="h15-lcd"><small>ОЧЕРЕДЬ РУК</small>${queue.length ? queue.slice(0, 4).map((id, i) => `<b>${i + 1} ▸ ${esc((state.participants.get(id)?.name || '…').toUpperCase())}</b>`).join('') : '<b>ПУСТО</b>'}</span>
       ${(next => next && host ? `<button type="button" class="h15-pill r15-go" data-r15-give="${esc(next)}">Дать слово: ${esc(state.participants.get(next)?.name || '')}</button>` : '')(queue.find(id => id !== state.selfId))}
       ${link ? `<span class="h15-lcd"><small>СВЯЗЬ</small><b>${esc(link.toUpperCase().slice(0, 40))}</b></span>` : ''}
-      <button type="button" class="h15-ghost" data-r15="center">${icon('settings')}<span>Комната: тема, доступ</span></button>
+      <button type="button" class="h15-ghost" data-r15="roomSettings">${icon('settings')}<span>Комната: название, вход</span></button>
+      <button type="button" class="h15-ghost" data-r15="center">${icon('share')}<span>Связь в комнате</span></button>
+      <button type="button" class="h15-ghost" data-r15="ptt" aria-pressed="${Boolean(state.ptt)}" title="Микрофон включается, только пока держишь клавишу">${icon('mic')}<span>Говорить по нажатию: ${state.ptt ? 'вкл' : 'выкл'}</span></button>
+      <button type="button" class="h15-ghost" data-r15="repair" title="Заново соединиться со всеми — если кого-то не слышно">${icon('refresh')}<span>Переподключить связь</span></button>
       <button type="button" class="h15-ghost" data-r15="roomEvents">${icon('clock')}<span>Что было в комнате</span></button>
       <button type="button" class="h15-ghost" data-r15="appearance">${icon('palette')}<span>Оформление</span></button>
 
@@ -141,17 +146,21 @@ export function createRoom15({linkStats = () => '', linkState = () => 'good', st
     awaySig = '';
     if (drag?.moved) return levels(list);   // a portrait is being dragged: nothing may be redrawn under the finger
     const sig = [olive, light, still, mode, chatOpen, emoOpen, head, dock, list.length === 1 ? alone() : '', list.map(p => p.volume).join(), focus.id, list.map(p => p.id + p.name + sub(p).join('') + p.owner + p.muted + p.pic + p.frame + p.voice).join('|'), side(list).replace(/data-r15-time>[^<]*/, '')].join('\u0001');
-    if (sig !== lastSig) {
+    const gameSig=list.map(p=>{const a=state.participants.get(p.id)?.activity;return a?.enabled?a.name+'|'+a.startedAt+'|'+picKey(a.icon):'';}).join('|');
+    if (sig !== lastSig || gameSig!==paint.gameSig) {
+      paint.gameSig=gameSig;
       lastSig = sig;
       root.className = 'h15 r15' + (root.classList.contains('rack-open') ? ' rack-open' : '') + (root.classList.contains('is-enter') ? ' is-enter' : '') + (olive ? ' is-olive' : '') + (light ? ' is-light' : '') + (still ? ' is-still' : '') + (chatOpen ? ' has-chat' : '') + ' m-' + mode;
-      root.querySelector('.h15-rack').innerHTML = rackHtml(state.roomId, false);
-      root.querySelector('.r15-head').innerHTML = head; patchStage(root.querySelector('.r15-stage'), stage(list, mode)); hydratePics(root);
-      root.querySelector('.r15-side').innerHTML = side(list); root.querySelector('.r15-dock').innerHTML = dock;
+      patchMarkup(root.querySelector('.h15-rack'), rackHtml(state.roomId, false));
+      patchMarkup(root.querySelector('.r15-head'), head); patchStage(root.querySelector('.r15-stage'), stage(list, mode)); hydratePics(root);
+      patchMarkup(root.querySelector('.r15-side'), side(list)); patchMarkup(root.querySelector('.r15-dock'), dock);
       if (parts.chat) imp(parts.chat, {display: chatOpen ? 'flex' : 'none', position: 'static', width: '100%', height: '100%', 'max-width': 'none', margin: '0', transform: 'none', inset: 'auto'});
       if (screenEl) imp(screenEl, {position: 'static', width: '100%', height: '100%', margin: '0', 'max-height': 'none', display: watchOn && screenEl.hidden ? 'none' : ''});
     }
     for (const p of list) seen.add(p.id);
     levels(list);
+    for(const badge of root.querySelectorAll('[data-r15-game]')){const game=state.participants.get(badge.dataset.r15Game)?.activity;if(!game)continue;const title=game.name+(game.startedAt?' · '+Math.max(0,Math.floor((Date.now()-game.startedAt)/60000))+' мин с запуска':'');if(badge.title!==title)badge.title=title;}
+    for(const [id,note] of soundNotes)if(note.until>Date.now())attachSound(id,note.detail);
   }
   // somebody speaks: a soft light in their colour behind the stage and a row of slow bars at its foot. Only opacity and
   // transforms move, so the picture is composed by the video card without redrawing anything.
@@ -211,7 +220,7 @@ export function createRoom15({linkStats = () => '', linkState = () => 'good', st
     if (act === 'emo') { emoOpen = !emoOpen; lastSig = ''; paint(); return; }
     if (emoOpen) { emoOpen = false; lastSig = ''; }
     if (act === 'chat') { chatOpen = !chatOpen; actions.setChat?.(chatOpen); lastSig = ''; paint(); return; }
-    ({mute: () => press('mute'), deafen: () => press('deafen'), screen: () => press('shareScreen'), hand: () => actions.hand(), settings: () => press('settings'), leave: () => press('leave'), invite: () => press('copy'), center: () => press('roomCenterHeader'), sounds: () => press('soundboard'), watch: () => press('watchTogetherButton'), roomEvents: () => press('eventsRail'), appearance: () => press('appearanceRail'), people: () => openList(e.target.closest('[data-r15]'))})[act]?.();
+    ({mute: () => press('mute'), deafen: () => press('deafen'), screen: () => press('shareScreen'), hand: () => actions.hand(), settings: () => press('settings'), leave: () => press('leave'), invite: () => press('copy'), center: () => press('roomCenterHeader'), roomSettings: () => press('roomSettings'), ptt: () => press('ptt'), repair: () => press('repair'), sounds: () => press('soundboard'), watch: () => press('watchTogetherButton'), roomEvents: () => press('eventsRail'), appearance: () => press('appearanceRail'), people: () => openList(e.target.closest('[data-r15]'))})[act]?.();
     setTimeout(paint, 60);
   }
   function mount(host, adopt = {}) {
@@ -256,7 +265,7 @@ export function createRoom15({linkStats = () => '', linkState = () => 'good', st
     if (p.self) { const mine = actions.mine?.() || {}, all = actions.statuses?.() || {};
       return `<header><b>Ты</b><small>${esc(all[mine.status]?.label || 'В разговоре')}</small></header><div class="r15-pop-status" role="radiogroup" aria-label="Статус">${Object.entries(all).map(([id, s]) => `<button type="button" role="radio" aria-checked="${mine.status === id}" data-r15-status="${esc(id)}"><i>${s.icon || '●'}</i>${esc(s.label)}</button>`).join('')}</div><div class="r15-pop-row"><button type="button" class="h15-ghost" data-r15-pop="photo">Сменить фото</button><button type="button" class="h15-ghost" data-r15-pop="profile">Профиль</button></div>`; }
     return `<header><b>${esc(p.name)}</b><small>${sub(p)[0]}</small></header><div class="r15-pop-react" role="group" aria-label="Реакция лично ${esc(p.name)}"><span>Лично</span>${QUICK_TO_PERSON.map(e => `<button type="button" data-r15-react="${e}" aria-label="Отправить ${e}">${e}</button>`).join('')}<button type="button" class="r15-emo-more" data-r15-react-more title="Все эмодзи" aria-label="Все эмодзи">＋</button></div>
-      <label class="r15-pop-vol"><span>Громкость для тебя</span><input type="range" min="0" max="200" step="5" value="${p.volume}" data-r15-volume aria-label="Громкость ${esc(p.name)}"><output>${p.volume}%</output></label><p class="r15-pop-hint">Или перетащи портрет: ближе к центру — громче, дальше — тише.</p><p class="r15-pop-link" data-r15-link="${esc(p.id)}">${esc(linkStats(p.id) || '')}</p>
+      <label class="r15-pop-vol"><span>Громкость для тебя</span><input type="range" min="0" max="200" step="5" value="${p.volume}" data-r15-volume aria-label="Громкость ${esc(p.name)}"><output>${p.volume}%</output></label><button type="button" class="h15-ghost r15-pop-wide" data-r15-pop="volume-reset" ${p.volume===100?'disabled':''}>Вернуть громкость к 100%</button><p class="r15-pop-hint">Или перетащи портрет: ближе к центру — громче, дальше — тише.</p><p class="r15-pop-link" data-r15-link="${esc(p.id)}">${esc(linkStats(p.id) || '')}</p>
       <div class="r15-pop-row"><button type="button" class="h15-ghost" data-r15-pop="mute">${p.volume === 0 ? 'Вернуть звук' : 'Заглушить у себя'}</button><button type="button" class="h15-ghost ${actions.soloId?.() === p.id ? 'is-on' : ''}" data-r15-pop="solo" title="Остальных не слышно, пока не выключишь">${actions.soloId?.() === p.id ? 'Слушать всех' : 'Слушать только'}</button></div>
       ${p.hand && actions.canLowerHands?.() ? '<button type="button" class="h15-ghost r15-pop-wide" data-r15-pop="lower">✋ Опустить руку — слово дано</button>' : ''}
       ${actions.canGiveWord?.() ? `<button type="button" class="h15-ghost r15-pop-wide" data-r15-pop="word" data-allow="${p.canSpeak === false ? '1' : '0'}">${p.canSpeak === false ? '🎙 Дать слово' : 'Забрать слово'}</button>` : ''}
@@ -269,7 +278,7 @@ export function createRoom15({linkStats = () => '', linkState = () => 'good', st
     let x = a.right + 10; if (x + w > host.right - 8) x = a.left - w - 10; x = Math.max(host.left + 8, Math.min(host.right - w - 8, x));
     const y = Math.max(host.top + 8, Math.min(host.bottom - h - 96, a.top + a.height / 2 - h / 2));
     pop.style.left = (x - host.left) + 'px'; pop.style.top = (y - host.top) + 'px';
-    const vol = pop.querySelector('[data-r15-volume]'); if (vol) { vol.oninput = () => { pop.querySelector('output').textContent = vol.value + '%'; actions.setVolume(id, Number(vol.value)); }; vol.ondblclick = () => { vol.value = 100; vol.oninput(); }; }
+    const vol = pop.querySelector('[data-r15-volume]'); if (vol) { vol.oninput = () => { pop.querySelector('output').textContent = vol.value + '%';const reset=pop.querySelector('[data-r15-pop="volume-reset"]');if(reset)reset.disabled=Number(vol.value)===100; actions.setVolume(id, Number(vol.value)); }; vol.ondblclick = () => { vol.value = 100; vol.oninput(); }; }
     pop.querySelector('button')?.focus({preventScroll: true});
   }
   function closePop() { popFor = ''; const pop = root?.querySelector('.r15-pop'); if (pop) { pop.hidden = true; pop.innerHTML = ''; } }
@@ -289,6 +298,7 @@ export function createRoom15({linkStats = () => '', linkState = () => 'good', st
     if (e.target.closest('[data-r15-react-more]')) return void actions.emojiPicker?.(e.target.closest('[data-r15-react-more]'), {title: 'Реакция лично', onPick: emoji => actions.react(id, emoji)});
     const status = e.target.closest('[data-r15-status]'); if (status) { actions.setStatus?.(status.dataset.r15Status); if (anchorEl) setTimeout(() => openPop(id, anchorEl), 40); return; }
     const act = e.target.closest('[data-r15-pop]')?.dataset.r15Pop; if (!act) return;
+    if(act==='volume-reset'){const input=root.querySelector('.r15-pop [data-r15-volume]');if(input){input.value='100';input.oninput?.();}return;}
     if (act === 'solo' || act === 'lower' || act === 'word') { if (act === 'solo') actions.solo?.(id); else if (act === 'lower') actions.lowerHand?.(id); else actions.giveWord?.(id, e.target.closest('[data-allow]').dataset.allow === '1');
       lastSig = ''; setTimeout(() => { paint(); const el = root.querySelector(`[data-r15-person="${CSS.escape(id)}"]`); if (el && act === 'solo') openPop(id, el); else closePop(); }, 80); return; }
     if (act === 'profile-of') { closePop(); actions.profileOf?.(id); return; }
@@ -323,5 +333,18 @@ export function createRoom15({linkStats = () => '', linkState = () => 'good', st
   let wallPainter = null;
   function syncWall() { const wall = root?.isConnected && root.querySelector('.h15-wall'); if (!wall) return; const on = document.documentElement.dataset.design === 'olive'; wall.hidden = true; if (false) (wallPainter ? Promise.resolve(wallPainter) : import('./olive-wall.js').then(m => (wallPainter = m.paintOliveWall))).then(fn => { const go = (left = 20) => { if (!wall.isConnected || wall.hidden) return; if (fn(wall) === false && wall.clientWidth < 50 && left) requestAnimationFrame(() => go(left - 1)); }; go(); }); }
   new MutationObserver(syncWall).observe(document.documentElement, {attributes: true, attributeFilter: ['data-design']});
-  return {offerGreeting(id) { if (!id || id === state.selfId) return; newcomers.set(String(id), Date.now() + 15000); setTimeout(() => { newcomers.delete(String(id)); lastSig = ''; }, 15200); lastSig = ''; }, panOf: id => root?.isConnected ? (pans.get(id) ?? 0) : null, mount, paint, burst, setAway, away: () => away, el: () => root, shell: () => shell, openChat: () => { if (!chatOpen) { chatOpen = true; lastSig = ''; paint(); } }};
+  const soundTimers=new Map(),soundNotes=new Map();
+  function attachSound(id,detail){
+    const host=root?.querySelector(`[data-r15-person="${CSS.escape(String(id))}"]`),main=root?.querySelector('.r15-main');if(!host||!main)return;
+    let layer=main.querySelector('.r15-sound-layer');if(!layer){layer=document.createElement('div');layer.className='r15-sound-layer';main.append(layer);}
+    let notice=layer.querySelector(`[data-r15-sound-author="${CSS.escape(String(id))}"]`);if(!notice){notice=document.createElement('div');notice.className='r15-sound-tag';notice.dataset.r15SoundAuthor=id;notice.setAttribute('role','status');layer.append(notice);}
+    if(notice.textContent!==`♫ ${detail}`)notice.textContent=`♫ ${detail}`;notice.hidden=false;
+    const face=host.querySelector('.r15-face').getBoundingClientRect(),box=main.getBoundingClientRect(),left=(face.left+face.width/2-box.left)+'px',top=(face.top-box.top-notice.offsetHeight-8)+'px';
+    if(notice.style.left!==left)notice.style.left=left;if(notice.style.top!==top)notice.style.top=top;notice.style.bottom='auto';
+  }
+  function showSound(id,detail){
+    soundNotes.set(id,{detail,until:Date.now()+4500});attachSound(id,detail);clearTimeout(soundTimers.get(id));
+    soundTimers.set(id,setTimeout(()=>{soundNotes.delete(id);root?.querySelector(`[data-r15-sound-author="${CSS.escape(String(id))}"]`)?.remove();soundTimers.delete(id);},4500));
+  }
+  return {showSound,offerGreeting(id) { if (!id || id === state.selfId) return; newcomers.set(String(id), Date.now() + 15000); setTimeout(() => { newcomers.delete(String(id)); lastSig = ''; }, 15200); lastSig = ''; }, panOf: id => root?.isConnected ? (pans.get(id) ?? 0) : null, mount, paint, burst, setAway, away: () => away, el: () => root, shell: () => shell, openChat: () => { if (!chatOpen) { chatOpen = true; lastSig = ''; paint(); } }};
 }

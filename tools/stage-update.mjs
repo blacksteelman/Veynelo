@@ -9,7 +9,7 @@ import {fileURLToPath} from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const output = fileURLToPath(new URL('../../../outputs/', import.meta.url));
 const version = fs.readFileSync(path.join(root, 'VERSION'), 'utf8').trim();
-const short = version.split('.').slice(0, 2).join('.');
+const short = version.endsWith('.0') ? version.split('.').slice(0, 2).join('.') : version;
 const file = `Voxora-Setup-${version}-x64.exe`;
 const installer = path.join(root, 'desktop-dist', file);
 if (!fs.existsSync(installer)) { console.error(`Build the installer first: ${installer}`); process.exit(1); }

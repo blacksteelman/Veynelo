@@ -45,7 +45,7 @@ const PEER_TTL_MS = boundedNumber(process.env.PEER_TTL_MS, 2 * 60 * 60 * 1000, 6
 const SIGNAL_GRACE_MS = boundedNumber(process.env.SIGNAL_GRACE_MS, 45_000, 10_000, 5 * 60_000);
 const SSE_HEARTBEAT_MS = boundedNumber(process.env.SSE_HEARTBEAT_MS, 20_000, 1_000, 60_000);
 const TURN_TTL_SECONDS = boundedNumber(process.env.TURN_TTL_SECONDS, 3600, 60, 86_400);
-const VERSION = '15.1.0';
+const VERSION = '15.1.2';
 const STARTED_AT = Date.now();
 // A voice server must not go down because one request failed in an unexpected place: log it and keep serving.
 process.on('unhandledRejection', (reason) => { console.error('[voxora] unhandled rejection — the request is dropped, the server keeps running:', reason instanceof Error ? reason.stack || reason.message : reason); });
@@ -2143,7 +2143,7 @@ async function handler(req, res) {
       const customId = effect.startsWith('custom:') ? effect.slice(7) : '';
       const customItem = customId ? customSounds.get(customId) : null;
       if (!SOUNDBOARD_EFFECTS.has(effect) && !(customItem && !archivedSoundIds.has(customId) && customItem.roomId === peer.roomId)) return json(res, 400, { error: 'Неизвестный звук' });
-      broadcast(peer.roomId, 'soundboard', { peerId: peer.id, name: peer.name, effect, at: Date.now() }, peer.id);
+      broadcast(peer.roomId, 'soundboard', { peerId: peer.id, name: peer.name, effect, soundName:customItem?.name||'', at: Date.now() }, peer.id);
       return json(res, 200, { ok: true, effect });
     }
 

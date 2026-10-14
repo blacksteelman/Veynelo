@@ -11,9 +11,12 @@ export function isAnimatedDataUrl(src) {
 }
 const HOSTS = '.field-person,.person-card,.avatar-stage,.avatar-wrap,.vox-profile-entry,.presence-person,.friend-link,.sidebar-profile-button,li,button';
 export function installAvatarStill({doc = document} = {}) {
-  const seen = new WeakSet();
+  const seen = new WeakSet(),observed=new WeakSet();
+  const paused=()=>doc.hidden||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||/^(eco|off)$/.test(doc.documentElement.dataset.fx||'');
+  const applyHost=host=>host?.classList.toggle('avatar-motion-off',Boolean(paused()));
   function freeze(img) {
-    if (seen.has(img) || !isAnimatedDataUrl(img.getAttribute('src'))) return; seen.add(img);
+    const src=img.getAttribute('src')||'';
+    if (seen.has(img) || !(isAnimatedDataUrl(src)||/^\/api\/avatars\/[a-f0-9]{64}\.(gif|webp)$/.test(src))) return; seen.add(img);
     const paint = () => {
       if (!img.isConnected || !img.naturalWidth) return;
       const still = doc.createElement('canvas'); still.className = 'avatar-still'; still.setAttribute('aria-hidden', 'true');
@@ -22,12 +25,20 @@ export function installAvatarStill({doc = document} = {}) {
       still.width = side; still.height = side;
       try { still.getContext('2d').drawImage(img, (side - w) / 2, (side - h) / 2, w, h); } catch { return; }
       img.dataset.animated = '1'; img.before(still);
-      (img.closest(HOSTS) || img.parentElement)?.setAttribute('data-has-animated', '1');
+      const host=img.closest(HOSTS)||img.parentElement;host?.setAttribute('data-has-animated','1');applyHost(host);
     };
     if (img.complete && img.naturalWidth) paint(); else img.addEventListener('load', paint, {once: true});
   }
-  const scan = root => { if (root.nodeType !== 1) return; if (root.tagName === 'IMG') freeze(root); else root.querySelectorAll?.('img[src^="data:image/gif"],img[src^="data:image/webp"]').forEach(freeze); };
-  new MutationObserver(records => { for (const r of records) { if (r.type === 'attributes') { seen.delete(r.target); r.target.previousElementSibling?.classList?.contains('avatar-still') && r.target.previousElementSibling.remove(); delete r.target.dataset.animated; freeze(r.target); } else for (const n of r.addedNodes) scan(n); } })
-    .observe(doc.body, {childList: true, subtree: true, attributes: true, attributeFilter: ['src']});
+  const scan = root => { if (![1,11].includes(root.nodeType)) return; if (root.tagName === 'IMG') freeze(root); else root.querySelectorAll?.('img').forEach(freeze);
+    if(root.shadowRoot){observe(root.shadowRoot);scan(root.shadowRoot);}
+    for(const node of root.querySelectorAll?.('*')||[])if(node.shadowRoot){observe(node.shadowRoot);scan(node.shadowRoot);}
+    root.querySelectorAll?.('[data-has-animated]').forEach(applyHost);
+  };
+  function observe(root){if(observed.has(root))return;observed.add(root);new MutationObserver(records => { for (const r of records) { if (r.type === 'attributes') { seen.delete(r.target); r.target.previousElementSibling?.classList?.contains('avatar-still') && r.target.previousElementSibling.remove(); delete r.target.dataset.animated; freeze(r.target); } else for (const n of r.addedNodes) scan(n); } }).observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['src']});}
+  observe(doc.body);
   scan(doc.body);
+  let last=Boolean(paused());const sync=()=>{const next=Boolean(paused());if(last!==next){last=next;scan(doc.body);}};
+  globalThis.addEventListener('focus',sync);globalThis.addEventListener('blur',sync);doc.addEventListener('visibilitychange',sync);
+  globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').addEventListener('change',sync);
+  new MutationObserver(sync).observe(doc.documentElement,{attributes:true,attributeFilter:['data-fx','data-activity']});
 }

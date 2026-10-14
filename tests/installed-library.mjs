@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';import fs from 'node:fs/promises';import os from 'node:os';import path from 'node:path';
+import {installedGameRows,createInstalledLibrary} from '../desktop/installed-library.mjs';
+const b=s=>Buffer.from(s).toString('base64'),row=(source,name,root)=>[source,b(name),b(root)].join('|');
+const games=installedGameRows([row('ea','Dragon Age Origins','C:\\Games\\Dragon Age'),row('ubisoft','Far Cry','D:\\Games\\Far Cry'),row('ea','EA App','C:\\Programs\\EA'),row('installed','Game','\\\\server\\game')].join('\n'));
+assert.equal(games.length,2);assert.ok(games[0].id.startsWith('@installed:'));assert.equal(games[0].name,'Dragon Age Origins');
+assert.equal(installedGameRows(row('ea','Game','C:\\Windows\\Game')).length,0);
+const root=await fs.mkdtemp(path.join(os.tmpdir(),'veynelo-library-'));let calls=0;
+const library=createInstalledLibrary(async()=>{calls++;return row('ea','QA Game',root);});
+assert.equal((await library.load()).eaGames,1);await library.load();assert.equal(calls,1,'cached registry metadata');
+await library.load(true);assert.equal(calls,2);await fs.rmdir(root);
+console.log('PASS: EA/Ubisoft local metadata, launcher exclusion, safe roots, installed directory validation and cache');

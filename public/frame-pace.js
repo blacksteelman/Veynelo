@@ -44,8 +44,9 @@ export function installFramePace({doc = document, win = window} = {}) {
   if (pace.installed) return pace;
   pace.installed = true; pace.focused = doc.hasFocus?.() ?? true; pace.lastInput = now();
   const rested = new Set(); let resting = false, sweep = 0;
-  const KEEP = '.is-talking,.speaking,.active-speaker,.spinner,.loading,[aria-busy="true"],[data-keep-motion],.screen-player,video';
-  const endless = () => doc.getAnimations().filter(a => a.effect?.getComputedTiming?.().iterations === Infinity && !a.effect.target?.closest?.(KEEP));
+  const KEEP = '.is-talking,.is-speaking,.speaking,.active-speaker,.spinner,.loading,[aria-busy="true"],[data-keep-motion],.screen-player,video';
+  const animations=()=>{const found=new Set();const walk=root=>{for(const a of root.getAnimations?.()||[])found.add(a);for(const node of root.querySelectorAll?.('*')||[])if(node.shadowRoot)walk(node.shadowRoot);};walk(doc);return [...found];};
+  const endless = () => animations().filter(a => a.effect?.getComputedTiming?.().iterations === Infinity && !a.effect.target?.closest?.(KEEP));
   function apply() {
     const rest = shouldRest({focused: pace.focused, hidden: doc.hidden, idleMs: now() - pace.lastInput});
     doc.documentElement.dataset.activity = rest ? 'resting' : 'active'; capAll();
@@ -62,7 +63,7 @@ export function installFramePace({doc = document, win = window} = {}) {
   const capped = new WeakSet(), STEP_FPS = 24;
   const cap = a => { try { const t = a.effect?.getComputedTiming?.(); if (!t || t.iterations !== Infinity || capped.has(a)) return; const d = Number(t.duration) || 0; if (d < 500) return;
     a.effect.updateTiming({easing: `steps(${Math.max(2, Math.round(d / 1000 * STEP_FPS))}, end)`}); capped.add(a); } catch {} };
-  const capAll = () => { for (const a of doc.getAnimations()) cap(a); };
+  const capAll = () => { for (const a of animations()) cap(a); };
   doc.addEventListener('animationstart', e => { for (const a of e.target?.getAnimations?.({subtree: false}) || []) cap(a); setTimeout(capAll, 0); }, true);
   const input = () => { pace.lastInput = now(); if (resting) apply(); };
   win.addEventListener('focus', () => { pace.focused = true; pace.lastInput = now(); apply(); });
@@ -70,6 +71,6 @@ export function installFramePace({doc = document, win = window} = {}) {
   doc.addEventListener('visibilitychange', apply);
   for (const type of ['pointerdown', 'pointermove', 'keydown', 'wheel']) doc.addEventListener(type, input, {passive: true, capture: true});
   apply();
-  win.__voxoraPace = {stepped: () => doc.getAnimations().filter(a => capped.has(a)).length, fps: () => currentFps(doc), resting: () => resting, focused: () => pace.focused, rested: () => rested.size};
+  win.__voxoraPace = {stepped: () => animations().filter(a => capped.has(a)).length, fps: () => currentFps(doc), resting: () => resting, focused: () => pace.focused, rested: () => rested.size};
   return pace;
 }

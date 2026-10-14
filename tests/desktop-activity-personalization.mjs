@@ -1,0 +1,45 @@
+import {app,BrowserWindow} from 'electron';import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {spawn,execFile} from 'node:child_process';import {promisify} from 'node:util';import {once} from 'node:events';import assert from 'node:assert/strict';
+import {detectedGameDetails} from '../desktop/activity.mjs';
+const profile=fs.mkdtempSync(path.join(os.tmpdir(),'veynelo-activity-style-'));app.setPath('userData',profile);
+fs.writeFileSync(path.join(profile,'desktop-preferences.json'),JSON.stringify({gameRules:{'voxora-game-fixture':'QA Game'}}));
+app.commandLine.appendSwitch('use-fake-device-for-media-stream');app.commandLine.appendSwitch('use-fake-ui-for-media-stream');
+process.env.VOXORA_DESKTOP_SMOKE='1';process.env.VOXORA_DESKTOP_TEST_DRIVER='1';
+let win,fixture,code=1;const wait=ms=>new Promise(r=>setTimeout(r,ms)),js=s=>win.webContents.executeJavaScript(s,true);
+async function until(fn,label){for(let i=0;i<150;i++){if(await fn())return;await wait(100);}throw Error('Timeout '+label);}
+(async()=>{try{
+ fixture=spawn(path.resolve('tests/Voxora-Game-Fixture.exe'),[],{windowsHide:true,stdio:['pipe','pipe','pipe']});await once(fixture.stdout,'data');
+ const id='@installed:'+'a'.repeat(24),probe=promisify(execFile)(path.resolve('desktop/native/Voxora.ProcessAudio.exe'),['games-v4','unmatched-qa-game'],{windowsHide:true,timeout:8000});
+ probe.child.stdin.end(id+'|'+Buffer.from(path.resolve('tests')).toString('base64')+'\n');
+ assert.equal(detectedGameDetails((await probe).stdout,'',{}, {[id]:'Direct EXE game'}).name,'Direct EXE game','native detection from installed folder without launcher or known executable rule');
+ await import('../desktop/main.mjs');await until(()=>{win=BrowserWindow.getAllWindows()[0];return win&&!win.webContents.isLoading();},'window');win.setContentSize(1280,800);win.setOpacity(0);win.setSkipTaskbar(true);win.showInactive();
+ await until(()=>js('Boolean(document.querySelector(".h15-shell"))'),'home');await js(`document.querySelectorAll('.modal-bg').forEach(m=>m.remove());document.querySelector('.h15-shell').shadowRoot.querySelector('[data-h15=appearance]').click();0`);
+ await until(()=>js('Boolean(document.querySelector("[data-restore-saved]"))'),'studio');
+ const saved=await js('document.documentElement.dataset.fx');
+ await js(`document.querySelector('[data-performance-pick=eco]').click();0`);assert.equal(await js('document.documentElement.dataset.fx'),'eco');
+ await js(`document.querySelector('[data-restore-saved]').click();0`);assert.equal(await js('document.documentElement.dataset.fx'),saved,'restore original preview');
+ await js(`document.querySelector('#cancelAppearance').click();document.querySelector('#lobbyJoinByAddress').click();0`);await until(()=>js('Boolean(document.querySelector("#room"))'),'join');
+ await js(`for(const [id,v] of [['name','Проверка'],['room','activity-style']]){const e=document.querySelector('#'+id);e.value=v;e.dispatchEvent(new Event('input'));}document.querySelector('#join').click();0`);
+ await until(()=>js('Boolean(document.querySelector("#leave"))'),'room');await wait(500);
+ const detected=await js('window.voxoraDesktop.checkActivity()');assert.ok(detected.enabled,'automatic activity defaults to enabled');assert.ok(detected.name&&detected.key,'native process is selected');assert.ok('eaGames' in detected&&'ubisoftGames' in detected,'registry sources checked');
+ await js(`window.__gameKey=${JSON.stringify(detected.key)};window.voxoraDesktop.updateGameOverride(window.__gameKey,{name:'Исправленная игра'})`);
+ assert.equal((await js('window.voxoraDesktop.checkActivity()')).name,'Исправленная игра');
+ assert.equal(JSON.parse(fs.readFileSync(path.join(profile,'desktop-preferences.json'),'utf8')).gameOverrides[detected.key].name,'Исправленная игра','correction persisted on disk');
+ const blocked=path.join(profile,'desktop-preferences.json.tmp');fs.mkdirSync(blocked);
+ let failed=false;try{await js(`window.voxoraDesktop.updateGameOverride(window.__gameKey,{name:'Не должно сохраниться'})`);}catch(e){failed=/Не удалось сохранить/.test(e.message);}finally{fs.rmdirSync(blocked);}
+ assert.ok(failed,'storage error is reported');assert.equal((await js('window.voxoraDesktop.checkActivity()')).name,'Исправленная игра','failed save does not change active preference');
+ await js(`document.querySelector('#gameActivity').click();0`);await until(()=>js('Boolean(document.querySelector("[data-game-apply]"))'),'activity editor');
+ assert.equal(await js(`document.querySelector('[data-game-name]').value`),'Исправленная игра');
+ await js(`const input=document.querySelector('[data-game-name]');input.value='Несохранённый черновик';input.dispatchEvent(new Event('input'));0`);
+ await wait(3300);assert.equal(await js(`document.querySelector('[data-game-name]').value`),'Несохранённый черновик','background detection does not erase draft');
+ await js(`document.querySelector('[data-game-revert]').click();0`);assert.equal(await js(`document.querySelector('[data-game-name]').value`),'Исправленная игра','cancel restores detected saved title');
+ await js(`(async()=>{const c=document.createElement('canvas');c.width=96;c.height=48;const x=c.getContext('2d');x.fillStyle='orange';x.fillRect(0,0,96,48);const blob=await new Promise(r=>c.toBlob(r,'image/png'));const d=new DataTransfer();d.items.add(new File([blob],'icon.png',{type:'image/png'}));const input=document.querySelector('[data-game-icon-file]');input.files=d.files;input.dispatchEvent(new Event('change'));})()`);
+ await until(()=>js(`document.querySelector('[data-game-icon-preview]').dataset.custom==='1'`),'icon');
+ await js(`document.querySelector('[data-game-apply]').click();0`);
+ await until(()=>Boolean(JSON.parse(fs.readFileSync(path.join(profile,'desktop-preferences.json'),'utf8')).gameOverrides[detected.key]?.icon),'saved icon');
+ await wait(900);await js(`document.querySelectorAll('.voxora-toast').forEach(e=>e.remove());0`);
+ fs.writeFileSync(path.join(process.env.VOXORA_QA_OUT||os.tmpdir(),'activity-editor-current.png'),(await win.webContents.capturePage()).toPNG());
+ const result=await js(`window.voxoraDesktop.updateGameOverride(window.__gameKey,{hidden:true})`);assert.notEqual(result.key,detected.key,'hidden program no longer selected');
+ await js(`window.voxoraDesktop.updateGameOverride(window.__gameKey,{reset:true})`);
+ assert.ok(!JSON.parse(fs.readFileSync(path.join(profile,'desktop-preferences.json'),'utf8')).gameOverrides[detected.key],'reset persisted');
+ console.log('PASS: native selection, name correction, persistent preferences, hide/reset, real editor and restore saved appearance');code=0;
+}catch(e){console.error('FAIL',e);}finally{if(fixture?.exitCode===null)fixture.kill();app.emit('before-quit');app.exit(code);}})();
