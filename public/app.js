@@ -430,7 +430,7 @@ function recordRuntimeError(kind, value, source = '') {
   state.runtimeErrors.push({kind, message, source:String(source || '').slice(0,160), at:Date.now(), fingerprint});
   if (state.runtimeErrors.length > RUNTIME_ERROR_LIMIT) state.runtimeErrors.splice(0, state.runtimeErrors.length - RUNTIME_ERROR_LIMIT);
   document.documentElement.dataset.runtime = 'degraded';
-  setTimeout(() => showToast(`Ошибка интерфейса перехвачена: ${message}`, 'warn'), 0);
+  setTimeout(() => showToast("Что-то пошло не так, но приложение продолжает работать. Если повторится — Настройки → О приложении → «Скопировать отчёт» и пришли его.", "warn"), 0);
 }
 window.addEventListener('error', event => recordRuntimeError('error', event.error || event.message, event.filename || ''));
 window.addEventListener('unhandledrejection', event => recordRuntimeError('promise', event.reason, 'unhandledrejection'));
@@ -4802,21 +4802,22 @@ function copyInvite() {
   wrap.querySelector('#doneInvite')?.addEventListener('click', close);
   wrap.querySelector('#inviteUrl')?.addEventListener('click', e => e.currentTarget.select());
   wrap.querySelector('#copyInviteLink')?.addEventListener('click', async e => {
-    await copyText(url); e.currentTarget.textContent='Скопировано'; showToast('Ссылка скопирована', 'good');
-    setTimeout(()=>{ if(e.currentTarget.isConnected) e.currentTarget.textContent='Копировать'; }, 1300);
+    // 16.0: the button is kept before the await — after it, e.currentTarget is null and the copy ended in an error message
+    const button = e.currentTarget; await copyText(url); button.textContent='Скопировано'; showToast('Ссылка скопирована', 'good');
+    setTimeout(()=>{ if(button.isConnected) button.textContent='Копировать'; }, 1300);
   });
   wrap.querySelector('#shareInvite')?.addEventListener('click', shareInvite);
   // Expiring link: 1 hour / 1 day / 7 days, 1 / 10 / unlimited uses (server.mjs /api/invite/create).
   wrap.querySelectorAll('.invite-choice').forEach(group => group.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; group.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }));
   wrap.querySelector('#makeExpiringInvite')?.addEventListener('click', async e => {
     const hours = Number(wrap.querySelector('[data-inv-hours][aria-pressed=true]')?.dataset.invHours || 24), uses = Number(wrap.querySelector('[data-inv-uses][aria-pressed=true]')?.dataset.invUses || 0);
-    e.currentTarget.disabled = true;
+    const button = e.currentTarget; button.disabled = true;
     try {
       const made = await api('/api/invite/create', {...auth(), hours, uses});
       const link = new URL(made.path, location.origin).href, field = wrap.querySelector('#expiringInviteUrl');
       field.value = link; field.closest('label').hidden = false; await copyText(link);
       showToast(`Ссылка скопирована · действует до ${new Date(made.expiresAt).toLocaleString('ru-RU', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'})}`, 'good');
-    } catch (error) { showToast(error.message || 'Не получилось', 'warn'); } finally { e.currentTarget.disabled = false; }
+    } catch (error) { showToast(error.message || 'Не получилось', 'warn'); } finally { button.disabled = false; }
   });
   wrap.querySelector('#copyExpiringInvite')?.addEventListener('click', async () => { await copyText(wrap.querySelector('#expiringInviteUrl').value); showToast('Ссылка скопирована', 'good'); });
   onKey = e => { if (e.key === 'Escape') close(); };
