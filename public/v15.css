@@ -858,7 +858,7 @@ html.vx15:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i
 /* 16.0 (UI): «⋯» only on a phone; on a wide screen the ring keeps a calm proportion instead of a long flat oval */
 @media (min-width:761px) and (min-height:481px){.h15 .r15-dock .r15-b.r15-more{display:none}
 .r15 .r15-stage{container-type:size}
-.r15 .r15-circle{inset:auto!important;left:50%!important;top:calc(50% - 34px)!important;transform:translate(-50%,-50%);width:min(100cqw,(100cqh - 70px) * 1.45)!important;height:calc(100cqh - 70px)!important}}
+.r15 .r15-circle{inset:auto!important;left:50%!important;top:calc(50% - 34px)!important;transform:translate(-50%,-50%);width:min(100cqw,(100cqh - 70px) * 1.2)!important;height:calc(100cqh - 70px)!important}}
 /* 16.0 UI: «… заходят» shows above the dock, not over the ring labels */
 html.vx15:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i) body>.event-line{top:auto!important;bottom:124px!important;height:auto!important;min-height:0!important;max-height:48px!important}
 @media (max-width:760px),(max-height:480px){html.vx15:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i) body>.event-line{top:auto!important;bottom:96px!important}}
