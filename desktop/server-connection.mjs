@@ -20,7 +20,7 @@ export async function verifyVoxoraServer(origin, timeoutMs = 10_000, fetchImpl =
     try { data = await response.json(); }
     catch { throw new Error('По этому адресу открывается другой сайт. Укажи адрес сервера VEYNELO.'); }
     if (!data?.ready) throw new Error('Сервер пока не готов к подключению. Попробуй ещё раз после его запуска.');
-    if (!/^(7\.([3-9]|[1-9][0-9]+)|([89]|[1-9][0-9]+)\.\d+)\.\d+$/.test(String(data.version || ''))) throw new Error('Версия сервера несовместима. Для этого приложения нужен сервер VEYNELO 7.3.x–15.1.x.');
+    if (!/^(7\.([3-9]|[1-9][0-9]+)|([89]|[1-9][0-9]+)\.\d+)\.\d+$/.test(String(data.version || ''))) throw new Error('Версия сервера несовместима. Для этого приложения нужен сервер VEYNELO 7.3.x–16.0.x.');
     return {version:String(data.version), preferredOrigin:String(data.preferredOrigin || '')};   // 13.0: the server may say where it lives now
   } catch (error) {
     if (controller.signal.aborted) throw new Error('Сервер не ответил вовремя. Проверь, включён ли он и открыт ли порт 443 на роутере.');

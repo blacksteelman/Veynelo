@@ -11,7 +11,7 @@ assert.equal(volumePreference(250),200);assert.equal(volumePreference(0),0);asse
 assert.equal(filterRoomDirectory([{title:'Lobby',id:'main',people:[{name:'Пегма',activity:{name:'Dota 2'}}]}],'пегма').length,1);
 assert.equal(filterRoomDirectory([{title:'Lobby',id:'main',people:[{name:'Пегма',activity:{name:'Dota 2'}}]}],'dota').length,1);
 const startedAt=Date.now()-120000,icon='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9GQAAAAASUVORK5CYII=';
-assert.deepEqual(detectedGameDetails(`cs2|1|${startedAt}|${icon.split(',')[1]}`),{name:'Counter-Strike 2',startedAt,icon});
+assert.deepEqual(detectedGameDetails(`cs2|1|${startedAt}|${icon.split(',')[1]}`),{key:'cs2',name:'Counter-Strike 2',startedAt,icon});
 assert.equal(detectedGameDetails('cs2|1|Infinity|invalid').icon,'');
 const dataDir=await fs.mkdtemp(path.join(os.tmpdir(),'voxora-community-')),port=35000+process.pid%4000,base=`http://127.0.0.1:${port}`;
 const child=spawn(process.execPath,['server.mjs'],{cwd:new URL('../',import.meta.url),env:{...process.env,HOST:'127.0.0.1',PORT:String(port),BUILTIN_STUN:'0',DATA_DIR:dataDir},windowsHide:true,stdio:['ignore','pipe','pipe']});let log='';child.stdout.on('data',x=>log+=x);child.stderr.on('data',x=>log+=x);

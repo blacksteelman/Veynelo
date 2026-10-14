@@ -5,7 +5,7 @@
 Нужен домен, направленный на сервер (бесплатно — duckdns.org), и открытые порты 80, 443 и 3478/udp.
 
 ```bash
-unzip Voxora-Linux-v15.1.zip && cd Voxora-Linux-v15.1
+unzip Voxora-Linux-v16.0.zip && cd Voxora-Linux-v16.0
 sudo bash linux/setup.sh voice.example.com
 ```
 
@@ -22,7 +22,7 @@ sudo bash linux/setup.sh voice.example.com --turn
 Распакуй новый архив в отдельную папку (не поверх /opt/voxora) и запусти:
 
 ```bash
-unzip Voxora-Linux-v15.1.zip && cd Voxora-Linux-v15.1
+unzip Voxora-Linux-v16.0.zip && cd Voxora-Linux-v16.0
 sudo bash linux/update-systemd.sh
 ```
 
@@ -75,7 +75,7 @@ SERVER_NOTICE=Сегодня в 21:00 обновление, разговоры �
 ## Переезд на другой сервер
 
 1. На старом сервере: `sudo bash linux/backup.sh` и скопируй архив на новую машину (например `scp`).
-2. На новом сервере распакуй Voxora-Linux-v15.1.zip и поставь сервер: `sudo bash linux/setup.sh` (или install-systemd.sh).
+2. На новом сервере распакуй Voxora-Linux-v16.0.zip и поставь сервер: `sudo bash linux/setup.sh` (или install-systemd.sh).
 3. Там же: `sudo bash linux/restore.sh /путь/к/voxora-backup-….tar.gz`.
 4. Проверь `curl http://127.0.0.1:8787/api/health` (порт — из /etc/voxora/voxora.env), затем переключи домен (DNS) или проброс портов на новую машину. Если адрес сервера изменился, людям нужно один раз ввести новый адрес в приложении.
 5. Старый сервер выключай только после проверки: `sudo systemctl disable --now voxora`.
@@ -85,7 +85,7 @@ SERVER_NOTICE=Сегодня в 21:00 обновление, разговоры �
 ## Через Docker
 
 ```bash
-cd Voxora-Linux-v15.1
+cd Voxora-Linux-v16.0
 echo "VOXORA_DOMAIN=voice.example.com" > .env
 docker compose up -d
 ```
@@ -107,8 +107,8 @@ HTTPS обязателен: браузеры не дают сайту досту
 ## Установка
 
 ```bash
-unzip Voxora-Linux-v15.1.zip
-cd Voxora-Linux-v15.1
+unzip Voxora-Linux-v16.0.zip
+cd Voxora-Linux-v16.0
 chmod +x START_LINUX.sh linux/install-systemd.sh
 sudo bash linux/install-systemd.sh
 sudo nano /etc/voxora/voxora.env

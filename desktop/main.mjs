@@ -685,7 +685,7 @@ function configureDesktopBridge() {
       const invite = parseInvite(value), room = invite?.server ? invite.room : '';
       const origin = normalizeRemoteOrigin(invite?.server || value);
       if (!origin) throw new Error('Укажи адрес сервера');
-      const info = origin === localOrigin ? { version:'15.1.2' } : await verifyVoxoraServer(origin);
+      const info = origin === localOrigin ? { version:'16.0.0' } : await verifyVoxoraServer(origin);
       markServerSeen(activeOrigin); rememberServer(origin); markServerSeen(origin);
       activeOrigin = origin; offline = null;
       connectionFailure = '';
@@ -719,7 +719,7 @@ function configureDesktopBridge() {
     connectionFailure = '';
     saveServerPreference('');
     setTimeout(() => mainWindow?.loadURL(`${localOrigin}/?desktop=1`).catch(error => console.error(error)), 80);
-    return { ok:true, url:localOrigin, version:'15.1.2' };
+    return { ok:true, url:localOrigin, version:'16.0.0' };
   });
 }
 function stopServer() {

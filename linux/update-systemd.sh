@@ -70,5 +70,5 @@ fi
 systemctl --no-pager --full status voxora
 echo "Program updated to $version and answering on port $port. Backup: $backup_dir"
 echo "To return to the previous version by hand: sudo systemctl stop voxora && sudo tar -xzpf $backup_dir/program.tar.gz -C /opt && sudo systemctl start voxora"
-echo 'Check your HTTPS /api/ready. VEYNELO 8.4+ clients update themselves from this server; older clients need 15.1.x installed once.'
+echo 'Check your HTTPS /api/ready. VEYNELO 8.4+ clients update themselves from this server; older clients need 16.0.x installed once.'
 echo 'The script does not change Caddy/coturn or confirm external voice connectivity.'
