@@ -816,3 +816,7 @@ html.vx15:not(#a):not(#b):not(#c) [data-has-animated].avatar-motion-off canvas.a
 .r15-voltip{position:absolute;z-index:30;transform:translate(-50%,-100%);padding:5px 10px;border-radius:999px;background:#000c;color:#fff;font:700 13px/1 "Cascadia Mono",Consolas,monospace;pointer-events:none;box-shadow:0 6px 18px #0008}
 .is-olive .r15-voltip{border-radius:0;background:#2c3327;color:#e8b24a;box-shadow:inset 1px 1px 0 #93a187,inset -1px -1px 0 #252b20}
 .r15-p:not(.is-self) .r15-face{cursor:ns-resize}
+.r15-circle .r15-ringhint{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);margin:0;max-width:min(92%,560px);text-align:center;font-size:12.5px;line-height:1.35;color:var(--dim);pointer-events:none}
+.r15-circle:has(.is-dragged) .r15-ringhint{opacity:0}
+@media (max-width:760px),(max-height:480px){.r15-circle .r15-ringhint{display:none}}
+.r15-circle .r15-ringhint{left:0;top:2px;bottom:auto;transform:none;text-align:left;max-width:250px}

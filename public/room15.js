@@ -108,7 +108,7 @@ export function createRoom15({linkStats = () => '', linkState = () => 'good', st
     // how far a person stands from me is how loud they are for me
     const mid = list.find(p => p.self) || list[0], rest = list.filter(p => p !== mid), at = circlePlaces(rest.length);
     pans.clear(); rest.forEach((p, i) => pans.set(p.id, panFromPlace(at[i].x)));
-    return `<div class="r15-circle ${list.length > 8 ? 'is-dense' : ''}"><i class="r15-orbit is-near"><u>громче</u></i><i class="r15-orbit"><u>100%</u></i><i class="r15-orbit is-far"><u>тише</u></i>${person(mid, 'xl is-mid', 'left:50%;top:51%')}${rest.map((p, i) => { const s = scaleFromVolume(p.volume), x = 50 + (at[i].x - 50) * s, y = 51 + (at[i].y - 50) * s; return person(p, 'm', `left:${Math.max(7, Math.min(93, x)).toFixed(2)}%;top:${Math.max(12, Math.min(86, y)).toFixed(2)}%`); }).join('')}</div>`;
+    return `<div class="r15-circle ${list.length > 8 ? 'is-dense' : ''}"><i class="r15-orbit is-near"><u>громче</u></i><i class="r15-orbit"><u>100%</u></i><i class="r15-orbit is-far"><u>тише</u></i><p class="r15-ringhint">Громкость: тяни человека к центру или от центра, или крути колёсико над портретом. Двойной щелчок — 100 %.</p>${person(mid, 'xl is-mid', 'left:50%;top:51%')}${rest.map((p, i) => { const s = scaleFromVolume(p.volume), x = 50 + (at[i].x - 50) * s, y = 51 + (at[i].y - 50) * s; return person(p, 'm', `left:${Math.max(7, Math.min(93, x)).toFixed(2)}%;top:${Math.max(12, Math.min(86, y)).toFixed(2)}%`); }).join('')}</div>`;
   }
   function side(list) {
     const queue = handQueue(state.participants.values()), host = state.selfId === state.roomOwnerId, sharer = list.find(p => p.sharing), link = (document.getElementById('roomConnectionCopy')?.textContent || '').trim();
