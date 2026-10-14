@@ -122,7 +122,7 @@ export function createRoom15({tone = () => {}, linkStats = () => '', linkState =
       <button type="button" class="h15-ghost" data-r15="roomSettings">${icon('settings')}<span>Комната: название, вход</span></button>
       ${state.selfId === state.roomOwnerId ? `<button type="button" class="h15-ghost" data-r15="access" aria-pressed="${Boolean(state.roomClosed)}" title="${state.roomClosed ? 'Сейчас новые люди не могут войти' : 'Никто новый не войдёт, пока не откроешь'}">${icon('lock')}<span>${state.roomClosed ? 'Открыть вход' : 'Закрыть вход'}</span></button>` : ''}
       <button type="button" class="h15-ghost" data-r15="center">${icon('share')}<span>Связь в комнате</span></button>
-      <button type="button" class="h15-ghost" data-r15="ptt" aria-pressed="${Boolean(state.ptt)}" title="Микрофон включается, только пока держишь клавишу">${icon('mic')}<span>Говорить по нажатию</span><em class="r15-onoff">${state.ptt ? 'вкл' : 'выкл'}</em></button>
+      <button type="button" class="h15-ghost" data-r15="ptt" aria-pressed="${Boolean(state.ptt)}" title="Микрофон включается, только пока держишь клавишу">${icon('mic')}<span>Голос по клавише</span><em class="r15-onoff">${state.ptt ? 'вкл' : 'выкл'}</em></button>
       <button type="button" class="h15-ghost" data-r15="repair" title="Заново соединиться со всеми — если кого-то не слышно">${icon('refresh')}<span>Переподключить связь</span></button>
       <button type="button" class="h15-ghost" data-r15="roomEvents">${icon('clock')}<span>Что было в комнате</span></button>
       <button type="button" class="h15-ghost" data-r15="appearance">${icon('palette')}<span>Оформление</span></button>
