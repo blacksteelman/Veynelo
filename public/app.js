@@ -2437,7 +2437,7 @@ function mountRoom15() {
     actions: {direct: {mute: () => { if (!state.ptt) setMuted(!state.muted); }, deafen: () => toggleDeafen(), shareScreen: () => collaborationFeatures.toggleScreen(), leave: () => leaveRoom(), soundboard: () => openSoundboard(), settings: () => openSettings(),
         roomCenterHeader: () => openRoomCenter(), eventsRail: () => { setAnduMobilePanel(''); openRoomEvents(); }, copy: () => copyInvite(), appearanceRail: () => { setAnduMobilePanel(''); openAppearance(); }, watchTogetherButton: () => watchTogether.start(),
       // 15.1: what the old room offered and the new one had lost
-      roomSettings: () => { openSettings(); document.querySelector('.settings-modal-v55 [data-settings-tab=room]')?.click(); }, ptt: () => togglePtt(), repair: () => repairConnections()},
+      roomSettings: () => { openSettings(); document.querySelector('.settings-modal-v55 [data-settings-tab=room]')?.click(); }, ptt: () => togglePtt(), repair: () => repairConnections(), access: () => toggleRoomAccess()},
       pttHold: down => { if (state.ptt) setMuted(!down, {cue: 'ptt'}); },
       hand: () => toggleMyHand(), cheer: emoji => sendCheer(emoji), setChat: open => { if (Boolean(state.chatOpen) !== Boolean(open)) setAnduMobilePanel(open ? 'chat' : ''); },
       setVolume: (id, volume) => setVolume(id, volume, null), muteLocal: id => toggleRemoteMute(id), react: (id, emoji) => { if (sendReaction(id, emoji) === false) return false; liveField.reaction(state.selfId, id, emoji); return true; },

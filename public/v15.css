@@ -820,3 +820,11 @@ html.vx15:not(#a):not(#b):not(#c) [data-has-animated].avatar-motion-off canvas.a
 .r15-circle:has(.is-dragged) .r15-ringhint{opacity:0}
 @media (max-width:760px),(max-height:480px){.r15-circle .r15-ringhint{display:none}}
 .r15-circle .r15-ringhint{left:0;top:2px;bottom:auto;transform:none;text-align:left;max-width:250px}
+/* 16.0: on a phone the room's side actions (room settings, link, push-to-talk, reconnect…) open from «⋯» in the dock */
+.r15-more{display:none}
+@media (max-width:760px),(max-height:480px){
+.r15 .r15-more{display:grid;font-size:22px;line-height:1}
+:host(.side-open) .r15-side{display:flex!important;flex-direction:column;gap:8px;position:absolute;left:10px;right:10px;bottom:84px;z-index:40;max-height:60%;overflow:auto;padding:12px;border-radius:20px;background:#14151bf5;box-shadow:0 20px 60px #000c,inset 0 0 0 1px #ffffff1c}
+:host(.side-open) .r15-side .h15-lcd{display:none}
+:host(.side-open) .r15.is-light .r15-side{background:#fbf9f5f7}:host(.side-open) .r15.is-olive .r15-side{border-radius:0;background:#465240}
+}
