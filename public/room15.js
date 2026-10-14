@@ -78,6 +78,9 @@ export function createRoom15({linkStats = () => '', linkState = () => 'good', st
   // what a control does: the application's own function when it gave one, the old hidden button otherwise
   const press = id => { const run = actions.direct?.[id]; if (run) return run(); document.getElementById(id)?.click(); };
   const imp = (el, css) => { for (const [k, v] of Object.entries(css)) el.style.setProperty(k, v, 'important'); };
+  // 16.0: the volume hint on the ring is shown until the person has changed a volume once
+  const ringHint = () => { try { return localStorage.getItem('voxora-ring-hint-done') !== '1'; } catch { return true; } };
+  const hintDone = () => { try { localStorage.setItem('voxora-ring-hint-done', '1'); } catch {} root?.querySelector('.r15-ringhint')?.setAttribute('hidden', ''); };
   function people() {
     return [...state.participants.values()].map(p => ({id: p.id, name: p.id === state.selfId ? (state.name.trim() || p.name) : p.name, self: p.id === state.selfId, owner: p.id === state.roomOwnerId, muted: Boolean(p.muted), deafened: Boolean(p.deafened),
       speaking: speakingNow(p), level: Math.max(0, Math.min(1, Number(p.id === state.selfId ? state.inputLevel : p.voiceLevel) || 0)), sharing: Boolean(p.screenSharing), link: p.id === state.selfId ? 'good' : (linkState(p.id) || 'good'), hand: Boolean(p.social?.hand), canSpeak: p.canSpeak !== false, status: p.social?.statusText || '', st: String(p.social?.status || ''), volume: p.id === state.selfId ? 100 : Math.max(0, Math.min(200, Number(p.volume ?? 100))), game: p.activity?.name || '', ...(pr => ({pic: picKey(pr.avatar), color: /^#[0-9a-f]{6}$/i.test(pr.color || '') ? pr.color : '', frame: frameOf(pr.frame), voice: voiceOf(pr.voice)}))(portrait(p) || {})}));
@@ -108,7 +111,7 @@ export function createRoom15({linkStats = () => '', linkState = () => 'good', st
     // how far a person stands from me is how loud they are for me
     const mid = list.find(p => p.self) || list[0], rest = list.filter(p => p !== mid), at = circlePlaces(rest.length);
     pans.clear(); rest.forEach((p, i) => pans.set(p.id, panFromPlace(at[i].x)));
-    return `<div class="r15-circle ${list.length > 8 ? 'is-dense' : ''}"><i class="r15-orbit is-near"><u>громче</u></i><i class="r15-orbit"><u>100%</u></i><i class="r15-orbit is-far"><u>тише</u></i><p class="r15-ringhint">Громкость: тяни человека к центру или от центра, или крути колёсико над портретом. Двойной щелчок — 100 %.</p>${person(mid, 'xl is-mid', 'left:50%;top:51%')}${rest.map((p, i) => { const s = scaleFromVolume(p.volume), x = 50 + (at[i].x - 50) * s, y = 51 + (at[i].y - 50) * s; return person(p, 'm', `left:${Math.max(7, Math.min(93, x)).toFixed(2)}%;top:${Math.max(12, Math.min(86, y)).toFixed(2)}%`); }).join('')}</div>`;
+    return `<div class="r15-circle ${list.length > 8 ? 'is-dense' : ''}"><i class="r15-orbit is-near"><u>громче</u></i><i class="r15-orbit"><u>100%</u></i><i class="r15-orbit is-far"><u>тише</u></i>${ringHint() ? '<p class="r15-ringhint">' : '<p class="r15-ringhint" hidden>'}Громкость: тяни человека к центру или от центра, или крути колёсико над портретом. Двойной щелчок — 100 %.</p>${person(mid, 'xl is-mid', 'left:50%;top:51%')}${rest.map((p, i) => { const s = scaleFromVolume(p.volume), x = 50 + (at[i].x - 50) * s, y = 51 + (at[i].y - 50) * s; return person(p, 'm', `left:${Math.max(7, Math.min(93, x)).toFixed(2)}%;top:${Math.max(12, Math.min(86, y)).toFixed(2)}%`); }).join('')}</div>`;
   }
   function side(list) {
     const queue = handQueue(state.participants.values()), host = state.selfId === state.roomOwnerId, sharer = list.find(p => p.sharing), link = (document.getElementById('roomConnectionCopy')?.textContent || '').trim();
@@ -238,9 +241,9 @@ export function createRoom15({linkStats = () => '', linkState = () => 'good', st
     root.addEventListener('wheel', e => {
       const el = e.target.closest?.('[data-r15-person]'); if (!el || el.classList.contains('is-self')) return;
       e.preventDefault(); const p = people().find(x => x.id === el.dataset.r15Person); if (!p) return;
-      const v = Math.max(0, Math.min(200, Math.round((p.volume + (e.deltaY < 0 ? 5 : -5)) / 5) * 5)); actions.setVolume(p.id, v); volTip(el, v);
+      const v = Math.max(0, Math.min(200, Math.round((p.volume + (e.deltaY < 0 ? 5 : -5)) / 5) * 5)); hintDone(), actions.setVolume(p.id, v); volTip(el, v);
     }, {passive: false});
-    root.addEventListener('dblclick', e => { const el = e.target.closest?.('[data-r15-person]'); if (!el || el.classList.contains('is-self')) return; actions.setVolume(el.dataset.r15Person, 100); volTip(el, 100); });
+    root.addEventListener('dblclick', e => { const el = e.target.closest?.('[data-r15-person]'); if (!el || el.classList.contains('is-self')) return; hintDone(), actions.setVolume(el.dataset.r15Person, 100); volTip(el, 100); });
     function volTip(el, v) {
       let t = root.querySelector('.r15-voltip'); if (!t) { t = document.createElement('span'); t.className = 'r15-voltip'; root.querySelector('.r15-main').append(t); }
       const host = root.querySelector('.r15-main').getBoundingClientRect(), r = el.getBoundingClientRect();
@@ -294,7 +297,7 @@ export function createRoom15({linkStats = () => '', linkState = () => 'good', st
     let x = a.right + 10; if (x + w > host.right - 8) x = a.left - w - 10; x = Math.max(host.left + 8, Math.min(host.right - w - 8, x));
     const y = Math.max(host.top + 8, Math.min(host.bottom - h - 96, a.top + a.height / 2 - h / 2));
     pop.style.left = (x - host.left) + 'px'; pop.style.top = (y - host.top) + 'px';
-    const vol = pop.querySelector('[data-r15-volume]'); if (vol) { vol.oninput = () => { pop.querySelector('output').textContent = vol.value + '%';const reset=pop.querySelector('[data-r15-pop="volume-reset"]');if(reset)reset.disabled=Number(vol.value)===100; actions.setVolume(id, Number(vol.value)); }; vol.ondblclick = () => { vol.value = 100; vol.oninput(); }; }
+    const vol = pop.querySelector('[data-r15-volume]'); if (vol) { vol.oninput = () => { pop.querySelector('output').textContent = vol.value + '%';const reset=pop.querySelector('[data-r15-pop="volume-reset"]');if(reset)reset.disabled=Number(vol.value)===100; hintDone(), actions.setVolume(id, Number(vol.value)); }; vol.ondblclick = () => { vol.value = 100; vol.oninput(); }; }
     pop.querySelector('button')?.focus({preventScroll: true});
   }
   function closePop() { popFor = ''; const pop = root?.querySelector('.r15-pop'); if (pop) { pop.hidden = true; pop.innerHTML = ''; } }
@@ -341,7 +344,7 @@ export function createRoom15({linkStats = () => '', linkState = () => 'good', st
     drag.volume = Math.round(volumeFromScale(s) / 5) * 5;
     drag.el.style.left = ((drag.cx + Math.cos(a) * drag.base * s - drag.stage.left) / drag.stage.width * 100).toFixed(2) + '%'; drag.el.style.top = ((drag.cy + Math.sin(a) * drag.base * s - drag.stage.top) / drag.stage.height * 100).toFixed(2) + '%';
     const small = drag.el.querySelector('small'); if (small) { small.textContent = drag.volume === 0 ? 'заглушён у тебя' : `громкость ${drag.volume}%`; small.className = 'acc'; }
-    actions.setVolume(drag.id, drag.volume);
+    hintDone(), actions.setVolume(drag.id, drag.volume);
   }
   function onUp() { if (!drag) return; const moved = drag.moved; drag.el.classList.remove('is-dragged'); drag = null; if (moved) { dragJustEnded = true; setTimeout(() => { dragJustEnded = false; }, 250); lastSig = ''; paint(); } }
   function setAway(value) { away = Boolean(value); lastSig = ''; awaySig = ''; if (root?.isConnected) paint(); }
