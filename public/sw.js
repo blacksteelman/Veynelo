@@ -4,7 +4,7 @@ const FOUNDATION=['/voice-playback.js','/noise-gate.js','/base.css','/screen-pre
 const SHELL = ['/','/app.js','/collaboration.js','/voice-activity.js','/base.css','/workspace-layout.js','/motion.js','/join-attempt.js','/conversation.js','/audio-devices.js','/process-audio.js','/process-audio-worklet.js','/design.js','/voxora.svg','/manifest.webmanifest','/icon-192.png','/icon-512.png','/sounds/cat-meow.oga','/sounds/duck-quack.ogg','/sounds/dog-bark.ogg'];
 const NETWORK_FIRST = new Set(['/app.js','/collaboration.js','/voice-activity.js','/base.css','/workspace-layout.js','/motion.js','/join-attempt.js','/conversation.js','/audio-devices.js','/process-audio.js','/process-audio-worklet.js','/design.js','/sw.js','/manifest.webmanifest']);
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll([...SHELL,...FOUNDATION,...DESKTOP_ASSETS])).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll([...new Set([...SHELL,...FOUNDATION,...DESKTOP_ASSETS])])   /* 16.0: the lists overlap — addAll refuses duplicates, so the worker never installed */).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
@@ -21,10 +21,9 @@ self.addEventListener('fetch', event => {
     return;
   }
   if (NETWORK_FIRST.has(url.pathname)||FOUNDATION.includes(url.pathname)||DESKTOP_ASSETS.includes(url.pathname)) {
-    event.respondWith(fetch(request).then(response => {
-      if (response.ok) caches.open(CACHE).then(cache => cache.put(request, response.clone()));
-      return response;
-    }).catch(() => caches.match(request)));
+    // 16.0: the saved copy answers at once, a fresh one is fetched behind it for the next launch (a new release changes CACHE and reloads when free)
+    const fresh = fetch(request).then(response => { if (response.ok) { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(request, copy)); } return response; });
+    event.respondWith(caches.match(request).then(cached => { if (cached) { event.waitUntil(fresh.catch(() => {})); return cached; } return fresh; }).catch(() => fresh));
     return;
   }
   event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => {
