@@ -843,3 +843,4 @@ html.vx15:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i
 .r15-side .h15-ghost>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .is-olive .r15-side .h15-ghost .r15-onoff{border-radius:0}
 html.vx15:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(#k) #lobbyConnectCard .andu-connect-actions{margin-top:8px!important;padding-top:8px!important;background:inherit}
+@media (max-width:760px),(max-height:480px){:host(.side-open) .r15-side .h15-ghost{flex:none!important;min-height:42px!important;height:auto!important}:host(.side-open) .r15-side{max-height:calc(100% - 100px)!important;top:auto}}@media (max-height:480px){:host(.side-open) .r15-side{display:grid!important;grid-template-columns:1fr 1fr;align-content:start;bottom:76px;top:10px;max-height:none!important}}
