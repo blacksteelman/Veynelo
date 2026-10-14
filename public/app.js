@@ -4390,7 +4390,7 @@ function openSettings() {
     <div class="settings-section diagnostics"><div class="setting-heading"><div><b>Сеть</b><span>Как идёт связь. Обычно сюда заглядывать не нужно.</span></div><span class="mini-status ${state.signalingOnline ? 'ok' : 'bad'}">${state.signalingOnline ? 'Всё нормально' : 'Нет связи'}</span></div>
       <div class="diagnostic-grid">
         <div><span>Сервер комнаты</span><b>${state.signalingOnline ? 'На связи' : 'Переподключение'}</b></div>
-        <div><span>Версия</span><b>клиент ${CLIENT_VERSION} · сервер ${esc(state.serverVersion || '—')}</b></div>
+        <div><span>Версия</span><b>приложение ${CLIENT_VERSION} · сервер ${esc(state.serverVersion || '—')}</b></div>
         <div><span>Сервер работает без перезапуска</span><b>${serverUptimeLabel()}</b></div>
         <div><span>Помощник прямой связи</span><b>${state.builtinStun ? 'Включён' : state.iceMode === 'direct+stun' ? 'Настроен' : 'Нет'}</b></div>
         <div><span>Соединений напрямую</span><b>${routes.filter(x=>x==='direct').length}</b></div>
