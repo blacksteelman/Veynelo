@@ -866,3 +866,10 @@ html.vx15:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i
 @media (min-width:761px) and (min-height:481px){.r15 .r15-side{gap:6px!important}.r15 .r15-side .h15-lcd{padding:8px 12px!important;min-height:0!important}.r15 .r15-side .h15-ghost{min-height:38px!important;height:38px!important;font-size:13.5px}}
 /* a quiet «Дом» on a big screen is not one huge empty card */
 @media (min-height:900px){.h15 .h15-hero.h15-quiet{min-height:clamp(320px,52vh,560px)}}
+/* 16.0 UI: people on the hero scene sit in a row, not a tall column */
+.h15 .h15-hero .h15-chips{display:flex!important;flex-flow:row wrap!important;gap:6px!important;max-width:calc(100% - 230px)}.h15 .h15-hero .h15-chip b,.h15 .h15-hero .h15-chip i{max-width:150px}
+.h15 .h15-hero .h15-chip:not(.is-speaking) i{display:none}.h15 .h15-hero .h15-chip b{max-width:110px}.h15 .h15-hero .h15-chip{flex:none}
+.h15 .h15-hero .h15-chips{width:calc(100% - 230px)!important;max-width:none!important}
+.h15 .h15-hero .h15-scene-body{grid-template-columns:minmax(0,1fr)!important;width:100%!important;justify-items:start}.h15 .h15-hero .h15-chips{width:auto!important;justify-self:stretch;padding-right:220px;box-sizing:border-box}
+.h15 .h15-hero .h15-chips{padding-right:0}.h15 .h15-hero .h15-chip:not(.is-speaking)>span:last-child{display:none}.h15 .h15-hero .h15-chip:not(.is-speaking){padding:3px!important}
+.h15 .h15-hero .h15-chip:not(.is-speaking){background:none!important;box-shadow:none!important}.h15 .h15-hero .h15-chips{gap:0!important}.h15 .h15-hero .h15-chip+.h15-chip{margin-left:-8px}.h15 .h15-hero .h15-chip.h15-more{min-width:36px;height:36px;border-radius:999px;align-self:center;justify-content:center;margin-left:4px}
