@@ -2430,7 +2430,7 @@ let room15 = null, solo15 = null;
 
 function mountRoom15() {
   if (!home15) mountHome15Engine();
-  room15 ||= createRoom15({linkStats: id => linkLine(state.peers.get(id)), linkState: fieldLinkState, state, esc, icon, speakingNow, handQueue, rackHtml: (active, away) => home15.rackHtml(active, away), homeHtml: () => home15.mainHtml(), rackClick: e => home15.click(e), place: () => collaborationFeatures.rooms().find(r => r.id === state.roomId) || null,
+  room15 ||= createRoom15({tone: kind => playUiTone(kind), linkStats: id => linkLine(state.peers.get(id)), linkState: fieldLinkState, state, esc, icon, speakingNow, handQueue, rackHtml: (active, away) => home15.rackHtml(active, away), homeHtml: () => home15.mainHtml(), rackClick: e => home15.click(e), place: () => collaborationFeatures.rooms().find(r => r.id === state.roomId) || null,
     portrait: p => { const pr = normalizeProfile(p.profile, p.id === state.selfId); return {avatar: pr.avatarData || '', color: ACCENT15[effectiveAccent(pr.accent, p.name)] || '', frame: pr.frame || 'none', voice: pr.motion || 'reactive'}; },
     // 15.0: the old room stays in the page for its controls and sound, but is not laid out or painted, and its field stops drawing
     oldRoomOff: () => { for (const el of app.children) if (!el.classList.contains('h15-shell')) el.style.setProperty('display', 'none', 'important'); },

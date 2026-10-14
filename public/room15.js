@@ -66,7 +66,7 @@ export const DOT_LIMIT = 220;
 export const QUICK_TO_ROOM = ['👏', '🔥', '😂', '❤️', '🎉', '👍', '😮', '😢'], QUICK_TO_PERSON = ['👋', '👏', '😂', '❤️', '🔥'];
 export function duration(ms) { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60, p = n => String(n).padStart(2, '0'); return `${p(h)}:${p(m)}:${p(ss)}`; }
 
-export function createRoom15({linkStats = () => '', linkState = () => 'good', state, esc, icon, speakingNow, handQueue, rackHtml, homeHtml, rackClick, place = () => null, portrait = () => ({}), oldRoomOff = () => {}, actions}) {
+export function createRoom15({tone = () => {}, linkStats = () => '', linkState = () => 'good', state, esc, icon, speakingNow, handQueue, rackHtml, homeHtml, rackClick, place = () => null, portrait = () => ({}), oldRoomOff = () => {}, actions}) {
   const seen = new Set(); let tickN = 0, glowFor = '', glowOn = null;
   let shell = null, root = null, lastSig = '', focus = {id: '', at: 0}, chatOpen = false, timer = 0, parts = {}, away = false, awaySig = '', lastVisit = '', emoOpen = false;
   const EMOJI = QUICK_TO_ROOM; let drag = null, popFor = '';
@@ -346,7 +346,7 @@ export function createRoom15({linkStats = () => '', linkState = () => 'good', st
     const small = drag.el.querySelector('small'); if (small) { small.textContent = drag.volume === 0 ? 'заглушён у тебя' : `громкость ${drag.volume}%`; small.className = 'acc'; }
     hintDone(), actions.setVolume(drag.id, drag.volume);
   }
-  function onUp() { if (!drag) return; const moved = drag.moved; drag.el.classList.remove('is-dragged'); drag = null; if (moved) { dragJustEnded = true; setTimeout(() => { dragJustEnded = false; }, 250); lastSig = ''; paint(); } }
+  function onUp() { if (!drag) return; const moved = drag.moved; drag.el.classList.remove('is-dragged'); drag = null; if (moved) { tone('status'); dragJustEnded = true; setTimeout(() => { dragJustEnded = false; }, 250); lastSig = ''; paint(); } }
   function setAway(value) { away = Boolean(value); lastSig = ''; awaySig = ''; if (root?.isConnected) paint(); }
   // the wall of «Олива» behind the room. One observer for the life of the page: a per-mount one kept every old screen alive.
   let wallPainter = null;
