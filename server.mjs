@@ -354,12 +354,15 @@ function placeOf(room) {
   p.regulars = p.regulars && typeof p.regulars === 'object' && !Array.isArray(p.regulars) ? p.regulars : {};
   return p;
 }
-function placeVisit(room, name) {
+// 16.0: «who was here» on «Дом» covers the last two hours only, with avatars. A picture that travelled inside a
+// profile is kept in memory for that time after the person left (served at /api/peer-avatar/<id> as before).
+const RECENT_MS = 2 * 3600000, goneAvatars = new Map();
+function placeVisit(room, name, peer = null) {
   const p = placeOf(room), key = cleanName(name), now = Date.now(); p.peakNow = Math.max(p.peakNow, room.peerIds.size);
   if (!key || key === 'Guest') return;
   const r = p.regulars[key] && typeof p.regulars[key] === 'object' ? p.regulars[key] : { visits: 0, at: 0 };
   if (now - (Number(r.at) || 0) > 30 * 60000) r.visits = (Number(r.visits) || 0) + 1;   // coming back within half an hour is the same visit
-  r.at = now; p.regulars[key] = r;
+  r.at = now; r.avatar = peer ? peerAvatarRef(peer) : (r.avatar || ''); p.regulars[key] = r;
   const names = Object.keys(p.regulars); if (names.length > PLACE_REGULARS * 2) for (const n of names.sort((a, b) => p.regulars[a].at - p.regulars[b].at).slice(0, names.length - PLACE_REGULARS)) delete p.regulars[n];
 }
 function placeEmptied(room) {
@@ -371,8 +374,9 @@ function placeEmptied(room) {
 }
 function publicPlace(room) {
   const p = room.place && typeof room.place === 'object' ? room.place : null; if (!p) return null;
-  const regulars = room.password ? [] : Object.entries(p.regulars || {}).sort((a, b) => (b[1].visits || 0) - (a[1].visits || 0) || (b[1].at || 0) - (a[1].at || 0)).slice(0, 6).map(([name]) => name);
-  return { lastActiveAt: Number(p.lastActiveAt) || 0, lastPeople: Number(p.lastPeople) || 0, regulars, lines: room.password ? 0 : (room.messages || []).length };
+  const since = Date.now() - RECENT_MS, recent = room.password ? [] : Object.entries(p.regulars || {}).filter(([, r]) => (Number(r.at) || 0) >= since).sort((a, b) => (b[1].at || 0) - (a[1].at || 0)).slice(0, 6);
+  const regulars = recent.map(([name]) => name), regularAvatars = recent.map(([, r]) => String(r.avatar || ''));
+  return { lastActiveAt: Number(p.lastActiveAt) || 0, lastPeople: Number(p.lastPeople) || 0, regulars, regularAvatars, lines: room.password ? 0 : (room.messages || []).length };
 }
 function nextRoomEvent(roomId) { const e = scheduleList().filter((x) => x.roomId === roomId && Number(x.at) > Date.now() - 3600000).sort((a, b) => a.at - b.at)[0]; return e ? { title: cleanRoomTitle(e.title, 'Событие'), at: Number(e.at) || 0 } : null; }
 function storedRoom(id, room) {
@@ -447,6 +451,7 @@ function removePeer(peerId) {
   if (peer.disconnectTimer) clearTimeout(peer.disconnectTimer);
   try { peer.sse?.end(); } catch {}
   peers.delete(peerId);
+  if (String(peer.profile?.avatarData || "").startsWith("data:image/") && (String(peer.profile?.avatarData || ''))) { goneAvatars.set(peerId, {data: peer.profile.avatarData, until: Date.now() + RECENT_MS, roomId: peer.roomId}); for (const [k, v] of goneAvatars) if (v.until < Date.now() || goneAvatars.size > 300) goneAvatars.delete(k); }
   presenceChanged(peer.memberId);
   const room = rooms.get(peer.roomId);
   room?.peerIds.delete(peerId);
@@ -1679,7 +1684,7 @@ async function handler(req, res) {
       res.writeHead(200, { 'Content-Type': m[1], 'Content-Length': bytes.length, 'Cache-Control': 'private, max-age=600', 'X-Content-Type-Options': 'nosniff' }); return res.end(bytes);
     }
     if (req.method === 'GET' && pathname.startsWith('/api/peer-avatar/')) {
-      const peer = peers.get(pathname.slice('/api/peer-avatar/'.length)), room = peer && rooms.get(peer.roomId);
+      const pid = pathname.slice('/api/peer-avatar/'.length), gone = goneAvatars.get(pid), peer = peers.get(pid) || (gone && gone.until > Date.now() ? {roomId: gone.roomId, profile: {avatarData: gone.data}} : null), room = peer && rooms.get(peer.roomId);
       const m = peer && room && !room.password ? /^data:(image\/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(String(peer.profile?.avatarData || '')) : null;
       if (!m) { res.writeHead(404, { 'Cache-Control': 'no-store' }); return res.end(); }
       const bytes = Buffer.from(m[2], 'base64');
@@ -1773,7 +1778,7 @@ async function handler(req, res) {
       if (!room.ownerPeerId) room.ownerPeerId = peer.id;
       broadcast(roomId, 'peer-joined', { peer: publicPeer(peer) }, peer.id);
       presenceChanged(peer.memberId);
-      placeVisit(room, peer.name);
+      placeVisit(room, peer.name, peer);
       { const joined = peer.memberId ? accounts.byDevice.get(peer.memberId) : null; if (joined) pushFriendJoined(joined, rooms.get(peer.roomId)?.title || peer.roomId); }
 
       const iceServers = makeIceServers(peer.id, req);

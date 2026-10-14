@@ -21,7 +21,7 @@ assert.equal(picKey(stored), stored); assert.equal(picKey(inRoom), inRoom); asse
 for (const bad of ['', null, 'https://evil.example/a.gif', 'javascript:alert(1)', 'data:text/html;base64,AAAA', '/api/avatars/../x.gif', "x') url(evil"]) assert.equal(picKey(bad), '', String(bad));
 assert.ok(PIC.test(stored));
 // a quiet room says when people gather next, else when it was last alive, else its topic
-assert.match(placeLine({nextEvent: {at: Date.now() + 3600000}}), /^Соберутся сегодня в /); assert.match(placeLine({place: {lastActiveAt: Date.now() - 7200000, lastPeople: 4}}), /^Были 2 ч назад · 4 человека$/); assert.equal(placeLine({topic: 'о погоде'}), 'о погоде'); assert.equal(placeLine({}), 'Свободно — заходи');
+assert.match(placeLine({nextEvent: {at: Date.now() + 3600000}}), /^Соберутся сегодня в /); assert.match(placeLine({place: {lastActiveAt: Date.now() - 3600000, lastPeople: 4}}), /^Были 1 ч назад · 4 человека$/);assert.equal(placeLine({place: {lastActiveAt: Date.now() - 3 * 86400000, lastPeople: 4}}), 'Свободно — заходи'); assert.equal(placeLine({topic: 'о погоде'}), 'о погоде'); assert.equal(placeLine({}), 'Свободно — заходи');
 console.log('PASS: home15 — headline, scene order, name colours; olive wall is deterministic and dark');
 
 // 15.0: the entrance of «Дом» never delays the first screen
