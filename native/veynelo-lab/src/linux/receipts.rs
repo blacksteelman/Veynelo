@@ -140,6 +140,20 @@ struct State {
     counts: Counts,
 }
 
+impl State {
+    fn expire(&mut self, now: Instant) {
+        while self
+            .confirmed
+            .front()
+            .is_some_and(|(time, _)| now.duration_since(*time) >= TTL)
+        {
+            if let Some((_, expired)) = self.confirmed.pop_front() {
+                self.records.remove(&expired);
+            }
+        }
+    }
+}
+
 struct Entry {
     payload: Hash,
     pending: Option<watch::Sender<Option<Outcome>>>,
@@ -206,18 +220,13 @@ impl Receipts {
         self.state().counts
     }
 
+    pub fn expire_idle(&self) {
+        self.state().expire(Instant::now());
+    }
+
     pub fn begin(&self, op: Operation) -> Decision {
         let mut state = self.state();
-        let now = Instant::now();
-        while state
-            .confirmed
-            .front()
-            .is_some_and(|(time, _)| now.duration_since(*time) >= TTL)
-        {
-            if let Some((_, expired)) = state.confirmed.pop_front() {
-                state.records.remove(&expired);
-            }
-        }
+        state.expire(Instant::now());
         if let Some(entry) = state.records.get(&op.key) {
             if entry.payload != op.payload {
                 state.counts.conflicts += 1;
@@ -389,6 +398,23 @@ mod tests {
     }
 
     #[test]
+    fn idle_expiry_preserves_an_in_flight_request() {
+        let book = Receipts::default();
+        let Decision::Start(first) = book.begin(op(1)) else {
+            panic!()
+        };
+        let Decision::Start(waiting) = book.begin(op(2)) else {
+            panic!()
+        };
+        first.finish(Ok(()));
+        book.state().expire(Instant::now() + TTL);
+        assert!(book.state().confirmed.is_empty());
+        assert!(matches!(book.begin(op(2)), Decision::Wait(_)));
+        assert!(matches!(book.begin(op(1)), Decision::Start(_)));
+        waiting.finish(Ok(()));
+    }
+
+    #[test]
     fn bounded_storage_never_evicts_an_unexpired_receipt() {
         let book = Receipts::default();
         for i in 0..CAPACITY {
@@ -402,7 +428,7 @@ mod tests {
             Decision::Reject(StatusCode::SERVICE_UNAVAILABLE)
         ));
         assert!(matches!(book.begin(op(0)), Decision::Duplicate));
-        book.state().confirmed[0].0 = Instant::now() - TTL;
+        book.state().expire(Instant::now() + TTL);
         assert!(matches!(book.begin(op(0)), Decision::Start(_)));
     }
 }

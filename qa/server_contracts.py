@@ -123,8 +123,31 @@ def drop_connection(lab, actor, peer):
     return {"connectionResetBeforeResponse": True, "eventReceived": True, "retryReceipt": True, "writes": 1}
 
 
+def close_idle_streams(lab):
+    def descriptors():
+        return [len(list(Path(f"/proc/{pid}/fd").iterdir())) for pid in (lab.host.pid, lab.child)]
+
+    time.sleep(0.10)
+    before = descriptors()
+    subscriptions = [Stream.channels(Client(lab.origin, "Гость")) for _ in range(3)]
+    try:
+        active = descriptors()
+        checked(active[0] >= before[0] + 6 and active[1] >= before[1] + 3, "missing SSE connections")
+    finally:
+        for stream in subscriptions:
+            stream.close()
+    deadline = time.monotonic() + 2
+    while time.monotonic() < deadline:
+        after = descriptors()
+        if all(current <= baseline for current, baseline in zip(after, before)):
+            return {"opened": 3, "bothProcessesBackToBaselineWithinMs": 2000}
+        time.sleep(0.03)
+    raise AssertionError("closed EventSource retained sockets until the next heartbeat")
+
+
 def delivery():
     with Lab() as lab:
+        sse_cleanup = close_idle_streams(lab)
         a, b, linked = accounts(lab.origin)
         other = Client(lab.origin, "Олег" + secrets.token_hex(3))
         signup = other.post("/api/account/register", {"password": secrets.token_urlsafe(20)})
@@ -181,7 +204,7 @@ def delivery():
             "sameUuidDifferentActorAndPath": True,
             "differentBody": 409, "invalidUuid": 400, "failedSendRetry": True,
             "unauthenticatedDm": 401, "afterGroupLeave": 404, "wrongRoomToken": 401,
-            "concurrent": overlap, "lostAck": lost,
+            "concurrent": overlap, "lostAck": lost, "sseCleanup": sse_cleanup,
             "operations": summary["operations"], "privateLogCheck": True,
         }
 

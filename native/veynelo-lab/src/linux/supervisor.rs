@@ -65,8 +65,8 @@ async fn running(
         let mut healthy = true;
         loop {
             sleep(Duration::from_secs(10)).await;
-            if guard.is_some_and(guard::Server::finished) {
-                return Err(Error("listener_stopped"));
+            if let Some(guard) = guard {
+                guard.check()?;
             }
             let now = backend.ready(false).await.is_ok();
             if healthy != now {
@@ -119,11 +119,15 @@ pub(super) async fn serve(config: Serve) -> Result<()> {
             }),
         );
         let reason = running(&mut signals, &mut child, &backend, guard.as_ref()).await;
-        if let Some(guard) = guard {
-            guard.drain().await;
-        }
+        let drained = match guard {
+            Some(guard) => guard.drain().await,
+            None => true,
+        };
         let status = match reason {
-            Ok(None) => return host::stop(&mut child).await,
+            Ok(None) => {
+                host::stop(&mut child).await?;
+                return require(drained, "guard_drain_timeout");
+            }
             Err(err) => {
                 let _ = host::stop(&mut child).await;
                 return Err(err);

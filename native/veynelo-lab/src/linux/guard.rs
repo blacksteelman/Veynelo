@@ -65,11 +65,12 @@ impl Server {
         Self { task, stop, proxy }
     }
 
-    pub fn finished(&self) -> bool {
-        self.task.is_finished()
+    pub fn check(&self) -> super::Result<()> {
+        self.proxy.receipts.expire_idle();
+        super::require(!self.task.is_finished(), "listener_stopped")
     }
 
-    pub async fn drain(self) {
+    pub async fn drain(self) -> bool {
         self.stop.send_replace(true);
         let _ = self.task.await;
         // Detached sends may outlive the client connection that initiated them.
@@ -78,11 +79,12 @@ impl Server {
             self.proxy.slots.clone().acquire_many_owned(BUFFERED as u32),
         )
         .await
-        .is_ok();
+        .is_ok_and(|locked| locked.is_ok());
         emit(
             "guard_totals",
             json!({"operations":self.proxy.receipts.counts(), "drained":drained}),
         );
+        drained
     }
 }
 
@@ -104,11 +106,12 @@ async fn accept(listener: TcpListener, router: Router, mut stop: watch::Receiver
                 let mut end = stop.clone();
                 clients.spawn(async move {
                     let _ = stream.set_nodelay(true);
+                    // A peer FIN must release both sides of an idle SSE stream.
+                    // Only the bounded operation task may outlive a client.
                     let mut builder = http1::Builder::new();
                     let connection = builder.timer(TokioTimer::new())
                         .header_read_timeout(Duration::from_secs(10))
                         .max_buf_size(64 * 1024)
-                        .half_close(true)
                         .serve_connection(TokioIo::new(stream), service);
                     tokio::pin!(connection);
                     tokio::select! {

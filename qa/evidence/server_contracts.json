@@ -52,6 +52,10 @@
       "retryReceipt": true,
       "writes": 1
     },
+    "sseCleanup": {
+      "opened": 3,
+      "bothProcessesBackToBaselineWithinMs": 2000
+    },
     "operations": {
       "concurrent": 7,
       "confirmed": 8,
@@ -70,7 +74,7 @@
     "downloadVerified": true,
     "liveSnapshotRefused": true,
     "concurrentServeRefused": true,
-    "sigtermWithOpenSseAndPendingSendMs": 777,
+    "sigtermWithOpenSseAndPendingSendMs": 775,
     "pendingWritePreserved": true,
     "verifiedFiles": 4,
     "verifiedBytes": 3146997,
