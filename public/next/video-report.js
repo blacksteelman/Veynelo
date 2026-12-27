@@ -106,8 +106,8 @@ export function createVideoMonitor({state,stream,profile,paused,onBudget,onCpu})
     let live=label.querySelector('[data-screen-live]');
     if (!live) { live=document.createElement('span'); live.dataset.screenLive='';label.append(live); }
     const active=selected.map(([,entry])=>entry.stats);
-    // The .41 host broadcasts to the entire room. The number of outgoing
-    // RTP flows is observable, the number of people watching is not.
+    // Keep observed RTP senders separate from negotiated player choices.
+    // There is no viewer state from an original .41 client.
     const count=slot.querySelector('[data-sent-to]');
     if(count){
       const enabled=isSelf&&!paused()&&active.length>0;
@@ -134,8 +134,10 @@ export function createVideoMonitor({state,stream,profile,paused,onBudget,onCpu})
     if (report && !report.hidden) {
       const views=selected.map(([id,entry])=>({id,history:entry.history,stats:entry.stats,
         name:state.participants.get(id)?.name||(isSelf?'Передача':'Просмотр')}));
-      panels.get(report)?.render(views,isSelf,isSelf&&!state.peers.size
-        ?'Нет подключённых участников':'Ожидаем данные по видео…');
+      const connected=[...state.peers.values()];
+      const stopped=isSelf&&connected.length>0&&connected.every(e=>!e.screenSender?.track);
+      panels.get(report)?.render(views,isSelf,isSelf&&!connected.length?
+        'Нет подключённых участников':stopped?'Сейчас нет активных видеопотоков':'Ожидаем данные по видео…');
     }
   }
   async function sample() {
@@ -156,18 +158,18 @@ export function createVideoMonitor({state,stream,profile,paused,onBudget,onCpu})
         if ((!send && !receive) || link.pc?.connectionState!=='connected') { unlink(id); return; }
         const report=await samplePeer(link.pc);
         if (generation !== epoch || state.peers.get(id) !== link) return;
-        if (send) {
+        if (send&&link.screenSender?.track?.readyState==='live') {
           const old=uplink.get(id);
           const result=readVideo(report,true,old?.cursor);
           if (result) {
             const s=result.stats;
             const budget=link.videoBudget ||= createBudget();
             const ceiling=videoCeilings(profile(),budget,link.screenPrefer==='low',link.screenSender.track?.getSettings?.());
-            if (updateBudget(budget,s,ceiling)) pending.push(link);
+            if (!link.previewOnly&&updateBudget(budget,s,ceiling)) pending.push(link);
             s.adapted=budget.reason;
             s.economy=link.screenPrefer==='low';
             uplink.set(id,trackVideo(old,result));
-            if (s.seconds && s.seconds<6) {
+            if (!link.previewOnly && s.seconds && s.seconds<6) {
               // Only react to explicit encoder pressure. Few frames on a still
               // document or paused source are expected and must not trigger fallback.
               cpu ||= s.limit==='cpu';
@@ -243,7 +245,7 @@ export function createVideoMonitor({state,stream,profile,paused,onBudget,onCpu})
     schedule(document.hidden?4000:300);
   });
   return {
-    start,stop,unlink,setPlayer,
+    start,stop,unlink,setPlayer,off:id=>uplink.delete(id),
     inspect:()=>[...uplink.values(),...downlink.values()].map(entry=>({...entry.stats}))
   };
 }

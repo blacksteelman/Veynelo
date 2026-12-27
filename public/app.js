@@ -3383,8 +3383,9 @@ function renderRoom() {
 
 function mountLiveFieldIfNeeded() {
   const host = document.querySelector('[data-live-field-host]');
-  // Room happenings live on the stage itself: in the field, or above the list views.
-  if (state.phase === 'room') eventLine.attach(state.roomView === 'field' && host ? host : document.querySelector('.v6-stage-heading'));
+  // The stage heading reserves space for events in every view. A floating
+  // message inside the circle could cover a seat or its name at small sizes.
+  if (state.phase === 'room') eventLine.attach(document.querySelector('.v6-stage-heading'));
   if (state.phase !== 'room' || state.roomView !== 'field' || !host) { liveField.destroy(); return; }
   if (!liveField.active() || !host.querySelector('.live-field')) liveField.mount(host); else liveField.refresh();
 }
@@ -4174,6 +4175,7 @@ function openEvents() {
     state.signalingRestarting = false;
     clearSignalingRecovery(true);
     if (recovered) {
+      collaborationFeatures.resumeVideoViews();
       for (const [id,link] of state.peers) {
         link.speechCursor = null;
         link.txStill = link.rxStill = 0;
@@ -4320,10 +4322,10 @@ function openEvents() {
   listen('peer-screen', e => {
     const data=JSON.parse(e.data), peer=participant(data.peerId); if(!peer||data.peerId===state.selfId)return;
     const started=data.active&&!peer.screenSharing;
-    if(started)addRoomEvent('screen', `${peer.name} показывает экран`,'','🖥️');
+    if(started)addRoomEvent('screen', `${peer.name} в эфире`,'','🖥️');
     state.participants.set(data.peerId,{...peer,screenSharing:Boolean(data.active),screenAudio:Boolean(data.audio),screenPaused:Boolean(data.paused),screenMarks:data.marks!==false}); collaborationFeatures.refreshScreenStage(); liveField.refresh();
     if(started)playUiTone('status');
-    if(started)liveField.soundEvent(data.peerId,'🖥️','Показывает экран');
+    if(started)liveField.soundEvent(data.peerId,'🖥️','В эфире');
   });
   listen('peer-profile', e => {
     if (state.eventSource !== es) return;
@@ -4475,6 +4477,7 @@ async function createPeer(peerInfo, {preferRelay = false} = {}) {
   const link = { pc, route: 'checking', preferRelay: Boolean(preferRelay), rttMs: null, jitterMs: null, jitterBufferMs: null, directBadSamples: 0, lastAutoRelayAt: 0, lossPct: null, quality: 'checking', protocol: '', restartAttempts: 0, restartTimer: null, offerInFlight: false, restarting: false, hadFailure: false, qualitySamples: [], remoteLossPct: null, remoteJitterMs: null, remoteRttMs: null, localCandidates: {host:0,srflx:0,relay:0,prflx:0}, relayTransports: new Set(), remoteCandidates: {host:0,srflx:0,relay:0,prflx:0}, voiceReceiver: null, candidateBatch: [], candidateTimer: null, sentFirstCandidate: false, createdAt: Date.now() };
   // Both presentation tracks share an MSID for browser A/V synchronization.
   // Voice remains on the original independent microphone stream.
+  link.remoteId=peerInfo.id;
   link.presentation = new MediaStream();
   state.peers.set(peerInfo.id, link);
   state.pendingCandidates.set(peerInfo.id, []);
@@ -4656,7 +4659,16 @@ async function makeOffer(peerId, iceRestart) {
 const signalQueues = createPeerSignalQueue();
 async function handleSignal(fromPeer, signal, queued) {
   if (signal.reaction) { receiveReaction(fromPeer, String(signal.reaction)); return; }
-  if (signal.social) { social.receive(fromPeer.id, signal.social); if (signal.hello) social.introduce(fromPeer.id); return; }
+  if (signal.social) {
+    if(signal.videoModes===1)collaborationFeatures.videoModes(fromPeer.id,signal.hello===true);
+    social.receive(fromPeer.id,signal.social);
+    if(signal.hello)social.introduce(fromPeer.id);
+    return;
+  }
+  if(signal.screenView){
+    collaborationFeatures.receiveVideoView(fromPeer.id,signal.screenView);
+    return;
+  }
   if (signal.greet) { receiveGreeting(fromPeer); return; }
   if (signal.cheer) { receiveCheer(fromPeer, String(signal.cheer)); return; }
   if (signal.screenMark) { collaborationFeatures.receiveMark(fromPeer.id, signal.screenMark); return; }
@@ -4725,6 +4737,7 @@ function onPeerConnectionState(peerId) {
   const link = state.peers.get(peerId);
   if (!link) return;
   const cs = link.pc.connectionState;
+  collaborationFeatures.updateAudience();
   if (cs === 'connected') {
     if (link.hadFailure) { const p = participant(peerId); if (p?.name) showToast(`Связь с ${p.name} восстановлена`, 'good'); link.hadFailure = false; }
     clearTimeout(link.restartTimer);
@@ -4944,6 +4957,9 @@ function receiveReaction(fromPeer, emoji) {
   playUiTone('reaction');
 }
 function sendSignal(targetId, signal) {
+  // Older clients consume the usual social payload and ignore the optional
+  // capability. Only a compatible host may request per-viewer delivery.
+  if(signal.social)signal={...signal,videoModes:1};
   return api('/api/signal', {...auth(), targetId, signal});
 }
 function closePeer(peerId) {

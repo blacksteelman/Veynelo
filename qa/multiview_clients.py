@@ -138,6 +138,10 @@ def run(f,a,b,c,shots):
         until(q,"""()=>document.querySelector('[data-screen-owner]').textContent==='Твой экран'&&
             !!document.querySelector('#screenStage .screen-video-wrap video').srcObject""",24000)
         watch(q)
+        # The presenters no longer receive one another's streams by default.
+        # Request an actual thumbnail on q to exercise two distinct outgoing
+        # streams from p, while r still watches the high-resolution source.
+        test_mode(q,'rail')
         r.wait_for_selector('#screenStage [data-screen-side]')
         test_mode(r,'rail')
         save(r,shots,'broadcast-rail')

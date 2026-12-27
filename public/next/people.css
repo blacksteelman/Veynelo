@@ -443,3 +443,11 @@
     .room-content .people-grid .person-card .person-state {line-height:1.2!important}
   }
 }
+
+@layer vn-responsive {
+  .room-shell .v6-stage-heading>.stage-view-actions{flex:none!important}
+  .room-shell .v6-stage-heading>.event-line .event-line-text{min-width:0!important}
+  @container vn-call (max-width:410px) {
+    .room-shell .v6-stage-heading>.event-line.is-visible{gap:5px!important;padding-inline:7px!important;font-size:var(--vn-note)!important}
+  }
+}

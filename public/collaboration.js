@@ -1,3 +1,5 @@
+import {bindAudience} from './next/audience.js';
+import {createScreenInterest,previewCeiling,selectedVideoModes} from './next/screen-interest.js';
 import {createEncoderGuide,encoderOrder} from './next/encoder-guide.js';
 import {cameraAvailable,cameraProfile,cameraTrack,requestLocalCamera,takeCamera} from './next/camera.js';
 import {uniqueWindows} from './next/capture-review.js';
@@ -300,6 +302,21 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
   const routingVideo = new WeakSet();
   const micOutputs=new Set();
   const screenViews=new Map();
+  let audience=null;
+  const interest=createScreenInterest({
+    known:id=>state.phase==='room'&&id!==state.selfId&&state.participants.has(id),
+    send:(id,value)=>sendSignal?.(id,value),
+    apply:async id=>{
+      const link=state.peers.get(id);
+      if(!link?.screenSender||link.pc.connectionState==='closed')throw Error('No video sender');
+      await configureScreenSender(link);
+      if(state.peers.get(id)!==link||link.pc.connectionState==='closed')throw Error('Stale sender');
+    },
+    changed:id=>{
+      audience?.update();
+      if(id)updateViewNotice(id);
+    }
+  });
   let stageListener=false;
   const presentation=createScreenPresentation({onChange:()=>{if(state.phase==='room')refreshScreenStage();document.dispatchEvent(new Event('fullscreenchange'));},notify:message=>showToast(message,'neutral')});
   function restoreExpanded(){void presentation.exit();}
@@ -1107,7 +1124,7 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
       const results=await Promise.allSettled(links.map(link=>serializeVideo(link,async()=>{
         if (!current()) return;
         if (link.screenAudioSender?.track) await link.screenAudioSender.replaceTrack(null);
-        if (current()) await link.screenSender.replaceTrack(next);
+        if (current()&&!['off','pending'].includes(interest.delivery(link.remoteId))) await link.screenSender.replaceTrack(next);
       })));
       if (!current()) return false;
       if (next.readyState!=='live' || results.some(r=>r.status==='rejected')) {
@@ -1165,12 +1182,15 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
   function configureScreenSender(link) {
     if (!link?.screenSender) return Promise.resolve();
     return serializeVideo(link,async()=>{
-      const video=screenStream?.getVideoTracks()[0] || null;
-      const audio=screenStream?.getAudioTracks()[0] || null;
+      const mode=interest.delivery(link.remoteId);
+      const capture=screenStream?.getVideoTracks()[0]||null;
+      const blocked=mode==='off'||mode==='pending';
+      const video=blocked?null:capture;
+      const audio=blocked||mode==='preview'?null:screenStream?.getAudioTracks()[0]||null;
       const sender=link.screenSender;
       if (link.pc.connectionState==='closed') return;
       if (sender.track!==video) await sender.replaceTrack(video);
-      if ((screenStream?.getVideoTracks()[0] || null)!==video) return;
+      if ((screenStream?.getVideoTracks()[0] || null)!==capture||interest.delivery(link.remoteId)!==mode)return;
       if (link.screenAudioSender && link.screenAudioSender.track!==audio) {
         await link.screenAudioSender.replaceTrack(audio);
         const params=link.screenAudioSender.getParameters();
@@ -1179,10 +1199,15 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
           try { await link.screenAudioSender.setParameters(params); } catch {}
         }
       }
-      if (!video) return;
+      link.previewOnly=mode==='preview';
+      if(!video){
+        screenMonitor.off(link.remoteId);
+        return;
+      }
       const budget=link.videoBudget ||= createBudget();
-      const params=sender.getParameters();
-      const caps=videoCeilings(screenQuality,budget,link.screenPrefer==='low',video.getSettings());
+      const params=sender.getParameters(),settings=video.getSettings();
+      const requested=videoCeilings(screenQuality,budget,link.screenPrefer==='low',settings);
+      const caps=link.previewOnly?previewCeiling(requested,settings):requested;
       const codec=chooseVideoCodec(params,screenCodec,activeCodecs,budget.codecOverride);
       try {
         const result=await commitSender(sender,caps,codec);
@@ -1201,6 +1226,7 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
     releaseCapture(pendingCapture);pendingCapture=null;
     screenBusy = false;
     screenMonitor.stop();
+    interest.stop();
     captureAudioMode='none';
     stopBlackWatch?.();
     stopBlackWatch = null;
@@ -1361,6 +1387,7 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
       await publishScreen(credentials, {active:true, audio:Boolean(audioTrack)});
       if (!current()) return;
       pendingScreenStop = null;
+      interest.start();
       const results = await Promise.allSettled([...state.peers.values()].map(configureScreenSender));
       if (!current()) return;
       if (track.readyState !== 'live') { sourceEnded(track); return; }
@@ -1594,6 +1621,38 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
       w.addEventListener('pagehide',()=>{if(popout===w){popout=null;refreshScreenStage();}});}catch{}};
     fill();setTimeout(fill,60);refreshScreenStage();
   }
+  function updateViewNotice(id){
+    const slot=document.getElementById('screenStage');
+    if(!slot||!id||slot.dataset.owner!==id)return;
+    const start=slot.querySelector('[data-screen-start]');
+    const retry=slot.querySelector('[data-screen-retry]');
+    if(!start||!retry)return;
+    const notify=id!==state.selfId&&interest.negotiated(id);
+    const detail='Ведущий видит, у кого открыт плеер. Голосовой разговор продолжается отдельно.';
+    if(notify){
+      start.setAttribute('aria-description',detail);
+      start.title=detail;
+    }else{
+      start.removeAttribute('aria-description');
+      start.removeAttribute('title');
+    }
+    const status=slot.querySelector('[data-screen-audio-status]');
+    if(notify&&slot.classList.contains('screen-collapsed')){
+      status.title=detail;
+      status.textContent='Ведущий видит статус плеера';
+    }else status.removeAttribute('title');
+    retry.hidden=!interest.failed(id);
+    const waiting=slot.querySelector('.screen-waiting');
+    if(waiting){
+      if(!retry.hidden){
+        waiting.dataset.unconfirmed='1';
+        waiting.textContent='Ведущий не подтвердил просмотр';
+      }else if(waiting.dataset.unconfirmed){
+        delete waiting.dataset.unconfirmed;
+        waiting.textContent='Ожидаем видеопоток…';
+      }
+    }
+  }
   function refreshScreenStage(){
     const button=document.getElementById('shareScreen');
     if (button) {
@@ -1610,11 +1669,14 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
       button.dataset.shareState=live?'live':pending?'pending':'idle';
     }
     const slot=document.getElementById('screenStage');if(!slot)return;
+    interest.prune();
     const owners=[...state.participants.values()].filter(peer=>peer.screenSharing);
     const owner=owners.find(peer=>peer.id===stageOwner)||owners.find(peer=>peer.id!==state.selfId)||owners[0];
     stageOwner=owner?.id||'';
     if(popout&&!popout.closed&&(!owner||popout.ownerId!==owner.id)){popout.close();popout=null;}
     if(!owner){
+      interest.select(new Map());
+      audience?.destroy();audience=null;
       screenMonitor.setPlayer(null);
       drawMode=regionPick=false;
       multiview?.destroy();multiview=null;
@@ -1650,9 +1712,11 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
     if(!slot.querySelector('.screen-video-wrap video')){
       multiview?.destroy();
       slot.classList.add('vn-air');
-      slot.innerHTML=`<header class="screen-heading"><div><span class="screen-live">В ЭФИРЕ</span><b data-screen-owner></b><small data-screen-audio-status></small></div><button data-screen-watch></button></header><div class="screen-collapsed-copy"><span>${icon('screen')}</span><div><b>Трансляция доступна</b><p data-screen-collapsed-copy></p></div><button data-screen-start class="secondary-button">Смотреть трансляцию</button></div><div class="screen-video-wrap"><video autoplay playsinline muted></video><p class="screen-waiting">Ожидаем видеопоток…</p><p class="screen-pip-notice">Видео открыто в отдельном окне</p></div><div class="screen-view-controls"><button data-screen-fullscreen aria-label="На весь экран">На весь экран</button><button data-screen-pip>Картинка в картинке</button><button data-screen-mini>Мини-плеер</button></div><footer class="screen-audio-controls"><button data-screen-sound></button><label>Громкость <input data-screen-volume aria-label="Громкость трансляции" type="range" min="0" max="100" value="${screenVolume}"></label><button data-screen-play hidden>Включить просмотр</button></footer>`;
+      slot.innerHTML=`<header class="screen-heading"><div><span class="screen-live">В ЭФИРЕ</span><b data-screen-owner></b><small data-screen-audio-status></small></div><button data-screen-watch></button></header><div class="screen-collapsed-copy"><span>${icon('screen')}</span><div><b>Трансляция доступна</b><p data-screen-collapsed-copy></p></div><button data-screen-start class="secondary-button">Смотреть трансляцию</button></div><div class="screen-video-wrap"><video autoplay playsinline muted></video><p class="screen-waiting">Ожидаем видеопоток…</p><button type="button" data-screen-retry hidden>Повторить запрос</button><p class="screen-pip-notice">Видео открыто в отдельном окне</p></div><div class="screen-view-controls"><button data-screen-fullscreen aria-label="На весь экран">На весь экран</button><button data-screen-pip>Картинка в картинке</button><button data-screen-mini>Мини-плеер</button></div><footer class="screen-audio-controls"><button data-screen-sound></button><label>Громкость <input data-screen-volume aria-label="Громкость трансляции" type="range" min="0" max="100" value="${screenVolume}"></label><button data-screen-play hidden>Включить просмотр</button></footer>`;
       bindVideoReport(slot);
+      audience?.destroy();audience=bindAudience(slot,{state,interest});
       const setWatching=watching=>{const view=viewFor(stageOwner);view.watching=watching;view.mini=false;if(!watching)releasePlayer(slot);refreshScreenStage();};
+      slot.querySelector('[data-screen-retry]').onclick=()=>interest.retry(stageOwner);
       slot.querySelector('[data-screen-watch]').onclick=()=>setWatching(!viewFor(stageOwner).watching);
       slot.querySelector('[data-screen-start]').onclick=()=>setWatching(true);
       slot.querySelector('[data-screen-fullscreen]').onclick=async()=>{
@@ -1731,6 +1795,7 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
       slot.querySelector('[data-screen-play]').onclick=()=>{const video=slot.querySelector('video');video.play().then(()=>{slot.querySelector('[data-screen-play]').hidden=true;}).catch(()=>showToast('Браузер не разрешил воспроизведение. Проверь разрешения звука.','warn'));};
       multiview=createMultiview(slot,{
         selfName:ownSource,
+        onLayout:(...selection)=>interest.select(selectedVideoModes(...selection)),
         streamFor:id=>id===state.selfId?screenStream:remoteScreens.get(id),
         activate:id=>{
           if(!state.participants.get(id)?.screenSharing)return;
@@ -1746,12 +1811,13 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
     slot.querySelector('[data-screen-owner]').textContent=owner.id===state.selfId?ownSource():owner.name;
     const video=slot.querySelector('.screen-video-wrap video'),stream=owner.id===state.selfId?screenStream:remoteScreens.get(owner.id);
     const isSelf=owner.id===state.selfId;
+    audience?.update(isSelf);
     const view=viewFor(owner.id),pip=document.pictureInPictureElement===video;
     slot.dataset.fit=view.fit==='cover'?'cover':'contain';
     const fit=slot.querySelector('[data-screen-fit]');fit.textContent=view.fit==='cover'?'Вписать целиком':'Заполнить экран';fit.title=view.fit==='cover'?'Показать весь кадр без обрезки':'Заполнить область без полос: края изображения могут быть обрезаны';fit.setAttribute('aria-pressed',String(view.fit==='cover'));
     slot.classList.toggle('screen-collapsed',!view.watching);slot.classList.toggle('screen-mini',view.watching&&view.mini&&!pip&&!presentation.active());slot.classList.toggle('screen-pip',pip);
     slot.querySelector('[data-screen-watch]').textContent=view.watching?(isSelf?'Скрыть превью':'Не смотреть'):(isSelf?'Показать превью':'Смотреть');
-    slot.querySelector('[data-screen-collapsed-copy]').textContent=isSelf?(ownCamera()?'Камера включена. Скрыто только локальное превью.':'Ты продолжаешь передавать экран. Скрыто только локальное превью.'):'Просмотр и звук выключены у тебя. Голосовой канал продолжает работать.';
+    slot.querySelector('[data-screen-collapsed-copy]').textContent=isSelf?(ownCamera()?'Камера включена. Скрыто только локальное превью.':'Ты продолжаешь передавать экран. Скрыто только локальное превью.'):'Голосовой разговор продолжается отдельно.';
     slot.querySelector('[data-screen-start]').textContent=isSelf?'Показать превью':'Смотреть трансляцию';
     slot.querySelector('[data-screen-mini]').textContent=view.mini?'Вернуть в комнату':'Мини-плеер';
     {const e0=slot.querySelector('[data-screen-economy]');if(e0&&!isSelf&&sendSignal&&!view.economy&&!view.ecoAuto&&(()=>{try{return localStorage.getItem('voxora-screen-view-low')==='1';}catch{return false;}})()){view.ecoAuto=true;setTimeout(()=>e0.click(),0);}}
@@ -1802,6 +1868,7 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
     const width=video.videoWidth||capture.width, height=video.videoHeight||capture.height;
     const baseLabel=(isSelf&&ownCamera()?'Микрофон отдельно':owner.screenAudio?'Звук источника':'Только видео')+(width && height?' · '+width+'×'+height:'');
     if (audioStatus.firstChild?.nodeType!==3 || audioStatus.firstChild.nodeValue!==baseLabel) audioStatus.textContent=baseLabel;
+    updateViewNotice(owner.id);
     screenMonitor.setPlayer(slot,owner.id,isSelf,view.watching);
     { const t=slot.querySelector('[data-screen-more-toggle]'),m=slot.querySelector('[data-screen-more]'); if(t&&m){ t.hidden=!view.watching; if(!view.watching)m.hidden=true; } }
     {
@@ -1860,11 +1927,14 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
     refreshScreenStage();
   }
   function closePeer(peerId){screenMonitor.unlink(peerId);const stream=remoteScreens.get(peerId);stream?.getTracks().forEach(track=>{track.onmute=null;track.onunmute=null;track.onended=null;});remoteScreens.delete(peerId);refreshScreenStage();}
-  function cleanup(){music.leave();multiview?.destroy();multiview=null;screenMonitor.setPlayer(null);roomSwitchClose?.(false);releasePlayer(document.getElementById('screenStage'));screenViews.clear();document.removeEventListener('fullscreenchange',onStageFullscreen);document.removeEventListener('keydown',onScreenEscape);stageListener=false;micClose?.();stopScreen(false);for(const id of remoteScreens.keys())closePeer(id);document.querySelectorAll('.game-activity-modal [data-feature-close],.room-directory-modal [data-feature-close],.screen-options-modal [data-feature-close]').forEach(button=>button.click());}
+  function cleanup(){interest.clear();audience?.destroy();audience=null;music.leave();multiview?.destroy();multiview=null;screenMonitor.setPlayer(null);roomSwitchClose?.(false);releasePlayer(document.getElementById('screenStage'));screenViews.clear();document.removeEventListener('fullscreenchange',onStageFullscreen);document.removeEventListener('keydown',onScreenEscape);stageListener=false;micClose?.();stopScreen(false);for(const id of remoteScreens.keys())closePeer(id);document.querySelectorAll('.game-activity-modal [data-feature-close],.room-directory-modal [data-feature-close],.screen-options-modal [data-feature-close]').forEach(button=>button.click());}
   setInterval(()=>{
     if(document.hidden||!navigator.onLine)return;
     if(state.phase==='lobby'||document.querySelector('.room-directory-modal')||state.phase==='room'&&document.getElementById('inlineServerRooms')?.getClientRects().length)refreshDirectory();
   },15000);
   setInterval(syncAutomaticActivity,5000);
-  return {setProgramVolume,screenStats:screenMonitor.inspect,adaptStep:screenAdaptStep,prepareScreenTransceiver:(transceiver,_preset,options={})=>preferScreenCodecs(transceiver,options.order),tuneScreenSdp:sdp=>tuneVideoSdp(sdp,screenStartBitrate(screenQuality)),adaptNext:screenAdaptNext,rooms:()=>directory.slice(),directoryStatus:()=>({error:directoryError,loaded:directoryLoaded}),openRoom:id=>selectRoom(id),setViewerPreference,changeScreenSource,receiveMark,startRegion,stopRegion,togglePause,hardwareEncoders,mountLobby,mountRoom,mountSettings,openMicCheck,openDirectory,openActivity,openMusic,currentMusic:music.current,syncMusic:()=>music.sync(true),activityMarkup,configureScreenSender,attachScreenTrack,refreshScreenStage,toggleScreen,startScreen,stopScreen,retryScreenStop,closePeer,cleanup,refreshDirectory,outputTargets:()=>[...micOutputs,document.querySelector('#screenStage video[data-program-audio]')]};
+  return {
+    updateAudience:()=>audience?.update(),
+    videoModes:interest.capability,receiveVideoView:interest.receive,resumeVideoViews:interest.resume,
+    setProgramVolume,screenStats:screenMonitor.inspect,adaptStep:screenAdaptStep,prepareScreenTransceiver:(transceiver,_preset,options={})=>preferScreenCodecs(transceiver,options.order),tuneScreenSdp:sdp=>tuneVideoSdp(sdp,screenStartBitrate(screenQuality)),adaptNext:screenAdaptNext,rooms:()=>directory.slice(),directoryStatus:()=>({error:directoryError,loaded:directoryLoaded}),openRoom:id=>selectRoom(id),setViewerPreference,changeScreenSource,receiveMark,startRegion,stopRegion,togglePause,hardwareEncoders,mountLobby,mountRoom,mountSettings,openMicCheck,openDirectory,openActivity,openMusic,currentMusic:music.current,syncMusic:()=>music.sync(true),activityMarkup,configureScreenSender,attachScreenTrack,refreshScreenStage,toggleScreen,startScreen,stopScreen,retryScreenStop,closePeer,cleanup,refreshDirectory,outputTargets:()=>[...micOutputs,document.querySelector('#screenStage video[data-program-audio]')]};
 }

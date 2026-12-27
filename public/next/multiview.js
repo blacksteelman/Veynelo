@@ -31,7 +31,7 @@ const sync=(video,stream,paused)=>{
 const placeKey=node=>node.dataset.share;
 const allCells=box=>[...box.querySelectorAll('[data-share]')];
 
-export function createMultiview(slot,{streamFor,activate,selfName=()=>'Твой экран'}){
+export function createMultiview(slot,{streamFor,activate,selfName=()=>'Твой экран',onLayout}){
   const tabs=slot.querySelector('[data-screen-tabs]');
   const stage=slot.querySelector('.screen-video-wrap');
   const side=slot.querySelector('[data-screen-side-list]');
@@ -59,7 +59,7 @@ export function createMultiview(slot,{streamFor,activate,selfName=()=>'Твой 
   for(const child of volume.childNodes)if(child.nodeType===3)child.textContent='';
   volume.insertAdjacentHTML('beforeend','<output aria-hidden="true"></output>');
   const screenSound=audio.querySelector('[data-screen-sound]');
-  tabs.innerHTML=`<div class="vn-stations" role="group" aria-label="Кто показывает экран"></div>
+  tabs.innerHTML=`<div class="vn-stations" role="group" aria-label="Кто в эфире"></div>
     <div class="vn-arrangement" role="group" aria-label="Расположение экранов">
     ${layouts.map(([value,title,glyph,attribute])=>`<button type="button" data-view="${value}" data-screen-${attribute}
       aria-label="${title}" title="${title}">${icon(glyph)}<span>${title}</span></button>`).join('')}
@@ -83,7 +83,7 @@ export function createMultiview(slot,{streamFor,activate,selfName=()=>'Твой 
     slot.classList.toggle('screen-ready',!slow);
     const title=state==='interrupted'?'Сигнал потерян':state==='opening'?'Ожидаем видео':ownerPaused?'Пауза':
          mine===active?'В эфире':watching?'Прямой эфир':'Эфир';
-    if(slow)label(waiting,picture.error?'Видео недоступно. Попробуй открыть его ещё раз.':
+    if(slow&&!waiting.dataset.unconfirmed)label(waiting,picture.error?'Видео недоступно. Попробуй открыть его ещё раз.':
         state==='interrupted'?'Ждём восстановления видео…':'Ожидаем видеопоток…');
     if(hold!==title){hold=title;label(live,title);reveal(live,'menu');}
   }
@@ -159,6 +159,7 @@ export function createMultiview(slot,{streamFor,activate,selfName=()=>'Твой 
       measure();
       if(previous)afterMove(previous,allCells(frame),placeKey);
     }
+    onLayout?.(owners,active,watching,view,mine);
     for(const p of owners){
       const cell=sideCells.get(p.id);
       if(!cell)continue;

@@ -121,7 +121,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     const listening = Object.hasOwn(musicService,p.music?.service) && p.music.title
       ? ['♫ ' + p.music.title, p.music.artist, musicService[p.music.service]].filter(Boolean).join(' · ') : '';
     const music = listening ? `<small class="field-music" title="${esc(listening)}">${esc(listening)}</small>` : '';
-    const said=[p.deafened?'звук выключен':p.muted?'микрофон выключен':'',status,listening,p.social?.hand?'хочет сказать':'',p.screenSharing?'показывает экран':''].filter(Boolean).join(', ');
+    const said=[p.deafened?'звук выключен':p.muted?'микрофон выключен':'',status,listening,p.social?.hand?'хочет сказать':'',p.screenSharing?'в эфире':''].filter(Boolean).join(', ');
     const name=self?'Ты':p.name;
     const action=self?'Enter — твои быстрые действия':'↑ и ↓ — громкость, Shift — точно, Ctrl + ← и → — место, Home — 100%, Enter — действия';
     const caption=self?name:`${name}: ${volumeLabel(volumeOf(p))}`;
@@ -137,7 +137,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     return audioState
       +(p.social?.hand?`<span class="field-hand" title="Хочет сказать${queue.length>1?' · '+place+'-й в очереди':''}">✋${queue.length>1?`<small>${place}</small>`:''}</span>`:'')
       +(status?.icon?`<span class="field-status" data-status="${esc(p.social.status)}" title="${esc(status.label)}">${status.icon}</span>`:'')
-      +(p.screenSharing?`<span class="field-screen" title="Показывает экран">${SCREEN_ICON}</span>`:'');
+      +(p.screenSharing?`<span class="field-screen" title="В эфире">${SCREEN_ICON}</span>`:'');
   }
   function gameSatellite(p){
     if(!p.activity?.enabled&&!p.activity?.name)return '';
