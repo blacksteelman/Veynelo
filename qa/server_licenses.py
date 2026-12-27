@@ -12,6 +12,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1]
 TARGET = "x86_64-unknown-linux-gnu"
+STATIC = "x86_64-unknown-linux-musl"
 PACKAGE = "veynelo-lab"
 OUTPUT = HERE / "docs" / "SERVER_LICENSES.md"
 
@@ -45,9 +46,15 @@ def notices(name, expression, root):
     return choice, files
 
 
+def graph(target):
+    listing = cargo("tree", "-p", PACKAGE, "--target", target, "--prefix", "none", "--no-dedupe")
+    return {tuple(line.split()[:2]) for line in listing.splitlines() if not line.startswith(PACKAGE + " ")}
+
+
 def render():
-    listing = cargo("tree", "-p", PACKAGE, "--target", TARGET, "--prefix", "none", "--no-dedupe")
-    packages = {tuple(line.split()[:2]) for line in listing.splitlines() if not line.startswith(PACKAGE + " ")}
+    packages = graph(TARGET)
+    if packages != graph(STATIC):
+        raise ValueError("Review differences in GNU and musl package graphs")
     metadata = json.loads(cargo("metadata", "--format-version", "1", "--filter-platform", TARGET))
     by_key = {(p["name"], "v" + p["version"]): p for p in metadata["packages"]}
     rows = []
@@ -71,9 +78,9 @@ def render():
 
     lines = [
         "# Уведомления о зависимостях veynelo-lab", "",
-        f"Для отдельной сборки `{PACKAGE}` под `{TARGET}` Cargo выбрал {len(rows)} сторонних пакетов, включая транзитивные зависимости и процедурные макросы. Версии и контрольные суммы зафиксированы в [Cargo.lock](../native/Cargo.lock).", "",
+        f"Для отдельной сборки `{PACKAGE}` под `{TARGET}` и `{STATIC}` Cargo выбрал {len(rows)} сторонних пакетов, включая транзитивные зависимости и процедурные макросы. Версии и контрольные суммы зафиксированы в [Cargo.lock](../native/Cargo.lock).", "",
         "Колонка SPDX передаёт условие из метаданных пакета. Для двойных лицензий указана выбранная ветвь. Обязательные сопутствующие лицензии и уведомления сохранены. Совпадающие тексты объединены, нормализованы конец строки и пробелы в конце строк.", "",
-        "Файл относится к зависимостям Cargo дополнения. Он не меняет условия поставленного сервера, клиента, других компонентов VEYNELO или инструментов сборки. Для стандартной библиотеки Rust см. `share/doc/rust/COPYRIGHT-library.html` в каталоге `rustc --print sysroot` использованного инструментария.", "",
+        "Файл относится к зависимостям Cargo дополнения. Он не меняет условия поставленного сервера, клиента, других компонентов VEYNELO или инструментов сборки. Для стандартной библиотеки Rust см. `share/doc/rust/COPYRIGHT-library.html` в каталоге `rustc --print sysroot` использованного инструментария. Дополнительные условия статической сборки приведены в [SERVER_STATIC_LICENSES.md](SERVER_STATIC_LICENSES.md).", "",
         "После сборки сверить этот документ можно командой `python3 qa/server_licenses.py --check` из корня репозитория.", "",
         "| Пакет | Версия | SPDX | Выбрано | Тексты |",
         "|---|---|---|---|---|",

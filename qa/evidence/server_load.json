@@ -8,12 +8,12 @@
     "heartbeatMs": 20000,
     "before": {
       "server": {
-        "rssMiB": 5.67,
+        "rssMiB": 5.58,
         "cpuSeconds": 0.0,
         "fileDescriptors": 11
       },
       "supervisor": {
-        "rssMiB": 2.64,
+        "rssMiB": 2.57,
         "cpuSeconds": 0.01,
         "fileDescriptors": 12
       }
@@ -21,50 +21,62 @@
     "livePeers": 24,
     "liveRooms": 4,
     "openStreams": 48,
-    "rampSeconds": 23.29,
+    "rampSeconds": 23.1,
     "channelDeliveries": 48,
     "roomDeliveries": 24,
     "roomStreamsWithHeartbeat": 24,
     "channelAckAndAllSseMs": [
-      38.49,
-      10.36
+      3.4,
+      2.88
     ],
     "roomAckAndAllSseMs": [
-      3.36,
-      5.91,
-      8.09,
-      3.09
+      1.24,
+      0.96,
+      1.09,
+      1.31
     ],
     "connected": {
       "server": {
-        "rssMiB": 7.51,
+        "rssMiB": 7.44,
         "cpuSeconds": 0.07,
         "fileDescriptors": 60
       },
       "supervisor": {
-        "rssMiB": 2.64,
+        "rssMiB": 2.57,
         "cpuSeconds": 0.01,
         "fileDescriptors": 12
       }
     },
-    "durationSeconds": 43.48,
+    "afterDisconnect": {
+      "server": {
+        "rssMiB": 6.42,
+        "cpuSeconds": 0.1,
+        "fileDescriptors": 12
+      },
+      "supervisor": {
+        "rssMiB": 2.57,
+        "cpuSeconds": 0.01,
+        "fileDescriptors": 12
+      }
+    },
+    "durationSeconds": 43.13,
     "httpMs": {
       "samples": 174,
-      "p50": 2.08,
-      "p95": 12.04,
-      "max": 34.0
+      "p50": 1.09,
+      "p95": 3.01,
+      "max": 16.7
     },
     "joinMs": {
       "samples": 24,
-      "p50": 3.45,
-      "p95": 9.64,
-      "max": 10.3
+      "p50": 1.21,
+      "p95": 3.01,
+      "max": 16.7
     },
     "historyMs": {
       "samples": 96,
-      "p50": 2.13,
-      "p95": 15.66,
-      "max": 22.38
+      "p50": 1.34,
+      "p95": 10.22,
+      "max": 11.54
     },
     "non200": 0,
     "peersAfterLeave": 0,
@@ -75,63 +87,75 @@
     "heartbeatMs": 20000,
     "before": {
       "server": {
-        "rssMiB": 5.6,
+        "rssMiB": 5.73,
         "cpuSeconds": 0.0,
         "fileDescriptors": 11
       },
       "supervisor": {
-        "rssMiB": 2.67,
-        "cpuSeconds": 0.0,
-        "fileDescriptors": 14
+        "rssMiB": 2.68,
+        "cpuSeconds": 0.01,
+        "fileDescriptors": 13
       }
     },
     "livePeers": 24,
     "liveRooms": 4,
     "openStreams": 48,
-    "rampSeconds": 23.51,
+    "rampSeconds": 23.15,
     "channelDeliveries": 48,
     "roomDeliveries": 24,
     "roomStreamsWithHeartbeat": 24,
     "channelAckAndAllSseMs": [
-      13.13,
-      15.77
+      4.35,
+      3.61
     ],
     "roomAckAndAllSseMs": [
-      8.73,
-      4.61,
-      2.76,
-      8.78
+      1.73,
+      1.51,
+      1.07,
+      1.31
     ],
     "connected": {
       "server": {
-        "rssMiB": 7.47,
-        "cpuSeconds": 0.08,
-        "fileDescriptors": 60
+        "rssMiB": 7.52,
+        "cpuSeconds": 0.1,
+        "fileDescriptors": 59
       },
       "supervisor": {
-        "rssMiB": 4.73,
-        "cpuSeconds": 0.06,
+        "rssMiB": 4.56,
+        "cpuSeconds": 0.07,
         "fileDescriptors": 110
       }
     },
-    "durationSeconds": 43.71,
+    "afterDisconnect": {
+      "server": {
+        "rssMiB": 6.72,
+        "cpuSeconds": 0.12,
+        "fileDescriptors": 12
+      },
+      "supervisor": {
+        "rssMiB": 4.54,
+        "cpuSeconds": 0.07,
+        "fileDescriptors": 14
+      }
+    },
+    "durationSeconds": 43.19,
     "httpMs": {
       "samples": 174,
-      "p50": 4.42,
-      "p95": 30.56,
-      "max": 43.87
+      "p50": 1.3,
+      "p95": 4.04,
+      "max": 23.21
     },
     "joinMs": {
       "samples": 24,
-      "p50": 6.25,
-      "p95": 15.24,
-      "max": 29.39
+      "p50": 2.02,
+      "p95": 4.37,
+      "max": 4.44
     },
     "historyMs": {
       "samples": 96,
-      "p50": 4.98,
-      "p95": 35.64,
-      "max": 43.87
+      "p50": 1.49,
+      "p95": 4.04,
+      "max": 13.53
     },
     "non200": 0,
     "peersAfterLeave": 0,

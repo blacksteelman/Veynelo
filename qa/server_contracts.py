@@ -5,9 +5,11 @@ Test reports contain aggregates and statuses. Never take an external origin.
 """
 
 import argparse
+import ctypes
 import json
 import os
 import secrets
+import select
 import shutil
 import signal
 import socket
@@ -309,6 +311,46 @@ def crash_policy():
         return {"forcedChildExits": 2, "automaticRestarts": 1, "budgetEnforced": True, "historyRecovered": True}
 
 
+def parent_death():
+    # Adopt our own test grandchild if its supervisor is killed. This is a
+    # per-process Linux setting, restored before returning, never system-wide.
+    prctl = ctypes.CDLL(None, use_errno=True).prctl
+    set_child_subreaper, get_child_subreaper = 36, 37
+    previous = ctypes.c_int()
+    checked(prctl(get_child_subreaper, ctypes.byref(previous), 0, 0, 0) == 0, "query subreaper")
+    checked(prctl(set_child_subreaper, 1, 0, 0, 0) == 0, "set test subreaper")
+    try:
+        with Lab() as lab:
+            a = Client(lab.origin, "Проверка")
+            item = a.post(GENERAL + "/send", {"text": "сохранить"})["message"]
+            with lab._child_handle() as child:
+                # Hold SIGTERM pending while testing the inherited file lock.
+                signal.pidfd_send_signal(child, signal.SIGSTOP)
+                try:
+                    status = Path("/proc") / str(lab.child) / "status"
+                    deadline = time.monotonic() + 1
+                    while "State:\tT" not in status.read_text():
+                        checked(time.monotonic() < deadline, "child did not pause")
+                        time.sleep(0.01)
+                    lab.host.kill()
+                    checked(lab.host.wait(5) == -signal.SIGKILL, "supervisor not stopped")
+                    lab.offline("snapshot", "--profile", lab.profile, "--out",
+                                lab.home / "refused", error="profile_busy")
+                finally:
+                    signal.pidfd_send_signal(child, signal.SIGCONT)
+                    if lab.host.returncode == -signal.SIGKILL:
+                        if not select.select([child], [], [], 5)[0]:
+                            signal.pidfd_send_signal(child, signal.SIGKILL)
+                        _, status = os.waitpid(lab.child, 0)
+                        checked(os.waitstatus_to_exitcode(status) == 0, "parent-death signal")
+            lab.start_host()
+            history = a.get(GENERAL + "/messages")["messages"]
+            checked(history[-1]["id"] == item["id"], "history after supervisor exit")
+            return {"inheritedLockEnforced": True, "childExitCode": 0, "historyRecovered": True}
+    finally:
+        checked(prctl(set_child_subreaper, previous.value, 0, 0, 0) == 0, "restore subreaper")
+
+
 def run(report):
     checked(os.getuid() != 0, "non-root test required")
     direct, first = compat(False)
@@ -321,6 +363,7 @@ def run(report):
         "delivery": delivery(),
         "storage": files_and_shutdown(),
         "restart": crash_policy(),
+        "supervisorLoss": parent_death(),
     }
     report.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n")
     print("Verified baseline, SSE, operations, stream, backups, permissions, shutdown and restart limits.")
