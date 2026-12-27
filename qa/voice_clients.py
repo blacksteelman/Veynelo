@@ -81,11 +81,12 @@ def run(base,output,seconds=14,extended=False):
         for p in pages:listen(p)
         a.wait_for_timeout(1900)
         result['twoWay']=capture(pages,seconds)
+        result['next']=a.locator('#vnViews').count()>0
         print('connected',result,flush=True)
         for m in result['twoWay']:
             assert m['sendCodec'].lower()==m['recvCodec'].lower()=='audio/opus'
             assert m['packetsSent']>0 and m['packetsReceived']>0
-            if extended:assert audible(m),m
+            if result['next']:assert audible(m),m
         if extended:controls(pages,result,SNAP,ON,OFF,capture)
         result['errors']=[p.faults for p in pages]
         assert not any(result['errors']),result['errors']

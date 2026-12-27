@@ -40,6 +40,20 @@ def controls(pages,result,SNAP,ON,OFF,capture):
         return p.url.split('/room/')[-1]
     active_room=route(a)
     audio(a,'audio.muted===false')
+    def interrupt(label,expected_mute):
+        milliseconds=a.evaluate('''async()=>{const el=('''+playing+''')();
+          const before=performance.now();
+          const active=new Promise((resolve,reject)=>{
+            const timeout=setTimeout(()=>reject(Error("voice renderer stayed paused")),3000);
+            el.addEventListener("playing",()=>{clearTimeout(timeout);resolve(performance.now()-before);},{once:true});
+          });
+          el.pause();
+          return await active;
+        }''')
+        audio(a,'audio.muted==='+str(expected_mute).lower())
+        result.setdefault('rendererResumeMs',{})[label]=round(milliseconds)
+        assert milliseconds<3000
+    interrupt('direct',False)
     # Check real decoded audio energy after jitter buffer tail.
     a.click('#mute')
     until(a,OFF)
@@ -52,6 +66,7 @@ def controls(pages,result,SNAP,ON,OFF,capture):
     a.click('#deafen')
     until(a,OFF)
     audio(a,'audio.muted===true')
+    interrupt('deafened',True)
     a.click('#deafen')
     until(a,ON)
     audio(a,'!audio.muted')
@@ -83,6 +98,7 @@ def controls(pages,result,SNAP,ON,OFF,capture):
     audio(a,"Math.abs(audio.volume-.52)<.01")
     move(fader,150)
     until(a,"()=>Array.from(window.__sounds).some(x=>x.muted&&x.autoplay&&x.srcObject&&!x.paused)")
+    interrupt('amplified',False)
     move(fader,100)
     audio(a,'audio.volume===1')
     move('#vnOutput',62)

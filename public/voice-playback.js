@@ -53,6 +53,13 @@ export async function setVoicePlayback(audio,stream,percent=100){
   else return playing;
 }
 export function updateVoiceVolume(audio,percent){const player=players.get(audio);return setVoicePlayback(audio,player?.input||audio.srcObject,percent);}
+export function resumeBoost(audio){
+  const player=players.get(audio);
+  if(!player||player.sink.stream!==audio.srcObject)return;
+  const {context,keeper}=player;
+  if(context.state==='suspended'||context.state==='interrupted')void context.resume().catch(()=>{});
+  if(keeper?.paused&&keeper.muted&&keeper.srcObject?.active)void keeper.play().catch(()=>{});
+}
 export const voiceContexts=()=>({shared:shared&&shared.state!=='closed'?1:0,users});
 export function releaseVoicePlayback(audio){
   const player=players.get(audio);if(!player)return;players.delete(audio);users=Math.max(0,users-1);

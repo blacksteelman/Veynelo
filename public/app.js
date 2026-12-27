@@ -95,7 +95,8 @@ import {createChatSearch,createToastCenter,highlightText,reconcileMessages,remem
 import {createOutputRouter,createMicrophoneSwitcher,deviceOptions,microphoneErrorText,mountDeviceChecks,measureMicrophone} from './audio-devices.js?v=17.0.41';
 import {avatarStorage,validAvatarSource,readAvatar} from './avatar-storage.js';
 import {captureProcessed, warmNoise} from './noise-processing.js?v=17.0.41';
-import {setVoicePlayback,updateVoiceVolume,releaseVoicePlayback} from './voice-playback.js';
+import {voiceRecovery} from './next/voice-recovery.js';
+import {setVoicePlayback,updateVoiceVolume,releaseVoicePlayback,resumeBoost} from './voice-playback.js';
 import {mountWorkspaceLayout} from './workspace-layout.js';
 import {createServerPresence} from './server-presence.js';
 import {createJoinAttempt, observeJoinResult, releaseJoinSession} from './join-attempt.js';
@@ -2335,11 +2336,24 @@ function refreshAudioUnlockUi() {
 }
 async function unlockRemoteAudio() {
   ensureUiAudio()?.resume?.().catch(() => {});
-  let blocked = false;
-  for (const audio of state.audios.values()) {
-    try {const id=[...state.audios].find(([,value])=>value===audio)?.[0];{const out=voiceOut(id);await updateVoiceVolume(audio,out.percent);}await audio.play(); } catch { blocked = true; }
-  }
-  state.audioUnlockNeeded = blocked;
+  const session=state.selfId;
+  // Start all play requests within the same user activation.
+  const results=await Promise.all([...state.audios].map(async([id,audio])=>{
+    const current=()=>state.audios.get(id)===audio&&state.selfId===session;
+    try {
+      const route=updateVoiceVolume(audio,voiceOut(id).percent);
+      await Promise.all([route,audio.play()]);
+      if(current())voiceRender.permission(audio,false);
+      return true;
+    } catch(error) {
+      if(!current())return true;
+      if(error?.name==='NotAllowedError')voiceRender.permission(audio,true);
+      else reportOutputError(error);
+      return false;
+    }
+  }));
+  if(session!==state.selfId)return;
+  const blocked=state.audioUnlockNeeded||!results.every(Boolean);
   refreshAudioUnlockUi();
   if (!blocked) showToast('Звук включён', 'good');
 }
@@ -4463,8 +4477,9 @@ async function createPeer(peerInfo, {preferRelay = false} = {}) {
     if (playoutTarget !== link.appliedPlayoutMs) {
       link.appliedPlayoutMs = applyReceiverLatency(link.voiceReceiver, playoutTarget);
     }
-    const stream = e.streams[0] || new MediaStream([e.track]);
-    attachAudio(peerInfo.id, stream);
+    // A stream from a legacy sender may contain several audio tracks.
+    // Do not let track ordering route presentation audio into speech.
+    attachAudio(peerInfo.id,new MediaStream([e.track]));
   };
   pc.onconnectionstatechange = () => { if (isCurrent()) onPeerConnectionState(peerInfo.id); };
   pc.oniceconnectionstatechange = () => {
@@ -4767,6 +4782,7 @@ function nudgeStuckLinks() {
 async function runTelemetryLoop() {
   state.telemetryTimer = null;
   if (state.phase !== 'room') return;
+  voiceRender.check();
   const jobs = [...state.peers.keys()].map(id => inspectPeerPath(id));
   await Promise.allSettled(jobs);
   if (!document.hidden) announceLinks();
@@ -4877,19 +4893,21 @@ function closePeer(peerId) {
   try { item?.pc.close(); } catch {}
   voiceMeters.detach(peerId);
   autoLevel.forget(peerId);voiceOutApplied.delete(peerId);voiceDisplay.forget(peerId);
-  const audio = state.audios.get(peerId); if (audio) { audio.pause(); releaseVoicePlayback(audio);audio.srcObject = null; }
+  const audio = state.audios.get(peerId);
+  if (audio) {
+    voiceRender.forget(audio);
+    attachedStream.delete(audio);
+    audio.pause();releaseVoicePlayback(audio);audio.srcObject=null;
+  }
   state.audios.delete(peerId);
 }
-// Watchdog for "I suddenly stopped hearing someone": after sleep, an output-device switch or a
-// Bluetooth profile change Chromium can leave a voice element paused with no event. Restart it.
-setInterval(() => {
-  if (state.phase !== 'room' || state.audioUnlockNeeded) return;
-  for (const [peerId, audio] of state.audios) {
-    if (!audio.srcObject || !audio.paused || !state.participants.has(peerId)) continue;
-    recordSessionMetric('playbackRestarts');
-    audio.play().catch(error => { if (error?.name === 'NotAllowedError') { state.audioUnlockNeeded = true; refreshAudioUnlockUi(); } });
-  }
-}, 5000);
+const attachedStream=new WeakMap();
+const voiceRender=voiceRecovery({
+  live:(id,audio)=>state.phase==='room'&&state.audios.get(id)===audio&&state.participants.has(id),
+  restart:()=>recordSessionMetric('playbackRestarts'),
+  checkBoost:resumeBoost,
+  onBlocked:blocked=>{state.audioUnlockNeeded=blocked;refreshAudioUnlockUi();}
+});
 async function attachAudio(peerId, stream) {
   let audio = state.audios.get(peerId);
   if (!audio) {
@@ -4897,8 +4915,10 @@ async function attachAudio(peerId, stream) {
     audio.autoplay = false;
     audio.playsInline = true;
     state.audios.set(peerId, audio);
+    voiceRender.watch(peerId,audio);
   }
-  const isCurrent = () => state.audios.get(peerId) === audio;
+  attachedStream.set(audio,stream);
+  const isCurrent=()=>state.audios.get(peerId)===audio&&attachedStream.get(audio)===stream;
   audio.muted = state.deafened;
   try { voiceMeters.attach(peerId, stream); } catch { /* optional meter; SSE still reports activity */ }
   try {
@@ -4913,16 +4933,11 @@ async function attachAudio(peerId, stream) {
     await setVoicePlayback(audio, stream, percent);
     if (!isCurrent()) return;
     await audio.play();
-    if (isCurrent() && state.audioUnlockNeeded) {
-      state.audioUnlockNeeded = false;
-      refreshAudioUnlockUi();
-    }
+    if (isCurrent())voiceRender.permission(audio,false);
   } catch (error) {
     if (!isCurrent()) return;
-    if (error?.name === 'NotAllowedError') {
-      state.audioUnlockNeeded = true;
-      refreshAudioUnlockUi();
-    } else reportOutputError(error);
+    if (error?.name==='NotAllowedError')voiceRender.permission(audio,true);
+    else if(error?.name!=='AbortError')reportOutputError(error);
   }
 }
 
@@ -5254,7 +5269,7 @@ async function switchOutput(deviceId) {
   outputOperations++;state.outputSwitchBusy=true;refreshAudioDeviceUi();audioDeviceStatus('Переключаем звук…');
   try{await outputRouter.select(deviceId||'');audioDeviceStatus('Голос, трансляция и сигналы используют выбранный выход.','good');showToast('Аудиовыход изменён','good',{key:'audio-output'});return true;}
   catch(error){reportOutputError(error);return false;}
-  finally{state.outputSwitchBusy=--outputOperations>0;refreshAudioDeviceUi();}
+  finally{state.outputSwitchBusy=--outputOperations>0;refreshAudioDeviceUi();if(!state.outputSwitchBusy)voiceRender.check();}
 }
 
 async function applyAudioProcessing(key,value) {
@@ -6408,6 +6423,7 @@ function cleanupAll({keepMicrophone = false} = {}) {
   state.lastSignalingHeartbeatAt = 0;
   for (const id of [...state.peers.keys()]) closePeer(id);
   voiceMeters.close();
+  voiceRender.clear();
   voiceDisplay.stop();resetSeats();stageDirector.reset();state.stagePinnedId='';state.stageLeadId='';
   autoLevel.reset();voiceOutApplied.clear();
   eventLine.clear();
@@ -6463,6 +6479,7 @@ async function recoverAfterWake(reason = 'wake') {
     ensureUiAudio()?.resume?.().catch(() => {});
     state.vadContext?.resume?.().catch(() => {});
     state.stream?.voxoraProcessing?.context.resume().catch(() => {});
+    voiceRender.check();
     void requestRoomWakeLock();
     if (!state.signalingOnline) scheduleSignalingRecovery(120);
     else if (signalingHeartbeatStale()) recoverStaleSignaling(reason);
