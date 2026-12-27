@@ -86,3 +86,64 @@ test('Stop pagination after a switch or a jump to latest. Reject cursors that ca
   assert.equal(pages,1);
   assert.equal(result.more,true);
 });
+
+import {openWindow,stepWindow,recoverViewport,tailOf} from '../public/next/history-window.js';
+function archive(rows,limit=100) {
+  return async cursor=>{
+    const q=new URLSearchParams(cursor);
+    const matches=rows.filter(m=>m.at<Number(q.get('before')));
+    const size=Math.min(limit,Number(q.get('limit')));
+    return {messages:matches.slice(-size),more:matches.length>size};
+  };
+}
+
+test('Split timelines join from either side without holes or duplicate IDs, including tied timestamps',async()=>{
+  for (const t of [
+    i=>i*10, i=>Math.floor(i/7)*2410, i=>i<180?i:20000+i, i=>i<120?i*201:50000+i*3,
+    i=>i<238?i*430011:103000000+i,
+  ])for(const max of [50,100])for(const dir of ['next','previous','alternate']){
+    const rows=history(624).map((m,i)=>({...m,at:t(i)+1500000000}));
+    const read=archive(rows,max),target=rows[32];
+    let window=await openWindow({id:target.id,at:target.at,tail:rows.slice(-50),read});
+    let steps=0;
+    assert.ok(window?.messages.some(m=>m.id===target.id));
+    assert.ok(window.gap);
+    while(window.gap&&steps++<100){
+      const expected=rows.filter(m=>m.at<window.gap.from||m.at>=window.gap.until);
+      // A backward cursor can start in the middle of a tied timestamp.
+      // The divider remains until that boundary was read inclusively.
+      const present=new Set(window.messages.map(m=>m.id));
+      assert.deepEqual(window.messages.map(m=>m.id),expected.filter(m=>
+        m.at!==window.gap.until||present.has(m.id)).map(m=>m.id));
+      const next=await stepWindow(window,{read,direction:dir==='alternate'?(steps%2?'next':'previous'):dir});
+      assert.ok(!next.gap||next.gap.from>window.gap.from||next.gap.until<window.gap.until);
+      window=next;
+    }
+    assert.equal(window.gap,null);
+    assert.deepEqual(window.messages.map(m=>m.id),rows.map(m=>m.id));
+  }
+});
+
+test('An authenticated page must confirm the ID. The optional prefetch may fail without losing the target',async()=>{
+  const rows=history(1000);
+  const read=archive(rows);
+  const target={id:'m100',at:100,tail:rows.slice(-50)};
+  assert.equal(await openWindow({...target,id:'m402',read}),null);
+  assert.equal(await openWindow({...target,at:0,read}),null);
+  let requests=0;
+  const view=await openWindow({...target,read:async cursor=>{
+    if(++requests===2)throw new TypeError('dropped');
+    return read(cursor);
+  }});
+  assert.equal(requests,2);
+  assert.ok(view.messages.some(m=>m.id===target.id));
+  assert.deepEqual(tailOf(view.messages,view.gap),target.tail);
+  const update=await recoverViewport({messages:rows.slice(-100),more:true},
+    {messages:view.messages,gap:view.gap,anchor:'m92',read});
+  assert.ok(update.messages.some(m=>m.id==='m92'));
+  assert.ok(update.messages.some(m=>m.id==='m1000'));
+  assert.equal(update.messages.some(m=>m.id==='m193'),false);
+  assert.ok(update.gap);
+  assert.equal(await recoverViewport({messages:rows.slice(-100),more:true},
+    {messages:view.messages,gap:view.gap,anchor:'m994',read}),null);
+});

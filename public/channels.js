@@ -9,7 +9,7 @@ import {ordered, mergeHistory, createDeliveryOrder, prepareAttempt, postHeaders,
 import {createTimeline} from './next/timeline.js';
 import {portrait} from './next/portrait.js';
 import {validAvatarSource} from './avatar-storage.js';
-import {assertProgress,previousPage,recoverWindow,readingTarget} from './next/history-window.js';
+import {assertProgress,previousPage,recoverWindow,readingTarget,recoverViewport,tailOf,openWindow,stepWindow} from './next/history-window.js';
 import {reconnectQueue} from './next/reconnect.js';
 import {safeImageUrl} from './chat-files.js?v=17.0.41';
 import {groupNavigation} from './next/home.js';
@@ -86,6 +86,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
     recentEvents.set(message.id, true);
     return true;
   }
+  let historyGap=null,pendingJump=null;
   let historyChanges = null, historyRefreshPending = false, historyTask = null, historyStale = false;
   // The room chat (app.js) plugs in here: forward into the room, search its messages, open one of them.
   let navExtra = null;   // {markup:()=>html, bind:(nav)=>void} — one more block under the channel list (server events)
@@ -434,8 +435,17 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
     const marks = new Set(saved.map(m => m.id));
     const authorStamp = all.map(a => a.id+'/'+a.name).join('|');
     let nextDay=-Infinity;
+    let bridge=historyGap&&!ids;
+    const divider=()=>header('$range',`<div class="vn-history-range" role="group" aria-label="Часть переписки ещё не загружена">
+      <span>Часть переписки не загружена</span><div>
+      <button type="button" data-fill="next" title="Продолжить с места чтения">Читать дальше ${icon('arrow')}</button>
+      <button type="button" data-fill="previous" title="Загрузить страницу перед последними сообщениями">${icon('arrow')} К предыдущим</button>
+      </div></div>`);
+    box.toggleAttribute('data-split',Boolean(bridge));
     for (let i = 0; i < shown.length; i++) {
       const m=shown[i],firstOfDay=m.at>=nextDay;
+      const separated=bridge&&m.at>=historyGap.until;
+      if(separated){divider();bridge=false;}
       if(firstOfDay){
         const midnight=new Date(m.at);
         if(Number.isFinite(midnight.getTime())){
@@ -445,7 +455,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
           header('$day'+day,`<div class="vn-day"><time datetime="${new Date(m.at).toISOString()}">${date}</time></div>`);
         }
       }
-      const prev=firstOfDay?null:shown[i-1], replies=counts.get(m.id)||0;
+      const prev=firstOfDay||separated?null:shown[i-1], replies=counts.get(m.id)||0;
       const cont = continuesRun(m,prev);
       rows.push({
         key:m.id, source:m, height:m.files?.length || m.image ? 182 : cont ? 40 : 72,
@@ -454,6 +464,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
         view:() => messageMarkup(m,prev,replies,lastOwnRead,format)
       });
     }
+    if(bridge)divider();
     if (!shown.length) {
       const copy = conv.kind === 'dm' ? ['Личная переписка','Сообщения видите только вы двое.']
         : conv.kind === 'group' ? ['Начни беседу','Отправь первое сообщение или позови участников в звонок.']
@@ -469,6 +480,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
   function resetTimeline() {
     historyTask?.abort();
     historyTask=null;
+    historyGap=pendingJump=null;
     historyStale=false;
     historyLabel();
     deliveryOrder.clear();
@@ -483,7 +495,12 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
     jump.hidden = timeline.atEnd();
     if (jump.hidden) newBelow = 0;
     jump.dataset.new=newBelow?'1':'0';
-    jump.querySelector('span').textContent = newBelow ? 'Новых сообщений · ' + newBelow : 'К последнему';
+    const label = newBelow ? 'Новых сообщений · ' + newBelow : 'К последнему';
+    if(jump.title!==label){
+      jump.querySelector('span').textContent=label;
+      jump.title=label;
+      jump.setAttribute('aria-label',newBelow?label+'. Перейти к последнему':'Перейти к последнему сообщению');
+    }
   }
 
   function readVisible() {
@@ -517,7 +534,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
     else void loadPage(false, true);
   }
 
-  async function loadPage(older = false, recovering = false) {
+  async function loadPage(older = false, recovering = false, action = null) {
     if (loading || !conv) return;
     const current = conv;
     const firstPage = !messages.length;
@@ -528,8 +545,8 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
     const active=()=>conv===current&&historyTask===job&&!job.signal.aborted;
     historyChanges = changes;
     if(resuming)historyStale=true;
-    let labelTimer=resuming?setTimeout(()=>{
-      if(active())historyLabel('Сверяем историю…');
+    const labelTimer=resuming||action?setTimeout(()=>{
+      if(active())historyLabel(resuming?'Сверяем историю…':action.seek?'Ищем сообщение…':'Загружаем историю…');
     },480):null;
     try {
       const base=pathOf(current)+'/messages';
@@ -549,23 +566,56 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
           return request();
         });
       };
-      const before=messages[0]?.at;
-      let data=await read(initial);
-      if(!active())return;
-      if(older)assertProgress(data,before);
-      if(resuming) {
-        // The server only exposes a "before" cursor. Rebuild back to the
-        // current viewport, never cache blindly across an offline interval.
-        const target=()=>readingTarget(messages,{
-          anchor:timeline&&!timeline.atEnd()?timeline.readAnchor()?.key:null,
-          thread,editing:editing?.id,replyTo:replyTo?.id
-        });
-        data=await recoverWindow(data,{target,read,signal:job.signal});
+      let data;
+      let point;
+      if(action?.seek){
+        const {id,at}=action.seek;
+        const tail=tailOf(messages,historyGap);
+        const recent=tail.slice(-100);
+        const direct=at>0&&recent.length>0&&at<recent[0].at;
+        if(direct){
+          data=await openWindow({at,id,tail:recent,read,signal:job.signal});
+          if(!data)throw Error('Сообщение удалено или недоступно.');
+        }else{
+          // Plain links may contain only an ID. Look back with the largest
+          // supported pages, committing the complete result to the DOM once.
+          let found=false;
+          data=await recoverWindow({messages:tail,more:Boolean(historyGap||more)},{
+            target:()=>found?null:1,signal:job.signal,
+            read:async cursor=>{
+              const result=await read(cursor);
+              found=result.messages?.some(m=>m.id===id);
+              return result;
+            }
+          });
+        }
+      }else if(action?.direction){
+        const gap=historyGap;
+        if(!gap)return;
+        data=await stepWindow({messages:messages.slice(),more,gap},{direction:action.direction,read,signal:job.signal});
+        const chunk=data.messages.filter(m=>m.at>=gap.from&&m.at<gap.until);
+        point=action.direction==='next'?chunk[0]?.id:chunk.at(-1)?.id;
+      }else{
+        const before=messages[0]?.at;
+        data=await read(initial);
         if(!active())return;
+        if(older)assertProgress(data,before);
+        if(resuming){
+          const anchor=()=>timeline&&!timeline.atEnd()?timeline.readAnchor()?.key:null;
+          const target=()=>readingTarget(messages,{anchor:anchor(),thread,editing:editing?.id,replyTo:replyTo?.id});
+          const key=anchor();
+          const split=!thread&&!editing&&!replyTo&&key?await recoverViewport(data,{
+            messages,gap:historyGap,anchor:key,read,signal:job.signal
+          }):null;
+          // A reader can jump to the live edge while the request is pending.
+          data=split&&anchor()===key?split:await recoverWindow(data,{target,read,signal:job.signal});
+        }
       }
+      if(!active())return;
       const page=(data.messages||[]).filter(m=>deliveryOrder.accepts(m));
       const following=firstPage||resuming&&timeline?.atEnd();
-      messages = mergeHistory(older?messages:[],page,{older,more:data.more,changes});
+      if(!older||action)historyGap=data.gap||null;
+      messages = mergeHistory(older&&!action?messages:[],page,{older,more:data.more,changes});
       historyReady = true;
       historyFailed = false;
       if(!older)historyStale=false;
@@ -584,14 +634,17 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
       more = Boolean(data.more && page.length);
       if (!older) readAt = Math.max(readAt, Number(data.readAt) || 0);
       renderList({keepTop:older||resuming&&!following,stick:Boolean(following)});
+      if(point)timeline?.show(point,el=>el.scrollIntoView({block:'center',behavior:'instant'}));
       if (!older) {
         readVisible();
         if (current.kind === 'channel') paint();
         if (recovering && panel === 'pins') showPins();
       }
+      return true;
     } catch (error) {
       if (!active()) return;
       if (!historyReady) { historyFailed = true; renderList(); }
+      if(action&&!historyStale)historyLabel();
       if (resuming)historyLabel('История могла измениться',true);
       else toast(error.name === 'TimeoutError' ? 'Переписка не загрузилась вовремя' : error.message || 'Переписка не загрузилась', 'warn');
     } finally {
@@ -603,6 +656,9 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
         if (historyRefreshPending) {
           historyRefreshPending = false;
           refreshOpenHistory();
+        } else if(pendingJump){
+          const jump=pendingJump;pendingJump=null;
+          if(!historyStale)void jumpTo(jump.id,jump.at);
         }
       }
     }
@@ -939,6 +995,13 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
     }, {passive: true});
     box.addEventListener('click', async e => {
       if (e.target.closest('[data-reload-history]')) return loadPage();
+      const fill=e.target.closest('[data-fill]');
+      if (fill) {
+        if(historyStale)return refreshOpenHistory();
+        if(loading||!historyGap)return;
+        box.focus({preventScroll:true});
+        return loadPage(true,false,{direction:fill.dataset.fill});
+      }
       if (e.target.closest('[data-more]')) return historyStale?refreshOpenHistory():loadPage(true);
       const th = e.target.closest('[data-thread]'); if (th) return setThread(th.dataset.thread);
       if (e.target.closest('[data-thread-exit]')) return setThread('');
@@ -1022,13 +1085,13 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
   }
   function hitMarkup(m,query){
     const text=plainChatText(m.text)||(m.files?.length?m.files.map(f=>f.name).join(', '):m.image?'Изображение':'');
-    return `<button type="button" data-hit="${escHtml(m.id)}"><b>${excerpt(m.name,query,escHtml)}</b><small>${timeOf(m.at)}</small><span>${excerpt(text,query,escHtml)}</span></button>`;
+    return `<button type="button" data-hit="${escHtml(m.id)}" data-at="${Number(m.at)||0}"><b>${excerpt(m.name,query,escHtml)}</b><small>${timeOf(m.at)}</small><span>${excerpt(text,query,escHtml)}</span></button>`;
   }
   function bindHits(out) {
     out.querySelectorAll('[data-hit]').forEach(b=>b.onclick=()=>{
       const current=conv;
       setPanel('');
-      if(current===conv){sheet.querySelector('.channel-list').focus({preventScroll:true});void jumpTo(b.dataset.hit);}
+      if(current===conv){sheet.querySelector('.channel-list').focus({preventScroll:true});void jumpTo(b.dataset.hit,Number(b.dataset.at));}
     });
   }
   async function panelResults(kind,query=''){
@@ -1066,12 +1129,16 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
   }
   async function react(m, emoji) { const here = conv; try { const response = await call(`${base()}/react`, {messageId: m.id, emoji}); if (here === conv && response.message && m === messages.find(item => item.id === m.id)) replace(response.message); } catch (error) { toast(error.message, 'warn'); } }
   function search(q){return panelResults('search',q);}
-  async function jumpTo(id) {
+  async function jumpTo(id,at=0) {
     const current = conv;
-    while (current === conv && !messages.some(m => m.id === id) && more && !loading) {
-      const before = messages[0]?.id;
-      await loadPage(true);
-      if (before === messages[0]?.id) break;
+    if(!current||!id)return;
+    if(loading||historyStale){
+      pendingJump={id,at};
+      if(!loading)refreshOpenHistory();
+      return;
+    }
+    if(!messages.some(m=>m.id===id)&&(more||historyGap)){
+      if(!await loadPage(true,false,{seek:{id,at}}))return;
     }
     if (!current || current !== conv) return;
     if (thread && !threadIds(thread).has(id)) setThread('');
@@ -1086,7 +1153,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
     if (!found) toast('Сообщение уже удалено или недоступно', 'neutral');
   }
   // A link to a message, a search hit or a saved message: open the place and show the message.
-  async function openMessage(kind, id, mid, title = '') {
+  async function openMessage(kind, id, mid, title = '', at = 0) {
     const room = liveRoom();
     if (kind === 'room') { if (room && room.id === id) { closeDialogs(); room.open(mid); } else toast('Это сообщение из чата комнаты — зайди в ту комнату, чтобы его увидеть', 'neutral'); return; }
     closeDialogs();
@@ -1095,7 +1162,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
       else if (kind === 'group') await openGroup({id, name: title || 'Беседа'});
       else await openDm({id, name: title || 'Личные сообщения'});
     }
-    if (conv?.kind === kind && conv.id === id) await jumpTo(mid);
+    if (conv?.kind === kind && conv.id === id) await jumpTo(mid,at);
   }
   const closeDialogs = () => document.querySelectorAll('.conv-dialog-bg').forEach(d => {
     if(d.dispatchEvent(new Event('veynelo-dismiss',{cancelable:true})))d.remove();
@@ -1196,7 +1263,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
       <div class="global-search-results" aria-live="polite"></div></div>`, true);
     const $ = sel => d.wrap.querySelector(sel), out = $('.global-search-results'); let mode = savedMode ? 'saved' : 'search', timer = 0, serial = 0;
     d.wrap.addEventListener('closing',()=>{++serial;clearTimeout(timer);});
-    const row = (place, m, extra = '') => `<button type="button" class="global-hit" data-open="${escHtml(place.kind)}|${escHtml(place.id)}|${escHtml(m.id)}|${escHtml(place.title)}"><span class="global-hit-where">${icon(place.kind === 'channel' ? 'hash' : place.kind === 'dm' ? 'users' : 'chat')}${escHtml(place.title)}</span><b>${escHtml(m.name)}</b><time>${timeOf(m.at)}</time><span class="global-hit-text">${escHtml(plainChatText(m.text).slice(0, 180) || '')}${(m.files || []).length ? ` <i>📎 ${escHtml(m.files.map(f => f.name || f).join(', '))}</i>` : m.image ? ' <i>🖼 картинка</i>' : ''}</span>${extra}</button>`;
+    const row = (place, m, extra = '') => `<button type="button" class="global-hit" data-at="${Number(m.at)||0}" data-open="${escHtml(place.kind)}|${escHtml(place.id)}|${escHtml(m.id)}|${escHtml(place.title)}"><span class="global-hit-where">${icon(place.kind === 'channel' ? 'hash' : place.kind === 'dm' ? 'users' : 'chat')}${escHtml(place.title)}</span><b>${escHtml(m.name)}</b><time>${timeOf(m.at)}</time><span class="global-hit-text">${escHtml(plainChatText(m.text).slice(0, 180) || '')}${(m.files || []).length ? ` <i>📎 ${escHtml(m.files.map(f => f.name || f).join(', '))}</i>` : m.image ? ' <i>🖼 картинка</i>' : ''}</span>${extra}</button>`;
     async function run() {
       const mine = ++serial; $('.global-search-form').hidden = mode !== 'search';
       d.wrap.querySelectorAll('[data-gs-tab]').forEach(t => t.setAttribute('aria-selected', String(t.dataset.gsTab === mode)));
@@ -1234,7 +1301,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
     d.wrap.querySelectorAll('[data-gs-in],[data-gs-when],[data-gs-files]').forEach(el => el.addEventListener('change', run));
     out.addEventListener('click', e => {
       const un = e.target.closest('[data-unsave]'); if (un) { e.stopPropagation(); saved = saved.filter(s => s.id !== un.dataset.unsave); store.write(SAVED_STORE, saved); d.wrap.querySelector('[data-gs-tab=saved] i').textContent = saved.length; run(); if (sheet) renderList(); return; }
-      const hit = e.target.closest('[data-open]'); if (!hit) return; const [kind, id, mid, title] = hit.dataset.open.split('|'); openMessage(kind, id, mid, title);
+      const hit = e.target.closest('[data-open]'); if (!hit) return; const [kind, id, mid, title] = hit.dataset.open.split('|'); openMessage(kind, id, mid, title, Number(hit.dataset.at));
     });
     run(); if (mode === 'search') $('[data-gs-q]').focus(); else d.wrap.querySelector('[data-close]').focus();
     return d;

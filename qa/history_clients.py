@@ -19,10 +19,15 @@ def attach(f,app,n=5000):
 def jump(p,txt):
     p.click('.channel-top [data-search]')
     p.fill('.channel-search input',txt)
-    p.click('.channel-results [data-hit]')
+    row=p.locator('.channel-results [data-hit]').first
+    row.wait_for()
+    start=monotonic()
+    row.click()
     p.locator('.channel-list article.is-found').filter(has_text=txt).first.wait_for(timeout=100000)
     p.wait_for_selector('.channel-search',state='hidden')
+    ms=round((monotonic()-start)*1000,1)
     p.wait_for_timeout(400)
+    return ms
 
 def observe(p):
     requests=[]
@@ -54,12 +59,14 @@ def deep(f,app,shots):
       window.timings.observe({type:'longtask'});
     }""")
     t=monotonic()
-    jump(p,EDIT)
+    out['clickToHighlightMs']=jump(p,EDIT)
     out.update(jumpTimeWithSettleMs=round(1000*(monotonic()-t)),jumpRequests=len(requests),
         loadedRows=int(box.get_attribute('data-rows')),jumpLongTasks=p.evaluate('longHistoryTasks.slice()'))
     print('jump',out,flush=True)
     before=visible(p)
-    assert before['key'] and out['loadedRows']>4950
+    assert before['key'] and textrow(p,EDIT).count()==1
+    out['splitAfterJump']=box.evaluate("el=>el.hasAttribute('data-split')")
+    out['targetInView']=textrow(p,EDIT).evaluate("e=>e.getBoundingClientRect().bottom<innerHeight&&e.getBoundingClientRect().top>=0")
     p.fill('.channel-composer textarea','На какой дорожке пишем вокал?')
     p.wait_for_timeout(450)
     p.context.set_offline(True)
@@ -73,6 +80,7 @@ def deep(f,app,shots):
     p.context.set_offline(False)
     p.wait_for_selector('.channel-sheet[data-stream=live]')
     textrow(p,REVISED).wait_for(timeout=60000)
+    out['onlineToEditVisibleMs']=round(1000*(monotonic()-t),1)
     p.wait_for_timeout(350)
     after=visible(p)
     out.update(recoveredMs=round(1000*(monotonic()-t)),historyRequests=len(requests),statusCodes=sorted(set(x[0] for x in requests)),
