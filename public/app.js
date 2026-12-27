@@ -44,6 +44,7 @@ import {createNotifyCenter} from './notify-center.js';
 import {maybeShowWhatsNew, showWhatsNew} from './whats-new.js';
 import {parseRoulette,rouletteMarkup,spinRoulette,openRouletteComposer,chatCommand} from './chat-roulette.js';
 import {icon} from './next/icons.js';
+import {welcomeStep} from './next/welcome.js';
 import {homeHeader,homeNav,homeIntro,serverLabel,placeUtilities} from './next/home.js';
 import {installControls,attachSliders,paintSlider,setMeter} from './next/controls.js';
 import {initials,inkStyle,portrait,portraitContents,installPortraits} from './next/portrait.js';
@@ -1715,16 +1716,15 @@ function stopLobbyMeter(keepStream = true) {
 
 
 function finishFirstRun() {
-  localStorage.setItem('voxora-first-run-v2', '1');
+  try { localStorage.setItem('voxora-first-run-v2', '1'); } catch {}
   state.onboardingOpen = false;
   document.querySelector('.first-run-bg')?.remove();
   firstRunAudio?.abort();
   firstRunAudio = null;
   stopLobbyMeter(true);
 }
-const FIRST_RUN_PRESETS = [['glass','VEYNELO — тёплый обсидиан'],['midnight','Полночь — глубокий синий'],['oled','OLED — чистый чёрный'],['aurora','Аврора — изумрудный акцент']];
 function applyFirstRunPreset(preset) {
-  const next = DESIGN_PRESETS[preset] || DESIGN_PRESETS.hearth;
+  const next = DESIGN_PRESETS[preset] || DESIGN_PRESETS.glass;
   state.design = normalizeDesign({...state.design, ...next});
   saveDesign(state.design); applyAppearance();
 }
@@ -1739,7 +1739,11 @@ async function firstRunMicTest(button, meter, copy) {
       report: (status, text, level) => {
         if (signal.aborted) return;
         if (copy?.isConnected) copy.textContent = text;
-        if (meter?.isConnected && level != null) meter.style.width = Math.round(level * 100) + '%';
+        if (meter?.isConnected && Number.isFinite(level)){
+          const n=Math.max(0,Math.min(100,Math.round(level*100)));
+          meter.style.transform=`scaleX(${n/100})`;
+          meter.parentElement.setAttribute('aria-valuenow',String(n));
+        }
       }
     });
   } finally {
@@ -1751,43 +1755,54 @@ function openFirstRun() {
   state.onboardingOpen = true;
   const wrap = document.createElement('div'); wrap.className = 'modal-bg first-run-bg';
   let step = 0;
-  const steps = 3;   // 12.0: was 5 — the mood moved to the first step, «как тут всё устроено» to the last
-  const renderStep = () => {
-    firstRunAudio?.abort();
-    firstRunAudio = new AbortController();
-    const dots = Array.from({length:steps}, (_,i)=>`<i class="${i<=step?'active':''}"></i>`).join('');
-    const commonHead = `<header class="first-run-head"><div class="first-run-brand">${markSvg({size:40,tile:true})}<div><b>${wordmarkSvg({height:18})}</b><span>первый запуск</span></div></div><button id="skipFirstRun" type="button">Пропустить</button></header><div class="first-run-progress">${dots}</div>`;
-    let body = '';
-    if (step === 0) body = `<section class="first-run-step"><span class="first-run-kicker">ПЕРВИЧНАЯ НАСТРОЙКА</span><h2>Профиль</h2><p>Укажи отображаемое имя. Изменить его можно позже в настройках профиля.</p><label class="field first-run-name"><span>Отображаемое имя</span><input id="firstRunName" maxlength="28" value="${esc(state.name)}" placeholder="Например, Саша" autocomplete="nickname"></label><div class="first-run-actions"><span></span><button id="firstRunNext" class="primary compact-primary">Дальше →</button></div></section>`;
-    if (step === 1) body = `<section class="first-run-step"><span class="first-run-kicker">ЗВУК</span><h2>Проверим гарнитуру.</h2><p>Скажи пару слов. Через три секунды проверка завершится и микрофон отключится.</p><div class="first-run-audio-grid"><div class="first-run-audio-card"><span>${icon('mic')}</span><div><b>Микрофон</b><small id="firstRunMicCopy">Скажи пару слов после проверки</small></div><div class="first-run-meter"><i id="firstRunMeter"></i></div><button id="firstRunMic" class="secondary-button">Проверить микрофон</button></div><div class="first-run-audio-card"><span>${icon('headphones')}</span><div><b>Наушники / колонки</b><small>Прозвучат три тихие ноты</small></div><button id="firstRunOutput" class="secondary-button">Проверить звук</button></div></div><div class="first-run-actions"><button id="firstRunBack" class="secondary-button">← Назад</button><button id="firstRunNext" class="primary compact-primary">Дальше →</button></div></section>`;
-    const styleBody = `<section class="first-run-step"><span class="first-run-kicker">СТИЛЬ</span><h2>Выбери настроение.</h2><p>Это быстрый старт. Фото, рамку и детали потом можно поменять в окне «Оформление».</p><div class="first-run-presets">${FIRST_RUN_PRESETS.map(([id,hint])=>{const p=DESIGN_PRESETS[id];return `<button data-first-preset="${id}" class="preset-card ${(state.design?.surface||'hearth')===p.surface&&state.design?.accent===p.accent?'selected':''}"><span class="preset-art vx-preset" data-surface="${p.surface}" style="--p-accent:${p.accent}"><i></i><i></i><i></i></span><b>${esc(p.label)}</b><small>${hint}</small></button>`;}).join('')}</div><div class="first-run-actions"><button id="firstRunBack" class="secondary-button">← Назад</button><button id="firstRunNext" class="primary compact-primary">Дальше →</button></div></section>`;
-    const guideBody = `<section class="first-run-step"><span class="first-run-kicker">КАК ТУТ ВСЁ УСТРОЕНО</span><h2>Три места для общения.</h2><div class="first-run-guide">${[['headphones','Комнаты','Голос и чат. Позвать друга — кнопка «Пригласить», ссылка откроет VEYNELO сразу в комнате.'],['hash','Каналы','Текстовые чаты сервера слева, история сохраняется. Напиши @имя — человек получит уведомление.'],['users','Друзья','По желанию: аккаунт на сервере, личные сообщения и звонок в один клик.']].map(([ic,t,d])=>`<div><span>${icon(ic)}</span><b>${t}</b><small>${d}</small></div>`).join('')}</div><p class="first-run-keys"><kbd>M</kbd> микрофон · <kbd>?</kbd> все клавиши · <kbd>Esc</kbd> закрыть окно</p><div class="first-run-actions"><button id="firstRunBack" class="secondary-button">← Назад</button><button id="firstRunNext" class="primary compact-primary">Дальше →</button></div></section>`;
-    if (step === 2) body = `<section class="first-run-step first-run-finish"><div class="first-run-ready">${icon('check')}</div><span class="first-run-kicker">НАСТРОЙКА ЗАВЕРШЕНА</span><h2>Профиль готов</h2><p>Аватар можно загрузить сейчас или изменить позже в настройках профиля.</p><div class="first-run-summary"><div>${avatarMarkup({id:'first-ready',name:state.name || 'V',speaking:true,profile:localProfile()}, 'first-ready-avatar')}<span><b>${esc(state.name || 'Гость')}</b><small>${appearanceThemeName(state.uiTheme)} · ${appearanceFrameName(state.avatarFrame)}</small></span></div><i><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M3,8.5l3.2,3L13,4.5></path></svg></i></div><div class="first-run-actions"><button id="firstRunProfile" class="secondary-button">Загрузить аватар</button><button id="firstRunFinish" class="primary compact-primary">Открыть VEYNELO</button></div></section>`;
-    wrap.innerHTML = `<section class="modal first-run-modal" role="dialog" aria-modal="true" aria-label="Первый запуск, шаг ${step + 1} из ${steps}">${commonHead}${body}</section>`;
-    { // the pieces of the two removed steps go into the steps that stayed
-      const host = wrap.querySelector('.first-run-step'), actions = host?.querySelector('.first-run-actions'), from = document.createElement('div');
-      if (host && actions && step === 0) { from.innerHTML = styleBody; const presets = from.querySelector('.first-run-presets'); if (presets) { const label = document.createElement('p'); label.className = 'first-run-sub'; label.textContent = 'Настроение — можно поменять позже в «Оформлении»'; host.insertBefore(label, actions); host.insertBefore(presets, actions); } }
-      if (host && actions && step === 2) { from.innerHTML = guideBody; const guide = from.querySelector('.first-run-guide'); if (guide) host.insertBefore(guide, actions); }
+  let name=state.name;
+  const previous=document.activeElement;
+  const close=()=>{
+    finishFirstRun();
+    if(previous?.isConnected)previous.focus({preventScroll:true});
+  };
+  const complete=()=>{
+    // A blank nickname or an abandoned wizard must not erase a saved profile.
+    if(name){
+      state.name=name;
+      try {localStorage.setItem('voxora-name',name);}
+      catch {showToast('Имя сохранено до закрытия приложения','warn');}
     }
-    setTimeout(() => wrap.querySelector('#firstRunName,#firstRunNext,#firstRunFinish')?.focus(), 30);
-    const skip = () => { finishFirstRun(); };
-    wrap.querySelector('#skipFirstRun')?.addEventListener('click', skip);
-    wrap.querySelector('#firstRunName')?.addEventListener('input', e => { state.name = e.target.value; });
-    wrap.querySelector('#firstRunBack')?.addEventListener('click', () => { step=Math.max(0,step-1); renderStep(); });
-    wrap.querySelector('#firstRunNext')?.addEventListener('click', () => { if (step===0) { state.name=String(state.name||'').trim().slice(0,28); if(state.name) localStorage.setItem('voxora-name',state.name); } step=Math.min(steps-1,step+1); renderStep(); });
-    wrap.querySelector('#firstRunFinish')?.addEventListener('click', () => { if(state.name) localStorage.setItem('voxora-name',state.name); finishFirstRun(); renderLobby(); });
-    wrap.querySelector('#firstRunProfile')?.addEventListener('click', () => { if(state.name) localStorage.setItem('voxora-name',state.name); finishFirstRun(); renderLobby(); openAppearance('avatar'); });
+    close();
+    renderLobby();
+    document.getElementById('newRoomRail')?.focus({preventScroll:true});
+  };
+  const renderStep=()=>{
+    firstRunAudio?.abort();
+    firstRunAudio=new AbortController();
+    wrap.innerHTML=welcomeStep(step,{name:name||state.name,design:state.design,avatarData:state.avatarData});
+    const modal=wrap.querySelector('.first-run-modal');
+    modal.scrollTop=0;
+    reveal(modal.querySelector('.first-run-step'));
+    wrap.querySelector('#firstRunName,#firstRunMic,#firstRunFinish')?.focus({preventScroll:true});
+    wrap.querySelector('#skipFirstRun')?.addEventListener('click',step===2?complete:close);
+    wrap.querySelector('#firstRunName')?.addEventListener('input', e=>{name=e.target.value;});
+    wrap.querySelector('#firstRunBack')?.addEventListener('click',()=>{step=0;renderStep();});
+    wrap.querySelector('#firstRunNext')?.addEventListener('click',()=>{
+      if(!step)name=String(name||'').trim().slice(0,28);
+      step=Math.min(2,step+1);
+      renderStep();
+    });
+    wrap.querySelector('#firstRunFinish')?.addEventListener('click',complete);
+    wrap.querySelector('#firstRunProfile')?.addEventListener('click',()=>{complete();openAppearance('avatar');});
     wrap.querySelector('#firstRunMic')?.addEventListener('click', e => firstRunMicTest(e.currentTarget, wrap.querySelector('#firstRunMeter'), wrap.querySelector('#firstRunMicCopy')));
     wrap.querySelector('#firstRunOutput')?.addEventListener('click', e => playOutputTest(e.currentTarget,firstRunAudio.signal));
     wrap.querySelectorAll('[data-first-preset]').forEach(button => button.addEventListener('click', e => {
-      wrap.querySelectorAll('[data-first-preset]').forEach(x => x.classList.remove('selected'));
+      wrap.querySelectorAll('[data-first-preset]').forEach(x=>{
+        x.classList.remove('selected');
+        x.setAttribute('aria-pressed',String(x===e.currentTarget));
+      });
       e.currentTarget.classList.add('selected'); applyFirstRunPreset(e.currentTarget.dataset.firstPreset);
     }));
   };
-  wrap.addEventListener('mousedown', e => { if (e.target === wrap) finishFirstRun(); });
+  bindDialog(wrap,close);
   wrap.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { e.preventDefault(); finishFirstRun(); return; }
-    if (e.key === 'Enter' && !e.target.closest('button')) { e.preventDefault(); wrap.querySelector('#firstRunNext,#firstRunFinish')?.click(); }
+    if (!e.isComposing && e.key === 'Enter' && !e.target.closest('button')) { e.preventDefault(); wrap.querySelector('#firstRunNext,#firstRunFinish')?.click(); }
   });
   document.body.appendChild(wrap); renderStep();
 }
@@ -2094,25 +2109,28 @@ function paintServerNotice() {
 function openLobbyInfo(kind = 'how') {
   document.querySelector('.andu-info-bg')?.remove();
   const pages = {
-    how: {eyebrow:'КАК ЭТО РАБОТАЕТ',title:'Три шага до разговора',copy:'Аккаунт не нужен — хватит ссылки и микрофона.',items:[['1','Создай комнату','Её название сразу становится ссылкой-приглашением.'],['2','Отправь ссылку друзьям','Они откроют её в браузере или в приложении VEYNELO — регистрация не нужна.'],['3','Разговаривайте','Голос идёт напрямую между участниками, сервер только помогает найти друг друга.']],more:[['data','Что хранится и где'],['p2p','Как идёт голос']]},
-    data: {eyebrow:'ТВОИ ДАННЫЕ',title:'Что хранится и где',copy:'Коротко: переписка — на сервере, настройки — на твоём компьютере, сервер не хранит голос.',items:[['Сервер','Что лежит на сервере','Комнаты и их настройки, сообщения каналов, личные сообщения и беседы, файлы из чата, аккаунты (имя, профиль и хеш пароля с солью). Сообщения хранятся ограниченное время, срок задаёт хозяин сервера.'],['ПК','Что лежит у тебя','Настройки, оформление, громкость людей и недописанные сообщения — они остаются на компьютере. Ещё здесь лежит ключ этого устройства: по нему сервер узнаёт тебя, поэтому вход не нужно повторять.'],['—','Что не хранится','Голос и показ экрана идут через WebRTC — напрямую или через TURN. VEYNELO не записывает медиапоток. Участники могут пользоваться средствами записи на своих устройствах.'],['!','Кто это видит','Хозяин сервера имеет доступ к тому, что лежит на сервере. Другим людям видно только то, что ты сам написал или показал.']],more:[['how','Назад: три шага до разговора']]},
-    sounds: {eyebrow:'САУНДБОРД',title:'Настоящие записи, не имитация',copy:'Мяу, кря и гав лежат внутри сборки. В комнате эффект синхронно запускается у всех участников.',sounds:true},
-    p2p: {eyebrow:'ЗВУК НАПРЯМУЮ',title:'Голос идёт напрямую между вами',copy:'Сервер нужен, чтобы вы нашли друг друга. Дальше звук идёт от человека к человеку, в зашифрованном виде.',items:[['1','Поиск пути','Сервер помогает компьютерам найти дорогу друг к другу через интернет.'],['2','Голос','Шифруется и идёт напрямую — сервер его не слышит и не хранит.'],['3','Запасной путь','Если сеть не пускает напрямую (мобильный интернет, рабочая сеть), звук идёт через сервер — тоже зашифрованным. Включает его хозяин сервера.']],more:[['data','Что хранится и где']]},
+    how: {eyebrow:'КАК ЭТО РАБОТАЕТ',title:'Три шага до разговора',copy:'Аккаунт не нужен — хватит ссылки и микрофона.',items:[['1','Создай комнату','Её название сразу становится ссылкой-приглашением.'],['2','Отправь ссылку друзьям','Они откроют её в браузере или в приложении VEYNELO — регистрация не нужна.'],['3','Разговаривайте','Если прямое соединение недоступно, настроенный ретранслятор передаст зашифрованный звук.']],more:[['data','Что хранится и где'],['p2p','Как идёт голос']]},
+    data: {eyebrow:'ТВОИ ДАННЫЕ',title:'Что хранится и где',copy:'Переписка хранится на сервере, настройки остаются на устройстве.',items:[['1','Что лежит на сервере','Комнаты и их настройки, сообщения каналов, личные сообщения и беседы, файлы из чата, аккаунты (имя, профиль и хеш пароля с солью). Сообщения хранятся ограниченное время, срок задаёт хозяин сервера.'],['2','Что лежит у тебя','Настройки, оформление, громкость людей и недописанные сообщения — они остаются на компьютере. Ещё здесь лежит ключ этого устройства: по нему сервер узнаёт тебя, поэтому вход не нужно повторять.'],['3','Что не хранится','Голос и показ экрана идут через WebRTC — напрямую или через TURN. VEYNELO не записывает медиапоток. Участники могут пользоваться средствами записи на своих устройствах.'],['4','Кто это видит','Хозяин сервера имеет доступ к тому, что лежит на сервере. Другим людям видно только то, что ты сам написал или показал.']],more:[['how','Как начать разговор']]},
+    sounds: {eyebrow:'САУНДБОРД',title:'Звуки комнаты',copy:'Мяу, кря и гав лежат внутри сборки. В комнате эффект синхронно запускается у всех участников.',sounds:true},
+    p2p: {eyebrow:'ГОЛОС',title:'Как передаётся звук',copy:'WebRTC шифрует звук при прямой связи и через ретранслятор.',items:[['1','Поиск пути','Сервер помогает компьютерам найти дорогу друг к другу через интернет.'],['2','Голос','Если сеть разрешает прямое соединение, звук идёт между устройствами участников.'],['3','Запасной путь','Если сеть не пускает напрямую (мобильный интернет, рабочая сеть), звук идёт через сервер — тоже зашифрованным. Включает его хозяин сервера.']],more:[['data','Что хранится и где']]},
     server: {eyebrow:'СЕРВЕР',title:state.healthOk?'Сервер VEYNELO готов':'Проверяем сервер',copy:`Приложение ${CLIENT_VERSION} · сервер ${state.serverVersion || 'ещё не ответил'}.`,items:[['1','Данные','Переписка и аккаунты лежат на сервере его хозяина.'],['2','Комнаты',`До ${state.maxRoomSize} человек в одной комнате.`],['3','Для хозяина','Состояние сервера и советы — на странице /status этого сервера.']],more:[['data','Что хранится и где']]}
   };
   const page = pages[kind] || pages.how;
   const wrap=document.createElement('div'); wrap.className='modal-bg andu-info-bg';
-  wrap.innerHTML=`<section class="modal andu-info-modal"><header><div><span>${page.eyebrow}</span><h3>${page.title}</h3><p>${page.copy}</p></div><button id="closeAnduInfo" aria-label="Закрыть"><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M3,3l10,10M13,3L3,13></path></svg></button></header>${page.sounds?`<div class="andu-info-sounds">${SOUNDBOARD_EFFECTS.filter(x=>REAL_SOUNDBOARD_FILES[x.id]).map(x=>`<button data-info-sound="${x.id}"><span>${x.emoji}</span><b>${x.name}</b><small>${x.hint}</small></button>`).join('')}</div>`:`<div class="andu-info-list">${page.items.map(([mark,title,desc])=>`<div class="andu-info-step"><span>${mark}</span><p><b>${title}</b>${desc?`<small>${desc}</small>`:''}</p></div>`).join('')}</div>`}<footer>${(page.more||[]).map(([k,label])=>`<button type="button" class="secondary-button" data-info-open="${k}">${label}</button>`).join('')}<button id="doneAnduInfo" class="secondary-button">Понятно</button></footer></section>`;
-  document.body.appendChild(wrap); const close=()=>wrap.remove();
+  wrap.innerHTML=`<section class="modal andu-info-modal" role="dialog" aria-modal="true" aria-labelledby="vnHelpTitle"><header><div><span>${esc(page.eyebrow)}</span><h3 id="vnHelpTitle">${esc(page.title)}</h3><p>${esc(page.copy)}</p></div><button id="closeAnduInfo" aria-label="Закрыть"><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M3,3l10,10M13,3L3,13></path></svg></button></header>${page.sounds?`<div class="andu-info-sounds">${SOUNDBOARD_EFFECTS.filter(x=>REAL_SOUNDBOARD_FILES[x.id]).map(x=>`<button data-info-sound="${x.id}"><span>${x.emoji}</span><b>${x.name}</b><small>${x.hint}</small></button>`).join('')}</div>`:`<div class="andu-info-list">${page.items.map(([mark,title,desc])=>`<div class="andu-info-step"><span>${esc(mark)}</span><p><b>${esc(title)}</b>${desc?`<small>${esc(desc)}</small>`:''}</p></div>`).join('')}</div>`}<footer>${(page.more||[]).map(([k,label])=>`<button type="button" class="secondary-button" data-info-open="${k}">${label}</button>`).join('')}<button id="doneAnduInfo" class="primary">Понятно</button></footer></section>`;
+  const restore=document.activeElement;
+  const close=()=>{wrap.remove();if(restore?.isConnected)restore.focus({preventScroll:true});};
+  document.body.appendChild(wrap);
+  bindDialog(wrap,close,wrap.querySelector('#closeAnduInfo'));
   if (kind==='how') {
     const start=document.createElement('button');
-    start.id='firstSetupGuide'; start.type='button'; start.className='secondary-button'; start.textContent='Первый запуск';
+    start.id='firstSetupGuide'; start.type='button'; start.className='secondary-button'; start.textContent='Настроить звук и профиль';
     start.onclick=()=>{ close(); openFirstRun(); };
-    wrap.querySelector('footer').prepend(start);
+    wrap.querySelector('#doneAnduInfo').before(start);
   }
-  wrap.querySelector('#closeAnduInfo')?.addEventListener('click',close); wrap.querySelector('#doneAnduInfo')?.addEventListener('click',close); wrap.addEventListener('mousedown',e=>{if(e.target===wrap)close()});
+  wrap.querySelector('#closeAnduInfo')?.addEventListener('click',close); wrap.querySelector('#doneAnduInfo')?.addEventListener('click',close);
   wrap.querySelectorAll('[data-info-sound]').forEach(button=>button.addEventListener('click',e=>previewLobbySound(e.currentTarget.dataset.infoSound,e.currentTarget)));
-  wrap.querySelectorAll('[data-info-open]').forEach(button=>button.addEventListener('click',e=>openLobbyInfo(e.currentTarget.dataset.infoOpen)));
+  wrap.querySelectorAll('[data-info-open]').forEach(button=>button.addEventListener('click',e=>{close();openLobbyInfo(e.currentTarget.dataset.infoOpen);}));
 }
 
 async function openDesktopServerModal() {
@@ -3811,7 +3829,19 @@ async function syncRoomState(remotePeers) {
 function joinProgressMarkup(){
   if(!currentJoinAttempt?.active)return state.joinNotice?`<p class="join-notice" role="status">${esc(state.joinNotice)}</p>`:'';
   const network=currentJoinAttempt.stage==='server';
-  return `<section class="join-progress" aria-label="Ход подключения"><ol><li ${!network?'aria-current="step"':''}><span>${network?'✓':'1'}</span>Микрофон</li><li ${network?'aria-current="step"':''}><span>2</span>Сервер</li><li><span>3</span>Люди</li></ol><p role="status">${network?'Ждём ответ сервера…':'Разреши доступ к микрофону в системном запросе.'}</p><button id="cancelJoin" type="button">Отменить подключение</button></section>`;
+  const summary=network?'Ждём ответ сервера…':'Дай доступ к микрофону в системном запросе.';
+  return `<section class="join-progress" aria-label="Ход подключения">
+    <ol>
+      <li ${network?'data-complete':'aria-current="step"'}><span>${icon(network?'check':'mic')}</span>Микрофон</li>
+      <li ${network?'aria-current="step"':''}><span>${icon('server')}</span>Сервер</li>
+      <li><span>${icon('headphones')}</span>Комната</li>
+    </ol>
+    <div class="vn-join-caption" role="status">
+      <b>${esc(state.roomTitle||state.roomId)}</b>
+      <p>${summary}</p>
+    </div>
+    <button id="cancelJoin" type="button" class="secondary-button">Отменить подключение</button>
+  </section>`;
 }
 function releaseCancelledJoin(joined) {
   return releaseJoinSession(joined?.peer?.id, joined?.token);
@@ -6819,4 +6849,7 @@ setInterval(()=>{
     }
   }
 },350);
-bootstrap();
+bootstrap().catch(error=>{
+  window.dispatchEvent(new Event('vn-launch-error'));
+  console.error('Не удалось запустить интерфейс',error.name);
+});

@@ -182,6 +182,12 @@ export function createToastCenter({document, setTimer=setTimeout, clearTimer=cle
 
 // Focus stays inside these short dialogs; detached triggers are never focused.
 export function bindDialog(wrap, close, initial) {
+  // An async action can disable the focused button. In that case Escape is
+  // dispatched to body, but the owner still has to release media/listeners.
+  wrap.addEventListener('veynelo-dismiss',event=>{
+    event.preventDefault();
+    close();
+  });
   wrap.addEventListener('keydown', event => {
     if (event.key === 'Escape') {event.preventDefault();event.stopPropagation();close();return;}
     if (event.key !== 'Tab') return;

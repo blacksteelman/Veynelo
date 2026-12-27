@@ -200,12 +200,21 @@ export async function measureMicrophone({state, openMicrophone, signal, report})
     return;
   }
   let stream, source;
+  // Stop owned capture immediately even if timers are clamped for a hidden webview.
+  const release=()=>{
+    if(active || !stream)return;
+    const owned=stream;
+    stream=null;
+    owned.getTracks().forEach(track=>track.stop());
+  };
   try {
     const timeout = AbortSignal.timeout(25000);
     const request = AbortSignal.any([signal, timeout]);
     stream = active ? previous : await captureMicrophone(
       (id,options) => openMicrophone(id,{...options,fallback:false}), selection, request
     );
+    if(signal.aborted)return;
+    if(!active)signal.addEventListener('abort',release,{once:true});
     const {context,raw} = stream.voxoraProcessing || {};
     const track = raw?.getAudioTracks()[0];
     if (!context || !track || track.readyState !== 'live') {
@@ -230,7 +239,8 @@ export async function measureMicrophone({state, openMicrophone, signal, report})
       for (const sample of samples) sum += sample * sample;
       const rms = Math.sqrt(sum / samples.length);
       peak = Math.max(peak, rms);
-      report('busy','Скажи пару слов. Уровень входа ' + Math.min(100, Math.round(rms*100)) + '%.',Math.min(1,rms/0.12),rms);
+      const db = rms>0.001 ? Math.round(20*Math.log10(rms))+' дБFS' : 'ниже −60 дБFS';
+      report('busy','Уровень входа '+db,Math.min(1,rms/0.12),rms);
       await new Promise(resolve => setTimeout(resolve,100));
     }
     if (signal.aborted) return;
@@ -242,7 +252,8 @@ export async function measureMicrophone({state, openMicrophone, signal, report})
     if (!signal.aborted) report('bad',microphoneErrorText(error?.name,{desktop:Boolean(window.voxoraDesktop?.desktop)}));
   } finally {
     source?.disconnect();
-    if (!active) stream?.getTracks().forEach(track => track.stop());
+    signal.removeEventListener('abort',release);
+    release();
   }
 }
 

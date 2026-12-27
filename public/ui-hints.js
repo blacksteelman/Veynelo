@@ -88,7 +88,11 @@ export function installDialogKeys(doc = document) {
     if (e.key === 'Escape' && !e.defaultPrevented) {
       // A pop-up layered above the dialog (emoji picker, mention list) closes first, by its own handler.
       if (doc.querySelector('.emoji-picker,.chat-mention-picker:not([hidden])')) return;
-      e.preventDefault(); const closer = m.querySelector(CLOSERS); if (closer) closer.click(); else m.remove();
+      e.preventDefault();
+      if (!m.dispatchEvent(new Event('veynelo-dismiss',{cancelable:true})))return;
+      const closer = m.querySelector(CLOSERS);
+      if (closer) closer.click();
+      else m.remove();
       return;
     }
     if (e.key !== 'Tab') return;

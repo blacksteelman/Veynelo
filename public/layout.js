@@ -8,38 +8,8 @@ const versioned = path => path + '?v=' + version;
 let peopleOpen = false;
 try { peopleOpen = localStorage.getItem('voxora-people-open') === '1'; } catch {}
 document.documentElement.classList.toggle('vx-presence-collapsed', !peopleOpen);
-const sheets = ['base','ui','glass','motion','themes','features','system'];
-for (const name of sheets) {
-  const link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = versioned('/' + name + '.css');
-  document.head.append(link);
-}
-
-const soundStyles = document.createElement('link');
-soundStyles.rel = 'stylesheet';
-soundStyles.href = versioned('/sound-draft.css');
-document.head.append(soundStyles);
-const workbench = document.createElement('link');
-workbench.rel = 'stylesheet';
-workbench.href = versioned('/workspace-ui.css');
-document.head.append(workbench);
-const supportStyle = document.createElement('link');
-supportStyle.rel = 'stylesheet';
-supportStyle.href = versioned('/support-report.css');
-document.head.append(supportStyle);
-const designSystem = document.createElement('link');
-designSystem.rel = 'stylesheet';
-designSystem.href = versioned('/veynelo-ds.css');
-document.head.append(designSystem);
-
-for(const sheet of ['system','home','studio','room','field','people','chat','video','movement','surfaces','preferences','identity','personal']) {
-  const link=document.createElement('link');
-  link.rel='stylesheet';
-  link.href='/next/'+sheet+'.css';
-  document.head.append(link);
-}
-
+// The stylesheet order is generated into index.html by tools/shell.mjs.
+// The parser can begin fetching styles before the module graph executes.
 // The native bridge adds server and legacy-profile controls to Settings.
 if (window.veyneloNative?.chooseServer) {
   const observer = new MutationObserver(() => {
@@ -79,14 +49,15 @@ const outcome=await upgradeAtStartup({
   busy:()=>Boolean(document.querySelector('.room-shell')||readSession())
 });
 if(outcome==='switching') {
-  const splash=document.querySelector('.vx-boot');
-  if(splash) {
-    const note=document.createElement('p');
-    note.textContent='Подключение к veynelo.ru…';
-    splash.append(note);
-  }
+  const status=document.getElementById('vnBootState');
+  if(status)status.textContent='Подключение к veynelo.ru…';
 } else {
   if (outcome==='failed' || outcome==='unavailable' || outcome==='deferred')
     document.documentElement.dataset.addressPending=outcome;
-  await import(versioned('/app.js'));
+  try {
+    await import(versioned('/app.js'));
+  } catch(error) {
+    window.dispatchEvent(new Event('vn-launch-error'));
+    throw error;
+  }
 }

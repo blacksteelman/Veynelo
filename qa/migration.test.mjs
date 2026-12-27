@@ -71,3 +71,16 @@ test('installer uses verified version and current origin, no control data in dia
  assert.equal(readyAction({inRoom:false,waitedMs:5100}),'install');
  assert.doesNotMatch(updateReport({state:{error:'private',path:'private'},token:'private',history:[{ts:'private'}]}),/private/);
 });
+
+test('saved roots with a trailing slash migrate once, service subpaths stay untouched',async()=>{
+  const page={origin:prev,pathname:'/',search:''};
+  const actions=[];
+  const desktop={desktop:true,getConnection:async()=>({mode:'remote',url:prev+'/'}),
+    connectToServer:async url=>{actions.push(url);return {ok:true};}};
+  assert.equal(await upgradeAtStartup({desktop,page}),'switching');
+  desktop.getConnection=async()=>({mode:'local',preferredUrl:prev+'/',error:'offline'});
+  assert.equal(await upgradeAtStartup({desktop,page:{origin:'http://localhost:8123'}}),'switching');
+  desktop.getConnection=async()=>({mode:'local',preferredUrl:prev+'/proxy',error:'offline'});
+  assert.equal(await upgradeAtStartup({desktop,page:{origin:'http://localhost:8123'}}),'current');
+  assert.deepEqual(actions,[OFFICIAL,OFFICIAL]);
+});

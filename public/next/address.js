@@ -47,14 +47,18 @@ export function linkOrigin(origin,preferred='') {
   }catch{return active;}
 }
 
+function officialRoot(input) {
+  const value=migrateEndpoint(input);
+  return value===OFFICIAL||value===OFFICIAL+'/';
+}
 export function startupTarget(current,connection) {
-  const old=migrateEndpoint(current)===OFFICIAL;
+  const old=officialRoot(current);
   const fallback=connection?.mode==='local'&&Boolean(connection.error)&&
-    migrateEndpoint(connection.preferredUrl)===OFFICIAL&&
+    officialRoot(connection.preferredUrl)&&
     /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(?::[0-9]+)?$/i.test(current);
   if(!old&&!fallback)return '';
   if(old&&connection&&connection.mode!=='remote')return '';
-  if(old&&connection?.url&&migrateEndpoint(connection.url)!==OFFICIAL)return '';
+  if(old&&connection?.url&&!officialRoot(connection.url))return '';
   return OFFICIAL;
 }
 function timeout(promise,ms) {
@@ -78,7 +82,7 @@ function invitationSuffix(page) {
 // /api/ready verification, persists the origin and owns WebView navigation.
 export async function upgradeAtStartup({page,desktop,busy=()=>false}) {
   const current=page.origin;
-  const old=migrateEndpoint(current)===OFFICIAL;
+  const old=officialRoot(current);
   if(busy())return 'deferred';
   if(!old&&(!desktop?.desktop||!/^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(?::[0-9]+)?$/i.test(current)))return 'current';
   try{

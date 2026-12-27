@@ -1,4 +1,5 @@
 // Real-time desktop updater toast and Settings diagnostics/control panel.
+import {reveal} from './next/move.js';
 export function readyAction({inRoom = false, waitedMs = 0, grace = 5000} = {}) {
   return inRoom ? 'wait' : waitedMs >= grace ? 'install' : 'countdown';
 }
@@ -81,16 +82,21 @@ export function installAppUpdateCard({desktop = globalThis.voxoraDesktop, icon =
   if (!desktop?.onUpdateState) return null;
   let card = null, last = null, readySince = 0, timer = 0, installing = false, shown = '', dismissedVersion = '';
   let autoInstall = !desktop.getSettings, saving = false, preferenceSeq = 0;
+  let disposed=false, updateSeq=0, failedAttempt='';
+  function clearCard() {
+    clearInterval(timer);
+    timer=0;card?.remove();card=null;shown='';
+  }
 
   function applyPref(enabled) {
-    if (autoInstall === enabled) return;
+    if (disposed || autoInstall === enabled) return;
     autoInstall = enabled;
     readySince = Date.now();
     if (!installing) step();
   }
 
   async function refreshPrefs() {
-    if (saving || !desktop.getSettings) return;
+    if (disposed || saving || !desktop.getSettings) return;
     const seq = ++preferenceSeq;
     try {
       const settings = await desktop.getSettings();
@@ -106,26 +112,33 @@ export function installAppUpdateCard({desktop = globalThis.voxoraDesktop, icon =
   });
 
   function paint(html, key, state) {
+    if(disposed)return;
     if (!card) {
       card = document.createElement('section');
       card.className = 'app-update-card';
       card.setAttribute('role', 'status');
       card.setAttribute('aria-live', 'polite');
       document.body.append(card);
+      reveal(card,'panel','bottom');
     }
     card.dataset.state = state;
     if (shown !== key) {
       shown = key;
       card.innerHTML = html;
       card.querySelector('[data-up-install]')?.addEventListener('click', () => install());
-      card.querySelector('[data-up-retry]')?.addEventListener('click', () => desktop.checkForUpdates?.());
+      card.querySelector('[data-up-retry]')?.addEventListener('click', async event => {
+        const button=event.currentTarget;
+        button.disabled=true;
+        try {
+          const seq=updateSeq;
+          const status=await desktop.checkForUpdates?.();
+          if(status && seq===updateSeq)render(status);
+        } catch {toast('Сервер обновлений не ответил','warn');}
+        finally {button.disabled=false;}
+      });
       card.querySelector('[data-up-later]')?.addEventListener('click', () => {
         dismissedVersion = last?.version || '1';
-        clearInterval(timer);
-        timer = 0;
-        card?.remove();
-        card = null;
-        shown = '';
+        clearCard();
       });
       card.querySelector('[data-up-setup]')?.addEventListener('click', () => {
         if(inRoom())return toast('Дождись завершения разговора','neutral');
@@ -136,7 +149,7 @@ export function installAppUpdateCard({desktop = globalThis.voxoraDesktop, icon =
   }
 
   async function install(automatic = false) {
-    if (installing) return;
+    if (disposed || installing) return;
     if (inRoom()) {
       toast('Установить обновление можно после выхода из комнаты', 'neutral');
       return;
@@ -144,29 +157,34 @@ export function installAppUpdateCard({desktop = globalThis.voxoraDesktop, icon =
     installing = true;
     clearInterval(timer);
     timer = 0;
+    const version=last?.version;
+    const blocked=()=>disposed||inRoom()||saving||(automatic&&!autoInstall)||!supportedReady(last)||
+      last.version!==version||dismissedVersion===version;
     try {
-      const version = last?.version;
       if (automatic) await refreshPrefs();
-      const blocked=()=>inRoom()||saving||(automatic&&!autoInstall)||!supportedReady(last)||
-        last.version!==version||dismissedVersion===version;
       if (await installWhenIdle(desktop,last,blocked))return;
+      if(!blocked()) {
+        failedAttempt=version;
+        toast('Установка не началась. Проверь состояние обновления в настройках.', 'warn');
+      }
     } catch (error) {
-      toast(error.message || 'Не удалось установить обновление', 'warn');
+      failedAttempt=version;
+      if(!disposed)toast(error?.message || 'Не удалось установить обновление', 'warn');
     }
     installing = false;
     readySince = Date.now();
-    if (last?.status === 'ready') watch();
+    if (!disposed && supportedReady(last)&&dismissedVersion!==last.version) {step();watch();}
   }
 
   function step() {
     const s = last;
-    if (!s || s.status !== 'ready' || dismissedVersion === s.version) return;
+    if (disposed || installing || !supportedReady(s) || dismissedVersion === s.version) return;
     const roomActive = Boolean(inRoom());
     const sizeText = s.size ? ` · ${fmtSize(s.size)}` : '';
-    const noteText = s.notes ? ` ${esc(s.notes)}` : '';
-    if (!autoInstall) {
+    const noteText = s.notes ? ` ${esc(String(s.notes).slice(0,240))}` : '';
+    if (!autoInstall || failedAttempt===s.version) {
       paint(
-        `<span class="app-update-mark">${icon('spark')}</span><div><b>Доступна VEYNELO ${esc(s.version)}${sizeText}</b><small>${roomActive ? 'Установка возможна после выхода из комнаты.' : 'Обновление проверено (Ed25519 + SHA-256) и готово к установке.'}${noteText}</small><div class="app-update-actions"><button type="button" class="primary" data-up-install ${roomActive ? 'disabled' : ''}>Установить</button><button type="button" class="secondary-button" data-up-later>Позже</button></div></div>`,
+        `<span class="app-update-mark">${icon('checkCircle')}</span><div><b>Доступна VEYNELO ${esc(s.version)}${sizeText}</b><small>${roomActive ? 'Установка возможна после выхода из комнаты.' : 'Проверка подписи и контрольной суммы завершена.'}${noteText}</small><div class="app-update-actions"><button type="button" class="primary" data-up-install ${roomActive ? 'disabled' : ''}>Установить</button><button type="button" class="secondary-button" data-up-later>Позже</button></div></div>`,
         'manual' + s.version + roomActive,
         'ready'
       );
@@ -176,26 +194,35 @@ export function installAppUpdateCard({desktop = globalThis.voxoraDesktop, icon =
     if (act === 'wait') {
       readySince = Date.now();
       return paint(
-        `<span class="app-update-mark">${icon('spark')}</span><div><b>VEYNELO ${esc(s.version)} готова${sizeText}</b><small>Поставится сразу после выхода из комнаты — разговор не прервётся.${noteText}</small></div>`,
+        `<span class="app-update-mark">${icon('checkCircle')}</span><div><b>VEYNELO ${esc(s.version)} готова${sizeText}</b><small>Установим после выхода из комнаты.</small><div class="app-update-actions"><button type="button" class="secondary-button" data-up-later>Отложить обновление</button></div></div>`,
         'wait' + s.version,
         'ready'
       );
     }
     paint(
-      `<span class="app-update-mark">${icon('spark')}</span><div><b>VEYNELO ${esc(s.version)} готова${sizeText}</b><small>${esc(s.notes || 'Целостность проверена.')} Перезапуск через несколько секунд.</small><div class="app-update-actions"><button type="button" class="primary" data-up-install>Установить сейчас</button><button type="button" class="secondary-button" data-up-later>Позже</button></div></div>`,
+      `<span class="app-update-mark">${icon('checkCircle')}</span><div><b>VEYNELO ${esc(s.version)} готова${sizeText}</b><small>Перезапуск <span data-up-remain></span>${noteText}</small><div class="app-update-actions"><button type="button" class="primary" data-up-install>Установить сейчас</button><button type="button" class="secondary-button" data-up-later>Позже</button></div></div>`,
       'go' + s.version,
       'ready'
     );
+    const countdown=card?.querySelector('[data-up-remain]');
+    if(countdown){
+      const seconds=Math.ceil(Math.max(0,grace-(Date.now()-readySince))/1000);
+      const text=seconds?'через '+seconds+' с.':'сейчас.';
+      if(countdown.textContent!==text)countdown.textContent=text;
+    }
     if (act === 'install') install(true);
   }
 
-  const watch = () => { if (!timer) timer = setInterval(step, 1000); };
+  const watch = () => { if (!timer && !disposed && !installing) timer = setInterval(step, 1000); };
 
   function render(s) {
+    if(disposed)return;
+    ++updateSeq;
     if (s?.status==='ready' && !supportedReady(s))
       s={status:'error',error:'Получена неподдерживаемая версия обновления.'};
     if (last?.version !== s?.version || last?.status !== 'ready') readySince = 0;
     last = s;
+    if(s?.status==='ready'&&dismissedVersion===s.version){clearCard();return;}
     if (s?.status === 'needs-setup' && /^17\.\d+\.\d+$/.test(s.version)) {
       clearInterval(timer);
       timer = 0;
@@ -219,6 +246,7 @@ export function installAppUpdateCard({desktop = globalThis.voxoraDesktop, icon =
       );
     }
     if (s?.status === 'verifying') {
+      clearInterval(timer);timer=0;
       return paint(
         `<span class="app-update-mark">${icon('shield')}</span><div><b>Проверяем VEYNELO ${esc(s.version)}</b><small>Сверка цифровой подписи Ed25519 и контрольной суммы SHA-256…</small></div>`,
         'verify' + s.version,
@@ -230,26 +258,22 @@ export function installAppUpdateCard({desktop = globalThis.voxoraDesktop, icon =
       return paint(`<span class="app-update-mark">${icon('download')}</span><div><b>Устанавливаем VEYNELO ${esc(s.version)}</b><small>Приложение перезапустится автоматически</small></div>`,'install'+s.version,'installing');
     }
     if (!s || (s.status !== 'downloading' && s.status !== 'ready')) {
-      clearInterval(timer);
-      timer = 0;
-      card?.remove();
-      card = null;
-      shown = '';
-      return;
+      clearCard();return;
     }
     if (s.status === 'downloading') {
+      clearInterval(timer);timer=0;
       const pct = percent(s.progress);
-      const sz = s.size ? ` · ${fmtSize(s.downloaded || 0)} / ${fmtSize(s.size)}` : '';
+      const sz = s.size ? ` · ${(fmtSize(s.downloaded) || '0 КБ')} / ${fmtSize(s.size)}` : '';
       const bar=card?.querySelector('.app-update-bar');
       if(bar && card.dataset.state==='downloading' && card.dataset.version===String(s.version)){
-        bar.firstElementChild.style.width=pct+'%';
+        if(bar.getAttribute('aria-valuenow')!==String(pct))bar.firstElementChild.style.transform='scaleX('+(pct/100)+')';
         bar.setAttribute('aria-valuenow',String(pct));
         const status=card.querySelector('small'),text=`${pct}%${sz} · можно продолжать разговор`;
         if(status.textContent!==text)status.textContent=text;
         return;
       }
       paint(
-        `<span class="app-update-mark">${icon('refresh')}</span><div><b>Скачиваем VEYNELO ${esc(s.version)}</b><small>${pct}%${sz} · можно продолжать разговор</small><i class="app-update-bar" role="progressbar" aria-label="Загрузка обновления" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><em style="width:${pct}%"></em></i></div>`,
+        `<span class="app-update-mark">${icon('refresh')}</span><div><b>Скачиваем VEYNELO ${esc(s.version)}</b><small>${pct}%${sz} · можно продолжать разговор</small><i class="app-update-bar" role="progressbar" aria-label="Загрузка обновления" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><em style="transform:scaleX(${pct/100})"></em></i></div>`,
         'dl' + s.version + pct,
         'downloading'
       );
@@ -265,14 +289,22 @@ export function installAppUpdateCard({desktop = globalThis.voxoraDesktop, icon =
   const unsubscribe=desktop.onUpdateState(render);
   function check() {
     refreshPrefs();
-    desktop.getUpdateState?.().then(render).catch(() => {});
-    desktop.getUpdateNote?.().then(note => { if (note) toast(note, 'warn'); }).catch(() => {});
+    const seq=updateSeq;
+    // IPC push has precedence over an older in-flight poll.
+    if(desktop.getUpdateState)Promise.resolve().then(()=>desktop.getUpdateState()).then(s=>{
+      if(seq===updateSeq)render(s);
+    }).catch(()=>{});
+    if(desktop.getUpdateNote)Promise.resolve().then(()=>desktop.getUpdateNote()).then(note=>{
+      if(!disposed && note)toast(note,'warn');
+    }).catch(()=>{});
   }
-  desktop.onUpdateNote?.(note => toast(note, 'warn'));
+  const offNote=desktop.onUpdateNote?.(note => {if(!disposed)toast(note,'warn');});
   check();
   const watchTimer=setInterval(check,15*60*1000);
   return {render,dispose(){
-    clearInterval(timer);clearInterval(watchTimer);card?.remove();
+    disposed=true;++updateSeq;++preferenceSeq;
+    clearCard();clearInterval(watchTimer);
+    if(typeof offNote==='function')offNote();
     if(typeof unsubscribe==='function')unsubscribe();
     preferenceChange.delete(desktop);
   }};
@@ -292,7 +324,7 @@ export function mountUpdateSettingsPanel(host, {
 
   let diag = null;
   let settings = {autoCheckUpdates: true, autoInstallUpdates: true};
-  let busy = false, saving = false, revision = 0;
+  let busy = false, saving = false, revision = 0, stateSeq=0;
   let disposed = false;
 
   const badgeText = s => {
@@ -311,7 +343,9 @@ export function mountUpdateSettingsPanel(host, {
 
   function draw() {
     if (disposed || !host.isConnected) return;
-    const s = diag?.state || {};
+    const raw = diag?.state || {};
+    const s = raw.status==='ready' && !supportedReady(raw)
+      ? {status:'error',error:'Получена неподдерживаемая версия обновления.'} : raw;
     const current = diag?.currentVersion || globalThis.veyneloNative?.version || clientVersion || '—';
     const [badge, tone] = badgeText(s);
     const pct = percent(s.progress);
@@ -321,7 +355,7 @@ export function mountUpdateSettingsPanel(host, {
     const infoLine = s.status === 'ready'
       ? `Версия ${esc(s.version)}${s.size ? ` (${fmtSize(s.size)})` : ''} проверена (Ed25519 + SHA-256). ${roomActive ? 'Для установки выйди из комнаты.' : 'Готова к установке и перезапуску.'}`
       : s.status === 'downloading'
-        ? `Загрузка VEYNELO ${esc(s.version)}: ${pct}% (${fmtSize(s.downloaded || 0)} / ${fmtSize(s.size)})`
+        ? `Загрузка VEYNELO ${esc(s.version)}: ${pct}% (${(fmtSize(s.downloaded) || '0 КБ')} / ${fmtSize(s.size)})`
         : s.status === 'verifying'
           ? `Проверяем Ed25519-подпись и SHA-256 для VEYNELO ${esc(s.version)}…`
           : s.status === 'error'
@@ -332,18 +366,22 @@ export function mountUpdateSettingsPanel(host, {
                 ? `Установлена актуальная версия VEYNELO ${esc(current)}.`
                 : 'Проверка доступных обновлений с подключённого сервера HTTPS.';
 
+    const open=Array.from(host.querySelectorAll('details'),d=>d.open);
+    const controls='button,input,summary';
+    const focused=[...host.querySelectorAll(controls)].indexOf(host.ownerDocument.activeElement);
+    const hiddenSettings=!(desktop.getSettings && desktop.setSettings);
     host.innerHTML = `
       <div class="vx-updater-box">
         <div class="vx-updater-head">
           <div>
             <b>Автообновление Windows-клиента</b>
-            <small>Текущая версия: ${esc(current)}${manifestHost(diag?.manifestUrl)}</small>
+            <small>Текущая версия ${esc(current)}${manifestHost(diag?.manifestUrl)}</small>
           </div>
           <span class="mini-status ${tone === 'ok' ? 'ok' : tone === 'bad' ? 'bad' : ''}">${esc(badge)}</span>
         </div>
         <p class="vx-updater-status">${infoLine}</p>
-        ${s.notes ? `<p class="vx-updater-notes"><b>Что нового:</b> ${esc(s.notes)}</p>` : ''}
-        ${s.status === 'downloading' ? `<div class="vx-updater-progress"><i style="width:${pct}%"></i></div>` : ''}
+        ${s.notes ? `<p class="vx-updater-notes"><b>Что нового</b> ${esc(String(s.notes).slice(0,1600))}</p>` : ''}
+        ${s.status === 'downloading' ? `<div class="vx-updater-progress" role="progressbar" aria-label="Загрузка обновления" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="transform:scaleX(${pct/100})"></i></div>` : ''}
         <div class="vx-updater-actions">
           <button type="button" class="primary" data-vx-check ${busy || ['checking','downloading','verifying','installing'].includes(s.status) ? 'disabled' : ''}>Проверить обновления</button>
           ${s.status === 'ready' ? `<button type="button" class="secondary-button" data-vx-install ${roomActive ? 'disabled title="Доступно после выхода из комнаты"' : ''}>Установить и перезапустить</button>` : ''}
@@ -367,6 +405,9 @@ export function mountUpdateSettingsPanel(host, {
         ${history.length ? `<details class="about-licenses vx-updater-history"><summary>История обновлений (${history.length})</summary><ul>${history.slice(0, 8).map(item => `<li><b>${esc(item.status === 'installed' ? 'Установлено' : 'Сбой')} → ${esc(item.toVersion || '—')}</b> <small>${esc(fmtTime(item.ts))}</small>${reportErrors.has(item.errorCode) ? ` — ${esc(item.errorCode)}` : ''}</li>`).join('')}</ul></details>` : ''}
       </div>`;
 
+    if(hiddenSettings)host.querySelectorAll('.toggle-row').forEach(el=>el.remove());
+    host.querySelectorAll('details').forEach((d,i)=>{d.open=Boolean(open[i]);});
+    if(focused>=0)host.querySelectorAll(controls)[focused]?.focus({preventScroll:true});
     host.querySelector('[data-vx-check]')?.addEventListener('click', runCheck);
     host.querySelector('[data-vx-retry]')?.addEventListener('click', runCheck);
     host.querySelector('[data-vx-install]')?.addEventListener('click', async () => {
@@ -405,7 +446,12 @@ export function mountUpdateSettingsPanel(host, {
       try {
         // Older desktop versions require the whole settings object.
         const current = await desktop.getSettings();
-        settings = await desktop.setSettings({...current, [key]: el.checked});
+        const request={...current,[key]:el.checked};
+        const result=await desktop.setSettings(request);
+        if(result===false||result?.ok===false)throw new Error('Изменение настройки отклонено');
+        const confirmed=result && key in Object(result)?result:await desktop.getSettings();
+        if(!confirmed||confirmed[key]!==el.checked)throw new Error('Не удалось подтвердить сохранение настройки');
+        settings={...settings,...confirmed};
       } catch (err) {
         toast(err.message || 'Не удалось сохранить настройку', 'warn');
       } finally {
@@ -420,14 +466,14 @@ export function mountUpdateSettingsPanel(host, {
   }
 
   async function loadDiag() {
-    const seq = ++revision;
+    const seq = ++revision, before=stateSeq;
     try {
       const [d, cfg] = await Promise.all([
         desktop.getUpdateDiagnostics?.() ?? desktop.getUpdateState?.().then(state => ({state})),
         desktop.getSettings?.(),
       ]);
       if (seq !== revision || disposed) return;
-      if (d) diag = d;
+      if (d) diag = before===stateSeq?d:{...d,state:diag?.state};
       if (cfg && !saving) settings = {...settings, ...cfg};
       draw();
     } catch {
@@ -436,11 +482,16 @@ export function mountUpdateSettingsPanel(host, {
   }
 
   async function runCheck() {
-    if (busy) return;
-    busy = true;
+    if (busy||disposed) return;
+    const before=stateSeq;
+    busy=true;
+    draw();
     try {
       const state = await (desktop.checkForUpdates?.() ?? desktop.getUpdateState?.());
-      if (state) diag = {...(diag || {}), state};
+      if (state && before===stateSeq) {
+        ++stateSeq;
+        diag = {...(diag || {}), state};
+      }
     } catch (err) {
       toast(err.message || 'Не удалось проверить обновления', 'warn');
     } finally {
@@ -450,10 +501,29 @@ export function mountUpdateSettingsPanel(host, {
   }
 
   const unsub = desktop.onUpdateState?.(state => {
+    if(disposed)return;
+    ++stateSeq;
+    const prior=diag?.state;
     diag = {...(diag || {}), state};
+    // Progress pushes may arrive per block. Keep focus, disclosure state and
+    // checkbox nodes stable throughout a single download.
+    const track=host.querySelector('.vx-updater-progress');
+    if(track && state?.status==='downloading' && prior?.status==='downloading'
+      && state.version===prior.version && state.notes===prior.notes){
+      const pct=percent(state.progress);
+      if(track.getAttribute('aria-valuenow')!==String(pct)){
+        track.setAttribute('aria-valuenow',String(pct));
+        track.firstElementChild.style.transform='scaleX('+(pct/100)+')';
+        host.querySelector('.mini-status').textContent=badgeText(state)[0];
+      }
+      const value=`Загрузка VEYNELO ${state.version}: ${pct}% (${fmtSize(state.downloaded)||'0 КБ'} / ${fmtSize(state.size)})`;
+      const label=host.querySelector('.vx-updater-status');
+      if(label.textContent!==value)label.textContent=value;
+      return;
+    }
     draw();
     if (state?.status && !['checking', 'downloading', 'verifying'].includes(state.status)) loadDiag();
   });
   loadDiag();
-  return () => { disposed = true; unsub?.(); };
+  return () => { disposed = true; if(typeof unsub==='function')unsub(); };
 }

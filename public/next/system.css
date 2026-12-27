@@ -159,3 +159,8 @@
 .vn-popover svg {width:17px;height:17px}
 .vn-popover .vn-end {margin-inline-start:auto}
 .vn-fluent {width:1.18em;height:1.18em;display:inline-block;vertical-align:-.23em;object-fit:contain;pointer-events:none}
+
+@layer vn-bridge {
+ /* The former full-width shine creates off-screen overflow after a click. */
+ button.primary::before {content:none!important;display:none!important;animation:none!important}
+}
