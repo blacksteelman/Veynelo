@@ -78,7 +78,7 @@ import {installFrameDrag} from './frame-drag.js';
 import {installTouchGestures} from './touch-gestures.js';
 
 import {listenKey, readListening, saveListening, listeningControl, bindListening, reflectListening, mountBeforeRoom} from './next/before-room.js';
-import {VIEWS_KEY, readViews, rememberView, viewFor} from './room-views.js';
+import {VIEWS_KEY, ROOM_VIEW_MODES, initialRoomView, readViews, rememberView, viewFor} from './room-views.js';
 installLobbyKeys(); installNavWidth();
 let workspaceLayoutCleanup=null;
 import {installAvatarStill} from './avatar-still.js';
@@ -234,7 +234,7 @@ const state = {
   glowIntensity: Math.max(20, Math.min(100, Number(localStorage.getItem('voxora-glow') || 78))),
   compactRoom: localStorage.getItem('voxora-compact-room') === '1',
   // 7.3 introduces the live field; switch to it once, afterwards the user's choice persists.
-  roomView: (() => { try { if (!localStorage.getItem('voxora-field-intro')) { localStorage.setItem('voxora-field-intro', '1'); localStorage.setItem('voxora-room-view', 'field'); return 'field'; } } catch {} return localStorage.getItem('voxora-room-view') || (localStorage.getItem('voxora-compact-room') === '1' ? 'compact' : 'grid'); })(),
+  roomView: initialRoomView(localStorage),
   roomScene: localStorage.getItem('voxora-room-scene') || 'aurora',
   // «Максимум» by default; a weak machine (few cores, little memory, integrated graphics) starts on «Авто».
   performanceMode: localStorage.getItem('voxora-performance-mode') || (weakMachine() ? 'auto' : 'full'),
@@ -962,7 +962,6 @@ const ROOM_SCENES = ['aurora','nebula','horizon','grid','void'];
 const ROOM_MOODS = ['aurora','nebula','horizon','grid','void'];
 const ROOM_EMBLEMS = ROOM_MARKS; // '✦' = first letter; icon ids otherwise (see brand.js)
 const PERFORMANCE_MODES = ['auto','full','balanced','eco'];
-const ROOM_VIEW_MODES = ['field','grid','stage','compact'];
 const AUDIO_QUALITY_MODES = ['auto','studio','balanced','economy'];
 function safeChoice(value, choices, fallback) { return choices.includes(String(value || '')) ? String(value) : fallback; }
 function localProfile() {
@@ -1058,7 +1057,7 @@ function applyAppearance() {
   state.uiTheme = safeChoice(state.uiTheme, UI_THEMES, 'obsidian');
   state.uiAccent = safeChoice(state.uiAccent, PROFILE_ACCENTS, 'violet');
   state.roomScene = safeChoice(state.roomScene, ROOM_SCENES, 'aurora');
-  state.roomView = safeChoice(state.roomView, ROOM_VIEW_MODES, state.compactRoom ? 'compact' : 'grid');
+  state.roomView = safeChoice(state.roomView, ROOM_VIEW_MODES, state.compactRoom ? 'compact' : 'field');
   state.compactRoom = state.roomView === 'compact';
   state.performanceMode = safeChoice(state.performanceMode, PERFORMANCE_MODES, 'auto');
   state.effectiveFx = resolvedPerformanceMode();
@@ -6315,7 +6314,7 @@ function runRoomViewTransition(change) {
   else if(state.roomView!=='field')animateArrival(cards,{stagger:20});
 }
 function setRoomView(value) {
-  const next=safeChoice(value,ROOM_VIEW_MODES,'grid');
+  const next=safeChoice(value,ROOM_VIEW_MODES,'field');
   if(state.roomView===next)return;
   selectSegment(document.getElementById('vnViews'),next);
   runRoomViewTransition(() => {

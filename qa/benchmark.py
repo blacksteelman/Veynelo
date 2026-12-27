@@ -58,7 +58,9 @@ def run(origin,pid,include_audio=True):
         result={'chromium':b.version,'platform':platform.system()+' '+platform.machine(),'viewport':[1440,900]}
         startup=[]
         for i in range(4):
-            p=client(b)
+            # The benchmark historically used the stock 'intro seen' fallback.
+            # Pin that view in both builds so a new default is not a CPU win/loss.
+            p=client(b,prefs={'voxora-room-view':'grid'})
             p.add_init_script("""const markWhenReady=()=>{
               const el=document.querySelector('#newRoomRail');
               if(el && el.getBoundingClientRect().width>0){
@@ -98,7 +100,9 @@ def run(origin,pid,include_audio=True):
             p.wait_for_timeout(1300)
         if include_audio:
             create(p,title='Замер связи')
-            q=client(b);join(q,p.url);p.bring_to_front();wait_audio(p);wait_audio(q)
+            q=client(b,prefs={'voxora-room-view':'grid'});join(q,p.url);p.bring_to_front();wait_audio(p);wait_audio(q)
+            result['views']=[page.evaluate("document.documentElement.dataset.roomView") for page in (p,q)]
+            assert result['views']==['grid','grid']
             p.wait_for_timeout(2300)
             result['call']=period(p,cdp,bcdp,server,8)
             result['webrtc']=[page.evaluate('__voxoraDebug.voiceStats()') for page in [p,q]]

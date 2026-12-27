@@ -82,3 +82,24 @@ test('sound window choice excludes ambiguous or malformed IPC entries',()=>{
   assert.deepEqual([...choices],[['2','Редактор звука'],['window:3','<b>Test</b>']]);
   assert.equal(uniqueWindows({}).size,0);
 });
+
+import {initialRoomView,ROOM_VIEW_MODES,viewFor} from '../public/room-views.js';
+
+test('the circle is the unchosen view, independent of the old introduction flag',()=>{
+  for(const flag of ['1','',null])for(const view of [...ROOM_VIEW_MODES,null,'newer'])for(const compact of ['0','1']){
+    const data={'voxora-room-view':view,'voxora-compact-room':compact,'voxora-field-intro':flag};
+    const storage={getItem:k=>data[k],setItem:(k,v)=>data[k]=v};
+    const result=ROOM_VIEW_MODES.includes(view)?view:compact==='1'?'compact':'field';
+    assert.equal(initialRoomView(storage),result);
+    assert.equal(initialRoomView(storage),result);
+    assert.equal(data['voxora-room-view'],view||result);
+    assert.equal(data['voxora-field-intro'],'1');
+    assert.equal(viewFor({studio:'stage'},'studio',ROOM_VIEW_MODES,result),'stage');
+    assert.equal(viewFor({studio:'stage'},'other',ROOM_VIEW_MODES,result),result);
+  }
+});
+
+test('read-only preferences preserve an explicit view even if setting the legacy flag throws',()=>{
+  assert.equal(initialRoomView({getItem:k=>k==='voxora-room-view'?'stage':null,setItem:()=>{throw Error('quota')}}),'stage');
+  assert.equal(initialRoomView(null),'field');
+});
