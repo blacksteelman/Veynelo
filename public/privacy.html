@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c0e13">
+  <meta name="description" content="Политика конфиденциальности VEYNELO: какие данные хранятся на устройстве и на сервере.">
+  <title>Конфиденциальность · VEYNELO</title>
+  <link rel="icon" href="/icon-192.png">
+  <link rel="stylesheet" href="/site.css">
+</head>
+<body>
+  <header class="site-header shell">
+    <a class="brand" href="/welcome"><img src="/icon-192.png" width="34" height="34" alt="">VEYNELO</a>
+    <nav aria-label="Навигация">
+      <a href="/features">Возможности</a>
+      <a href="/download">Скачать</a>
+      <a href="/beta">Бета-тест</a>
+      <a href="/changelog">Обновления</a>
+      <a href="/faq">FAQ</a>
+      <a href="/status">Статус</a>
+      <a href="/support">Поддержка</a>
+      <a class="nav-cta" href="/">Открыть приложение</a>
+    </nav>
+  </header>
+
+  <main class="shell">
+    <section class="page-head">
+      <span class="eyebrow">Приватность и данные</span>
+      <h1>Политика конфиденциальности VEYNELO</h1>
+      <p class="lead">Мы собираем минимум технических данных, нужных для работы голосовой связи и стабильности сервиса, и не встраиваем рекламные трекеры.</p>
+    </section>
+
+    <section class="panel">
+      <h2>1. Данные на вашем устройстве</h2>
+      <p>Настройки интерфейса, выбранное оформление, имя в комнате, локальный ключ участника и параметры микрофона хранятся локально в браузере или профиле клиента Windows (<code>localStorage</code> и папка профиля приложения).</p>
+    </section>
+
+    <section class="panel">
+      <h2>2. Голосовой трафик и сеть</h2>
+      <p>Голос и видеопоток передаются напрямую между участниками по WebRTC (DTLS/SRTP). Когда прямое P2P-соединение невозможно из-за NAT, трафик маршрутизируется через TURN-ретранслятор узла без записи аудиопотока на диск.</p>
+    </section>
+
+    <section class="panel">
+      <h2>3. Аккаунты, сообщения и отзывы</h2>
+      <ul>
+        <li>Регистрация аккаунта необязательна для голосовых комнат. При создании аккаунта сервер хранит имя профиля, криптографический хеш пароля, друзей и сообщения личных/сохранённых каналов в базе данных выбранного вами сервера.</li>
+        <li>Временные текстовые каналы и сообщения комнат хранятся согласно политике конкретного сервера (или в памяти до закрытия временной комнаты).</li>
+        <li>Отправка формы на странице <a href="/support">Поддержка</a> сохраняет текст обращения, категорию, версию клиента и необязательный контакт в журнал <code>feedback.jsonl</code> на сервере для разбора ошибок.</li>
+      </ul>
+    </section>
+
+    <section class="panel">
+      <h2>4. Отсутствие сторонней аналитики</h2>
+      <p>Веб-сайт и приложение VEYNELO не подключают рекламные сети и сторонние скрипты отслеживания; заголовки ответа используют строгий <code>Referrer-Policy: no-referrer</code> и <code>Content-Security-Policy</code>.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell">
+      <p class="footer-copy">VEYNELO · <a href="/welcome">Главная</a> · <a href="/terms">Условия использования</a> · <a href="/support">Поддержка</a></p>
+    </div>
+  </footer>
+</body>
+</html>

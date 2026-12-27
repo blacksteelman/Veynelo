@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c0e13">
+  <meta name="description" content="Все возможности VEYNELO: голосовая связь WebRTC + Opus, RNNoise, демонстрация экрана, совместный просмотр, саундборд и приложение Windows.">
+  <title>Возможности VEYNELO</title>
+  <link rel="icon" href="/icon-192.png">
+  <link rel="stylesheet" href="/site.css">
+</head>
+<body>
+  <header class="site-header shell">
+    <a class="brand" href="/welcome"><img src="/icon-192.png" width="34" height="34" alt="">VEYNELO</a>
+    <nav aria-label="Навигация">
+      <a href="/features" aria-current="page">Возможности</a>
+      <a href="/download">Скачать</a>
+      <a href="/beta">Бета-тест</a>
+      <a href="/changelog">Обновления</a>
+      <a href="/faq">FAQ</a>
+      <a href="/status">Статус</a>
+      <a href="/support">Поддержка</a>
+      <a class="nav-cta" href="/">Открыть приложение</a>
+    </nav>
+  </header>
+
+  <main class="shell">
+    <section class="page-head">
+      <span class="eyebrow">Функциональность версии 17.0.41</span>
+      <h1>Создано для голосового общения в играх</h1>
+      <p class="lead">Каждый компонент VEYNELO работает с минимальными накладными расходами: от встроенного UDP STUN/TURN на Rust до аппаратно-бережного интерфейса.</p>
+    </section>
+
+    <div class="site-grid">
+      <article class="site-card">
+        <span class="tag">Аудио и WebRTC</span>
+        <h2>Чистый голос и низкая задержка</h2>
+        <ul>
+          <li>Прямое соединение WebRTC P2P с автоматическим резервным TURN-маршрутом.</li>
+          <li>Модули обработки шума RNNoise и настраиваемый шумоподавляющий порог.</li>
+          <li>Индивидуальная громкость собеседников от 0% до 200%, режим «Соло» и отключение звука комнаты.</li>
+          <li>Вход «только слушать» и подхват микрофона на лету, если устройство не подключено сразу.</li>
+          <li>Режим «Говорить по клавише» (Push-to-Talk) с выбором удобной клавиши.</li>
+        </ul>
+      </article>
+
+      <article class="site-card">
+        <span class="tag">Совместная активность</span>
+        <h2>Экран, видео, музыка и саундборд</h2>
+        <ul>
+          <li>Демонстрация экрана или окна приложения с настройками битрейта и частоты кадров.</li>
+          <li>«Смотреть вместе» — синхронизированное воспроизведение видео и трансляций в комнате.</li>
+          <li>Интеграция текущей музыки в Windows-клиенте через системный GSMTC и мини-карточки в комнате.</li>
+          <li>Встроенный саундборд со звуками и загрузкой собственных аудиоклипов с обрезкой.</li>
+        </ul>
+      </article>
+
+      <article class="site-card">
+        <span class="tag">Общение и комнаты</span>
+        <h2>Чат, каналы, друзья и права</h2>
+        <ul>
+          <li>Временные и сохранённые текстовые каналы комнаты, ответы, реакции, опросы и обмен файлами.</li>
+          <li>Приглашения по короткой ссылке <code>/i/...</code> с защитой комнаты по паролю или закрытием входа.</li>
+          <li>Очередь поднятых рук и модерация участников для владельца комнаты.</li>
+          <li>Опциональный аккаунт для постоянного списка друзей, заметок о контактах и личных сообщений.</li>
+        </ul>
+      </article>
+
+      <article class="site-card">
+        <span class="tag">Производительность и стиль</span>
+        <h2>Темы оформления и клиент Windows</h2>
+        <ul>
+          <li>В круге участников можно придвинуть друга ближе, чтобы слышать его громче. Изменение слышно только тебе.</li>
+          <li>Палитры тёмная и светлая, темы «VEYNELO Default», «Полночь», «OLED», «Графит», «Аврора», «Олива» и режим экономии эффектов для FPS.</li>
+          <li>Настольный клиент Windows на базе Rust + WebView2 с компактным оверлеем, системными уведомлениями и автообновлением с проверкой SHA-512.</li>
+          <li>Единый серверный бинарник на Rust для собственного хостинга с простым захватом прав владельца.</li>
+        </ul>
+      </article>
+    </div>
+
+    <div class="callout">
+      <p>Готовы попробовать? <a href="/">Войдите через браузер за один клик</a> или <a href="/download">скачайте установщик Windows</a>.</p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="/welcome"><img src="/icon-192.png" width="28" height="28" alt="">VEYNELO</a>
+          <p>Голосовое общение без VPN и лишних настроек.</p>
+        </div>
+        <div class="footer-links">
+          <div class="footer-col">
+            <strong>Продукт</strong>
+            <a href="/">Приложение</a>
+            <a href="/download">Скачать</a>
+            <a href="/changelog">Обновления</a>
+          </div>
+          <div class="footer-col">
+            <strong>Бета и помощь</strong>
+            <a href="/beta">Бета-тест</a>
+            <a href="/status">Статус сервера</a>
+            <a href="/faq">FAQ</a>
+            <a href="/support">Поддержка</a>
+          </div>
+          <div class="footer-col">
+            <strong>Проект</strong>
+            <a href="/about">О VEYNELO</a>
+            <a href="/privacy">Конфиденциальность</a>
+            <a href="/terms">Условия</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

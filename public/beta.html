@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c0e13">
+  <meta name="description" content="Закрытое бета-тестирование VEYNELO: как подключиться, что проверять и куда отправлять отзывы.">
+  <title>Закрытое бета-тестирование · VEYNELO</title>
+  <link rel="icon" href="/icon-192.png">
+  <link rel="stylesheet" href="/site.css">
+</head>
+<body>
+  <header class="site-header shell">
+    <a class="brand" href="/welcome"><img src="/icon-192.png" width="34" height="34" alt="">VEYNELO</a>
+    <nav aria-label="Навигация">
+      <a href="/features">Возможности</a>
+      <a href="/download">Скачать</a>
+      <a href="/beta" aria-current="page">Бета-тест</a>
+      <a href="/changelog">Обновления</a>
+      <a href="/faq">FAQ</a>
+      <a href="/status">Статус</a>
+      <a href="/support">Поддержка</a>
+      <a class="nav-cta" href="/">Открыть приложение</a>
+    </nav>
+  </header>
+
+  <main class="shell">
+    <section class="site-hero">
+      <span class="eyebrow">Закрытый бета-тест · Платформа 17.0.41</span>
+      <h1>Помогите сделать VEYNELO лучше</h1>
+      <p class="lead">После перехода на ядро Rust (версия 17) мы расширяем тестирование с компании друзей на первых независимых игроков. Главная цель беты — проверить качество голоса в разных сетях, стабильность клиента Windows и удобство интерфейса.</p>
+      <div class="actions">
+        <a class="button primary" href="/">Войти в тестовую комнату</a>
+        <a class="button" href="/download">Скачать Windows x64</a>
+        <a class="button" href="/support">Отправить отзыв</a>
+      </div>
+    </section>
+
+    <div class="site-grid cols-2">
+      <article class="site-card">
+        <span class="tag beta">Что особенно важно проверить</span>
+        <h2>Сценарии бета-тестирования</h2>
+        <ul>
+          <li>Длительные голосовые сессии в играх без просадок FPS и деградации звука.</li>
+          <li>Переход с прямого P2P на резервный TURN-ретранслятор при смене сети или строгом NAT.</li>
+          <li>Вход без микрофона («только слушать») и последующее подключение микрофона внутри комнаты.</li>
+          <li>Удобство круговой комнаты и управления звонком на компьютере и телефоне.</li>
+        </ul>
+      </article>
+
+      <article class="site-card">
+        <span class="tag">Как сообщить о проблеме</span>
+        <h2>Обратная связь без лишней волокиты</h2>
+        <ol>
+          <li>Внутри комнаты или лобби откройте «Настройки» → «Сеть» или «Проверка», чтобы увидеть состояние P2P/TURN, битрейт и джиттер.</li>
+          <li>Перейдите на страницу <a href="/support">Поддержка</a>.</li>
+          <li>Кратко опишите шаги воспроизведения и нажмите «Подготовить отчёт» → «Отправить разработчикам» (или скачайте <code>.txt</code>).</li>
+        </ol>
+      </article>
+    </div>
+
+    <section class="panel" aria-labelledby="beta-scope-title">
+      <h2 id="beta-scope-title">Честный статус текущего этапа</h2>
+      <ul>
+        <li>Публичный релиз установщика требует сборки с подписью и хостинга обновлений, поэтому на части узлов установщик может быть временно скрыт — веб-клиент всегда доступен в браузере.</li>
+        <li>Мобильные приложения ещё не выпускались; в браузере на телефоне интерфейс полностью адаптирован под ширину экрана.</li>
+        <li>При обновлении серверного узла активные звонки кратковременно переподключаются.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="/welcome"><img src="/icon-192.png" width="28" height="28" alt="">VEYNELO</a>
+          <p>Спасибо каждому участнику закрытого бета-теста.</p>
+        </div>
+        <div class="footer-links">
+          <div class="footer-col">
+            <strong>Участие</strong>
+            <a href="/">Запустить в браузере</a>
+            <a href="/download">Скачать для Windows</a>
+            <a href="/support">Отправить отчёт</a>
+          </div>
+          <div class="footer-col">
+            <strong>Информация</strong>
+            <a href="/changelog">Что нового</a>
+            <a href="/status">Статус сервера</a>
+            <a href="/privacy">Конфиденциальность</a>
+            <a href="/terms">Условия</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

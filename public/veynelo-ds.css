@@ -1,0 +1,1777 @@
+/* VEYNELO Design System (veynelo-ds.css) — Reference-driven layout, spacing, typography & component polish
+   STRICT RULE: Preserve VEYNELO's original color palette and ALL 13 themes (including Light/Dark modes).
+   Never overwrite theme colors with imposed graphite/gray/black/blue palettes. */
+
+[hidden] { display: none !important; }
+
+/* Base Semantic Scale inheriting from active theme tokens (--design-* / --work-* / --shell-*) */
+:root {
+  --vx-space-1: 4px;
+  --vx-space-2: 8px;
+  --vx-space-3: 12px;
+  --vx-space-4: 16px;
+  --vx-space-5: 24px;
+  --vx-radius-s: 6px;
+  --vx-radius-m: 8px;
+  --vx-radius-l: 10px;
+  --vx-fast: 140ms;
+  --vx-calm: 220ms;
+  --vx-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ctl-h: 36px;
+  --ctl-radius: 8px;
+
+  /* Inherit from live theme tokens in design.js / glass.css / workspace-ui.css */
+  --vx-bg: var(--design-bg, #0d0b14);
+  --vx-rail: var(--work-panel, var(--design-panel, #181622));
+  --vx-panel: var(--design-panel, #181622);
+  --vx-raised: var(--work-raised, var(--design-raised, #211d2c));
+  --vx-hover: color-mix(in srgb, var(--design-ink, #f2edf8) 7%, var(--vx-raised));
+  --vx-field: color-mix(in srgb, var(--vx-bg) 82%, #000 18%);
+  --vx-line: var(--design-line, rgba(255, 255, 255, 0.1));
+  --vx-line-strong: color-mix(in srgb, var(--design-ink, #fff) 16%, transparent);
+  --vx-ink: var(--design-ink, #f2edf8);
+  --vx-muted: var(--design-muted, #ada4bb);
+  --vx-subtle: var(--design-soft, #7d748d);
+  --vx-accent: var(--design-accent, #ff9c62);
+  --vx-accent-2: color-mix(in srgb, var(--vx-accent) 82%, #000);
+  --vx-on-accent: var(--design-on-accent, #23170f);
+  --vx-good: #3dd68c;
+  --vx-good-soft: rgba(61, 214, 140, 0.14);
+  --vx-warn: #f5b952;
+  --vx-danger: #f05c6c;
+  --vx-danger-soft: rgba(240, 92, 108, 0.15);
+  --vx-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.22);
+  --vx-shadow-md: 0 10px 28px rgba(0, 0, 0, 0.34);
+  --vx-shadow-lg: 0 20px 54px rgba(0, 0, 0, 0.48);
+}
+
+/* Preserve Glass ambient obsidian-purple translucency rather than solid flattening */
+html[data-design="glass"]:not([data-color-scheme="light"]) {
+  --vx-bg: #0d0b14;
+  --vx-rail: var(--glass-panel, rgba(20, 17, 31, 0.68));
+  --vx-panel: var(--work-panel, #181622);
+  --vx-raised: var(--work-raised, #211d2c);
+  --vx-field: rgba(13, 11, 20, 0.72);
+  --vx-line: rgba(255, 255, 255, 0.09);
+  --vx-line-strong: rgba(255, 255, 255, 0.16);
+}
+
+html[data-color-scheme="light"]:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) {
+  --vx-bg: var(--design-bg, #f4f5f9);
+  --vx-rail: color-mix(in srgb, var(--design-panel, #ffffff) 92%, transparent);
+  --vx-panel: var(--design-panel, #ffffff);
+  --vx-raised: var(--design-raised, #ebeef5);
+  --vx-hover: color-mix(in srgb, var(--design-ink, #141822) 6%, var(--vx-raised));
+  --vx-field: color-mix(in srgb, var(--design-bg, #f4f5f9) 65%, #ffffff);
+  --vx-line: var(--design-line, rgba(20, 24, 34, 0.11));
+  --vx-line-strong: rgba(20, 24, 34, 0.19);
+  --vx-good: #169c5c;
+  --vx-good-soft: rgba(22, 156, 92, 0.12);
+  --vx-danger: #d9384a;
+  --vx-danger-soft: rgba(217, 56, 74, 0.11);
+  --vx-shadow-sm: 0 2px 8px rgba(20, 24, 34, 0.06);
+  --vx-shadow-md: 0 10px 26px rgba(20, 24, 34, 0.1);
+  --vx-shadow-lg: 0 22px 52px rgba(20, 24, 34, 0.16);
+}
+
+/* Density modes */
+html[data-density="dense"] { --ctl-h: 32px; --vx-radius-m: 6px; --vx-radius-l: 8px; }
+html[data-density="comfortable"] { --ctl-h: 40px; --vx-radius-m: 10px; --vx-radius-l: 12px; }
+
+/* Base Scrollbars, Typography Weights, Links, Details & Accessible Focus */
+html:not([data-design="olive"]):not([data-design="terminal"]) * {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--vx-muted) 32%, transparent) transparent;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]) body {
+  font-size: 13.5px;
+  font-weight: 400;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]) a {
+  color: var(--vx-accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]) details summary {
+  list-style: none;
+  cursor: pointer;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]) details summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Motion Reduction Support */
+html:is([data-motion="off"], .vx-economy) *,
+html:is([data-motion="off"], .vx-economy) *::before,
+html:is([data-motion="off"], .vx-economy) *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Form Controls & Fluent 2 Focus/Menu/Slider Discipline (except framed retro themes) */
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) :is(.modal-bg .modal, .channel-sheet, .notify-center) select {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  min-height: var(--ctl-h) !important;
+  height: auto !important;
+  padding: 7px 36px 7px 12px !important;
+  border: 1px solid var(--vx-line-strong) !important;
+  border-radius: var(--ctl-radius) !important;
+  background-color: var(--vx-field) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%239aa4b8' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 12px center !important;
+  color: var(--vx-ink) !important;
+  line-height: 1.35 !important;
+}
+
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) :is(.modal-bg .modal, .channel-sheet, .notify-center) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="hidden"]):not(#soundSearch), textarea) {
+  border: 1px solid var(--vx-line-strong) !important;
+  border-radius: var(--ctl-radius) !important;
+  background: var(--vx-field) !important;
+  color: var(--vx-ink) !important;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) :is(.modal-bg .modal, .channel-sheet, .notify-center) :is(input:not(#soundSearch), select, textarea):focus-visible {
+  outline: none !important;
+  border-color: var(--vx-accent) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--vx-accent) 22%, transparent) !important;
+}
+
+/* Primary & Secondary Buttons inheriting current theme accent */
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) .primary,
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) #app .primary {
+  background: var(--vx-accent) !important;
+  color: var(--vx-on-accent) !important;
+  border: 0 !important;
+  border-radius: var(--ctl-radius) !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+  transition: filter var(--vx-fast), transform var(--vx-fast) var(--vx-ease) !important;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) .primary:hover:not(:disabled),
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) #app .primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) .secondary-button {
+  min-height: 34px;
+  padding: 5px 12px;
+  border: 1px solid var(--vx-line-strong) !important;
+  border-radius: var(--ctl-radius) !important;
+  background: var(--vx-raised) !important;
+  color: var(--vx-ink) !important;
+  font-weight: 500;
+  transition: background-color var(--vx-fast), border-color var(--vx-fast);
+}
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) .secondary-button:hover:not(:disabled) {
+  background: var(--vx-hover) !important;
+  border-color: color-mix(in srgb, var(--vx-accent) 45%, var(--vx-line-strong)) !important;
+}
+
+/* ==========================================================================
+   MODALS, SETTINGS & SOUNDBOARD (Theme-preserving geometry & calm close icon)
+   ========================================================================== */
+
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) .modal-bg {
+  background: rgba(5, 7, 11, 0.68) !important;
+}
+html[data-color-scheme="light"]:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) .modal-bg {
+  background: rgba(15, 20, 32, 0.34) !important;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) .modal-bg > :is(.modal, .profile-studio) {
+  background: var(--vx-panel) !important;
+  color: var(--vx-ink) !important;
+  border: 1px solid var(--vx-line-strong) !important;
+  border-radius: var(--vx-radius-l) !important;
+  box-shadow: var(--vx-shadow-lg) !important;
+  margin: auto !important;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) .modal-bg > .modal > header,
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) .settings-modal-v55 > header,
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) .settings-modal-v55 .settings-tabs {
+  background: var(--vx-panel) !important;
+  border-color: var(--vx-line) !important;
+  opacity: 1 !important;
+  backdrop-filter: none !important;
+  z-index: 6 !important;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) .settings-modal-v55 .setting-heading {
+  position: static !important;
+  background: transparent !important;
+}
+
+/* Calm Close button (zero stuck orange border on mouse open; visible focus ring on Tab only) */
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(#k) .modal-bg .modal > header :is(#closeModal, #closeSoundboard, [data-close], .modal-close) {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  border-radius: 8px !important;
+  background: color-mix(in srgb, var(--vx-ink) 6%, transparent) !important;
+  border: 1px solid var(--vx-line) !important;
+  color: var(--vx-ink) !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(#k) .modal-bg .modal > header :is(#closeModal, #closeSoundboard, [data-close], .modal-close):hover {
+  background: color-mix(in srgb, var(--vx-ink) 12%, transparent) !important;
+  border-color: var(--vx-line-strong) !important;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i):not(#j):not(#k) .modal-bg .modal > header :is(#closeModal, #closeSoundboard, [data-close], .modal-close):focus-visible {
+  outline: 2px solid var(--vx-accent) !important;
+  outline-offset: 2px !important;
+}
+
+/* Settings Modal */
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) .settings-modal-v55 {
+  width: min(940px, calc(100vw - 32px)) !important;
+  max-width: 940px !important;
+  left: auto !important;
+  right: auto !important;
+  overflow: hidden !important;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) .settings-modal-v55 .settings-content {
+  padding-bottom: 36px !important;
+  min-width: 0;
+  overflow-x: hidden;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) .settings-modal-v55 .toggle-row {
+  max-width: 680px;
+  gap: 16px;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) .settings-modal-v55 .settings-section {
+  border-color: var(--vx-line) !important;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) .settings-modal-v55 .settings-tabs > button {
+  min-height: 34px !important;
+  border-radius: 7px !important;
+  font-size: 13.5px !important;
+  font-weight: 500;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) .settings-modal-v55 .settings-tabs > button.active {
+  background: var(--vx-raised) !important;
+  color: var(--vx-ink) !important;
+  font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--vx-accent) !important;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) .settings-modal-v55 .audio-profile-list {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+@media (max-width: 820px) {
+  html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) .settings-modal-v55 .audio-profile-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 560px) {
+  html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) .settings-modal-v55 .audio-profile-list {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+/* 6 Theme Swatch Cards in Settings -> Look (preserving original look preview) */
+.settings-choice.look-surfaces {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(144px, 1fr)) !important;
+  gap: 10px !important;
+  max-width: 680px;
+}
+.settings-choice.look-surfaces > button {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  justify-items: start !important;
+  gap: 4px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 9px 10px 11px !important;
+  text-align: left !important;
+  border-radius: 10px !important;
+  border: 1px solid var(--vx-line) !important;
+  background: var(--vx-raised) !important;
+  color: var(--vx-ink) !important;
+  white-space: normal !important;
+  transition: border-color var(--vx-fast), transform var(--vx-fast) var(--vx-ease);
+}
+.settings-choice.look-surfaces > button:hover {
+  border-color: var(--vx-line-strong) !important;
+}
+.settings-choice.look-surfaces > button[aria-pressed="true"] {
+  border-color: var(--vx-accent) !important;
+  box-shadow: inset 0 0 0 1px var(--vx-accent) !important;
+}
+.look-swatch {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 52px;
+  border-radius: 7px;
+  margin-bottom: 5px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+.look-swatch > s { position: absolute; left: 6px; top: 6px; bottom: 6px; width: 18px; border-radius: 4px; background: rgba(255, 255, 255, 0.1); }
+.look-swatch > b { position: absolute; left: 28px; right: 6px; top: 6px; height: 22px; border-radius: 5px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.08); }
+.look-swatch > em { position: absolute; left: 28px; bottom: 7px; width: 34px; height: 9px; border-radius: 99px; font-style: normal; background: #ff9c62; }
+.look-swatch.look-glass { background-color: #0d0b14; background-image: radial-gradient(64px 36px at 18% 20%, rgba(255, 156, 98, 0.5), transparent 72%), linear-gradient(145deg, #181622, #0d0b14); }
+.look-swatch.look-midnight { background-color: #080c15; background-image: radial-gradient(70px 38px at 80% 20%, rgba(96, 165, 250, 0.45), transparent 72%), linear-gradient(145deg, #131c30, #080c15); }
+.look-swatch.look-midnight > em { background: #60a5fa; }
+.look-swatch.look-oled { background-color: #000000; background-image: radial-gradient(64px 36px at 18% 20%, rgba(255, 156, 98, 0.25), transparent 72%), linear-gradient(145deg, #090b10, #000000); }
+.look-swatch.look-oled > s, .look-swatch.look-oled > b { background: rgba(255, 255, 255, 0.06); }
+.look-swatch.look-graphite { background-color: #101216; background-image: radial-gradient(64px 36px at 82% 20%, rgba(139, 149, 255, 0.42), transparent 72%), linear-gradient(145deg, #1e222b, #101216); }
+.look-swatch.look-graphite > em { background: #8b95ff; }
+.look-swatch.look-aurora { background-color: #081216 !important; background-image: radial-gradient(74px 40px at 20% 20%, rgba(52, 211, 153, 0.72), transparent 68%), radial-gradient(66px 38px at 84% 82%, rgba(99, 102, 241, 0.52), transparent 70%), linear-gradient(145deg, #0e242a, #080d11) !important; }
+.look-swatch.look-aurora > em { background: #34d399; }
+.look-swatch.look-olive { border-radius: 2px; background: linear-gradient(90deg, #566350 0 36%, transparent 36%), linear-gradient(180deg, transparent 62%, #e8b24a 62% 72%, transparent 72%), #0d0f0c; }
+.look-swatch.look-olive > s, .look-swatch.look-olive > b { border-radius: 1px; background: rgba(230, 235, 223, 0.1); }
+.look-swatch.look-olive > em { border-radius: 1px; background: #e8b24a; }
+
+@media (max-width: 860px) {
+  html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) .settings-modal-v55 {
+    width: calc(100vw - 20px) !important;
+    grid-template-columns: 1fr !important;
+    grid-template-rows: auto auto minmax(0, 1fr) !important;
+  }
+  html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) .settings-modal-v55 .settings-tabs {
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--vx-line) !important;
+    position: sticky;
+    top: 0;
+    z-index: 4;
+  }
+}
+
+/* Single-Border Soundboard Search & Compact Grid */
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e) .soundboard-modal .soundboard-toolbar {
+  border-radius: 8px !important;
+  border: 1px solid var(--vx-line-strong) !important;
+  background: var(--vx-field) !important;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e) #soundSearch,
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e) #soundSearch:focus {
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e) #soundSearch:focus-visible {
+  outline: 2px solid var(--vx-accent) !important;
+  outline-offset: 2px;
+}
+.soundboard-modal .sound-grid:not([hidden]),
+.soundboard-modal .soundboard-grid:not([hidden]) {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(min(148px, 100%), 1fr)) !important;
+  gap: 8px !important;
+}
+.soundboard-modal .sound-grid[hidden],
+.soundboard-modal .soundboard-grid[hidden] { display: none !important; }
+.room-view-dialog .room-layout-options { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+@media (max-width: 560px) { .room-view-dialog .room-layout-options { grid-template-columns: 1fr !important; } }
+.room-view-dialog { max-height: min(90dvh, 720px) !important; }
+.screen-options-modal > .feature-body { padding-bottom: 22px !important; }
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e) .modal-bg .modal :is(button.primary, .compact-primary, [data-screen-start]):not(header *) {
+  min-height: 42px !important;
+}
+.account-modal .account-form { display: grid; gap: 12px; }
+.account-modal .account-form > label { display: grid; gap: 6px; }
+.account-modal .account-form > label[hidden] { display: none !important; }
+html:not([data-design="olive"]) #lobbyConnectCard { max-height: min(90dvh, 780px); overflow-y: auto; }
+
+/* ==========================================================================
+   CLASSIC SHELL: LEFT SIDEBAR (236px), RIGHT PRESENCE (256px + COLLAPSIBLE)
+   ========================================================================== */
+
+html[data-release="7"] #app .voxora-v55.product-v7 .v55-workspace,
+html[data-release="7"] #app .voxora-v55.product-v7.room-shell {
+  min-height: 0;
+}
+
+@media (min-width: 981px) {
+  html[data-release="7"]:not([data-design="terminal"]):not([data-design="zone"]):not([data-design="olive"]) #app .voxora-v55.product-v7 .v55-workspace {
+    grid-template-columns: var(--nav-w, 236px) minmax(0, 1fr) 256px !important;
+  }
+  html[data-release="7"]:not([data-design="terminal"]):not([data-design="zone"]):not([data-design="olive"]).vx-presence-collapsed #app .voxora-v55.product-v7 .v55-workspace {
+    grid-template-columns: var(--nav-w, 236px) minmax(0, 1fr) 0px !important;
+  }
+  html[data-release="7"]:not([data-design="terminal"]):not([data-design="zone"]):not([data-design="olive"]) #app .voxora-v55.product-v7.room-shell:not(.chat-panel-open) {
+    grid-template-columns: var(--nav-w, 236px) minmax(0, 1fr) 256px !important;
+  }
+  html[data-release="7"]:not([data-design="terminal"]):not([data-design="zone"]):not([data-design="olive"]).vx-presence-collapsed #app .voxora-v55.product-v7.room-shell:not(.chat-panel-open) {
+    grid-template-columns: var(--nav-w, 236px) minmax(0, 1fr) 0px !important;
+  }
+}
+@media (min-width: 981px) {
+  html[data-release="7"].vx-presence-collapsed #app .voxora-v55.product-v7 .server-presence-panel {
+    display: none !important;
+  }
+}
+
+/* Collapse secondary right panel automatically on narrow/tablet screens unless toggled? Wait: keep controllable */
+#lobbyPresenceToggle,
+#roomPresenceToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 !important;
+  border-radius: var(--ctl-radius) !important;
+}
+@media (max-width: 900px) {
+  #roomPresenceToggle { display: none !important; }
+}
+
+/* Left Sidebar: Calm Linear vertical rhythm, unified 16px icons, soft dividers, pinned user profile bar */
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) #app .voxora-v55.product-v7 .v55-sidebar {
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 10px 10px 0 !important;
+  gap: 2px !important;
+  overflow-y: auto !important;
+  min-height: 0 !important;
+  border-right: 1px solid var(--vx-line) !important;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) #app .voxora-v55.product-v7 .v55-sidebar-head {
+  padding: 2px 8px 4px !important;
+  margin: 4px 0 2px !important;
+  min-height: 0 !important;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) #app .voxora-v55.product-v7 .v55-sidebar-head > span,
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) #app .voxora-v55.product-v7 .v55-sidebar-label {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.05em !important;
+  color: var(--vx-muted) !important;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) #app .voxora-v55.product-v7 .v55-sidebar nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) #app .voxora-v55.product-v7 .v55-sidebar nav > button,
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) #app .voxora-v55.product-v7 .v55-sidebar-links > button {
+  min-height: 34px !important;
+  padding: 5px 8px !important;
+  border-radius: var(--vx-radius-s) !important;
+  border: 0 !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  gap: 9px !important;
+  box-shadow: none !important;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) #app .voxora-v55.product-v7 .v55-sidebar nav > button.active {
+  background: color-mix(in srgb, var(--vx-accent) 14%, transparent) !important;
+  box-shadow: inset 2px 0 0 var(--vx-accent) !important;
+  font-weight: 600 !important;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) #app .voxora-v55.product-v7 .v55-sidebar nav > button small {
+  display: none !important;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) #app .voxora-v55.product-v7 :is(.v55-sidebar, .andu-channels) button > svg,
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) #app .voxora-v55.product-v7 :is(.v55-sidebar, .andu-channels) button > span:first-child > svg {
+  width: 20px !important;
+  height: 20px !important;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) #app .voxora-v55.product-v7 .v55-sidebar-empty {
+  border: 0 !important;
+  background: transparent !important;
+  padding: 4px 8px !important;
+  min-height: 28px !important;
+  margin: 2px 0 6px !important;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) #app .voxora-v55.product-v7 .v55-sidebar-links {
+  margin-top: auto !important;
+  padding: 8px 0 6px !important;
+  border-top: 1px solid var(--vx-line) !important;
+  gap: 2px !important;
+}
+.v55-sidebar-profile {
+  flex: none;
+  padding: 6px 0 10px;
+  border-top: 1px solid var(--vx-line);
+}
+.v55-sidebar-profile > button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--vx-radius-s);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.v55-sidebar-profile > button:hover {
+  background: color-mix(in srgb, var(--vx-ink) 6%, transparent);
+}
+.v55-sidebar-profile > button > div {
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+.v55-sidebar-profile > button b {
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.v55-sidebar-profile > button small {
+  font-size: 11.5px;
+  color: var(--vx-good);
+}
+.v55-sidebar-profile .avatar-stage {
+  width: 30px !important;
+  height: 30px !important;
+  flex: none;
+}
+
+/* Fix Left Channel List scrolling cleanly inside Classic Room */
+html[data-release="7"] #app .voxora-v55.product-v7 .andu-channels {
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+html[data-release="7"] #app .voxora-v55.product-v7 .andu-channel-scroll {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  padding: 10px 8px !important;
+  scrollbar-width: thin;
+}
+html[data-release="7"] #app .voxora-v55.product-v7 .andu-channels .voice-rail,
+html[data-release="7"] #app .voxora-v55.product-v7 .andu-channels > footer {
+  flex: none !important;
+}
+
+/* Eliminate duplicate bottom+left Voice Controls when inside desktop Voice Room stage!
+   Keep .voice-rail-info [data-voice-link] visible & keep [data-voice-mic]/[data-voice-sound] clickable in DOM */
+@media (min-width: 761px) {
+  html[data-release="7"]:not(:has(.channel-sheet:not([hidden]))) #app .product-v7.room-shell:not(.chat-panel-open) .andu-channels .voice-rail {
+    padding: 7px 8px !important;
+    gap: 4px !important;
+  }
+  html[data-release="7"]:not(:has(.channel-sheet:not([hidden]))) #app .product-v7.room-shell:not(.chat-panel-open) .andu-channels .voice-rail-controls {
+    height: 0 !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+}
+
+@media (min-width: 761px) and (max-height: 660px) {
+  html[data-room-view="field"]:not(.vx15) #app .product-v7.room-shell .live-field-host {
+    min-height: 250px;
+  }
+}
+
+/* Right Presence Panel: Compact Calm Empty State & Balanced Spacing */
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) #app .voxora-v55.product-v7 .server-presence-panel {
+  border-left: 1px solid var(--vx-line) !important;
+  padding: 14px 14px 16px !important;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) #app .voxora-v55.product-v7 .server-presence-panel .presence-empty {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  min-height: 0 !important;
+  padding: 10px 2px !important;
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 10px !important;
+  text-align: left !important;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) #app .voxora-v55.product-v7 .server-presence-panel .presence-empty > span {
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 7px !important;
+  flex: none !important;
+  display: grid !important;
+  place-items: center !important;
+  background: color-mix(in srgb, var(--vx-ink) 6%, transparent) !important;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) #app .voxora-v55.product-v7 .server-presence-panel .presence-empty > span svg {
+  width: 15px !important;
+  height: 15px !important;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) #app .voxora-v55.product-v7 .server-presence-panel .presence-empty b {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+html:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]) #app .voxora-v55.product-v7 .server-presence-panel .presence-empty p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--vx-muted);
+}
+
+/* ==========================================================================
+   CLASSIC OVERVIEW COMPACT HEADER (Replaces Giant Hero Card + 6-Pill Grid)
+   ========================================================================== */
+
+/* Keep Olive launcher intact; unwrap flex groups */
+html[data-design="olive"] #app .lobby-primary-group,
+html[data-design="olive"] #app .lobby-utility-group,
+html[data-design="olive"] #app .lobby-header-main {
+  display: contents !important;
+}
+html[data-design="olive"] #app .lobby-status-line {
+  display: none !important;
+}
+html[data-design="olive"] #app .lobby-primary-actions button {
+  max-width: 100%;
+}
+html[data-design="olive"]:not(#v):not(#v) #app .lobby-primary-actions button > span {
+  display: inline-block !important;
+  max-width: 175px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  vertical-align: bottom;
+}
+
+/* Compact Workspace Header for all standard & device themes (non-olive) */
+html[data-release="7"]:not([data-design="olive"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .voxora-v55.product-v7 .v55-connect-surface {
+  padding: 16px 24px 28px !important;
+  gap: 14px !important;
+  align-items: center !important;
+}
+html[data-release="7"]:not([data-design="olive"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .voxora-v55.product-v7 :is(.v55-connect-copy, .lobby-discovery-panel) {
+  width: min(1040px, 100%) !important;
+}
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .voxora-v55.product-v7 .v55-connect-copy {
+  padding: 8px 0 14px !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--vx-line) !important;
+  box-shadow: none !important;
+}
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .voxora-v55.product-v7 .v55-connect-copy::before {
+  display: none !important;
+}
+html[data-release="7"]:not([data-design="olive"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .voxora-v55.product-v7 .lobby-header-main {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px 16px !important;
+}
+html[data-release="7"]:not([data-design="olive"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .voxora-v55.product-v7 .lobby-intro {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  min-width: min(215px,100%) !important;
+  flex: 1 1 215px !important;
+}
+html[data-release="7"]:not([data-design="olive"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .voxora-v55.product-v7 .lobby-hero-mark {
+  display: none !important;
+}
+html[data-release="7"]:not([data-design="olive"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .voxora-v55.product-v7 .lobby-intro h1 {
+  width: 100% !important;
+  max-width: 100% !important;
+  font-size: 23px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1.25 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+html[data-release="7"]:not([data-design="olive"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .voxora-v55.product-v7 .lobby-status-line {
+  width: 100% !important;
+  margin: 0 !important;
+  font-size: 14px !important;
+  color: var(--vx-muted) !important;
+  line-height: 1.35 !important;
+}
+html[data-release="7"]:not([data-design="olive"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .voxora-v55.product-v7 .lobby-primary-actions {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-end !important;
+  gap: 6px !important;
+  margin: 0 !important;
+  flex: 0 1 auto !important;
+}
+html[data-release="7"]:not([data-design="olive"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .voxora-v55.product-v7 .lobby-primary-group {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 6px !important;
+}
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .voxora-v55.product-v7 .lobby-primary-group > button {
+  min-height: 42px !important;
+  padding: 0 12px !important;
+  border-radius: var(--vx-radius-m) !important;
+  background: var(--vx-raised) !important;
+  border: 1px solid var(--vx-line-strong) !important;
+  color: var(--vx-ink) !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+  transform: none !important;
+  max-width: 240px;
+}
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .voxora-v55.product-v7 .lobby-primary-group > button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .voxora-v55.product-v7 .lobby-primary-group > #newRoomRail {
+  min-height: 44px !important;
+  padding: 0 14px !important;
+  background: var(--vx-accent) !important;
+  color: var(--vx-on-accent) !important;
+  border-color: transparent !important;
+  font-weight: 600 !important;
+}
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .voxora-v55.product-v7 .lobby-primary-group > button:hover {
+  filter: brightness(1.06);
+}
+
+/* Understated Secondary Utility Group (Music / My Server / Profile — NOT equal hero pills!) */
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .voxora-v55.product-v7 .lobby-utility-group {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 2px !important;
+}
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .voxora-v55.product-v7 .lobby-utility-group > button {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  min-height: 42px !important;
+  padding: 0 8px !important;
+  border-radius: 6px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--vx-muted) !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  max-width: 190px;
+}
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .voxora-v55.product-v7 .lobby-utility-group > button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .voxora-v55.product-v7 .lobby-utility-group > button svg {
+  width: 20px !important;
+  height: 20px !important;
+  flex: none;
+}
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .voxora-v55.product-v7 .lobby-utility-group > button:hover {
+  background: color-mix(in srgb, var(--vx-ink) 7%, transparent) !important;
+  color: var(--vx-ink) !important;
+}
+@media (max-width: 760px) {
+  html[data-release="7"]:not([data-design="olive"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .voxora-v55.product-v7 .lobby-primary-actions,
+  html[data-release="7"]:not([data-design="olive"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .voxora-v55.product-v7 .lobby-primary-group,
+  html[data-release="7"]:not([data-design="olive"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .voxora-v55.product-v7 .lobby-utility-group {
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    width: 100%;
+  }
+}
+
+/* ==========================================================================
+   UNIFIED DIRECTORY TOOLBAR & ACTIVE/QUIET ROOM CARDS
+   ========================================================================== */
+
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .lobby-discovery-panel .server-directory-head {
+  margin-bottom: 10px !important;
+  align-items: center !important;
+}
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .lobby-discovery-panel .server-directory-head h2 {
+  font-size: 18px !important;
+  font-weight: 600 !important;
+}
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .lobby-discovery-panel .product-directory-tools {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 0 !important;
+  margin-bottom: 12px !important;
+  border-radius: var(--vx-radius-m) !important;
+  background: transparent !important;
+  border: none !important;
+}
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .lobby-discovery-panel .product-directory-search {
+  flex: 1 1 220px !important;
+  min-width: 180px !important;
+  margin: 0 !important;
+  border-radius: var(--vx-radius-s) !important;
+  border: 1px solid var(--vx-line-strong) !important;
+  background: var(--vx-field) !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  padding-inline: 10px !important;
+}
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .lobby-discovery-panel .product-directory-search:focus-within {
+  border-color: var(--vx-accent) !important;
+  box-shadow: none !important;
+}
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .lobby-discovery-panel .product-directory-controls {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin: 0 !important;
+}
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .lobby-discovery-panel .product-directory-tools > p {
+  flex: 1 0 100% !important;
+  margin: 2px 0 0 !important;
+  font-size: 12px !important;
+  color: var(--vx-muted) !important;
+}
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .lobby-discovery-panel .directory-filters button,
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .lobby-discovery-panel .product-directory-controls :is(button, select) {
+  min-height: 38px !important;
+  border-radius: var(--vx-radius-s) !important;
+  font-size: 14px !important;
+}
+
+#app .classic-lobby .product-directory-search input { font-size: 14px; }
+
+html[data-design] #app .product-v7 .classic-call-header .room-title-wrap #roomConnectionCopy {
+  font-size: 14px !important;
+  line-height: 1.4;
+}
+
+html:not(.vx15) #app .product-v7 .field-hint {
+  border-radius: 18px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+html:not(.vx15) #app .product-v7 .field-hint button {
+  min-height: 36px;
+  flex: none;
+  font-size: inherit;
+}
+
+/* Directory Cards: Active rooms prominent with real avatar stack; Empty rooms calmer */
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .lobby-discovery-panel .directory-entry {
+  border-radius: var(--vx-radius-m) !important;
+  background: color-mix(in srgb, var(--vx-panel) 92%, transparent) !important;
+  border: 1px solid var(--vx-line) !important;
+  box-shadow: none !important;
+}
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .lobby-discovery-panel .directory-entry:hover {
+  background: var(--vx-raised) !important;
+  border-color: var(--vx-line-strong) !important;
+  transform: none !important;
+}
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .lobby-discovery-panel .directory-entry.is-active {
+  border-inline-start: 3px solid var(--rt-a, var(--vx-accent)) !important;
+  background: color-mix(in srgb, var(--rt-a, var(--vx-accent)) 6%, var(--vx-panel)) !important;
+}
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .lobby-discovery-panel .directory-entry.is-quiet {
+  opacity: 0.86;
+}
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .lobby-discovery-panel .directory-entry.is-quiet:hover {
+  opacity: 1;
+}
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .lobby-discovery-panel .directory-entry.is-quiet .directory-entry-open {
+  min-height: 74px !important;
+}
+html[data-release="7"] #app .directory-entry-foot {
+  grid-area: 2 / 1 / 3 / 4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding-right: 68px;
+}
+.directory-entry-avatars {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+.directory-entry-avatars i {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: hsl(var(--av-h, 250) 58% 44%);
+  color: #fff;
+  font: 600 10.5px/1 system-ui, sans-serif;
+  font-style: normal;
+  border: 1.5px solid var(--vx-panel);
+  overflow: hidden;
+}
+.directory-entry-avatars i:first-child { margin-left: 0; }
+.directory-entry-avatars i img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.directory-entry-avatars i.is-speaking {
+  box-shadow: 0 0 0 1.5px var(--vx-good);
+}
+.directory-entry-avatars i.is-more {
+  background: var(--vx-raised);
+  color: var(--vx-ink);
+  font-size: 10px;
+}
+.directory-entry-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--vx-good);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.directory-entry-live i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--vx-good);
+  flex: none;
+}
+.directory-entry-live.is-stream { color: var(--vx-accent); }
+.directory-entry-live.is-stream i { background: var(--vx-accent); }
+html[data-release="7"] #app .directory-entry-foot .directory-entry-action {
+  grid-area: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--vx-ink);
+  opacity: 1;
+}
+.directory-entry.is-active .directory-entry-action {
+  color: var(--vx-accent);
+  opacity: 1;
+}
+
+/* ==========================================================================
+   CLASSIC VOICE ROOM («Поле» — Adaptive Avatars, Non-Clashing Labels, Cohesive Dock)
+   ========================================================================== */
+
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .product-v7.room-shell .room-header {
+  background: var(--vx-rail) !important;
+  border-bottom: 1px solid var(--vx-line) !important;
+}
+
+/* Allow larger portraits where the outer ring has room for names. */
+@media (min-width: 1100px) and (min-height: 710px) {
+  .live-field:not(.is-tight):not(.is-compact):not(.is-crowded) {
+    --field-peer-size: clamp(68px, 8.5vh, 84px);
+    --field-self-size: clamp(80px, 10vh, 98px);
+  }
+}
+
+html[data-release="7"]:not(#a):not(#b):not(#c) #app .product-v7.room-shell .live-field .field-person .avatar-stage {
+  width: var(--field-peer-size,56px) !important;
+  height: var(--field-peer-size,56px) !important;
+}
+html[data-release="7"]:not(#a):not(#b):not(#c) #app .product-v7.room-shell .live-field.is-crowded .field-person .avatar-stage {
+  width: 48px !important;
+  height: 48px !important;
+}
+html[data-release="7"]:not(#a):not(#b):not(#c) #app .product-v7.room-shell .live-field.is-packed .field-person .avatar-stage {
+  width: 44px !important;
+  height: 44px !important;
+}
+html[data-release="7"]:not(#a):not(#b):not(#c) #app .product-v7.room-shell .live-field .field-person.is-self .avatar-stage {
+  width: var(--field-self-size,68px) !important;
+  height: var(--field-self-size,68px) !important;
+}
+
+/* Keep greet chip in flow so it never overlaps lower neighbor portraits */
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .product-v7.room-shell .live-field:not(.is-packed) .field-person .field-greet {
+  position: static !important;
+  transform: none !important;
+  translate: none !important;
+  margin-top: 4px !important;
+  padding: 2px 8px !important;
+  border-radius: 6px !important;
+  font-size: 11px !important;
+}
+html[data-release="7"]:not(#a):not(#b) #app .live-field .field-name {
+  max-width: 132px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Distinct Mute/Deafen icon badge on peers in field (status readable without color alone) */
+.field-audio-state {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--vx-danger);
+  color: #fff;
+  box-shadow: 0 0 0 2px var(--vx-bg);
+  z-index: 6;
+}
+.field-audio-state svg { width: 11px; height: 11px; }
+
+/* Real-speech-only indicator (zero constant idle pulsing on silent avatars) */
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .product-v7.room-shell .field-person .avatar-stage {
+  border: 1.5px solid color-mix(in srgb, var(--vx-ink) 14%, transparent);
+}
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .product-v7.room-shell .field-person.is-speaking .avatar-stage {
+  border-color: var(--vx-good) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--vx-good) 24%, transparent);
+}
+
+/* Popover accessible volume reset & value row */
+.field-pop-vol-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.field-pop-reset {
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 500;
+  border-radius: 5px;
+  border: 1px solid var(--vx-line-strong);
+  background: color-mix(in srgb, var(--vx-ink) 6%, transparent);
+  color: var(--vx-ink);
+  cursor: pointer;
+}
+.field-pop-reset:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--vx-accent) 16%, transparent);
+  border-color: var(--vx-accent);
+}
+.field-pop-reset:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Move room-enter toast away from top header icons */
+.vx-room-enter {
+  inset: auto auto 92px 50% !important;
+  transform: translateX(-50%) !important;
+  pointer-events: none;
+}
+
+/* Stage bottom separation & Cohesive Dock */
+#app .room-content .stage-grid,
+#app .room-content .room-stage,
+#app .room-content .stage-viewport {
+  padding-bottom: 84px;
+}
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .product-v7.room-shell .v6-call-label {
+  display: none !important;
+}
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .product-v7.room-shell .control-dock {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 8px 16px 12px !important;
+}
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .product-v7.room-shell .control-dock .main-controls {
+  background: color-mix(in srgb, var(--vx-panel) 94%, transparent) !important;
+  border: 1px solid var(--vx-line-strong) !important;
+  border-radius: 16px !important;
+  padding: 5px !important;
+  box-shadow: var(--vx-shadow-lg) !important;
+  margin: 0 !important;
+}
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .product-v7.room-shell .round-control {
+  min-height: 44px !important;
+  height: 46px !important;
+  border-radius: 7px !important;
+}
+html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .product-v7.room-shell .leave-button {
+  min-height: 44px !important;
+  height: 46px !important;
+  border-radius: 8px !important;
+  margin-left: 0 !important;
+}
+
+html:not(.vx15) #app .product-v7.room-shell .control-dock .round-control > svg {
+  width: var(--call-icon-size,24px);
+  height: var(--call-icon-size,24px);
+  flex: none;
+}
+
+@media (min-width: 761px) {
+  html[data-release="7"]:not([data-design="olive"]):not([data-design="terminal"]):not([data-design="zone"]):not(#a):not(#b):not(#c):not(#d):not(#e) #app .product-v7.room-shell .round-control {
+    width: clamp(78px,6vw,94px) !important;
+    height: 62px !important;
+    min-height: 62px !important;
+  }
+
+  html[data-release="7"] #app .product-v7.room-shell .control-dock .round-control small {
+    font-size: 13px !important;
+    line-height: 1.12;
+  }
+}
+
+/* Auto-Updater Status Box */
+.app-update-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.app-update-actions > button, .app-update-actions > a { min-height: 30px; padding: 5px 12px; font-size: 12px; border-radius: 7px; }
+.vx-updater-box {
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid var(--vx-line-strong);
+  border-radius: var(--vx-radius-m);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--vx-accent) 7%, var(--vx-raised)), var(--vx-raised));
+  display: grid;
+  gap: 12px;
+}
+.vx-updater-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.vx-updater-head b { display: block; font-size: 14.5px; }
+.vx-updater-head small { color: var(--vx-muted); font-size: 12px; }
+.vx-updater-status, .vx-updater-notes { margin: 0; font-size: 13px; line-height: 1.45; color: var(--vx-muted); }
+.vx-updater-notes b { color: var(--vx-ink); }
+.vx-updater-progress { height: 7px; border-radius: 99px; background: var(--vx-field); border: 1px solid var(--vx-line); overflow: hidden; }
+.vx-updater-progress > i { display: block; height: 100%; background: linear-gradient(90deg, var(--vx-accent), var(--vx-good)); transition: width var(--vx-fast) var(--vx-ease); }
+.vx-updater-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.vx-updater-history ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: 12.5px; }
+
+/* Mobile & Narrow Drawer Rules (<= 980px) */
+.classic-nav-toggle { display: none !important; }
+@media (max-width: 980px) {
+  .classic-nav-toggle,
+  html[data-release="7"] #app .voxora-v55.product-v7 .classic-nav-toggle { display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 36px; min-height: 36px; padding: 0 !important; flex: none; margin-right: 4px; }
+  html[data-release="7"] #app .voxora-v55.product-v7 .v55-topbar { padding-inline: 10px !important; gap: 6px; max-width: 100% !important; overflow: hidden !important; }
+  html[data-release="7"] #app .voxora-v55.product-v7 .v55-brand { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+  html[data-release="7"] #app .voxora-v55.product-v7 .v55-top-actions { flex: 0 1 auto; min-width: 0; gap: 4px; }
+  html[data-release="7"] #app .voxora-v55.product-v7 .v55-top-actions > .theme-switch,
+  html[data-release="7"] #app .voxora-v55.product-v7 .v55-top-actions > .notify-center-button { display: inline-flex !important; }
+  html[data-release="7"] #app .voxora-v55.product-v7 .v55-workspace { grid-template-columns: minmax(0, 1fr) !important; }
+  html[data-release="7"]:not(.vx-classic-nav-open) #app .voxora-v55.product-v7 .v55-sidebar {
+    display: flex !important;
+    visibility: hidden;
+    pointer-events: none;
+    position: fixed !important;
+    inset: 60px auto 0 0 !important;
+    width: min(84vw, 300px) !important;
+    z-index: 60 !important;
+    transform: translateX(-105%);
+    transition: transform var(--vx-calm) var(--vx-ease);
+    box-shadow: var(--vx-shadow-lg) !important;
+  }
+  html[data-release="7"].vx-classic-nav-open #app .voxora-v55.product-v7 .v55-sidebar {
+    display: flex !important;
+    visibility: visible;
+    pointer-events: auto;
+    position: fixed !important;
+    inset: 60px auto 0 0 !important;
+    width: min(84vw, 300px) !important;
+    z-index: 60 !important;
+    transform: translateX(0);
+    box-shadow: var(--vx-shadow-lg) !important;
+  }
+  html[data-release="7"].vx-classic-nav-open #app .voxora-v55.product-v7 .v55-sidebar-links { display: flex !important; }
+}
+@media (max-width: 520px) {
+  html[data-release="7"] #app .voxora-v55.product-v7 .v55-topbar { padding-inline: 8px !important; gap: 4px !important; }
+  html[data-release="7"] #app .voxora-v55.product-v7 .v55-brand { gap: 6px !important; padding-inline: 4px !important; }
+  html[data-release="7"] #app .voxora-v55.product-v7 .v55-brand span { font-size: 14px !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html[data-release="7"] #app .voxora-v55.product-v7 .v55-top-actions > button { padding: 6px 8px !important; }
+  html[data-release="7"] #app .voxora-v55.product-v7 .v55-top-actions .v55-health { font-size: 0 !important; gap: 0 !important; padding-inline: 8px !important; }
+}
+
+/* Call labels stay legible above the participant's own visual effects. */
+#app .live-field .field-person .field-name {
+  background: color-mix(in srgb,var(--design-bg) 84%,transparent);
+  color: var(--design-ink);
+  border-radius: 6px;
+  padding-inline: 6px;
+  line-height: 1.4;
+  text-shadow: none;
+}
+#app .live-field .field-person:not([data-status=away]) .field-name {
+  opacity: 1;
+}
+@media (min-width: 1100px) and (min-height: 710px) {
+  #app .live-field:not(.is-packed):not(.is-compact) .field-name { font-size: 16px; }
+  .control-dock { --call-icon-size: 27px; }
+}
+@media (min-width: 761px) {
+  #app .classic-lobby .first-room {
+    gap: 12px;
+    padding-block: clamp(22px, 5vh, 58px);
+    background: transparent !important;
+    border: 0 !important;
+  }
+  #app .classic-lobby .first-room b { font-size: 19px; }
+  #app .classic-lobby .first-room span { font-size: 15px; line-height: 1.6; }
+}
+#app .classic-lobby .first-room {
+  display:flex; flex-direction:column; align-items:center; text-align:center;
+  color:var(--vx-ink); padding:clamp(22px,5vh,58px) 10px; gap:10px;
+}
+#app .classic-lobby .first-room > span { color: var(--vx-muted); line-height:1.5; }
+#app .classic-lobby .first-room svg.empty-orbit {
+  color:var(--vx-accent); width:152px !important; height:min(14vh,120px) !important; flex:none;
+}
+#app .classic-lobby .product-directory-search input::placeholder {
+  color:var(--vx-muted); opacity:1;
+}
+html[data-release="7"] #app .classic-lobby .open-in-app a.open-in-app-open {
+  color: var(--design-on-accent) !important;
+  -webkit-text-fill-color: currentColor;
+}
+html[data-release="7"] #app .open-in-app a.open-in-app-help {
+  color: var(--design-ink) !important;
+  background: transparent !important;
+}
+#app .open-in-app p { flex: 1 1 210px; }
+#app .open-in-app { width: min(100%, 840px); max-width: 100%; }
+#app .open-in-app a { font-size: 14px; }
+#app .open-in-app button { align-self: center; }
+dialog[data-call-report] {
+  box-sizing: border-box;
+  width: min(510px,94vw);
+  max-height: 90dvh;
+  padding: clamp(16px,3vw,24px);
+  margin: auto;
+  border-radius: var(--design-radius);
+  background: var(--design-panel);
+  color: var(--design-ink);
+  border: 1px solid var(--design-line);
+  font-size: max(15px,var(--design-text));
+}
+dialog[data-call-report]::backdrop { background: color-mix(in srgb,black 52%,transparent); }
+dialog[data-call-report] h3 { margin: 0 0 8px; font-size: 21px; }
+dialog[data-call-report] p { line-height: 1.45; margin: 0 0 16px; color: var(--design-muted); }
+dialog[data-call-report] [role=status]:not(:empty) { padding-top: 8px; }
+dialog[data-call-report] textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  height: min(42dvh,360px);
+  padding: 12px;
+  border: 1px solid var(--design-line);
+  background: var(--design-bg);
+  color: inherit;
+  font: inherit;
+  line-height: 1.55;
+  resize: vertical;
+  border-radius: var(--vx-radius-m);
+}
+dialog[data-call-report] footer { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
+dialog[data-call-report] button { padding: 8px 14px; min-height: 40px; font: inherit; border:0; background: var(--design-raised); color: inherit; border-radius: var(--vx-radius-m); }
+dialog[data-call-report] [data-report-copy] { background:var(--design-accent);color:var(--design-on-accent); }
+dialog[data-call-report] button:hover { filter:brightness(1.08); }
+dialog[data-call-report] :focus-visible { outline:2px solid var(--design-accent); outline-offset:3px; }
+
+.settings-section.diagnostics .call-measures {
+  display:grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(245px,100%),1fr));
+  gap: 0 22px;
+  margin: 14px 0;
+  font-size: max(14px,var(--design-text));
+  line-height: 1.35;
+}
+.settings-section.diagnostics .call-measures > div {
+  display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap;
+  gap:2px 12px; padding:9px 0; border-bottom:1px solid var(--design-line);
+}
+.settings-section.diagnostics .call-measures span { color:var(--design-muted); }
+.settings-section.diagnostics .call-measures b {
+  color:var(--design-ink); font-weight:600; font-variant-numeric:tabular-nums; overflow-wrap:anywhere;
+}
+.settings-section.diagnostics [data-call-hint] { color:var(--design-muted); font-size:14px; }
+.settings-section.diagnostics .diagnostic-actions { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.settings-section.diagnostics .diagnostic-actions button { flex:1 1 auto; font-size:14px; min-height:40px; }
+
+#app .product-v7 .live-field.is-packed .field-person .field-greet {
+  position: absolute !important;
+  top: -8px !important;
+  left: calc(50% - 34px) !important;
+  width: 24px !important;
+  height: 24px !important;
+  padding: 0 !important;
+  transform: none !important;
+  translate: none !important;
+  margin: 0 !important;
+  border-radius: 50% !important;
+  z-index: 4;
+}
+#app .live-field.is-packed .field-person .field-greet span {display:none!important}
+#app .live-field .field-person .field-name { box-sizing:border-box; }
+
+#app .classic-lobby .directory-entry.is-active .directory-entry-open:enabled .directory-entry-action {
+  margin-inline-start:auto; padding:4px 8px; color:var(--vx-on-accent) !important; -webkit-text-fill-color:var(--vx-on-accent) !important;
+  background:var(--design-accent); border-radius:var(--vx-radius-s); font-size:14px !important;
+  flex-shrink:0;
+}
+#app .classic-lobby .directory-entry .directory-entry-live {overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+#app .classic-lobby .directory-entry .directory-entry-info b {font-size:16px !important}
+#app .classic-lobby .directory-entry .directory-entry-info small {font-size:14px !important}
+#app .classic-lobby .product-directory-tools.no-rooms .product-directory-controls > :is([data-lobby-directory-sort],[data-lobby-folder-new],.directory-filters) {display:none !important;}
+.settings-section.diagnostics button[hidden] {display:none!important}
+
+
+/* Classic desktop. Keep the stage clear and let the directory read as a list. */
+
+#app .classic-lobby .product-directory-tools.short-list .product-directory-controls > :is(.directory-filters,[data-lobby-directory-sort]) {display:none !important}
+#app .classic-lobby .v55-sidebar nav {padding-top:12px}
+#app .rail-divider {height:1px;border:none;background:var(--vx-line);margin:12px}
+#app .andu-channel-scroll {padding-block-start:12px}
+#app .classic-call-header :is(.icon-button,.room-presence-toggle,.theme-switch,.secondary-button):not(:hover):not(:focus-visible):not([aria-pressed="true"]) {background:transparent !important;box-shadow:none !important}
+#app .classic-lobby .first-room {margin-block:clamp(18px,7vh,110px)}
+#app .classic-lobby .directory-group > h4 {font-size:14px !important;letter-spacing:0 !important}
+#app .classic-lobby .product-directory-search {max-width:650px}
+@media(min-width:981px) {
+  html[data-release="7"].vx-presence-collapsed #app .classic-lobby .v55-workspace,
+  html[data-release="7"].vx-presence-collapsed #app .room-shell.product-v7:not(.chat-panel-open) {
+    grid-template-columns:var(--nav-w,236px) minmax(0,1fr) 0 !important
+  }
+  html[data-release="7"] #app .classic-lobby .v55-connect-surface > :is(.v55-connect-copy,.lobby-discovery-panel) {
+    width:100%;max-width:1100px;margin-inline:auto
+  }
+
+  #app .classic-lobby .directory-entry {width:100%;min-width:0}
+  #app .classic-lobby .directory-entry .directory-entry-tools {bottom:50%;transform:translateY(50%);right:12px}
+  #app .classic-lobby .directory-entry .directory-entry-tools button {min-width:32px;min-height:36px}
+  #app .classic-lobby .directory-entry .directory-entry-tools svg {width:17px;height:17px}
+  #app .classic-lobby .directory-entry .directory-entry-live {font-size:14px}
+  #app .classic-lobby .directory-entry.is-active .directory-entry-open:enabled .directory-entry-action {padding:9px 16px}
+  #app .classic-lobby .directory-entry .directory-entry-foot {
+    grid-area:1 / 3 / 2 / 4;gap:14px;min-width:0;max-width:min(410px,31vw);padding-right:0
+  }
+  #app .classic-lobby .directory-entry .directory-entry-avatars i {width:28px;height:28px;font-size:13px}
+  #app .classic-lobby .directory-entry .directory-room-meta {display:none !important}
+  html[data-release="7"]:not(.vx-nav-folded) #app .andu-channels .andu-channel b {font-size:14px}
+  html[data-release="7"] #app .room-shell:not(.chat-panel-open) .andu-channels>.voice-rail:not(:has([data-voice-solo]:not([hidden]))):not(:has([data-tone="retry"])) {display:none !important}
+}
+@media (min-width:981px) and (max-width:1190px) {
+  html:not(.vx-presence-collapsed) #app .classic-lobby .directory-entry .directory-entry-foot :is(.directory-entry-live,.directory-entry-avatars) {display:none}
+}
+
+/* High priority for the desktop geometry shared with older theme styles. */
+@layer classicGeometry {
+  .classic-lobby .server-directory-head {display:contents !important}
+  .classic-lobby .v55-sidebar-head {display:none !important}
+  @media(min-width:981px) {
+    .vx-presence-collapsed .product-v7 .server-presence-panel {display:none !important}
+    .vx-presence-collapsed .product-v7:not(.chat-panel-open) {--desk-context:0px}
+    @media (min-width:1151px) {
+      .vx-presence-collapsed .room-shell:not(.chat-panel-open):not(.navigation-collapsed) > .room-app,
+      .vx-presence-collapsed .v55-workspace > .v55-connect-surface {grid-column:2/-1 !important}
+    }
+    .classic-lobby .lobby-header-main {width:100% !important;max-width:none !important}
+    .classic-lobby .lobby-discovery-panel .directory-group:has(.directory-entry) {
+      display:grid !important;grid-template-columns:minmax(0,1fr) !important;gap:6px !important
+    }
+    .classic-lobby .directory-entry {display:block !important;min-height:0 !important;padding:0 !important}
+    .classic-lobby .directory-entry .directory-entry-open {min-height:78px !important;height:auto !important}
+    .classic-lobby .directory-entry .directory-entry-info b {font-size:16px !important}
+    .classic-lobby .directory-entry .directory-entry-info small {font-size:14px !important}
+    .classic-lobby .directory-entry-open .directory-entry-info {
+      grid-area:1 / 2 / 2 / 3 !important;align-self:center !important;min-width:0 !important
+    }
+    .classic-lobby .directory-entry .directory-entry-tools {top:50% !important;bottom:auto !important;transform:translateY(-50%) !important}
+    .classic-lobby .directory-entry .directory-entry-action svg {color:inherit !important}
+    .classic-call-header .room-actions > button:not(#copy):not(:hover):not(:focus-visible):not([aria-pressed="true"]):not(.active) {
+      background:transparent !important;box-shadow:none !important
+    }
+    .classic-lobby .open-in-app a.open-in-app-open {
+      background:transparent !important;color:var(--vx-ink) !important;
+      -webkit-text-fill-color:currentColor !important;box-shadow:inset 0 0 0 1px var(--vx-line-strong) !important
+    }
+  }
+}
+
+/* A single toolbar for the server. Room actions stay close to the room list. */
+@layer classicGeometry {
+  .classic-lobby {
+    --panel-pad: clamp(16px,2.25vw,32px);
+    --action-hit: 42px;
+  }
+  .classic-lobby .v55-topbar {
+    display:flex !important; align-items:center !important; gap:16px !important;
+    padding-inline:20px !important; min-width:0;
+  }
+  .classic-lobby .v55-top-actions { margin-left:auto !important; flex:0 1 auto; min-width:0 }
+  .classic-lobby .v55-topbar .lobby-utility-group {
+    display:flex !important; align-items:center; justify-content:flex-start !important; gap:4px !important;
+    margin:0 !important; border:0 !important; flex:0 0 auto;
+  }
+  .classic-lobby .lobby-utility-group button {
+    display:inline-flex !important; align-items:center; justify-content:center; gap:8px !important;
+    padding:0 12px !important; font-size:15px !important; height:var(--action-hit) !important;
+    color:var(--vx-ink) !important; background:transparent !important; box-shadow:none !important;
+    border:0 !important; border-radius:var(--vx-radius-m) !important;
+  }
+  .classic-lobby .lobby-utility-group button svg {width:20px !important;height:20px !important;color:var(--vx-accent)}
+  .classic-lobby .lobby-utility-group button:hover {background:var(--vx-hover) !important}
+  .classic-lobby .lobby-header-main {padding:0 0 20px !important;background:transparent !important;gap:16px !important}
+  .classic-lobby .lobby-primary-group {gap:10px !important;align-items:center !important}
+  .classic-lobby .lobby-primary-group button {
+    min-height:var(--action-hit) !important; font-size:15px !important;
+    border-radius:var(--vx-radius-m) !important;white-space:nowrap;
+  }
+  .classic-lobby #lobbyQuickSetup:not(:hover) {
+    color:var(--vx-ink) !important; background:transparent !important; box-shadow:none !important; border-color:transparent !important
+  }
+  .classic-lobby .lobby-primary-group svg {width:19px !important;height:19px !important}
+  .classic-lobby .lobby-intro h1 {font-size:clamp(22px,1.8vw,26px) !important;line-height:1.2 !important}
+  .classic-lobby .lobby-status-line:empty {display:none !important}
+  .classic-lobby .lobby-status-line {font-size:14px !important}
+  .classic-lobby .product-directory-tools:is(.no-rooms,.unavailable),
+  .classic-lobby.connect-open .lobby-discovery-panel {display:none !important}
+  .classic-lobby.connect-open .v55-connect-form {
+    max-width:600px !important;width:100% !important;margin:0 auto !important;
+    padding:20px var(--panel-pad) !important; border-radius:var(--vx-radius-l) !important;
+    box-shadow:none !important;background:var(--vx-panel) !important;align-self:start !important
+  }
+  .classic-lobby .v55-connect-form :is(.field>span,summary,.mic-check-copy b,.mini-action,.connect-form-heading p) {
+    font-size:14px !important; color:var(--vx-ink) !important; line-height:1.4
+  }
+  .classic-lobby .v55-connect-form :is(.mic-check-copy small,.advanced em,.v55-encryption) {font-size:13px !important;color:var(--vx-muted) !important}
+  .classic-lobby .v55-connect-form #join {box-shadow:none !important;border-radius:var(--vx-radius-m) !important;font-size:16px !important}
+  .classic-lobby .v55-connect-form input:not([type=checkbox]) {font-size:15px !important}
+  .classic-lobby .v55-connect-form .connect-form-heading h2 {font-size:21px !important}
+  .classic-lobby .v55-connect-form .room-link-entry {min-width:0}
+  .classic-lobby .room-link-entry #linkDestination:not(:empty) {display:block;font-size:14px;line-height:1.4;margin-top:8px;overflow-wrap:anywhere;color:var(--vx-ink)}
+  .classic-lobby #room[aria-invalid=true] {box-shadow:inset 0 0 0 1px var(--vx-danger) !important}
+  .classic-lobby .room-link-entry #linkRetry[hidden] {display:none !important}
+  .classic-lobby .v55-connect-form #join:disabled {opacity:.58 !important;cursor:default !important}
+  .classic-lobby .first-room {margin:clamp(32px,13vh,144px) auto 32px !important;padding:0 8px !important}
+  .classic-lobby .first-room > b {font-size:20px !important}
+  .classic-lobby .first-room > span {font-size:15px !important}
+  .classic-lobby .open-in-app {width:100% !important;max-width:none !important;margin:32px auto 0 !important;
+    background:transparent !important;box-shadow:none !important;border:none !important;border-top:1px solid var(--vx-line) !important;
+    border-radius:0 !important;padding:16px 0 !important}
+  .classic-lobby .product-directory-search {max-width:none !important;flex:1 !important}
+  .classic-lobby .product-directory-tools {gap:12px !important}
+  .classic-lobby .directory-entry .directory-entry-open {
+    padding-block:0 !important;align-items:center !important; box-sizing:border-box !important;
+  }
+  .classic-lobby .directory-entry {overflow:visible !important;border-radius:var(--vx-radius-m) !important;box-shadow:none !important;background:color-mix(in srgb,var(--vx-ink) 4%,transparent) !important}
+  .classic-lobby .directory-entry:has(.directory-entry-open:hover) {background:var(--vx-hover) !important}
+  .classic-lobby .directory-entry:focus-within {outline:2px solid var(--vx-accent);outline-offset:1px}
+  .classic-lobby .directory-entry-info small {color:var(--vx-muted) !important;font-weight:500 !important}
+  .classic-lobby .directory-entry-info b {color:var(--vx-ink) !important}
+  .classic-lobby .directory-entry .directory-entry-tools button {width:34px !important;height:36px !important}
+  .classic-lobby .directory-entry .directory-entry-tools svg {width:18px !important;height:18px !important}
+  .classic-lobby .directory-entry .directory-entry-tools [data-directory-fav] span {font-size:20px !important}
+  .classic-lobby .directory-entry .directory-entry-live {color:var(--vx-ink) !important;font-size:14px !important}
+  .classic-lobby .directory-entry .directory-entry-action {font-size:14px !important}
+  .classic-lobby .v55-sidebar :is(nav b,.v55-sidebar-links button,.v55-sidebar-profile b,.channel-row) {font-size:14px !important}
+  .classic-lobby .v55-sidebar :is(.v55-sidebar-links button,nav button) {min-height:40px !important}
+  .classic-lobby .v55-sidebar .v55-sidebar-links svg {width:20px !important;height:20px !important}
+  .classic-lobby .v55-sidebar .v55-sidebar-profile .dock-avatar {width:34px !important;height:34px !important}
+  .classic-lobby .lobby-primary-group .lobby-return {display:none !important}
+  .classic-lobby .directory-entry .directory-entry-tools {align-items:center !important}
+  .classic-lobby .open-in-app a {font-size:14px !important}
+  .classic-lobby #lobbyConnectCard[aria-busy=true] {cursor:progress}
+  .classic-lobby .lobby-discovery-panel #serverRoomDirectory {min-height:0 !important}
+  @media(max-width:560px) {
+    .classic-lobby .open-in-app {display:grid !important;grid-template-columns:auto 1fr auto !important;gap:8px !important}
+    .classic-lobby .open-in-app p {grid-column:1/3}
+    .classic-lobby .open-in-app > button {grid-area:1 / 3}
+    .classic-lobby .open-in-app .open-in-app-help {grid-column:2/-1}
+    .classic-lobby .open-in-app a {padding-inline:6px !important;font-size:13px !important}
+    .classic-lobby .directory-entry .directory-entry-live {font-size:12px !important}
+  }
+  @media(min-width:981px) {
+    .classic-lobby .v55-brand {width:calc(var(--nav-w,236px) - 32px) !important; min-width:160px;justify-content:flex-start !important}
+    .classic-lobby .v55-connect-surface {padding-top:var(--panel-pad) !important}
+    .classic-lobby .directory-entry .directory-entry-open {grid-template-rows:minmax(76px,auto) !important;row-gap:0 !important;grid-auto-rows:0 !important;margin:0 !important}
+  }
+  @media(min-width:721px) and (max-width:980px) {
+    .vx-presence-collapsed .classic-lobby .server-presence-panel {display:none !important}
+    .vx-presence-collapsed .classic-lobby .v55-connect-surface {grid-column:1 / -1 !important}
+    .classic-lobby .lobby-discovery-panel .directory-group:has(.directory-entry) {display:grid !important;grid-template-columns:minmax(0,1fr) !important}
+  }
+  @media(max-width:980px) {
+    .classic-lobby .v55-topbar {gap:6px !important;padding-inline:12px !important}
+    .classic-lobby .lobby-utility-group button {padding-inline:8px !important;font-size:14px !important}
+    .classic-lobby #lobbyHow {display:none !important}
+    .classic-lobby .directory-entry .directory-entry-open {padding-block:12px !important}
+    .classic-lobby .lobby-primary-group .lobby-return {display:inline-flex !important}
+    .classic-lobby .lobby-primary-group {flex-wrap:wrap !important;justify-content:flex-start !important}
+  }
+  @media(max-width:760px) {
+    .vx-presence-collapsed .classic-lobby .server-presence-panel {display:none !important}
+    .classic-lobby .v55-topbar {flex-wrap:wrap !important;height:auto !important;min-height:94px !important;row-gap:0 !important;padding-block:4px !important}
+    .classic-lobby .v55-topbar .lobby-utility-group {order:10;flex-basis:100%;justify-content:center !important}
+    .classic-lobby {grid-template-rows:auto minmax(0,1fr) !important}
+    .classic-lobby .v55-top-actions .v55-health {font-size:0 !important;max-width:36px !important;gap:0 !important;padding-inline:5px !important}
+    .classic-lobby .lobby-header-main {gap:10px !important;padding-bottom:12px !important}
+    .classic-lobby .first-room {margin:24px auto !important}
+  }
+  @media(max-width:560px) {
+    .classic-lobby .lobby-primary-group {display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;width:100% !important;gap:6px !important}
+    .classic-lobby .lobby-primary-group button {font-size:14px !important;padding-inline:4px !important;gap:5px !important}
+    .classic-lobby #lobbyQuickSetup {grid-row:2;grid-column:1/-1}
+    .classic-lobby .lobby-primary-group .lobby-return {grid-row:3;grid-column:1/-1}
+    .classic-lobby .v55-topbar .v55-brand {min-width:0 !important;flex:1 1 60px !important;overflow:hidden}
+    .classic-lobby .v55-topbar .v55-brand svg {max-width:100% !important}
+  }
+  @media(max-width:360px) {
+    .classic-lobby .lobby-primary-group button svg {display:none !important}
+    .classic-lobby .lobby-primary-group button {white-space:normal}
+  }
+}
+
+/* Shared controls in the profile, call tools, invitations, notifications and settings. */
+@layer classicGeometry {
+  :is(.modal,.profile-studio,.friends-nav,.andu-channels,.v55-sidebar,.notify-panel,.classic-lobby) {
+    --control-corner:var(--vx-radius-m);
+    --control-pad:var(--vx-space-3);
+  }
+  :is(.modal,.profile-studio,.friends-nav,.notify-panel,.classic-lobby) :is(button,input:not([type=range]),select,textarea,a,summary):focus-visible {
+    outline:2px solid var(--vx-accent) !important;outline-offset:2px !important
+  }
+  :is(.modal,.notify-panel,.friends-nav,.classic-lobby) :is(button,.secondary-button):enabled:active {filter:brightness(.91)}
+  .modal :is(button.primary,.secondary-button,.danger-button,select,.invite-share,.mini-action),
+  .profile-studio :is(.studio-button,.studio-option,button.primary,.secondary-button) {
+    border-radius:var(--control-corner) !important;font-size:14px !important
+  }
+  .modal .danger-button:not(:disabled) {box-shadow:inset 0 0 0 1px var(--vx-danger) !important}
+  .modal button:disabled {cursor:default !important}
+  .modal :is(.settings-tabs button,.settings-section label,.settings-section p,.settings-section select,.settings-search),
+  .profile-studio :is(.studio-tabs button,.studio-field>span,.studio-section h4,.studio-option b,.studio-photo button) {font-size:14px !important}
+  .profile-studio :is(.studio-row-preview small,.studio-hero-state,.studio-switch,.studio-option small,.studio-photo small) {
+    font-size:13px !important;line-height:1.4 !important
+  }
+  .profile-studio #studioProfileName {font-size:15px !important;min-height:42px !important}
+  .profile-studio .studio-option[data-frame-pick] {min-height:0 !important;height:auto !important;padding:10px !important}
+  .profile-studio .studio-option[data-frame-pick] small {font-size:13px !important}
+  @media(min-width:900px) {
+    .profile-studio .studio-options:has([data-frame-pick]) {display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:6px !important}
+    .profile-studio .studio-option[data-frame-pick] {
+      display:grid !important;grid-template-columns:50px minmax(0,1fr) !important;grid-template-rows:auto auto;
+      column-gap:12px !important;row-gap:2px !important;align-items:center !important;padding-block:6px !important;
+    }
+    .profile-studio .studio-option[data-frame-pick] .studio-sample {grid-row:1 / 3;align-self:center;margin:0 auto !important}
+    .profile-studio .studio-option[data-frame-pick] b {grid-column:2;align-self:end}
+    .profile-studio .studio-option[data-frame-pick] small {grid-column:2;align-self:start}
+  }
+  .profile-studio .studio-option[data-frame-pick] b {margin-top:0 !important}
+  .profile-studio .studio-option[aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--vx-accent) !important}
+  .profile-studio .studio-option[aria-pressed=true] b::after {content:" ✓"}
+  .invite-modal .invite-room-card {padding:0 !important;border:none !important;background:transparent !important;min-width:0}
+  .invite-modal .invite-room-card b {font-size:17px !important;overflow-wrap:anywhere}
+  .invite-modal :is(.invite-room-card small,.invite-expiring small,.invite-link-field>span,.invite-password-note span) {
+    color:var(--vx-muted) !important;font-size:14px !important;line-height:1.45
+  }
+  .invite-modal :is(button,summary,#inviteResult) {font-size:14px !important}
+  .invite-modal .invite-actions {margin-top:16px !important;align-items:center !important}
+  .invite-modal .invite-actions button {min-height:42px !important;border-radius:var(--control-corner) !important}
+  .invite-modal #inviteResult:not(:empty) {margin-top:12px;line-height:1.45;color:var(--vx-ink)}
+  .invite-modal :is(.invite-expiring,.invite-link-field>div) {border-radius:var(--control-corner) !important}
+  .invite-modal .invite-expiring {border-color:var(--vx-line-strong) !important}
+  .invite-modal .invite-link-field input {min-width:0 !important; font-size:15px !important}
+  .invite-modal :is(#copyInviteLink,#copyExpiringInvite) {
+    background:var(--vx-accent) !important; color:var(--vx-on-accent) !important;-webkit-text-fill-color:currentColor !important;
+    padding-inline:14px !important;height:42px !important;border-radius:var(--control-corner) !important
+  }
+  .invite-modal .invite-choice button[aria-pressed=true] {box-shadow:inset 0 -3px 0 var(--vx-accent) !important}
+  .invite-modal .invite-link-field[hidden],.invite-modal #shareInvite[hidden] {display:none !important}
+  .voxora-toast span[role=status] {font-size:14px !important;line-height:1.4 !important}
+  @media(max-width:860px),(max-height:480px) {
+    .settings-modal-v55 {grid-template-columns:minmax(0,1fr) !important;grid-template-rows:auto auto minmax(0,1fr) !important}
+    .settings-modal-v55 .settings-tabs {
+      display:flex !important; flex-flow:row nowrap !important; align-items:center !important;
+      width:100% !important;gap:8px !important;padding:6px 10px !important;height:auto !important
+    }
+    .settings-modal-v55 .settings-tabs :is(.settings-search,.settings-section-picker) {
+      flex:1 1 0 !important; min-width:0 !important; width:0 !important; min-height:42px !important; margin:0 !important;
+    }
+    .settings-modal-v55 .settings-tabs [hidden] {display:none !important}
+    body:has(.modal-bg) #voxoraToasts {top:auto !important;bottom:max(8px,env(safe-area-inset-bottom)) !important}
+    body:has(.modal-bg) #voxoraToasts .voxora-toast:not(:last-child) {display:none !important}
+  }
+}
+
+
+/* Room title, connection and controls share one row when the stage has room. */
+@layer classicGeometry {
+  .classic-call-header .room-title-wrap {
+    display:grid !important;grid-template-columns:auto minmax(0,1fr) !important;
+    align-items:center !important;min-width:0 !important;gap:1px 11px !important;overflow:visible !important
+  }
+  .classic-call-header .room-kicker {display:none !important}
+  .classic-call-header #roomCenterHeader {grid-area:1 / 1 / 3 / 2;align-self:center;display:grid !important;place-items:center;margin:0 !important}
+  .classic-call-header .room-heading-line {grid-area:1 / 2;display:flex !important;gap:6px !important;align-items:center;min-width:0}
+  .classic-call-header .room-heading-line h2 {
+    margin:0 !important;line-height:1.2 !important;min-width:0 !important;max-width:100% !important;white-space:nowrap !important;overflow:hidden;text-overflow:ellipsis
+  }
+  .classic-call-header #roomClosedBadge:not([hidden]) {display:inline-flex;flex:none;color:var(--vx-accent)}
+  .classic-call-header #roomClosedBadge svg {width:16px !important;height:16px !important}
+  .classic-call-header #roomConnectionCopy {
+    grid-area:2 / 2;justify-self:start;display:block !important;position:static !important;
+    margin:0 !important;padding:0 !important;min-width:0 !important;width:auto !important;max-width:100% !important;
+    min-height:20px !important;height:auto !important;line-height:20px !important;font-size:14px !important;
+    text-align:left !important;font-weight:500 !important;white-space:nowrap !important;text-overflow:ellipsis;overflow:hidden;
+    border:0 !important;border-radius:3px !important;box-shadow:none !important;cursor:pointer;
+    background:transparent !important;color:var(--vx-muted) !important;-webkit-text-fill-color:currentColor !important
+  }
+  .classic-call-header #roomConnectionCopy::before {display:inline-block !important;margin:0 6px 0 0 !important;vertical-align:-1px}
+  .room-shell .classic-call-header #roomConnectionCopy:focus-visible {outline-offset:2px !important}
+  .classic-call-header #roomConnectionCopy:is(:hover,:focus-visible) {color:var(--vx-ink) !important;text-decoration:underline;text-underline-offset:3px}
+  .classic-call-header #roomTopicLine {grid-column:2;min-width:0 !important;max-width:100% !important;margin:0 !important;white-space:nowrap !important}
+  .room-shell :is(.classic-call-header,.control-dock,.andu-channels) button:focus-visible {
+    outline:2px solid var(--vx-accent) !important;outline-offset:-2px !important
+  }
+  .room-shell .room-content:focus {outline:none}
+  .room-shell .andu-channels .v55-room-brand {min-width:0;max-width:100%;overflow:visible !important}
+  .room-shell .v55-room-brand .vx-brand {max-width:100%;min-width:0}
+  .room-shell .v55-room-brand .vx-name {min-width:0;max-width:100%;flex-shrink:1 !important}
+  .room-shell .v55-room-brand .vx-name svg {max-width:100% !important;height:auto !important}
+  .room-shell .v55-room-brand .vx-brand>svg {flex-shrink:0}
+  .room-shell .andu-channel-scroll {scrollbar-width:thin;scrollbar-color:transparent transparent !important}
+  .room-shell .andu-channel-scroll:is(:hover,:focus-within) {scrollbar-color:var(--vx-line-strong) transparent !important}
+  .room-shell .andu-channel-scroll .rail-divider {margin:8px 12px !important}
+  .room-shell .andu-channel-scroll .andu-channel:not(.active):not(:hover) {color:var(--vx-muted) !important}
+  .room-shell .andu-channel-scroll :is(.andu-channel,.channel-link,.friends-login) {
+    font-size:14px !important;line-height:1.3 !important;min-height:38px !important;height:auto !important
+  }
+  .room-shell .andu-channel-scroll :is(.andu-channel,.channel-link,.friends-login) :is(b,span:not(.channel-hash)) {font-size:inherit !important;font-weight:550 !important}
+  .room-shell .andu-channel-scroll .andu-channel.active b {font-weight:680 !important}
+  .room-shell .andu-channel-scroll .andu-channel b>.channel-detail {color:inherit !important;-webkit-text-fill-color:currentColor !important;font-weight:inherit !important}
+  .room-shell .andu-channel-scroll :is(.andu-channel,.channel-link,.friends-login) svg {width:20px !important;height:20px !important;flex-shrink:0}
+  .room-shell .friends-login,.classic-lobby .friends-login {justify-content:flex-start !important;gap:10px !important;text-align:left !important}
+  .room-shell .andu-channel-scroll .channels-nav {margin-block:10px 0 !important}
+  .room-shell .andu-channel-scroll .channels-head {margin-block:6px 2px !important}
+  :is(.room-shell,.classic-lobby) .channels-nav .schedule-empty {
+    display:flex !important;justify-content:flex-start !important;align-items:center !important;gap:8px !important;
+    min-height:38px !important;width:100% !important;padding:6px 9px !important;color:var(--vx-muted) !important;
+    text-align:left !important;font-size:14px !important;opacity:1 !important
+  }
+  :is(.room-shell,.classic-lobby) .channels-nav .schedule-empty b {font-size:14px !important;font-weight:550 !important;white-space:normal !important}
+  :is(.room-shell,.classic-lobby) .channels-nav .schedule-empty .channel-hash {display:inline-flex !important;width:20px !important;flex:none}
+  :is(.room-shell,.classic-lobby) .channels-nav .schedule-empty:is(:hover,:focus-visible) {color:var(--vx-ink) !important;background:var(--vx-hover) !important}
+  @media(min-width:761px) and (max-width:1150px) {
+    .room-shell .andu-channel-scroll .andu-channel {gap:8px !important;padding:8px !important}
+    .room-shell .andu-channel-scroll .andu-channel b {line-height:1.25 !important}
+    .room-shell .andu-channel-scroll #gameActivity b::first-letter {text-transform:uppercase}
+    .room-shell .andu-channel-scroll .channel-detail {display:none !important}
+    .room-shell:not(.chat-panel-open) .andu-channels>.voice-rail:not(:has([data-voice-solo]:not([hidden]))):not(:has([data-tone="retry"])) {display:none !important}
+  }
+  .room-shell .control-dock :is(#mute,#deafen)[data-state=off]::after {content:none !important}
+  .room-shell .control-dock :is(#mute,#deafen)[data-state=off] {
+    color:color-mix(in srgb,var(--vx-danger) 72%,var(--vx-ink)) !important;
+    background:color-mix(in srgb,var(--vx-danger) 13%,transparent) !important;
+    animation:none !important;box-shadow:none !important
+  }
+  .room-shell .control-dock :is(#mute,#deafen)[data-state=off] :is(svg,small) {color:inherit !important;-webkit-text-fill-color:currentColor !important}
+  @media(min-width:981px) {
+    .classic-call-header .room-actions #mobileMembersToggle {display:none !important}
+  }
+  @media(max-width:760px) {
+    .room-shell .control-dock #leave>svg {width:24px !important;height:24px !important;flex:none !important}
+    .room-shell .control-dock #mute[data-state=on] {box-shadow:none !important;background:color-mix(in srgb,var(--vx-good) 9%,transparent) !important}
+  }
+  @media(max-width:980px) {
+    body:has(.room-shell:is(.mobile-members-open,.mobile-channels-open)):not(:has(.modal-bg,.channel-sheet)) #voxoraToasts {
+      top:auto !important;bottom:max(12px,env(safe-area-inset-bottom)) !important
+    }
+    .classic-call-header .room-actions #roomPresenceToggle {display:none !important}
+    .room-shell.mobile-members-open #serverMembers {
+      display:block !important;position:fixed !important;inset:0 0 0 auto !important;
+      width:min(100vw,320px) !important;height:100dvh !important;overflow-y:auto !important;
+      padding:56px 16px 16px !important;transform:none !important;visibility:visible !important;z-index:150 !important
+    }
+    .room-shell.mobile-members-open #closeMobileMembers {
+      display:grid !important;place-items:center !important;position:absolute !important;inset:10px 12px auto auto !important;
+      width:40px !important;height:40px !important;border:0 !important;border-radius:var(--vx-radius-m) !important;
+      color:var(--vx-ink) !important;background:var(--vx-hover) !important
+    }
+    .room-shell.mobile-members-open #closeMobileMembers svg {width:20px !important;height:20px !important}
+    .classic-call-header .room-actions #mobileMembersToggle {display:inline-flex !important}
+  }
+  @media(min-width:761px) {
+    .room-shell .classic-call-header {
+      display:flex !important;flex-flow:row wrap !important;align-items:center !important;justify-content:flex-start !important;
+      min-height:68px !important;height:auto !important;gap:4px 12px !important;padding:8px 18px !important;container-type:inline-size
+    }
+    .room-shell .classic-call-header .room-title-wrap {flex:1 1 212px !important}
+    .room-shell .classic-call-header .room-actions {
+      position:static !important;flex:0 0 auto !important;align-items:center !important;gap:4px !important;
+      margin-left:auto !important;justify-content:flex-end !important;max-width:100% !important
+    }
+    .room-shell .classic-call-header .room-actions>button:not(#copy) {
+      width:38px !important;height:38px !important;min-width:38px !important;padding:0 !important;
+      border-radius:var(--vx-radius-m) !important
+    }
+    .room-shell .classic-call-header .room-actions>button#mobileMembersToggle {width:auto !important;gap:4px !important}
+    .room-shell .classic-call-header .room-actions>button:not(#copy):not(:hover):not(:focus-visible):not([aria-pressed=true]):not(.active) {
+      background:transparent !important;box-shadow:none !important;color:var(--vx-muted) !important
+    }
+    .room-shell .classic-call-header .room-actions>button:not(#copy):is(.active,[aria-pressed=true],[aria-expanded=true]) {
+      background:var(--vx-hover) !important;color:var(--vx-ink) !important;box-shadow:inset 0 -2px var(--vx-accent) !important
+    }
+    .room-shell .classic-call-header .room-actions>button:not(#copy):hover {background:var(--vx-hover) !important;color:var(--vx-ink) !important}
+    .room-shell .classic-call-header :is(.room-actions>button,#workspaceNavigation)>svg {width:21px !important;height:21px !important}
+    .room-shell .classic-call-header #copy {font-size:14px !important;height:38px !important;gap:8px !important;margin-left:6px !important}
+    @container (max-width:735px) {
+      .room-shell .classic-call-header #copy {width:40px !important;min-width:40px !important;padding:0 !important;margin:0 !important}
+      .room-shell .classic-call-header #copy span {display:none !important}
+      .room-shell .classic-call-header .room-actions {gap:1px !important}
+    }
+    .room-shell .control-dock {gap:12px !important;container-type:inline-size}
+    .room-shell .control-dock .main-controls {
+      border-radius:18px !important;gap:3px !important;padding:4px !important;
+      box-shadow:0 3px 12px rgba(0,0,0,.08) !important;border:1px solid var(--vx-line-strong) !important
+    }
+    .room-shell .control-dock .round-control {
+      border-radius:13px !important;gap:5px !important;min-width:0 !important;width:clamp(80px,9cqw,92px) !important;
+      height:64px !important;padding:4px 2px !important;box-shadow:none !important;border:0 !important
+    }
+    .room-shell .control-dock .round-control:not([data-state=off]):not(:hover):not(:focus-visible):not(.active):not(.is-locked) {
+      color:color-mix(in srgb,var(--vx-muted) 42%,var(--vx-ink)) !important
+    }
+    .room-shell .control-dock .round-control>small {font-size:13px !important;font-weight:600 !important;line-height:17px !important;color:inherit !important;-webkit-text-fill-color:currentColor !important}
+    .room-shell .control-dock .round-control>svg,.room-shell .control-dock #leave>svg {
+      width:26px !important;height:26px !important;min-width:26px !important;min-height:26px !important;flex:none !important
+    }
+    .room-shell .control-dock #mute[data-state=on]:not(:hover) {background:color-mix(in srgb,var(--vx-good) 9%,transparent) !important}
+    .room-shell .control-dock #mute[data-state=on]::after {bottom:3px !important;height:3px !important;left:23% !important;right:23% !important}
+    .room-shell .control-dock .round-control:not([data-state=off]):hover {background:var(--vx-hover) !important;color:var(--vx-ink) !important}
+    .room-shell .control-dock #leave {
+      display:flex !important;flex-direction:column !important;align-items:center !important;justify-content:center !important;
+      gap:5px !important;width:76px !important;min-width:76px !important;height:72px !important;min-height:72px !important;
+      margin:0 !important;padding:4px !important;border-radius:18px !important;font-size:13px !important;font-weight:650 !important
+    }
+    .room-shell .control-dock #leave>span {display:inline !important;line-height:17px !important;font-size:13px !important}
+    @container (max-width:536px) {
+      .room-shell .control-dock .round-control {width:clamp(44px,14cqw,72px) !important;height:50px !important}
+      .room-shell .control-dock .round-control>small,.room-shell .control-dock #leave>span {display:none !important}
+      .room-shell .control-dock #leave {width:56px !important;min-width:56px !important;height:60px !important;min-height:60px !important}
+    }
+    body:has(.classic-call-header):not(:has(.modal-bg,.channel-sheet,.chat-panel-open,.mobile-members-open,.mobile-channels-open)) #voxoraToasts {top:84px !important}
+  }
+  @media(min-width:761px) and (max-width:959px) {
+    body:has(.classic-call-header):not(:has(.modal-bg,.channel-sheet,.chat-panel-open,.mobile-members-open,.mobile-channels-open)) #voxoraToasts {top:128px !important}
+  }
+}

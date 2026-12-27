@@ -1,0 +1,1107 @@
+/* THEMES — contents (rules are layered: a later section refines an earlier one, so the order is part of the design;
+   search for the heading text to jump to a section)
+   · terminal.css
+   · Surfaces: black panels with phosphor hairlines, square-ish corners.
+   · Dialogs: square terminal windows, square keys.
+   · Terminal world: boot log, wrist-computer bar, mascot, radar
+   · Wrist-computer bar over the room: tabs + status line.
+   · Notifications read like the wrist computer's log.
+   · Chat as a terminal log: [NAME] 08:25 then the line; avatars become square badges.
+   · zone.css
+   · ---------- The device ----------
+   · ---------- Screen furniture ----------
+   · Section headers on a slanted dark plate (like the PDA's «Контакты» bar).
+   · Controls: flat PDA keys; primary = amber.
+   · Lobby hero: a PDA window, not a glass card.
+   · The field: a dark map screen with amber marks
+   · The PDA has no light scheme: light mode keeps the same device (screens are dark).
+   · Tab strip: full width of the field, status on its own line below; PDA wording in normal case.
+   · Dialogs and cards: square PDA windows.
+   · ---------- Contacts as PDA cards ----------
+   · Narrow PDA screen: header labels stay on one line and end with an ellipsis instead of being clipped.
+   · Terminal wrist computer (terminal-world.js wrist(): #vxWrist + #vxWristKeys), dark scheme, desktop widths
+   · Wrist case: slimmer left column so the room header keeps its title on 1280-px screens.
+   · Framed themes (wrist case, PDA) leave less width: keep the room header readable.
+   · Zone PDA, closer to the field device: light brushed aluminium, rubber bumpers, camera lens, d-pad
+   · Screen content that reads like the devices (9.0)
+   · «Терминал», dark: a phosphor screen made of thin lines — no fills, no rounded cards, headings with a rule.
+   · Bottom controls: one strip of tabs with separators, like the device's menu row.
+   · Avatars: square phosphor frames instead of soft circles.
+   · A small green square in front of list items, like the PDA's menu markers.
+   · «Зона»: PDA bottom strip, header plates everywhere, portrait-like logo
+   · Lobby greeting like the PDA's profile card: square portrait in a thin frame, no glow.
+   · «Терминал» wrist computer: device typography, stronger phosphor, segmented top bar, richer case
+   · 9.0 theme pass 3: dialogs, roulette, field effects, portraits
+   · «Терминал», dark: dialogs use the same line language as the screen.
+   · Both device themes: the chat roulette is a plain device readout, not a casino.
+   · Party poppers and coins on the field would break the device picture: tint them to the screen.
+   · «Зона»: people and rooms look like PDA contact portraits — square, desaturated, thin frame.
+   · Dialog titles on the PDA's slanted plate.
+   · Zone d-pad: a round PDA key with four arrow ticks and a rectangular centre (replaces the rough square).
+   · Terminal light: roulette options kept white text from the casino look — ink them like the screen.
+   · 9.0 theme pass 4: field, people, chat, leave
+   · «Зона»: people are PDA contact portraits; the chat reads like the PDA's message log.
+   · 9.0: thread link, @ badge and thread bar in the device themes
+   · 9.0: channel sheet lives outside #app — keep Terminal green-only and device corners there too
+   · 9.0: device cases come alive (terminal-world.js wireWrist / pdaKeys)
+   · Lists: selected row = sunken strip with yellow text; unread markers are small squares.
+   · Field: flat olive, square portraits with a bevel, yellow ring for the speaker.
+   · Switches and checkboxes: square.
+   · «Олива»: everything square; the roulette is a sunken readout with the winner as a selected row.
+   · «Олива»: secondary text is a readable pale olive grey (never faded), values and captions stay yellow.
+   · Checkboxes and progress: sunken square with a yellow tick; progress as yellow blocks.
+   · Dialog title reads like a window caption: dim, small, with the close box as a bevelled square.
+   · Sidebar entries read like the same menu: amber label, underlined first letter, flare on hover.
+   · «Олива» 9.0.2: the old game menu everywhere, not only in the lobby
+   · Device themes: a person card opens above the device tab bar, never under it.
+   · Sidebar inline forms (new channel, add friend): the field shrinks, the button always fits (all themes).
+   · Framed themes: lobby room cards without the default coloured glow; people chips and the hero mark are square.
+   · «Олива» 10.0: tabs with breathing room, square sliders, classic drop-downs, segmented progress.
+   · One-time note about the working case controls (terminal-world.js caseHint).
+   · Square-portrait themes: the same square portraits in the grid, compact and stage views and in people lists.
+   · Device themes 10.0: unread counters and a short "incoming" signal (finite animations, nothing loops).
+   · PDA screen wakes with a short scan when the theme starts (one pass).
+*/
+/* Palettes with their own look: Terminal, Neon, Zone. Order inside matters (cascade); see tools/css-prune.mjs and tools/css-dedupe.mjs. */
+/* ===== terminal.css ===== */
+/* VEYNELO "Терминал" — the whole app as a wrist computer from a retro-future wasteland:
+   green phosphor on a black tube, monospace type, scanlines, a soft glow and a CRT power-on.
+   Applies only with the Terminal palette (html[data-design=terminal]); the light pair is
+   dark-green ink on pale terminal paper, without the tube effects. */
+html[data-design=terminal],html[data-design=terminal][data-release][data-color-scheme]{
+  --term:#39ff7a;--term-rgb:57 255 122;--term-dim:#1f9e4a;--term-deep:#020b04;
+  --term-font:"Twemoji Country Flags","Cascadia Mono","Cascadia Code",Consolas,"Lucida Console",ui-monospace,monospace,"Segoe UI Emoji";
+  --term-glow:0 0 6px rgb(var(--term-rgb) / .55);
+  --font-text:var(--term-font);--font-display:var(--term-font);
+  /* Every voice light is a shade of phosphor. */
+  --voice-violet:57 255 122;--voice-blue:120 255 170;--voice-cyan:90 240 200;--voice-green:160 255 120;--voice-amber:210 255 110;--voice-rose:100 230 140;
+  --room-voice-rgb:57 255 122;
+  background:var(--term-deep)!important;
+}
+html[data-design=terminal][data-color-scheme=light],html[data-design=terminal][data-release][data-color-scheme=light]{--term:#0d6b2c;--term-rgb:13 107 44;--term-dim:#4f8a5d;--term-glow:none;
+  --voice-violet:13 107 44;--voice-blue:30 120 80;--voice-cyan:20 110 100;--voice-green:50 120 30;--voice-amber:90 110 20;--voice-rose:40 100 60;background:#e4f0dc!important}
+
+/* Type: one monospace face everywhere, a little glow on dark. */
+html[data-design=terminal] :is(body,body *:not(svg,svg *)){font-family:var(--term-font)!important;letter-spacing:0!important}
+html[data-design=terminal]:not([data-color-scheme=light]) #app,html[data-design=terminal]:not([data-color-scheme=light]) :is(.modal,.field-pop,.emoji-picker){text-shadow:var(--term-glow)}
+html[data-design=terminal] :is(h1,h2,h3,.vx-name,.room-title-wrap h2,.presence-heading h2){text-transform:uppercase;letter-spacing:.06em!important}
+html[data-design=terminal] .vx-brand .vx-name{color:var(--term)!important;font-weight:700!important}
+html[data-design=terminal] .vx-brand .vx-name::before{content:'> '}
+html[data-design=terminal] .vx-brand .vx-name::after{content:'_';animation:term-cursor 1.05s steps(1) infinite}
+@keyframes term-cursor{50%{opacity:0}}
+html[data-design=terminal] :is(.vx-brand svg,.lobby-hero-mark){filter:grayscale(1) sepia(1) hue-rotate(70deg) saturate(4) brightness(1.1)}
+
+/* The tube: background glow, scanlines, vignette, faint flicker (dark only). */
+html[data-design=terminal] body{background:radial-gradient(120% 90% at 50% 45%,#063316 0%,#031a0a 45%,var(--term-deep) 100%)!important}
+html[data-design=terminal][data-color-scheme=light] body{background:radial-gradient(120% 90% at 50% 45%,#f2f9ee,#dcebd3)!important}
+html[data-design=terminal]:not([data-color-scheme=light]) body::before{content:'';position:fixed;inset:0;z-index:2147483000;pointer-events:none;
+  background:repeating-linear-gradient(to bottom,#0000 0 2px,#00000038 2px 3px),radial-gradient(130% 110% at 50% 50%,#0000 60%,#000a 100%);
+  mix-blend-mode:multiply;animation:term-flicker 5s steps(2) infinite}
+@keyframes term-flicker{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.86}49%{opacity:1}}
+/* Power-on: the picture opens from a bright line, once per load. */
+html[data-design=terminal]:not([data-color-scheme=light]) #app{animation:term-on 700ms cubic-bezier(.2,.8,.2,1)}
+@keyframes term-on{0%{transform:scaleY(.004) scaleX(.6);filter:brightness(4)}40%{transform:scaleY(.004) scaleX(1);filter:brightness(3)}70%{transform:scaleY(1);filter:brightness(1.6)}100%{transform:none;filter:none}}
+
+/* Surfaces: black panels with phosphor hairlines, square-ish corners. */
+html[data-design=terminal]:not(#v):not(#v) #app :is(.v55-topbar,.room-header,.v55-sidebar,.server-presence-panel,aside,.vox-chat-panel,.andu-members){background:color-mix(in srgb,var(--design-panel) 88%,transparent)!important;border-color:rgb(var(--term-rgb) / .28)!important;box-shadow:none!important;backdrop-filter:none!important}
+html[data-design=terminal]:not(#v):not(#v) #app :is(.voxora-v55,.v55-workspace,.room-shell,.andu-shell,.room-content,.workspace-v6,.lobby-v55,.product-v7,.room-stage,.v6-stage,.live-field-host,.control-dock){background:transparent!important}
+html[data-design=terminal]:not(#v):not(#v) #app .control-dock{border:0!important;box-shadow:none!important}
+html[data-design=terminal]:not(#v):not(#v) #app .control-dock .main-controls{background:var(--design-panel)!important;border:1px solid rgb(var(--term-rgb) / .45)!important;border-radius:6px!important;box-shadow:0 0 18px rgb(var(--term-rgb) / .12),inset 0 0 12px rgb(var(--term-rgb) / .06)!important}
+html[data-design=terminal] .modal-bg>.modal,html[data-design=terminal] :is(.field-pop,.room-preview,.shortcut-tip,.chat-mention-picker,.chat-reaction-picker,.emoji-picker){background:var(--design-panel)!important;border:1px solid rgb(var(--term-rgb) / .5)!important;border-radius:6px!important;box-shadow:0 0 30px rgb(var(--term-rgb) / .12)!important;backdrop-filter:none!important;color:var(--design-ink)!important}
+html[data-design=terminal] .modal-bg{background:#000b!important;backdrop-filter:none!important}
+
+/* Controls: phosphor outlines; the primary action is a solid green bar with black text. */
+html[data-design=terminal]:not(#v):not(#v) #app :is(button,.round-control){border-radius:4px!important}
+html[data-design=terminal]:not(#v):not(#v) #app :is(input[type=text],input[type=search],input:not([type]),input[type=password],textarea,select){background:#000!important;border:1px solid rgb(var(--term-rgb) / .4)!important;border-radius:3px!important;color:var(--design-ink)!important;caret-color:var(--term)}
+html[data-design=terminal][data-color-scheme=light]:not(#v):not(#v) #app :is(input[type=text],input[type=search],input:not([type]),input[type=password],textarea,select){background:#f6fbf2!important}
+html[data-design=terminal]:not(#v):not(#v) #app :is(.lobby-primary-actions button:first-child,#newRoomRail.lobby-cta,.invite-button,.vox-chat-composer button[type=submit]){background:var(--term)!important;color:#021004!important;text-shadow:none!important;border:0!important;font-weight:700!important;text-transform:uppercase}
+html[data-design=terminal]:not(#v):not(#v) #app :is(button,a):focus-visible{outline:2px solid var(--term)!important;outline-offset:2px}
+html[data-design=terminal] ::selection{background:var(--term);color:#021004;text-shadow:none}
+
+/* Room cards: dark tiles with a phosphor frame instead of colour gradients. */
+html[data-design=terminal]:not(#v):not(#v) #app .directory-room{background:var(--design-panel)!important;border:1px solid rgb(var(--term-rgb) / .35)!important;border-radius:6px!important;color:var(--design-ink)!important;box-shadow:none!important}
+html[data-design=terminal]:not(#v):not(#v) #app .directory-room:hover{border-color:var(--term)!important;box-shadow:0 0 18px rgb(var(--term-rgb) / .2)!important}
+html[data-design=terminal] .vx-room-tile,html[data-design=terminal]:not(#v):not(#v) #app .vx-room-tile{background:#000!important;box-shadow:inset 0 0 0 1px rgb(var(--term-rgb) / .6)!important;color:var(--term)!important;border-radius:4px!important}
+html[data-design=terminal] .vx-room-tile :is(b,.vx-room-icon),html[data-design=terminal]:not(#v):not(#v) #app .vx-room-tile :is(b,.vx-room-icon){color:var(--term)!important}
+
+/* Pictures turn monochrome phosphor: avatars, covers, game icons. */
+html[data-design=terminal]:not([data-color-scheme=light]) :is(.avatar-stage img,.avatar img,.avatar-media img,.game-icon img,.room-design-banner){filter:grayscale(1) sepia(1) hue-rotate(70deg) saturate(3.2) brightness(.95) contrast(1.1)}
+html[data-design=terminal] .avatar-stage{border-radius:6px}
+
+/* The field: phosphor dots and rings. */
+html[data-design=terminal] .live-field{--field-dot:rgb(var(--term-rgb) / .22);--field-zone:rgb(var(--term-rgb) / .38);--field-label:var(--term-dim)}
+
+/* Scrollbars as thin phosphor rails. */
+html[data-design=terminal] *{scrollbar-color:rgb(var(--term-rgb) / .45) transparent}
+
+@media(prefers-reduced-motion:reduce){html[data-design=terminal] body::before,html[data-design=terminal] #app,html[data-design=terminal] .vx-brand .vx-name::after{animation:none!important}}
+html[data-design=terminal]:is([data-motion=off],[data-fx=eco]) body::before{animation:none!important}
+html[data-design=terminal]:is([data-motion=off],[data-fx=eco]) #app,html[data-design=terminal]:is([data-motion=off],[data-fx=eco]) .vx-brand .vx-name::after{animation:none!important}
+
+/* Monospace is wider: keep the right panel inside its grid column instead of growing over the header. */
+html[data-design=terminal]:not(#v):not(#v) #app .room-shell:not(.mobile-members-open) .andu-members.server-presence-panel{width:288px!important;max-width:288px!important;overflow-x:hidden}
+html[data-design=terminal]:not(#v):not(#v) #app .andu-members :is(b,span,small){overflow-wrap:anywhere}
+html[data-design=terminal][data-color-scheme=light] .vx-room-tile,html[data-design=terminal][data-color-scheme=light]:not(#v):not(#v) #app .vx-room-tile{background:#f6fbf2!important}
+html[data-design=terminal] .emoji-picker :is(input,button){border-radius:3px!important}
+/* Dialogs: square terminal windows, square keys. */
+html[data-design=terminal]:not(#v):not(#v) .modal-bg>.modal,html[data-design=terminal]:not(#v):not(#v) #app .modal-bg>.modal{border-radius:6px!important}
+html[data-design=terminal]:not(#v):not(#v) .modal :is(button:not([role=switch]),select,textarea,input:not([type=checkbox],[type=radio],[type=range],[type=color])),html[data-design=terminal]:not(#v):not(#v) #app .modal :is(button:not([role=switch]),select,textarea,input:not([type=checkbox],[type=radio],[type=range],[type=color])){border-radius:4px!important}
+
+/* ============ Terminal world: boot log, wrist-computer bar, mascot, radar ============ */
+/* Boot: VEYCO TERMLINK power-on log over everything. */
+.vx-boot-term{position:fixed;inset:0;z-index:2147482000;display:grid;align-content:start;padding:8vh 8vw;background:radial-gradient(120% 90% at 50% 45%,#063316,#020b04 80%);color:#39ff7a;text-shadow:0 0 8px #39ff7a99;transition:opacity .4s ease,filter .4s ease}
+.vx-boot-term pre{margin:0;font:600 clamp(13px,1.5vw,18px)/1.7 "Cascadia Mono",Consolas,ui-monospace,monospace;white-space:pre-wrap}
+.vx-boot-term small{position:absolute;right:4vw;bottom:4vh;font:12px "Cascadia Mono",Consolas,monospace;opacity:.6;animation:term-cursor 1.2s steps(1) infinite}
+.vx-boot-term.is-done{opacity:0;filter:brightness(3) blur(2px)}
+
+/* Wrist-computer bar over the room: tabs + status line. */
+.vx-pipbar{position:absolute!important;left:50%;top:14px;z-index:6;translate:-50% 0;display:grid;gap:0;min-width:min(620px,calc(100% - 40px));
+  border:1px solid rgb(var(--term-rgb) / .55);border-radius:4px;background:color-mix(in srgb,var(--design-panel) 82%,transparent);box-shadow:0 0 22px rgb(var(--term-rgb) / .12);animation:pip-in .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes pip-in{from{opacity:0;clip-path:inset(0 50% 0 50%)}}
+.vx-pip-tabs{display:flex;justify-content:space-between;border-bottom:1px solid rgb(var(--term-rgb) / .4)}
+.vx-pip-tabs button{flex:1;height:32px;padding:0 10px;border:0!important;background:transparent!important;color:var(--term)!important;font:700 13px/1 var(--term-font)!important;letter-spacing:.14em!important;cursor:pointer;position:relative;border-radius:0!important;box-shadow:none!important}
+.vx-pip-tabs button+button{border-left:1px solid rgb(var(--term-rgb) / .22)!important}
+.vx-pip-tabs button:hover,.vx-pip-tabs button:focus-visible,.vx-pip-tabs button.is-active{background:rgb(var(--term-rgb) / .16)!important;outline:none}
+.vx-pip-tabs button.is-active::after,.vx-pip-tabs button:hover::after{content:'';position:absolute;left:18%;right:18%;bottom:3px;height:2px;background:var(--term);box-shadow:0 0 6px var(--term)}
+.vx-pip-status{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px;padding:5px 12px;font:600 12px/1.4 var(--term-font);color:var(--term-dim);letter-spacing:.06em}
+.vx-pip-status b{color:var(--term);font-weight:700}
+.vx-pip-signal{display:inline-flex;align-items:flex-end;gap:2px}
+.vx-pip-signal i{display:inline-block;width:3px;background:var(--term);box-shadow:0 0 4px var(--term)}
+.vx-pip-signal i:nth-child(1){height:4px}.vx-pip-signal i:nth-child(2){height:6px}.vx-pip-signal i:nth-child(3){height:8px}.vx-pip-signal i:nth-child(4){height:10px;animation:term-cursor 1.6s steps(1) infinite}
+@media(max-width:760px){.vx-pipbar{top:10px;min-width:calc(100% - 24px)}.vx-pip-tabs button{letter-spacing:.04em!important;font-size:12px!important;padding:0 4px}.vx-pip-status{display:none}}
+html:not([data-design=terminal]):not([data-design=zone]) .vx-pipbar,html:not([data-design=terminal]) .vx-mascot{display:none!important}
+
+/* Mascot «Вокси». */
+.vx-mascot{position:absolute;display:flex;align-items:flex-end;gap:10px;pointer-events:none;color:var(--term);filter:drop-shadow(0 0 6px rgb(var(--term-rgb) / .45))}
+.vx-mascot-art{width:100%;height:auto}
+.vx-mascot .m-fill{fill:var(--term-deep)}.vx-mascot .m-skin{fill:#062a12}.vx-mascot .m-eye{fill:var(--term-deep)}.vx-mascot .m-mouth{fill:var(--term-deep)}.vx-mascot .m-cheek{fill:rgb(var(--term-rgb) / .35)}
+html[data-color-scheme=light] .vx-mascot{filter:none}
+html[data-color-scheme=light] .vx-mascot :is(.m-fill,.m-eye,.m-mouth){fill:#f6fbf2}html[data-color-scheme=light] .vx-mascot .m-skin{fill:#dff0d6}
+.vx-mascot-say{position:relative;align-self:flex-start;max-width:190px;padding:8px 10px;border:1px solid rgb(var(--term-rgb) / .6);border-radius:4px;background:var(--design-panel);font:600 12px/1.35 var(--term-font);color:var(--design-ink);filter:none}
+.vx-mascot-say::before{content:'';position:absolute;left:-7px;top:14px;width:12px;height:12px;background:var(--design-panel);border-left:1px solid rgb(var(--term-rgb) / .6);border-bottom:1px solid rgb(var(--term-rgb) / .6);rotate:45deg}
+.vx-mascot.is-hero{right:26px;bottom:-4px;width:150px;flex-direction:row-reverse}
+.vx-mascot.is-hero .vx-mascot-art{width:130px;flex:none}
+.vx-mascot.is-hero .vx-mascot-say{position:absolute;right:92px;top:-30px;white-space:nowrap}
+.vx-mascot.is-hero .vx-mascot-say::before{left:auto;right:10px;top:auto;bottom:-7px;rotate:-45deg}
+html[data-design=terminal]:not(#v):not(#v) #app .lobby-v55 .v55-connect-copy{position:relative;overflow:visible!important;padding-right:190px!important}
+.vx-mascot.is-field{right:28px;bottom:96px;width:300px}
+.vx-mascot.is-field .vx-mascot-art{width:120px;flex:none;animation:mascot-wave 2.8s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes mascot-wave{0%,100%{rotate:0deg}50%{rotate:-4deg}}
+html[data-design=terminal] .live-field.is-alone::after{display:none}
+@media(max-width:900px){.vx-mascot.is-hero,.vx-mascot.is-field{display:none}html[data-design=terminal]:not(#v):not(#v) #app .lobby-v55 .v55-connect-copy{padding-right:revert!important}}
+
+/* Field as a radar: a slow phosphor sweep around you (dark only). */
+html[data-design=terminal]:not([data-color-scheme=light]) .live-field::before{content:'';position:absolute;left:50%;top:50%;width:min(88vh,92%);aspect-ratio:1;translate:-50% -50%;border-radius:50%;pointer-events:none;z-index:0;
+  background:conic-gradient(from 0deg,rgb(var(--term-rgb) / .16),rgb(var(--term-rgb) / 0) 16%,transparent);animation:radar-sweep 6s linear infinite;mask:radial-gradient(circle,#000 0 69%,transparent 70%)}
+@keyframes radar-sweep{to{rotate:360deg}}
+
+/* Notifications read like the wrist computer's log. */
+html[data-design=terminal] .event-line{border-radius:3px!important;border:1px solid rgb(var(--term-rgb) / .55)!important;background:var(--design-panel)!important;box-shadow:0 0 16px rgb(var(--term-rgb) / .15)!important}
+html[data-design=terminal] .event-line i{border-radius:0!important;background:var(--term)!important;box-shadow:0 0 6px var(--term)}
+html[data-design=terminal] .event-line .event-line-text::before{content:'> ';color:var(--term)}
+html[data-design=terminal] :is(.toast,.toast-item){border-radius:3px!important;border:1px solid rgb(var(--term-rgb) / .55)!important}
+
+html[data-design=terminal] .vx-mascot-say{border-radius:4px!important;background:var(--design-panel)!important;border:1px solid rgb(var(--term-rgb) / .5)!important;backdrop-filter:none!important;color:var(--design-ink)!important}
+@media(prefers-reduced-motion:reduce){html[data-design=terminal] .live-field::before,.vx-mascot-art,.vx-pipbar,.vx-pip-signal i{animation:none!important}}
+html[data-design=terminal]:is([data-motion=off],[data-fx=eco]) .live-field::before{animation:none!important}
+html[data-design=terminal]:not(#v):not(#v) #app .people-grid .person-card{background:var(--design-panel)!important;border:1px solid rgb(var(--term-rgb) / .35)!important;border-radius:4px!important;box-shadow:none!important;animation:none}
+html[data-design=terminal]:not(#v):not(#v) #app .people-grid .person-card:is(.speaking,.active-speaker){border-color:var(--term)!important;box-shadow:0 0 18px rgb(var(--term-rgb) / .25)!important}
+
+/* Geiger counter: the needle bar follows the loudest voice (--room-voice from the field) and flickers. */
+.vx-pip-rad{display:inline-flex;align-items:center;gap:6px}
+.vx-pip-rad i{position:relative;display:inline-block;width:46px;height:7px;border:1px solid rgb(var(--term-rgb) / .6);border-radius:1px;overflow:hidden}
+.vx-pip-rad em{position:absolute;inset:0 auto 0 0;width:calc(8% + var(--room-voice,0) * 92%);background:repeating-linear-gradient(90deg,var(--term) 0 3px,transparent 3px 5px);box-shadow:0 0 6px var(--term);transition:width 140ms linear;animation:rad-jitter .35s steps(2) infinite}
+@keyframes rad-jitter{50%{transform:translateX(-2px)}}
+/* Tab switch: a quick tube blink. */
+.vx-pipbar.is-blink{animation:pip-blink 260ms steps(3)}
+@keyframes pip-blink{0%{filter:brightness(2.2)}33%{filter:brightness(.4)}66%{filter:brightness(1.6)}100%{filter:none}}
+/* A slow bright band rolls down the tube, like an old monitor's refresh. */
+html[data-design=terminal]:not([data-color-scheme=light]) body::after{content:'';position:fixed;left:0;right:0;top:-20vh;bottom:auto;height:18vh;z-index:2147483001;pointer-events:none;opacity:1!important;
+  background:linear-gradient(transparent,rgb(var(--term-rgb) / .045),transparent);animation:term-roll 9s linear infinite}
+@keyframes term-roll{to{transform:translateY(140vh)}}
+/* Вокси jumps in. */
+.vx-mascot{animation:mascot-in 700ms cubic-bezier(.2,1.6,.4,1) both}
+@keyframes mascot-in{from{opacity:0;transform:translateY(24px) scale(.8)}}
+@media(prefers-reduced-motion:reduce){.vx-pip-rad em,.vx-pipbar.is-blink,html[data-design=terminal] body::after,.vx-mascot{animation:none!important}}
+html[data-design=terminal]:is([data-motion=off],[data-fx=eco]) body::after{display:none}
+
+/* Shelter door on entering a room: the wheel spins, then the whole door rolls aside. */
+.vx-door{position:fixed;inset:0;z-index:2147482500;display:grid;place-items:center;pointer-events:none;background:radial-gradient(circle,#031a0acc,#020b04f2 70%);animation:door-bg 1.5s ease forwards}
+.vx-door svg{width:min(62vmin,440px);color:#39ff7a;filter:drop-shadow(0 0 18px #39ff7a66);animation:door-roll 1.5s cubic-bezier(.6,0,.3,1) forwards}
+.vx-door .vx-door-wheel{fill:#052611;stroke:currentColor;stroke-width:2.5;transform-origin:100px 100px;animation:door-spin 1.5s cubic-bezier(.5,0,.3,1) forwards}
+.vx-door .ring{fill:none;stroke-dasharray:6 5}
+.vx-door .hub{fill:currentColor}
+.vx-door .bolt{fill:#0a3a19}
+.vx-door text{fill:currentColor;stroke:none;font:700 12px var(--term-font,monospace);letter-spacing:.2em}
+.vx-door span{position:absolute;bottom:18%;color:#39ff7a;font:700 16px var(--term-font,monospace);letter-spacing:.3em;text-shadow:0 0 10px #39ff7a;animation:door-text 1.5s steps(1) forwards}
+@keyframes door-spin{0%,15%{transform:rotate(0)}55%{transform:rotate(-120deg)}100%{transform:rotate(-120deg)}}
+@keyframes door-roll{0%,55%{transform:translateX(0) rotate(0)}100%{transform:translateX(120vw) rotate(360deg)}}
+@keyframes door-bg{0%,55%{opacity:1}100%{opacity:0}}
+@keyframes door-text{0%{opacity:0}20%{opacity:1}35%{opacity:.2}45%{opacity:1}80%{opacity:0}}
+/* Button labels flicker for a moment on hover. */
+html[data-design=terminal]:not([data-color-scheme=light]) #app :is(button,.round-control):hover{animation:term-hover .28s steps(3)}
+@keyframes term-hover{33%{text-shadow:none;opacity:.7}66%{text-shadow:0 0 12px rgb(var(--term-rgb) / .9)}}
+/* Toasts read like log lines. */
+html[data-design=terminal] :is(.toast,.toast-item){font-family:var(--term-font)!important;background:var(--design-panel)!important;color:var(--design-ink)!important}
+@media(prefers-reduced-motion:reduce){.vx-door{display:none}html[data-design=terminal] #app :is(button,.round-control):hover{animation:none}}
+html body>.vx-door>svg{width:min(62vmin,440px)!important;height:auto!important;max-width:none!important}
+
+/* Chat as a terminal log: [NAME] 08:25 then the line; avatars become square badges. */
+html[data-design=terminal]:not(#v) #app .vox-chat-message .vox-chat-bubble header b::before{content:'['}
+html[data-design=terminal]:not(#v) #app .vox-chat-message .vox-chat-bubble header b::after{content:']'}
+html[data-design=terminal]:not(#v) #app .vox-chat-message .vox-chat-bubble>p::before{content:'> ';color:var(--term-dim)}
+html[data-design=terminal]:not(#v) #app .vox-chat-avatar{border-radius:3px!important;background:#000!important;color:var(--term)!important;box-shadow:inset 0 0 0 1px rgb(var(--term-rgb) / .5)}
+html[data-design=terminal]:not(#v) #app .vox-chat-composer{position:relative}
+html[data-design=terminal]:not(#v) #app .vox-chat-composer textarea{caret-color:var(--term);caret-shape:block}
+html[data-design=terminal]:not(#v) #app .vox-chat-message{animation-name:term-line}
+@keyframes term-line{from{opacity:0;clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+html[data-design=terminal]:not(#v) #app .chat-mention{background:var(--term)!important;color:#021004!important;text-shadow:none!important;border-radius:2px}
+html[data-design=terminal]:not(#v):not(#v) #app .vox-chat-composer textarea{background:transparent!important;border:0!important;box-shadow:none!important}
+html[data-design=terminal]:not(#v):not(#v) #app .vox-chat-composer{border:1px solid rgb(var(--term-rgb) / .45)!important;background:#000!important}
+html[data-design=terminal]:not(#v) #app .vox-chat-bubble header b{white-space:nowrap;overflow:visible;max-width:none}
+/* Light scheme: paper-green blocks instead of black CRT ones (composer, chat avatars, palette icons, keys). */
+html[data-design=terminal][data-color-scheme=light]:not(#v):not(#v) #app .vox-chat-composer{background:#f6fbf2!important}
+html[data-design=terminal][data-color-scheme=light]:not(#v):not(#v) #app .vox-chat-composer textarea{background:transparent!important}
+html[data-design=terminal][data-color-scheme=light]:not(#v) #app .vox-chat-avatar{background:#f6fbf2!important}
+html[data-design=terminal][data-color-scheme=light]:not(#v):not(#v):not(#v) .command-palette .command-item>i,html[data-design=terminal][data-color-scheme=light]:not(#v) .shortcuts-modal kbd{background:#e3f1dc!important}
+
+/* ===== neon.css ===== */
+/* «Неон» — synthwave night: a striped sun over a perspective grid, magenta + cyan light.
+   Everything here is static (no endless animation) so it stays cheap on any GPU. */
+html[data-design=neon]{--neon-a:#ff2fb3;--neon-b:#00e5ff;--neon-line:#ff2fb355;background:#0b0320!important;
+  --voice-violet:255 47 179;--voice-blue:0 229 255;--voice-cyan:0 255 208;--voice-green:124 255 107;--voice-amber:255 200 64;--voice-rose:255 90 150}
+html[data-design=neon] body{background:transparent!important}
+html[data-design=neon] body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    linear-gradient(transparent 62%,#0b0320 62.2%),
+    radial-gradient(circle at 50% 62%,#ffcf40 0 9vmin,#ff6a3d 9vmin 12vmin,transparent 12.1vmin),
+    repeating-linear-gradient(transparent 0 calc(62vh - 13vmin),transparent 0),
+    linear-gradient(#1a0536,#3b0a58 45%,#8a1a6e 60%,#0b0320 62%)}
+/* stripes through the sun */
+html[data-design=neon] body::after{content:'';position:fixed;left:0;right:0;top:calc(62vh - 12vmin);height:12vmin;z-index:-1;pointer-events:none;
+  background:repeating-linear-gradient(transparent 0 7px,#3b0a58 7px 10px);-webkit-mask:radial-gradient(circle at 50% 100%,#000 12vmin,transparent 12.1vmin);mask:radial-gradient(circle at 50% 100%,#000 12vmin,transparent 12.1vmin)}
+/* perspective grid floor */
+html[data-design=neon] #app::before{content:'';position:fixed;left:-50%;right:-50%;top:62vh;bottom:-40vh;z-index:-1;pointer-events:none;
+  background:linear-gradient(#0b0320 0,transparent 30%),repeating-linear-gradient(90deg,var(--neon-a) 0 1px,transparent 1px 80px),repeating-linear-gradient(0deg,var(--neon-a) 0 1px,transparent 1px 44px);
+  transform:perspective(420px) rotateX(58deg);transform-origin:top;opacity:.55}
+html[data-design=neon][data-color-scheme=light]{background:#fbf2ff!important}
+html[data-design=neon][data-color-scheme=light] body::before{background:linear-gradient(#ffe3f6,#fff3fb 60%,#fbf2ff)}
+html[data-design=neon][data-color-scheme=light] body::after{display:none}
+
+/* Layout layers see-through, panels as dark neon glass */
+html[data-design=neon]:not(#v):not(#v) #app,html[data-design=neon]:not(#v):not(#v) #app :is(.voxora-v55,.v55-workspace,.v55-connect-surface,.room-shell,.andu-shell,.room-content,.workspace-v6,.lobby-v55,.product-v7){background:transparent!important}
+html[data-design=neon]:not(#v):not(#v) #app :is(.v55-topbar,.v55-sidebar,.server-presence-panel,aside,.vox-chat-panel,.andu-members,.andu-channels){background:#12062bd9!important;border-color:var(--neon-line)!important;box-shadow:none!important}
+html[data-design=neon][data-color-scheme=light]:not(#v):not(#v) #app :is(.v55-topbar,.v55-sidebar,.server-presence-panel,aside,.vox-chat-panel,.andu-members,.andu-channels){background:#ffffffd9!important}
+html[data-design=neon] .modal-bg>.modal,html[data-design=neon] :is(.field-pop,.emoji-picker,.chat-poll-composer,.voxora-toast){background:#150733f2!important;border:1px solid var(--neon-a)!important;box-shadow:0 0 0 1px #ff2fb333,0 0 34px -6px #ff2fb388,0 30px 70px -30px #000!important}
+html[data-design=neon][data-color-scheme=light] .modal-bg>.modal,html[data-design=neon][data-color-scheme=light] :is(.field-pop,.emoji-picker,.chat-poll-composer,.voxora-toast){background:#fffafef5!important}
+/* Neon type */
+html[data-design=neon]:not([data-color-scheme=light]) :is(h1,h2,h3,.vx-name,.room-title-wrap h2){text-shadow:0 0 6px #ff2fb3,0 0 18px #ff2fb388}
+html[data-design=neon]:not([data-color-scheme=light]) .lobby-intro h1 em{color:var(--neon-b)!important;text-shadow:0 0 6px #00e5ff,0 0 18px #00e5ff88}
+/* Primary actions: magenta → cyan tube */
+html[data-design=neon]:not(#v):not(#v) #app :is(.lobby-primary-actions button:first-child,#newRoomRail.lobby-cta,.invite-button,.andu-join-button,.vox-chat-composer button[type=submit]){background:linear-gradient(90deg,var(--neon-a),#b44dff 55%,var(--neon-b))!important;color:#fff!important;border:0!important;box-shadow:0 0 18px -2px #ff2fb3aa!important;text-shadow:0 1px 2px #0006}
+html[data-design=neon]:not(#v):not(#v) #app :is(.control-dock .main-controls){background:#12062be6!important;border:1px solid var(--neon-a)!important;box-shadow:0 0 22px -6px #ff2fb3aa!important;border-radius:22px!important}
+html[data-design=neon]:not(#v):not(#v) #app :is(input[type=text],input[type=search],input:not([type]),textarea,select){background:#0b0320cc!important;border:1px solid #00e5ff55!important}
+html[data-design=neon]:not(#v):not(#v) #app :is(input,textarea):focus{border-color:var(--neon-b)!important;box-shadow:0 0 0 3px #00e5ff33,0 0 14px #00e5ff55!important}
+/* Field: cyan rings on the grid */
+html[data-design=neon] .live-field{--field-dot:#00e5ff38;--field-zone:#ff2fb399;--field-center:#ff2fb322}
+html[data-design=neon] .field-avatar .avatar-stage{box-shadow:0 0 0 2px #ff2fb3,0 0 18px #ff2fb388}
+html[data-design=neon] .person-card,html[data-design=neon]:not(#v):not(#v) #app .people-grid .person-card{background:#150733cc!important;border:1px solid #ff2fb355!important;border-radius:18px!important}
+html[data-design=neon] .chat-roulette{box-shadow:0 0 30px -6px #ff2fb388,0 18px 40px -18px #000}
+html[data-design=neon] select option{background:#150733;color:#fdf3ff}
+html[data-design=neon]:not(#v):not(#v) #app :is(.product-directory-search input,.vox-chat-composer textarea){background:transparent!important;border:0!important;box-shadow:none!important}html[data-design=neon]:not(#v):not(#v) #app :is(.product-directory-search,.vox-chat-composer){background:#0b0320cc!important;border:1px solid #00e5ff55!important}html[data-design=neon]:not(#v):not(#v) #app :is(.product-directory-search,.vox-chat-composer):focus-within{border-color:var(--neon-b)!important;box-shadow:0 0 14px #00e5ff55!important}
+/* Light neon: pastel dusk, soft inputs, no dark stripes. */
+html[data-design=neon][data-color-scheme=light] #app::before{top:66vh;opacity:.22}
+html[data-design=neon][data-color-scheme=light]:not(#v):not(#v) #app :is(input[type=text],input[type=search],input:not([type]),textarea,select,.product-directory-search,.vox-chat-composer){background:#ffffffe6!important;border-color:#ff2fb355!important;color:#2a0845!important}
+html[data-design=neon][data-color-scheme=light]:not(#v):not(#v) #app :is(.product-directory-search input,.vox-chat-composer textarea){background:transparent!important}
+html[data-design=neon][data-color-scheme=light]:not(#v):not(#v) #app :is(.control-dock .main-controls){background:#ffffffe6!important}
+html[data-design=neon][data-color-scheme=light] #app::before{background:linear-gradient(#fbf2ff 0,transparent 30%),repeating-linear-gradient(90deg,#ff2fb3 0 1px,transparent 1px 80px),repeating-linear-gradient(0deg,#ff2fb3 0 1px,transparent 1px 44px)!important}
+
+/* ===== zone.css ===== */
+/* «Зона» — the whole app sits inside a rugged field PDA: brushed-steel bezel with status LEDs and
+   side buttons, a dark blue-grey screen, headers on slanted plates, contact cards with fields,
+   a bottom tab strip with // separators and a clock. Menu buttons look like rusty metal plates.
+   Original drawing in CSS — no logos, portraits or art from any game. Static (cheap on any GPU). */
+html[data-design=zone],html[data-design=zone][data-release][data-color-scheme]{
+  --pda-screen:#12151a;--pda-panel:#171b21;--pda-plate:#2a3038;--pda-line:#343b44;--pda-text:#c9ced3;--pda-dim:#7d858e;
+  --pda-amber:#e3a23a;--pda-green:#46b04a;--pda-red:#c83a32;
+  --zone-font:'Tahoma','Segoe UI','Arial',sans-serif;--zone-head:'Bahnschrift SemiCondensed','Bahnschrift','Arial Narrow',sans-serif;
+  --font-text:var(--zone-font);--font-display:var(--zone-head);
+  --voice-violet:227 162 58;--voice-blue:150 190 220;--voice-cyan:120 200 180;--voice-green:120 190 90;--voice-amber:227 162 58;--voice-rose:210 110 90;
+  --shell-canvas:var(--pda-screen);--shell-panel:var(--pda-panel);--shell-tile:#1f242b;--shell-border:var(--pda-line);--shell-text:var(--pda-text);--shell-muted:var(--pda-dim);--shell-soft:#6a727b;
+  background:#1b1a17!important;color-scheme:dark}
+html[data-design=zone] :is(body,body *:not(svg,svg *)){font-family:var(--zone-font)!important}
+html[data-design=zone] :is(h1,h2,h3,.vx-name){font-family:var(--zone-head)!important}
+
+/* ---------- The device ---------- */
+@media(min-width:1000px) and (min-height:560px){
+  /* Workbench behind the device: dark planks and grime. */
+  html[data-design=zone] body{background:
+      radial-gradient(120% 90% at 50% 50%,transparent 55%,#000a),
+      repeating-linear-gradient(90deg,#2a241c 0 180px,#221d16 180px 182px,#2d271e 182px 360px),#231e17!important}
+  /* Bezel: brushed steel, rounded, with a rubber outer edge. */
+  html[data-design=zone] body::before{content:'';position:fixed;inset:6px 8px;z-index:0;pointer-events:none;border-radius:46px;
+    background:
+      radial-gradient(circle at 24px 34px,#e0473d 0 4px,#6d1b17 4.5px,transparent 6px),
+      radial-gradient(circle at 24px 54px,#57c65b 0 4px,#1d4d20 4.5px,transparent 6px),
+      linear-gradient(115deg,#ffffff18,transparent 30%,#00000022 60%,#ffffff10),
+      repeating-linear-gradient(90deg,#ffffff06 0 1px,transparent 1px 3px),
+      linear-gradient(#9a9ea1,#6c7073 45%,#8b8f92 70%,#55595c);
+    box-shadow:inset 0 2px 0 #ffffff55,inset 0 -3px 0 #0008,0 0 0 3px #2a2c2d,0 18px 40px #000c}
+  /* Right-hand controls: call buttons and a d-pad (decoration). */
+  html[data-design=zone] body::after{content:'';position:fixed;right:22px;top:50%;width:56px;height:300px;translate:0 -50%;z-index:1;pointer-events:none;border-radius:18px;
+    background:
+      radial-gradient(circle at 50% 50%,#bfc3c6 0 12px,#8d9194 13px 22px,#6b6f72 23px 26px,transparent 27px),
+      linear-gradient(#7c8083,#5c6063);
+    box-shadow:inset 0 1px 0 #ffffff55,inset 0 -2px 0 #0007,0 2px 4px #0008}
+  /* The screen: the app lives here. */
+  html[data-design=zone]:not(#v):not(#v) #app{position:fixed!important;left:52px!important;top:30px!important;right:auto!important;bottom:auto!important;width:calc(100vw - 148px)!important;height:calc(100vh - 60px)!important;min-height:0!important;max-width:none!important;z-index:2;overflow:hidden!important;border-radius:10px;
+    background:var(--pda-screen)!important;box-shadow:0 0 0 3px #1a1c1e,0 0 0 5px #4b4f52,inset 0 0 40px #0008}
+  html[data-design=zone] :is(.room-shell,.lobby-v55,.andu-shell,.voxora-v55,.room-app,.workspace-v6){min-height:0!important;height:100%!important;max-height:100%!important}
+  html.vx-in-room[data-design=zone]:not(#v):not(#v) #app{height:calc(100vh - 60px)!important}
+}
+html[data-design=zone]:not(#v):not(#v) #app :is(.voxora-v55,.v55-workspace,.v55-connect-surface,.room-shell,.andu-shell,.room-content,.workspace-v6,.lobby-v55,.product-v7,.room-stage,.v6-stage,.live-field-host,.control-dock){background:transparent!important}
+
+/* ---------- Screen furniture ---------- */
+html[data-design=zone]:not(#v):not(#v) #app :is(.v55-topbar,.v55-sidebar,.server-presence-panel,aside,.vox-chat-panel,.andu-members,.andu-channels){background:var(--pda-panel)!important;border-color:var(--pda-line)!important;box-shadow:none!important;backdrop-filter:none!important}
+/* Section headers on a slanted dark plate (like the PDA's «Контакты» bar). */
+html[data-design=zone]:not(#v):not(#v) #app :is(.presence-heading,.vox-chat-panel>header,.server-directory-head,.v6-stage-heading .section-title){position:relative;background:linear-gradient(#303741,#262c34)!important;
+  clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%);padding:8px 12px!important;border-bottom:1px solid #0006}
+html[data-design=zone] :is(.presence-heading h2,.vox-chat-panel>header b,.server-directory-head h2,.v6-stage-heading h1){font:600 17px var(--zone-head)!important;letter-spacing:.02em!important;text-transform:none!important;color:#e6e9ec!important}
+/* Contact rows: green status dot, thin separators, label/value look. */
+html[data-design=zone]:not(#v):not(#v) #app .presence-person{border-radius:0!important;border-bottom:1px solid var(--pda-line)!important;padding:8px 6px!important}
+html[data-design=zone]:not(#v):not(#v) #app .presence-person b{color:#e6e9ec!important;font-weight:700}
+html[data-design=zone]:not(#v):not(#v) #app .presence-person small{color:var(--pda-dim)!important}
+html[data-design=zone]:not(#v):not(#v) #app .presence-monogram{border-radius:2px!important;background:linear-gradient(#3a424c,#262c33)!important;box-shadow:inset 0 0 0 1px #4a525c!important}
+html[data-design=zone] .presence-monogram i{background:var(--pda-green)!important;box-shadow:0 0 5px var(--pda-green)}
+/* Controls: flat PDA keys; primary = amber. */
+html[data-design=zone]:not(#v):not(#v) #app :is(button,.round-control,input,textarea,select){border-radius:2px!important}
+html[data-design=zone]:not(#v):not(#v) #app :is(input[type=text],input[type=search],input:not([type]),textarea,select,.product-directory-search,.vox-chat-composer){background:#0d1014!important;border:1px solid var(--pda-line)!important;color:var(--pda-text)!important}
+html[data-design=zone]:not(#v):not(#v) #app :is(.product-directory-search input,.vox-chat-composer textarea){background:transparent!important;border:0!important;box-shadow:none!important}
+html[data-design=zone]:not(#v):not(#v) #app .control-dock .main-controls{background:linear-gradient(#2c323a,#1c2127)!important;border:1px solid #444c56!important;border-radius:3px!important;box-shadow:inset 0 1px 0 #ffffff14!important}
+html[data-design=zone] select option{background:#171b21;color:#c9ced3}
+/* Menu buttons: rusty riveted plates with stencil-like caps (lobby actions, join, invite, send). */
+html[data-design=zone]:not(#v):not(#v) #app :is(.lobby-primary-actions button,#newRoomRail.lobby-cta,.invite-button,.andu-join-button,.vox-chat-composer button[type=submit],.field-invite button,#watchTogetherButton){
+  background:
+    radial-gradient(circle at 8px 50%,#8f8a80 0 2px,#3d3a34 2.5px,transparent 3.5px),
+    radial-gradient(circle at calc(100% - 8px) 50%,#8f8a80 0 2px,#3d3a34 2.5px,transparent 3.5px),
+    radial-gradient(60% 120% at 30% 40%,#8a5a3244,transparent 70%),radial-gradient(40% 90% at 80% 70%,#6b3b1f55,transparent 70%),
+    linear-gradient(#b7b2a6,#8f8a7f 48%,#77726a 52%,#9c978b)!important;
+  color:#1d1b17!important;border:1px solid #3a372f!important;border-radius:2px!important;box-shadow:inset 0 1px 0 #fff6,inset 0 -2px 0 #0005,0 2px 0 #0009!important;
+  font:700 14px 'Stencil','Bahnschrift SemiCondensed','Bahnschrift',sans-serif!important;letter-spacing:.06em;text-transform:none;text-shadow:0 1px 0 #fff5}
+html[data-design=zone]:not(#v):not(#v) #app :is(.lobby-primary-actions button,.andu-join-button,.invite-button):hover{outline:2px solid var(--pda-amber)!important;outline-offset:1px}
+html[data-design=zone]:not(#v):not(#v) #app .lobby-primary-actions button svg{color:#2a2620}
+/* Lobby hero: a PDA window, not a glass card. */
+html[data-design=zone]:not(#v):not(#v) #app .lobby-v55 .v55-connect-copy{background:var(--pda-panel)!important;border:1px solid var(--pda-line)!important;border-radius:3px!important;box-shadow:none!important}
+html[data-design=zone]:not(#v):not(#v) #app .lobby-v55 .lobby-live>span{border-radius:2px;background:#0d1014;border-color:var(--pda-line)}
+html[data-design=zone] .lobby-greet{background:none!important;color:#e6e9ec!important}
+/* Room cards: metal plates */
+html[data-design=zone]:not(#v):not(#v) #app .directory-room{background:linear-gradient(#262c33,#1b2026)!important;border:1px solid var(--pda-line)!important;border-radius:3px!important;box-shadow:none!important}
+html[data-design=zone]:not(#v):not(#v) #app .directory-room::after{display:none}
+html[data-design=zone] .vx-room-tile{border-radius:2px!important}
+/* The field: a dark map screen with amber marks */
+html[data-design=zone] .live-field{--field-dot:#8fa0b026;--field-zone:#e3a23a66;--field-center:#e3a23a18}
+html[data-design=zone] .field-avatar .avatar-stage{border-radius:3px;box-shadow:0 0 0 2px #4a525c}
+html[data-design=zone] :is(.vox-chat-avatar){border-radius:2px!important}
+html[data-design=zone]:not(#v):not(#v) #app .people-grid .person-card{background:var(--pda-panel)!important;border:1px solid var(--pda-line)!important;border-radius:3px!important}
+html[data-design=zone] .modal-bg>.modal,html[data-design=zone] :is(.field-pop,.emoji-picker,.chat-poll-composer,.voxora-toast){background:var(--pda-panel)!important;border:1px solid #4a525c!important;border-radius:3px!important;box-shadow:0 0 0 3px #0008,0 24px 60px -24px #000!important;backdrop-filter:none!important;color:var(--pda-text)!important}
+html[data-design=zone] .modal-bg{background:#0b0c0dcc!important;backdrop-filter:none!important}
+
+/* ---------- Bottom tab strip: ▢ Карта // ▢ Контакты … and a clock box ---------- */
+.vx-pipbar.is-zone{border:0;border-radius:0;padding:0;background:transparent;box-shadow:none;display:flex!important;align-items:stretch;}
+.vx-pipbar.is-zone::before,.vx-pipbar.is-zone::after{display:none}
+.vx-pipbar.is-zone .vx-pip-tabs{display:flex;align-items:center;gap:0;padding:0 10px;height:30px;border:1px solid #454d57;border-radius:3px;background:linear-gradient(#2a3038,#1e2329);clip-path:polygon(10px 0,100% 0,100% 100%,0 100%,0 10px)}
+.vx-pipbar.is-zone .vx-pip-tabs button{flex:none;height:28px;padding:0 6px 0 16px!important;position:relative;background:transparent!important;color:#aab2ba!important;font:13px var(--zone-font)!important;letter-spacing:0!important}
+.vx-pipbar.is-zone .vx-pip-tabs button::before{content:'';position:absolute;left:3px;top:50%;width:8px;height:8px;translate:0 -50%;background:#4a525c;box-shadow:inset 0 0 0 1px #0006}
+.vx-pipbar.is-zone .vx-pip-tabs button+button{border:0!important;margin-left:14px}
+.vx-pipbar.is-zone .vx-pip-tabs button+button::after{content:'//';position:absolute;left:-14px;top:50%;translate:0 -50%;width:auto;height:auto;background:none!important;box-shadow:none!important;color:#5a626c;font:13px var(--zone-font)}
+.vx-pipbar.is-zone .vx-pip-tabs button:is(:hover,.is-active){color:var(--pda-amber)!important;background:transparent!important}
+.vx-pipbar.is-zone .vx-pip-tabs button:is(:hover,.is-active)::before{background:var(--pda-green);box-shadow:0 0 5px var(--pda-green)}
+.vx-pipbar.is-zone .vx-pip-status{display:flex;align-items:center;gap:14px;height:30px;padding:0 14px;border:1px solid #454d57;border-radius:3px;background:linear-gradient(#2a3038,#1e2329);color:#aab2ba;font:12.5px var(--zone-font);white-space:nowrap}
+.vx-pipbar.is-zone .vx-pip-status b{color:#e6e9ec;font-weight:600}
+.vx-pipbar.is-zone .vx-pip-rad i{border-color:#e3a23a99}
+.vx-pipbar.is-zone .vx-pip-rad em{background:repeating-linear-gradient(90deg,#e3a23a 0 3px,transparent 3px 5px);box-shadow:none}
+html:not([data-design=zone]) .vx-pipbar.is-zone{display:none!important}
+@media(max-width:900px){.vx-pipbar.is-zone{flex-direction:column}.vx-pipbar.is-zone .vx-pip-status{display:none}}
+/* Boot, «Вход в локацию», task done */
+.vx-boot-term.is-zone{background:#12151a;color:#c9ced3;text-shadow:none}
+.vx-boot-term.is-zone pre{font-family:'Consolas','Tahoma',monospace}
+.vx-zone-enter{position:fixed;left:50%;top:24%;z-index:2147482500;translate:-50% 0;display:grid;justify-items:center;gap:4px;padding:12px 30px;pointer-events:none;
+  background:linear-gradient(#2a3038f2,#1e2329f2);border:1px solid #454d57;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);color:#e6e9ec;animation:zone-enter 2.4s ease both}
+.vx-zone-enter small{font:12px var(--zone-font);letter-spacing:.2em;color:var(--pda-amber)}
+.vx-zone-enter b{font:600 26px var(--zone-head);letter-spacing:.06em}
+@keyframes zone-enter{0%{opacity:0}12%{opacity:1}80%{opacity:1}100%{opacity:0}}
+/* Chat */
+html[data-design=zone]:not(#v) .chat-roulette{background:linear-gradient(#3a3730,#24211c);color:#e6e9ec}
+html[data-design=zone]:not(#v) .chat-roulette::before{background:linear-gradient(135deg,#bdb8ac,#6f6a60 45%,#a8a397 70%,#57534b)}
+html[data-design=zone] .chat-mention{background:var(--pda-amber)!important;color:#1b1407!important;border-radius:1px}
+html[data-design=zone] :is(.chat-poll,.chat-poll-option,.chat-pinned,.chat-image,.watch-together,.field-invite){border-radius:3px!important}
+html[data-design=zone] .chat-poll-option::before{background:#e3a23a2e}
+@media(prefers-reduced-motion:reduce){.vx-zone-enter{animation:none;display:none}}
+html[data-design=zone]:is([data-motion=off],[data-fx=eco]) .vx-zone-enter{display:none}
+/* The PDA has no light scheme: light mode keeps the same device (screens are dark). */
+/* Tab strip: full width of the field, status on its own line below; PDA wording in normal case. */
+.vx-pipbar.is-zone{flex-wrap:wrap;min-width:0;width:calc(100% - 24px);gap:6px}
+.vx-pipbar.is-zone .vx-pip-tabs{flex:1 1 100%;overflow:hidden}
+.vx-pipbar.is-zone .vx-pip-status{flex:1 1 100%;justify-content:space-between;overflow:hidden}
+.vx-pipbar.is-zone .vx-pip-tabs button{text-transform:none!important}
+html[data-design=zone] :is(.room-title-wrap h2,.vx-name){text-transform:none!important}
+html[data-design=zone]:not(#v):not(#v) #app .v6-stage-heading .section-title{clip-path:none;background:transparent!important;padding:0!important;border:0}
+@media(min-width:1000px) and (min-height:560px){
+  /* Call buttons on the right side: a red and a green handset. */
+  html[data-design=zone] #vxPdaKeys{position:fixed;right:30px;top:50%;translate:0 -50%;z-index:3;display:grid;gap:120px;pointer-events:none}
+  html[data-design=zone] #vxPdaKeys i{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:linear-gradient(#cfd2d4,#8b8f92);box-shadow:inset 0 1px 0 #fff8,0 2px 3px #0008;font-style:normal}
+  html[data-design=zone] #vxPdaKeys svg{width:20px;height:20px}
+}
+html:not([data-design=zone]) #vxPdaKeys{display:none}
+@media(max-width:999px),(max-height:559px){#vxPdaKeys{display:none}}
+
+html[data-design=zone]:not(#v):not(#v) #app .lobby-v55 .v55-sidebar-empty{max-width:100%;overflow-wrap:anywhere}
+html[data-design=zone]:not(#v):not(#v) #app .lobby-v55 .v55-sidebar{overflow-x:hidden}
+/* Dialogs and cards: square PDA windows. */
+html[data-design=zone]:not(#v):not(#v) :is(.modal,.profile-studio,.modal *,.profile-studio *):not(input[type=checkbox]):not(input[type=range]):not(.avatar-stage):not(.avatar-stage *):not([class*=toggle] i){border-radius:3px!important}
+html[data-design=zone]:not(#v):not(#v) :is(.modal,.profile-studio){box-shadow:0 0 0 1px #4a525c,0 0 0 4px #0009,0 30px 70px -30px #000!important}
+html[data-design=zone]:not(#v):not(#v) :is(.modal,.profile-studio)>header{background:linear-gradient(#2a3038,#1f242b)!important;border-bottom:1px solid #0006!important}
+html[data-design=zone] .sound-pad{border-radius:3px!important;background:linear-gradient(#20252c,#171b21)!important;border-color:#343b44!important}
+html[data-design=zone] :is(.sound-pad,.studio-option,.studio-presets button,.settings-tabs button)[aria-pressed=true],html[data-design=zone] .settings-tabs button.active{box-shadow:inset 3px 0 0 var(--pda-amber)!important}
+@media(min-width:1000px) and (min-height:560px){
+  /* Fixed-position panels inside the app (people list, mini player) stay within the PDA screen. */
+  html[data-design=zone]:not(#v):not(#v) #app{transform:translateZ(0)}
+}
+/* ---------- Contacts as PDA cards ---------- */
+.presence-fields{display:none}
+html[data-design=zone]:not(#v):not(#v):not(#v) #app .presence-person{display:grid!important;grid-template-columns:minmax(0,1fr) 64px;grid-template-areas:"info photo";gap:10px;align-items:start;padding:10px 8px!important;transform:none!important}
+html[data-design=zone]:not(#v):not(#v):not(#v) #app .presence-person>div{grid-area:info;min-width:0}
+html[data-design=zone]:not(#v):not(#v):not(#v) #app .presence-person .presence-monogram{grid-area:photo;width:64px!important;height:64px!important;border-radius:1px!important;font-size:20px!important;
+  background:linear-gradient(160deg,hsl(var(--av-h,200) 18% 34%),hsl(var(--av-h,200) 14% 18%))!important;box-shadow:inset 0 0 0 1px #5a626c,inset 0 -18px 24px #0006!important;color:#d6dade!important}
+html[data-design=zone] .presence-person .presence-monogram i{left:auto!important;right:-3px!important;top:-3px!important;bottom:auto!important}
+html[data-design=zone]:not(#v):not(#v):not(#v) #app .presence-person b{display:flex;align-items:center;gap:6px;font-size:13.5px}
+html[data-design=zone]:not(#v):not(#v):not(#v) #app .presence-person b::before{content:'';flex:none;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#9be59e,#3f9e43 60%,#1f5a22);box-shadow:0 0 5px #46b04a88}
+html[data-design=zone]:not(#v):not(#v):not(#v) #app .presence-person[data-status=away] b::before{background:radial-gradient(circle at 35% 35%,#f5d38c,#c98a1c 60%,#6d4a0c);box-shadow:none}
+html[data-design=zone]:not(#v):not(#v):not(#v) #app .presence-person[data-status=offline] b::before{background:#4a525c;box-shadow:none}
+html[data-design=zone]:not(#v):not(#v):not(#v) #app .presence-person>div>small{display:none!important}
+html[data-design=zone] .presence-fields{display:grid;grid-template-columns:auto 1fr;gap:1px 14px;margin:5px 0 0;font-size:12px;line-height:1.35}
+html[data-design=zone] .presence-fields dt{color:#7d858e}
+html[data-design=zone] .presence-fields dd{margin:0;color:#d6dade;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-design=zone]:not(#v):not(#v):not(#v) #app .presence-person .presence-game{margin-top:4px}
+/* Narrow PDA screen: header labels stay on one line and end with an ellipsis instead of being clipped. */
+html[data-design=zone]:not(#v):not(#v) #app .v6-stage-heading .section-title h1{white-space:nowrap}
+html[data-design=zone]:not(#v):not(#v) #app .v6-stage-heading .section-title{min-width:0}
+html[data-design=zone]:not(#v):not(#v) #app :is(#roomConnectionCopy,#roomUptime,#activeSpeakerRibbon b){display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ===== Terminal wrist computer (terminal-world.js wrist(): #vxWrist + #vxWristKeys), dark scheme, desktop widths ===== */
+@media (min-width:761px){
+  html.vx-wrist{--wt:26px;--wb:98px;--khaki-1:#8a8660;--khaki-2:#5f5c40;--khaki-3:#3b3a28}
+  html.vx-wrist[data-design=terminal] body{background:var(--khaki-3)!important}
+  #vxWrist{position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:
+      radial-gradient(120% 90% at 30% 20%,#ffffff14,transparent 55%),
+      repeating-linear-gradient(90deg,#00000010 0 1px,transparent 1px 4px),
+      repeating-linear-gradient(0deg,#ffffff08 0 1px,transparent 1px 7px),
+      radial-gradient(circle at 12% 88%,#2a28194d 0 40px,transparent 120px),
+      radial-gradient(circle at 92% 14%,#2a281940 0 30px,transparent 90px),
+      linear-gradient(160deg,var(--khaki-1),var(--khaki-2) 45%,var(--khaki-3));
+    box-shadow:inset 0 0 0 3px #2a2818,inset 0 2px 0 #ffffff26,inset 0 -8px 30px #0008}
+  .vx-screw{position:absolute;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#c9c4a0,#6e6a4a 60%,#2d2b1d);box-shadow:0 1px 2px #000a,inset 0 0 0 1px #0006}
+  .vx-screw::after{content:'';position:absolute;left:3px;right:3px;top:7px;height:2px;background:#2a2818;transform:rotate(35deg)}
+  .vx-screw.s1{left:14px;top:14px}.vx-screw.s2{right:10px;top:10px}.vx-screw.s3{left:14px;bottom:14px}.vx-screw.s4{right:10px;bottom:12px}
+  .vx-wrist-col{position:absolute;left:18px;top:50%;translate:0 -50%;width:140px;display:grid;justify-items:center;gap:18px}
+  .vx-gauge{width:112px;height:112px;border-radius:50%;padding:5px;background:linear-gradient(145deg,#d6d1ad,#6d6a4b);box-shadow:0 3px 8px #000a,inset 0 1px 0 #fff6}
+  .vx-gauge svg{width:100%;height:100%}
+  .vx-gauge .rim{fill:#3a382a}.vx-gauge .face{fill:#e9e4cc}.vx-gauge .red{fill:#c9412d;opacity:.85}
+  .vx-gauge line{stroke:#2b2a20;stroke-width:1.6}.vx-gauge .needle{stroke:#1b1a14;stroke-width:2.4;stroke-linecap:round;transform-origin:50px 50px;animation:vx-needle 6s ease-in-out infinite}
+  .vx-gauge .hub{fill:#1b1a14}.vx-gauge text{font:700 12px/1 Arial,sans-serif;fill:#3a3828;text-anchor:middle}
+  @keyframes vx-needle{0%,100%{transform:rotate(-62deg)}35%{transform:rotate(-40deg)}60%{transform:rotate(-55deg)}80%{transform:rotate(-30deg)}}
+  .vx-grille{display:grid;width:118px;border-radius:6px;background:#2f2d1f;box-shadow:inset 0 2px 5px #000c,0 1px 0 #ffffff22}
+  .vx-grille i{display:block;border-radius:3px;background:linear-gradient(#141309,#3d3b29);box-shadow:inset 0 1px 2px #000}
+  .vx-plate{padding:4px 12px;border-radius:4px;background:linear-gradient(#48462f,#2d2b1d);color:#d9d3ab;font:700 12px/1.2 "Bahnschrift SemiCondensed","Bahnschrift","Arial Narrow",sans-serif;letter-spacing:.08em;box-shadow:inset 0 1px 0 #ffffff22,0 1px 2px #0009}
+  .vx-knob{width:84px;height:84px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#8f8b66,#4a4833 55%,#262518);box-shadow:0 4px 10px #000b,inset 0 2px 0 #ffffff30;position:relative}
+  .vx-knob i{position:absolute;left:50%;top:10px;width:8px;height:30px;margin-left:-4px;border-radius:4px;background:#1b1a12;box-shadow:inset 0 1px 0 #ffffff20}
+  /* The screen: a rounded tube set into the case. */
+  html.vx-wrist[data-design=terminal]:not(#v):not(#v) #app{position:fixed!important;left:var(--wl)!important;top:var(--wt)!important;right:var(--wr)!important;bottom:var(--wb)!important;
+    width:auto!important;height:auto!important;min-height:0!important;max-width:none!important;z-index:2;overflow:hidden!important;border-radius:34px/42px!important;transform:translateZ(0);
+    box-shadow:0 0 0 7px #1a190f,0 0 0 11px #4e4b33,0 0 0 13px #2a2818,inset 0 0 90px #000d,inset 0 0 12px #000}
+  html.vx-wrist[data-design=terminal] :is(.room-shell,.lobby-v55,.andu-shell,.voxora-v55,.room-app,.workspace-v6){min-height:0!important;height:100%!important;max-height:100%!important}
+  html.vx-wrist[data-design=terminal] body::before{inset:var(--wt) var(--wr) var(--wb) var(--wl)!important;border-radius:34px/42px;z-index:3!important}
+  /* Three round keys under the screen; the lit one shows what is on. */
+  #vxWristKeys{position:fixed;z-index:4;bottom:12px;left:calc(var(--wl) + (100vw - var(--wl) - var(--wr)) / 2);translate:-50% 0;display:flex;gap:26px;padding:8px 30px 10px;border-radius:14px 14px 8px 8px;
+    background:linear-gradient(#56533a,#34321f);box-shadow:inset 0 1px 0 #ffffff26,0 3px 8px #000a}
+  #vxWristKeys button{display:grid;justify-items:center;gap:5px;border:0;background:none;padding:0;cursor:pointer;color:#e9e1b4}
+  #vxWristKeys b{font:700 12px/1 "Bahnschrift SemiCondensed","Bahnschrift","Arial Narrow",sans-serif;letter-spacing:.12em;text-shadow:0 1px 1px #000}
+  #vxWristKeys i{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 45% 40%,#a8542d,#5a2410 65%,#2a1008);box-shadow:0 0 0 4px #7d7a58,0 0 0 6px #2c2a1c,inset 0 -3px 6px #0008,inset 0 2px 3px #ffffff22;transition:background .15s,box-shadow .15s}
+  #vxWristKeys .is-lit i{background:radial-gradient(circle at 45% 40%,#fff3c4,#ffb13a 40%,#c45a12 80%);box-shadow:0 0 0 4px #7d7a58,0 0 0 6px #2c2a1c,0 0 22px #ffae3aaa,inset 0 -2px 4px #0006}
+  #vxWristKeys button:hover i{filter:brightness(1.15)}
+  #vxWristKeys button:active i{transform:translateY(1px)}
+  #vxWristKeys button:focus-visible{outline:2px solid var(--term);outline-offset:4px;border-radius:8px}
+  #vxWristKeys.is-idle button{cursor:default}
+  /* Dialogs keep a straight phosphor frame on top of the case. */
+  html.vx-wrist[data-design=terminal] .modal-bg{z-index:2147482500}
+}
+@media (max-width:760px){#vxWrist,#vxWristKeys{display:none!important}}
+html[data-color-scheme=light] #vxWrist,html[data-color-scheme=light] #vxWristKeys{display:none!important}
+html[data-motion=off] .vx-gauge .needle{animation:none}
+
+/* Condensed instrument type for headings and labels (the body text stays monospace for reading). */
+html[data-design=terminal] :is(h1,h2,h3,.channels-head,.andu-category>span,.v55-sidebar-head>span,.vx-pip-tabs button,.settings-tabs button,.room-kicker){font-family:"Bahnschrift SemiCondensed","Bahnschrift","Arial Narrow",var(--term-font)!important;letter-spacing:.08em!important}
+/* Selection is an outlined box, not a filled bar. */
+html[data-design=terminal]:not([data-color-scheme=light]):not(#v):not(#v) #app :is(.channel-link.is-open,.andu-channel.active,.v55-sidebar nav>button.active,[data-settings-tab].active){background:transparent!important;box-shadow:inset 0 0 0 1px rgb(var(--term-rgb) / .85)!important;border-radius:2px!important}
+/* Wrist case: slimmer left column so the room header keeps its title on 1280-px screens. */
+@media (min-width:761px){
+  html.vx-wrist{--wl:150px;--wr:26px}
+  html.vx-wrist .vx-wrist-col{left:14px;width:120px;gap:14px}
+  html.vx-wrist .vx-gauge{width:96px;height:96px}
+  html.vx-wrist .vx-grille{width:100px}
+  html.vx-wrist .vx-knob{width:70px;height:70px}
+  
+}
+@media (min-width:761px) and (max-height:700px){html.vx-wrist .vx-grille,html.vx-wrist .vx-plate{display:none}}
+/* Field mascot sits in the lower-right corner of the field, never over the people in the centre. */
+html[data-design=terminal] .vx-mascot.is-field{left:auto!important;right:18px!important;top:auto!important;bottom:14px!important;translate:none!important;width:150px!important;flex-direction:row-reverse}
+html[data-design=terminal] .vx-mascot.is-field .vx-mascot-say{max-width:170px}
+/* Framed themes (wrist case, PDA) leave less width: keep the room header readable. */
+@media (max-width:1500px){
+  html:is(.vx-wrist,[data-design=zone]):not(#v):not(#v) #app .room-header .invite-button>span{display:none!important}
+  html:is(.vx-wrist,[data-design=zone]):not(#v):not(#v) #app .room-header .invite-button{width:40px!important;min-width:40px!important;padding:0!important;justify-content:center!important}
+}
+html.vx-wrist:not(#v):not(#v) #app .v6-stage-heading .section-title h1{white-space:nowrap}
+html.vx-wrist:not(#v):not(#v) #app :is(#roomConnectionCopy,#roomUptime,#activeSpeakerRibbon b){display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:is(.vx-wrist,[data-design=zone]):not(#v):not(#v) #app .room-title-wrap{min-width:120px!important;flex:1 1 auto!important}
+
+/* ===== Zone PDA, closer to the field device: light brushed aluminium, rubber bumpers, camera lens, d-pad ===== */
+@media (min-width:761px){
+  html[data-design=zone] body::before{
+    background:
+      radial-gradient(circle at 24px 34px,#e0473d 0 4px,#6d1b17 4.5px,transparent 6px),
+      radial-gradient(circle at 24px 54px,#57c65b 0 4px,#1d4d20 4.5px,transparent 6px),
+      radial-gradient(circle at 25px 50%,#0b0d10 0 7px,#3c4248 8px 11px,#c9cdd0 12px 15px,#6f7478 16px 18px,transparent 19px),
+      linear-gradient(115deg,#ffffff38,transparent 32%,#00000018 62%,#ffffff22),
+      repeating-linear-gradient(90deg,#ffffff0d 0 1px,transparent 1px 3px),
+      linear-gradient(#dfe2e4,#b3b7ba 38%,#cfd2d4 66%,#9a9ea1)!important;
+    box-shadow:inset 0 2px 0 #ffffffaa,inset 0 -3px 0 #0006,0 0 0 3px #3a3d40,0 18px 40px #000c!important}
+  /* Rubber bumpers on the top and bottom edges. */
+  html[data-design=zone]::before,html[data-design=zone]::after{content:'';position:fixed;left:50%;translate:-50% 0;width:min(52vw,720px);height:22px;z-index:1;pointer-events:none;
+    background:repeating-linear-gradient(90deg,transparent 0 58px,#15181b 58px 64px),linear-gradient(#3b4046,#23272b);box-shadow:inset 0 1px 0 #ffffff26,0 2px 3px #0009}
+  html[data-design=zone]::before{top:0;border-radius:0 0 16px 16px}
+  html[data-design=zone]::after{bottom:0;border-radius:16px 16px 0 0}
+  /* Right column: a d-pad between the two call keys. */
+  
+  /* Screen: dark glass inside a double frame. */
+  html[data-design=zone]:not(#v):not(#v) #app{box-shadow:0 0 0 2px #0b0d10,0 0 0 4px #a3a8ac,0 0 0 7px #3c4148,inset 0 0 40px #0008!important;border-radius:8px!important}
+}
+
+/* ===== Screen content that reads like the devices (9.0) ===== */
+/* «Терминал», dark: a phosphor screen made of thin lines — no fills, no rounded cards, headings with a rule. */
+html[data-design=terminal]:not([data-color-scheme=light]){--pip-line:rgb(var(--term-rgb) / .5);--pip-faint:rgb(var(--term-rgb) / .22)}
+html[data-design=terminal]:not([data-color-scheme=light]):not(#v):not(#v):not(#v) #app :is(
+  .v55-connect-copy,.lobby-intro,.directory-room,.directory-empty,.v55-sidebar-empty,.product-directory-search,.directory-filters>button,.directory-refresh,
+  .lobby-live>span,.presence-person,.friends-login,.channel-new input,.andu-channel,.channel-link,.v55-sidebar nav>button,.v55-sidebar-links button,
+  .vox-chat-composer,.vox-chat-bubble,.chat-roulette,.chat-poll,.control-dock,.room-header .round-control,.room-header button,.room-view-trigger,
+  .field-empty-card,.field-invite,.stage-view-actions>*,.people-grid .person-card,.vx-pipbar,.vx-pip-status,.directory-talk-pill){
+  border-radius:0!important;box-shadow:none!important;background:transparent!important}
+html[data-design=terminal]:not([data-color-scheme=light]):not(#v):not(#v):not(#v) #app :is(.v55-connect-copy,.directory-room,.directory-empty,.v55-sidebar-empty,.product-directory-search,.vox-chat-composer,.field-empty-card,.chat-roulette,.chat-poll,.people-grid .person-card,.friends-login){
+  border:1px solid var(--pip-line)!important}
+html[data-design=terminal]:not([data-color-scheme=light]):not(#v):not(#v):not(#v) #app :is(.lobby-primary-actions button:not(:first-child),.directory-filters>button,.directory-refresh,.lobby-live>span,.room-header .round-control,.room-view-trigger,.field-invite button){
+  border:1px solid var(--pip-faint)!important;border-radius:0!important;background:transparent!important}
+html[data-design=terminal]:not([data-color-scheme=light]):not(#v):not(#v):not(#v) #app :is(.lobby-primary-actions button:first-child,#newRoomRail.lobby-cta,.invite-button,.andu-join-button){border-radius:0!important}
+/* Selected item: outlined box. */
+html[data-design=terminal]:not([data-color-scheme=light]):not(#v):not(#v):not(#v) #app :is(.directory-filters>button.active,.directory-filters>button[aria-pressed=true],.presence-tabs button.active,[role=tab][aria-selected=true]){box-shadow:inset 0 0 0 1px var(--term)!important;color:var(--term)!important}
+/* Headings: «STATS ─────» — a thin rule running to the right. */
+html[data-design=terminal]:not([data-color-scheme=light]):not(#v):not(#v) #app :is(.channels-head,.presence-heading,.lobby-discovery-panel .product-directory-head,.andu-category){display:flex!important;align-items:center;gap:10px}
+html[data-design=terminal]:not([data-color-scheme=light]):not(#v):not(#v) #app :is(.channels-head>span,.andu-category>span)::after{content:'';display:inline-block;vertical-align:middle;width:0}
+html[data-design=terminal]:not([data-color-scheme=light]):not(#v):not(#v) #app :is(.channels-head,.andu-category)::after{content:'';order:1;flex:1;height:1px;background:var(--pip-line)}
+html[data-design=terminal]:not([data-color-scheme=light]):not(#v):not(#v) #app .channels-head>button{order:2}
+html[data-design=terminal]:not([data-color-scheme=light]):not(#v):not(#v) #app :is(.lobby-discovery-panel h2,.presence-heading h2,.v6-stage-heading h1){position:relative;padding:2px 10px!important;border-left:1px solid var(--pip-line);border-top:1px solid var(--pip-line)}
+/* Bottom controls: one strip of tabs with separators, like the device's menu row. */
+html[data-design=terminal]:not([data-color-scheme=light]):not(#v):not(#v):not(#v) #app .control-dock{border:0!important;border-top:1px solid var(--pip-line)!important;padding-top:6px!important}
+html[data-design=terminal]:not([data-color-scheme=light]):not(#v):not(#v):not(#v) #app .control-dock .round-control{border:0!important;border-radius:0!important;background:transparent!important;position:relative}
+html[data-design=terminal]:not([data-color-scheme=light]):not(#v):not(#v):not(#v) #app .control-dock .round-control+.round-control::before{content:'';position:absolute;left:-2px;top:50%;width:10px;height:1px;background:var(--pip-line)}
+html[data-design=terminal]:not([data-color-scheme=light]):not(#v):not(#v):not(#v) #app .control-dock .round-control.danger{box-shadow:inset 0 0 0 1px #ff6b5b!important;color:#ff8a7a!important}
+html[data-design=terminal]:not([data-color-scheme=light]):not(#v):not(#v):not(#v) #app .control-dock .round-control small{text-transform:uppercase;letter-spacing:.06em;font-family:"Bahnschrift SemiCondensed","Bahnschrift","Arial Narrow",var(--term-font)!important}
+/* Avatars: square phosphor frames instead of soft circles. */
+html[data-design=terminal]:not([data-color-scheme=light]):not(#v):not(#v) #app :is(.presence-monogram,.vox-chat-avatar,.vx-room-tile){border-radius:2px!important}
+
+/* «Зона»: PDA controls are dark grey keys with a light edge; the active one lights orange text (no rusty plates). */
+html[data-design=zone]:not(#v):not(#v):not(#v) #app :is(.lobby-primary-actions button,#newRoomRail.lobby-cta,.invite-button,.andu-join-button,.vox-chat-composer button[type=submit],.field-invite button,#watchTogetherButton){
+  background:linear-gradient(#353c45,#232830)!important;border:1px solid #59626d!important;border-radius:2px!important;color:#d6dade!important;box-shadow:inset 0 1px 0 #ffffff14,0 1px 0 #000!important;
+  text-transform:none!important;letter-spacing:.02em!important;font-weight:600!important;text-shadow:none!important}
+html[data-design=zone]:not(#v):not(#v):not(#v) #app :is(.lobby-primary-actions button,.invite-button,.andu-join-button,#watchTogetherButton)::before,
+html[data-design=zone]:not(#v):not(#v):not(#v) #app :is(.lobby-primary-actions button,.invite-button,.andu-join-button,#watchTogetherButton)::after{display:none!important}
+html[data-design=zone]:not(#v):not(#v):not(#v) #app :is(.lobby-primary-actions button,.invite-button,.andu-join-button,#watchTogetherButton):hover{color:var(--pda-amber)!important;outline:0!important;border-color:#7a8390!important}
+html[data-design=zone]:not(#v):not(#v):not(#v) #app .lobby-primary-actions button svg{color:var(--pda-green)!important}
+html[data-design=zone]:not(#v):not(#v):not(#v) #app :is(.directory-room,.v55-connect-copy,.directory-empty,.field-empty-card){background:#161a20!important;border:1px solid #3f4650!important;border-radius:2px!important}
+/* A small green square in front of list items, like the PDA's menu markers. */
+html[data-design=zone]:not(#v):not(#v) #app :is(.channel-link,.andu-channel,.v55-sidebar nav>button)::before{content:'';width:7px;height:7px;flex:none;margin-right:2px;background:#3f9e43;box-shadow:inset 0 0 0 1px #1d4d20}
+html[data-design=zone]:not(#v):not(#v) #app :is(.channel-link.is-open,.andu-channel.active,.v55-sidebar nav>button.active){color:var(--pda-amber)!important}
+
+/* ===== «Зона»: PDA bottom strip, header plates everywhere, portrait-like logo ===== */
+@media (min-width:761px){
+  html.vx-pda-strip[data-design=zone]:not(#v):not(#v) #app{height:calc(100vh - 60px - 44px)!important}
+  #vxPdaStrip{position:fixed;z-index:3;left:52px;bottom:30px;width:calc(100vw - 148px);height:38px;display:flex;align-items:center;gap:10px;padding:0 6px;box-sizing:border-box;
+    background:#101317;border:1px solid #3a414a;border-top:0;border-radius:0 0 8px 8px;font:13px/1 "Segoe UI",Arial,sans-serif}
+  #vxPdaStrip .vx-strip-tabs{flex:1;display:flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:4px;background:linear-gradient(#1c2027,#15181d);box-shadow:inset 0 0 0 1px #3d444e,inset 0 1px 0 #ffffff0d;overflow:hidden}
+  #vxPdaStrip button{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:0 2px;color:#9aa2aa;font:inherit;cursor:pointer;white-space:nowrap}
+  #vxPdaStrip button i{width:8px;height:8px;background:#3f9e43;box-shadow:inset 0 0 0 1px #1d4d20}
+  #vxPdaStrip button:hover{color:#dfe3e6}
+  #vxPdaStrip button.is-active{color:#e8a33a}
+  #vxPdaStrip .sep{color:#5a626b;letter-spacing:-.05em}
+  #vxPdaStrip .vx-strip-clock{flex:none;height:28px;display:grid;place-items:center;padding:0 16px;border-radius:4px;background:linear-gradient(#1c2027,#15181d);box-shadow:inset 0 0 0 1px #3d444e;color:#e6e9ec;font-weight:600;letter-spacing:.04em}
+}
+@media (max-width:760px){#vxPdaStrip{display:none!important}}
+html:not([data-design=zone]) #vxPdaStrip{display:none!important}
+/* The room already has the strip at the bottom: keep only the status line in the field. */
+html[data-design=zone] .vx-pipbar.is-zone .vx-pip-tabs{display:none!important}
+/* Header plates for every panel title (like «Контакты»). */
+html[data-design=zone]:not(#v):not(#v) #app :is(.v55-sidebar-head,.channels-head,.andu-category){background:linear-gradient(#353c46,#262c34)!important;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%);padding:7px 12px!important;margin:6px 4px!important;border-bottom:1px solid #0006}
+html[data-design=zone]:not(#v):not(#v) #app :is(.v55-sidebar-head>span,.channels-head>span,.andu-category>span){font:600 14px "Segoe UI",Arial,sans-serif!important;letter-spacing:.01em!important;text-transform:none!important;color:#e6e9ec!important;opacity:1!important}
+html[data-design=zone]:not(#v):not(#v) #app .channels-head>button{color:#c9ced3!important}
+/* Lobby greeting like the PDA's profile card: square portrait in a thin frame, no glow. */
+html[data-design=zone]:not(#v):not(#v) #app .lobby-hero-mark{filter:none!important;box-shadow:0 0 0 1px #5a626d,0 0 0 4px #161a20!important;border-radius:0!important;background:#0e1115!important}
+html[data-design=zone]:not(#v):not(#v) #app .lobby-hero-mark>i{display:none!important}
+html[data-design=zone]:not(#v):not(#v) #app .lobby-hero-mark svg{border-radius:0!important;filter:none!important}
+html[data-design=zone]:not(#v):not(#v) #app .lobby-intro h1{font:700 30px "Segoe UI",Arial,sans-serif!important;letter-spacing:0!important;color:#eef0f2!important}
+
+/* ===== «Терминал» wrist computer: device typography, stronger phosphor, segmented top bar, richer case ===== */
+@media (min-width:761px){
+  html.vx-wrist.vx-wrist[data-design=terminal][data-release][data-color-scheme],html.vx-wrist.vx-wrist[data-design=terminal]{--term-font:"Bahnschrift SemiCondensed","Bahnschrift","Arial Narrow","Twemoji Country Flags","Segoe UI Emoji",sans-serif;--term-glow:0 0 3px rgb(var(--term-rgb) / .9),0 0 11px rgb(var(--term-rgb) / .35)}
+  html.vx-wrist[data-design=terminal] :is(body,body *:not(svg,svg *)){letter-spacing:.02em!important}
+  html.vx-wrist[data-design=terminal]:not(#v):not(#v) #app{background:radial-gradient(110% 95% at 50% 42%,#0f3d1f 0%,#07260f 45%,#020c05 100%)!important}
+  /* Top bar in segments with thin dividers (like the device's LVL | HP | AP header). */
+  html.vx-wrist[data-design=terminal]:not(#v):not(#v) #app .v55-topbar{border-bottom:1px solid rgb(var(--term-rgb) / .55)!important;background:transparent!important}
+  html.vx-wrist[data-design=terminal]:not(#v):not(#v) #app .v55-top-actions>*{border-left:1px solid rgb(var(--term-rgb) / .45)!important;border-radius:0!important;padding:0 14px!important;background:transparent!important}
+  html.vx-wrist[data-design=terminal]:not(#v):not(#v) #app .v55-top-actions>*::before{content:none!important}
+  html.vx-wrist[data-design=terminal] :is(h1,h2,h3){font-weight:600!important}
+  /* Case details. */
+  .vx-wheel{position:absolute;left:calc(var(--wl) - 30px);top:34%;width:20px;height:150px;border-radius:6px;
+    background:repeating-linear-gradient(#2c2a1b 0 3px,#a8a37b 3px 5px,#5f5c40 5px 8px),linear-gradient(90deg,#00000066,transparent 40%,#00000066);box-shadow:0 2px 6px #000b,inset 0 0 0 2px #2a2818}
+  .vx-grille{gap:4px!important;padding:9px 8px!important}
+  .vx-grille i{height:4px!important}
+  .vx-knob::before{content:'';position:absolute;inset:-7px;border-radius:50%;background:repeating-conic-gradient(#2a2818 0 3deg,transparent 3deg 22deg);-webkit-mask:radial-gradient(circle,transparent 58%,#000 60%);mask:radial-gradient(circle,transparent 58%,#000 60%)}
+  .vx-vents{position:absolute;right:6px;top:50%;translate:0 -50%;display:grid;gap:8px}
+  .vx-vents i{display:block;width:10px;height:34px;border-radius:5px;background:linear-gradient(90deg,#1b1a12,#4d4a33);box-shadow:inset 0 1px 2px #000}
+  .vx-underslats{position:absolute;left:50%;translate:-50% 0;bottom:0;width:250px;height:14px;background:repeating-linear-gradient(90deg,#2a2818 0 5px,#6e6a4a 5px 18px);border-radius:3px 3px 0 0;opacity:.9}
+  html.vx-wrist .vx-underslats{left:calc(var(--wl) + (100vw - var(--wl) - var(--wr)) / 2)}
+}
+
+/* ===== 9.0 theme pass 3: dialogs, roulette, field effects, portraits ===== */
+
+/* «Терминал», dark: dialogs use the same line language as the screen. */
+html[data-design=terminal]:not([data-color-scheme=light]){--term-panel:#031a0b}
+html[data-design=terminal]:not([data-color-scheme=light]) :is(.modal-bg>.modal,.emoji-picker,.field-pop,.channel-sheet,.app-update-card,.voxora-toast){
+  border-radius:0!important;background:var(--term-panel)!important;border:1px solid rgb(var(--term-rgb) / .6)!important;box-shadow:0 0 0 1px #000,0 0 24px rgb(var(--term-rgb) / .12)!important}
+html[data-design=terminal]:not([data-color-scheme=light]) .modal-bg>.modal>header{background:transparent!important;border-bottom:1px solid rgb(var(--term-rgb) / .5)!important}
+html[data-design=terminal]:not([data-color-scheme=light]):not(#v):not(#v):not(#v) :is(.modal,.channel-sheet,.emoji-picker) :is(button,input,select,textarea,.check-all,.current-audio-device,.noise-level button,.toggle-row,.settings-transfer button,.invite-link-field>div,.invite-room-card,.room-center-grid>div,.sound-pad,.soundboard-permission,.soundboard-toolbar,.channel-composer,.channel-context,.channel-results button,.vox-chat-reply-ref){
+  border-radius:0!important;box-shadow:none!important}
+html[data-design=terminal]:not([data-color-scheme=light]):not(#v):not(#v):not(#v) :is(.modal,.channel-sheet) :is(.secondary-button,.noise-level button,.check-all,.current-audio-device,.invite-room-card,.room-center-grid>div,.sound-pad,.soundboard-permission,.soundboard-toolbar,.channel-composer,input,select,textarea){
+  background:transparent!important;border:1px solid rgb(var(--term-rgb) / .45)!important}
+html[data-design=terminal]:not([data-color-scheme=light]):not(#v):not(#v):not(#v) :is(.modal,.channel-sheet) :is(.primary,.channel-send,[type=submit].primary){background:var(--term)!important;color:#021004!important;border:0!important;border-radius:0!important;text-shadow:none!important}
+html[data-design=terminal]:not([data-color-scheme=light]):not(#v):not(#v):not(#v) .settings-tabs button{border-radius:0!important;background:transparent!important}
+html[data-design=terminal]:not([data-color-scheme=light]):not(#v):not(#v):not(#v) .settings-tabs button.active{box-shadow:inset 0 0 0 1px var(--term)!important}
+html[data-design=terminal]:not([data-color-scheme=light]):not(#v):not(#v):not(#v) :is(.modal #closeModal,.modal #closeInvite,.modal [data-close],.modal>header>button[aria-label="Закрыть"],.channel-top button){border-radius:0!important;background:transparent!important;border:1px solid rgb(var(--term-rgb) / .45)!important}
+
+/* Both device themes: the chat roulette is a plain device readout, not a casino. */
+html:is([data-design=terminal],[data-design=zone],[data-design=olive]) .chat-roulette :is(.roulette-bulbs,.roulette-coins,.roulette-glass,.roulette-pay){display:none!important}
+html:is([data-design=terminal],[data-design=zone],[data-design=olive]):not(#v):not(#v) .chat-roulette{background:transparent!important;border-radius:0!important;box-shadow:none!important;animation:none!important}
+html:is([data-design=terminal],[data-design=zone],[data-design=olive]):not(#v):not(#v) .chat-roulette :is(.roulette-marquee,.roulette-window,.roulette-result){background:transparent!important;border-radius:0!important;box-shadow:none!important;text-shadow:none!important}
+html:is([data-design=terminal],[data-design=zone],[data-design=olive]):not(#v):not(#v) .chat-roulette .roulette-marquee>span{display:none!important}
+html:is([data-design=terminal],[data-design=zone],[data-design=olive]):not(#v):not(#v) .chat-roulette .roulette-list button,html:is([data-design=terminal],[data-design=zone],[data-design=olive]):not(#v):not(#v) .chat-roulette .roulette-list>*{border-radius:0!important;background:transparent!important;box-shadow:none!important}
+html[data-design=terminal]:not(#v):not(#v) .chat-roulette{border:1px solid rgb(var(--term-rgb) / .6)!important}
+html[data-design=terminal]:not(#v):not(#v) .chat-roulette :is(.roulette-marquee,.roulette-window){border:1px solid rgb(var(--term-rgb) / .4)!important;color:var(--term)!important}
+html[data-design=terminal]:not(#v):not(#v) .chat-roulette :is(.roulette-marquee b,.roulette-result,.roulette-result *){color:var(--term)!important}
+html[data-design=terminal]:not(#v):not(#v) .chat-roulette .roulette-list .is-win,html[data-design=terminal]:not(#v):not(#v) .chat-roulette .roulette-list [aria-current=true]{background:var(--term)!important;color:#021004!important}
+html[data-design=zone]:not(#v):not(#v) .chat-roulette{border:1px solid #4a525c!important;background:#161a20!important}
+html[data-design=zone]:not(#v):not(#v) .chat-roulette .roulette-marquee{background:linear-gradient(#353c46,#262c34)!important;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%)}
+html[data-design=zone]:not(#v):not(#v) .chat-roulette :is(.roulette-marquee b){color:#e6e9ec!important;text-transform:none!important;letter-spacing:.02em!important}
+html[data-design=zone]:not(#v):not(#v) .chat-roulette .roulette-window{border:1px solid #3f4650!important;background:#0e1115!important}
+html[data-design=zone]:not(#v):not(#v) .chat-roulette :is(.roulette-result,.roulette-result *){color:var(--pda-amber)!important}
+html[data-design=zone]:not(#v):not(#v) .chat-roulette .roulette-list .is-win,html[data-design=zone]:not(#v):not(#v) .chat-roulette .roulette-list [aria-current=true]{background:transparent!important;color:var(--pda-amber)!important;outline:1px solid var(--pda-amber)}
+
+/* Party poppers and coins on the field would break the device picture: tint them to the screen. */
+html[data-design=terminal] .field-burst{filter:grayscale(1) sepia(1) hue-rotate(70deg) saturate(4) brightness(1.1)}
+
+/* «Зона»: people and rooms look like PDA contact portraits — square, desaturated, thin frame. */
+html[data-design=zone]:not(#v):not(#v) :is(#app,.channel-sheet) :is(.vx-room-tile,.room-emblem,.presence-monogram,.vox-chat-avatar,.channel-message .vox-chat-avatar){
+  border-radius:0!important;filter:grayscale(.85) contrast(1.05);box-shadow:0 0 0 1px #5a626d!important}
+html[data-design=zone]:not(#v):not(#v) #app .field-avatar,html[data-design=zone]:not(#v):not(#v) #app .field-avatar .avatar-media{border-radius:4px!important}
+html[data-design=zone]:not(#v):not(#v) #app .field-avatar img{filter:grayscale(.7)}
+/* Dialog titles on the PDA's slanted plate. */
+html[data-design=zone] .modal-bg>.modal>header{background:linear-gradient(#353c46,#262c34)!important;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%);border-bottom:1px solid #0008!important}
+html[data-design=zone]:not(#v):not(#v):not(#v) .modal :is(.primary,[type=submit].primary){background:linear-gradient(#3b434d,#262c34)!important;color:#e8a33a!important;border:1px solid #6a737e!important;border-radius:2px!important}
+html[data-design=zone]:not(#v):not(#v):not(#v) .check-all{background:#161a20!important;border-color:#3f4650!important;border-radius:2px!important}
+
+/* Zone d-pad: a round PDA key with four arrow ticks and a rectangular centre (replaces the rough square). */
+@media (min-width:761px){
+  html[data-design=zone] body::after{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2060%2060%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22r%22%20cx%3D%2245%25%22%20cy%3D%2238%25%22%20r%3D%2265%25%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23eef0f1%22%2F%3E%3Cstop%20offset%3D%22.6%22%20stop-color%3D%22%23b9bdc0%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%238a8e91%22%2F%3E%3C%2FradialGradient%3E%3ClinearGradient%20id%3D%22c%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23d5d8da%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%239ea2a5%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Ccircle%20cx%3D%2230%22%20cy%3D%2230%22%20r%3D%2228%22%20fill%3D%22%235d6164%22%2F%3E%3Ccircle%20cx%3D%2230%22%20cy%3D%2230%22%20r%3D%2226.5%22%20fill%3D%22url(%23r)%22%2F%3E%3Ccircle%20cx%3D%2230%22%20cy%3D%2230%22%20r%3D%2226.5%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%22.55%22%20stroke-width%3D%221%22%2F%3E%3Cg%20fill%3D%22%236f7477%22%3E%3Cpath%20d%3D%22M30%208.5l3.2%204.2h-6.4z%22%2F%3E%3Cpath%20d%3D%22M30%2051.5l3.2-4.2h-6.4z%22%2F%3E%3Cpath%20d%3D%22M8.5%2030l4.2-3.2v6.4z%22%2F%3E%3Cpath%20d%3D%22M51.5%2030l-4.2-3.2v6.4z%22%2F%3E%3C%2Fg%3E%3Crect%20x%3D%2221%22%20y%3D%2223%22%20width%3D%2218%22%20height%3D%2214%22%20rx%3D%223%22%20fill%3D%22%237d8285%22%2F%3E%3Crect%20x%3D%2222%22%20y%3D%2223.5%22%20width%3D%2216%22%20height%3D%2212.5%22%20rx%3D%222.5%22%20fill%3D%22url(%23c)%22%2F%3E%3Crect%20x%3D%2222%22%20y%3D%2223.5%22%20width%3D%2216%22%20height%3D%2212.5%22%20rx%3D%222.5%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%22.6%22%20stroke-width%3D%22.8%22%2F%3E%3C%2Fsvg%3E") 50% 50%/52px 52px no-repeat,linear-gradient(#c9cdd0,#8f9396)!important}
+}
+/* Terminal light: roulette options kept white text from the casino look — ink them like the screen. */
+html[data-design=terminal][data-color-scheme=light]:not(#v):not(#v) .chat-roulette :is(.roulette-list,.roulette-list *,.roulette-result,.roulette-result *,.roulette-marquee b){color:var(--term)!important}
+html[data-design=terminal][data-color-scheme=light]:not(#v):not(#v) .chat-roulette .roulette-list :is(.is-win,[aria-current=true]),html[data-design=terminal][data-color-scheme=light]:not(#v):not(#v) .chat-roulette .roulette-list :is(.is-win,[aria-current=true]) *{background:var(--term)!important;color:#f6fbf2!important}
+
+/* ===== 9.0 theme pass 4: field, people, chat, leave ===== */
+/* «Терминал»: people on the field are square phosphor frames with an uppercase label, like the device's readouts. */
+html[data-design=terminal]:not([data-color-scheme=light]):not(#v):not(#v) #app .field-avatar{border-radius:0!important;background:#021004!important;box-shadow:0 0 0 1px var(--term),0 0 14px rgb(var(--term-rgb) / .35)!important}
+html[data-design=terminal]:not([data-color-scheme=light]):not(#v):not(#v) #app .field-avatar :is(.avatar-media,.avatar-stage,img,.avatar-initials){border-radius:0!important}
+html[data-design=terminal]:not([data-color-scheme=light]):not(#v):not(#v) #app .field-avatar img{filter:grayscale(1) sepia(1) hue-rotate(70deg) saturate(3) brightness(.95)}
+html[data-design=terminal]:not([data-color-scheme=light]):not(#v):not(#v) #app .field-person.is-talking .field-avatar{box-shadow:0 0 0 2px var(--term),0 0 26px rgb(var(--term-rgb) / .6)!important}
+html[data-design=terminal]:not(#v):not(#v) #app .field-name{text-transform:uppercase;letter-spacing:.08em!important;font-family:"Bahnschrift SemiCondensed","Bahnschrift","Arial Narrow",var(--term-font)!important}
+html[data-design=terminal]:not([data-color-scheme=light]):not(#v):not(#v) #app .leave-button{background:transparent!important;border:1px solid #ff6b5b!important;border-radius:0!important;color:#ff8a7a!important;box-shadow:none!important;text-transform:uppercase}
+html[data-design=terminal]:not([data-color-scheme=light]):not(#v):not(#v) #app :is(.lobby-hero-mark,.lobby-hero-mark svg){border-radius:0!important;box-shadow:0 0 0 1px rgb(var(--term-rgb) / .6)!important}
+/* Chat: messages as a log — a thin rule between entries, no bubbles. */
+html[data-design=terminal]:not([data-color-scheme=light]):not(#v):not(#v) :is(#app,.channel-sheet) .vox-chat-message:not(.is-cont){border-top:1px solid rgb(var(--term-rgb) / .18);border-radius:0!important}
+html[data-design=terminal]:not([data-color-scheme=light]):not(#v):not(#v) :is(#app,.channel-sheet) .vox-chat-message .vox-chat-avatar{border-radius:0!important;background:transparent!important;box-shadow:inset 0 0 0 1px rgb(var(--term-rgb) / .55)!important}
+
+/* «Зона»: people are PDA contact portraits; the chat reads like the PDA's message log. */
+html[data-design=zone]:not(#v):not(#v) #app .field-avatar{border-radius:3px!important;box-shadow:0 0 0 1px #6a737e,0 0 0 3px #161a20!important}
+html[data-design=zone]:not(#v):not(#v) #app .field-avatar :is(.avatar-media,.avatar-stage,.avatar-initials){border-radius:2px!important}
+html[data-design=zone]:not(#v):not(#v) #app .field-person.is-talking .field-avatar{box-shadow:0 0 0 2px #46b04a,0 0 0 4px #161a20,0 0 14px #46b04a88!important}
+html[data-design=zone]:not(#v):not(#v) #app .field-name{font:600 13px "Segoe UI",Arial,sans-serif!important;color:#e6e9ec!important}
+html[data-design=zone]:not(#v):not(#v) #app .field-name::before{content:'';display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;background:#46b04a;vertical-align:1px}
+html[data-design=zone]:not(#v):not(#v) :is(#app,.channel-sheet) .vox-chat-message:not(.is-cont){border-top:1px solid #2c323a;border-radius:0!important}
+html[data-design=zone]:not(#v):not(#v) :is(#app,.channel-sheet) .vox-chat-bubble>header b{color:#e6e9ec!important}
+html[data-design=zone]:not(#v):not(#v) :is(#app,.channel-sheet) .vox-chat-bubble>header b::before{content:'';display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:#46b04a;vertical-align:1px}
+html[data-design=zone]:not(#v):not(#v) :is(#app,.channel-sheet) .vox-chat-bubble>p{color:#b9c0c6!important}
+html[data-design=zone]:not(#v):not(#v) #app .leave-button{background:linear-gradient(#353c45,#232830)!important;border:1px solid #59626d!important;border-radius:2px!important;color:#e46b5f!important;box-shadow:inset 0 1px 0 #ffffff14!important}
+html[data-design=zone]:not(#v):not(#v) #app .control-dock{background:#101317!important;border:1px solid #3a414a!important;border-radius:2px!important}
+html[data-design=zone]:not(#v):not(#v) #app .control-dock .round-control{border-radius:2px!important}
+html[data-design=zone]:not(#v):not(#v) #app .control-dock .round-control.danger{color:#e46b5f!important;box-shadow:inset 0 0 0 1px #8c3a33!important}
+/* 9.0: thread link, @ badge and thread bar in the device themes */
+html[data-design=terminal] .channel-thread-link{background:transparent!important;border-color:rgb(var(--term-rgb) / .6)!important;color:var(--term)!important;text-transform:uppercase;letter-spacing:.04em}
+html[data-design=terminal] .channel-at{background:var(--term)!important;color:#021004!important}
+/* 9.0: channel sheet lives outside #app — keep Terminal green-only and device corners there too */
+html[data-design=terminal] .channel-sheet{--design-accent:var(--term);--accent:var(--term)}
+html[data-design=terminal]:not(#v) .channel-sheet :is(.vox-chat-bubble>header b,.channel-thread-head button,.channel-thread-head b,.channel-context,.channel-context b){color:var(--term)!important}
+html[data-design=terminal]:not(#v) .channel-sheet .chat-mention{background:var(--term)!important;color:#021004!important;border-radius:0}
+html[data-design=terminal]:not(#v) .channel-sheet .channel-context{background:transparent!important;border:1px solid rgb(var(--term-rgb) / .45)!important;border-radius:0!important}
+html[data-design=zone]:not(#v) .channel-sheet :is(.channel-composer,.channel-context,.channel-search input,.channel-results button){border-radius:var(--vx-radius-m)!important}
+
+/* ===== 9.0: device cases come alive (terminal-world.js wireWrist / pdaKeys) ===== */
+@media (min-width:761px){
+  /* «Терминал» wrist case: a recessed instrument panel, live gauge, speaker with LED, brightness knob, tab wheel. */
+  html.vx-wrist #vxWrist{--v:var(--room-voice,0)}
+  html.vx-wrist .vx-wrist-col{padding:14px 0 16px;border-radius:22px;background:linear-gradient(160deg,#4d4b35,#34321f 60%,#2a2818);box-shadow:inset 0 3px 8px #000b,inset 0 -1px 0 #ffffff1c,0 1px 0 #ffffff26}
+  html.vx-wrist .vx-gauge{position:relative;background:conic-gradient(from 200deg,#f4f0d8,#8d8964,#e6e1c2,#6f6b4c,#f4f0d8)!important;box-shadow:0 3px 8px #000a,inset 0 0 0 1px #0006,0 0 0 2px #26251a!important}
+  html.vx-wrist .vx-gauge .glass{position:absolute;inset:6px;border-radius:50%;pointer-events:none;background:linear-gradient(150deg,#ffffff70 0,#ffffff14 36%,transparent 40%),radial-gradient(circle at 50% 118%,#0000003a,transparent 58%)}
+  html.vx-wrist .vx-gauge .face{fill:#ece7cf}
+  html.vx-wrist .vx-gauge .red{opacity:.9}
+  html.vx-wrist .vx-gauge .unit{font-size:12px;letter-spacing:.14em;fill:#77724f}
+  html.vx-wrist .vx-gauge .needle{animation:none!important;transform:rotate(calc(-110deg + var(--v) * 220deg));transform-origin:50px 50px;transition:transform .16s cubic-bezier(.3,1.5,.5,1)}
+  html.vx-wrist .vx-gauge .needle line{stroke:#a8231b!important;stroke-width:2!important;stroke-linecap:round}
+  html.vx-wrist .vx-gauge .hub{fill:#26251a;stroke:#a9a47c;stroke-width:1}
+  html.vx-wrist .vx-grille{position:relative;height:60px;padding:0!important;overflow:hidden;border-radius:10px!important;
+    background:radial-gradient(circle,#0a0905 1.5px,transparent 1.9px) 2px 2px/7px 7px,linear-gradient(#3d3b28,#26251a)!important;box-shadow:inset 0 2px 6px #000c,inset 0 0 0 1px #0008,0 1px 0 #ffffff26!important}
+  html.vx-wrist .vx-cone{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,rgb(57 255 122 / calc(var(--v) * .4)),transparent 72%);transition:background .12s}
+  html.vx-wrist .vx-plate{display:flex;align-items:center;gap:7px}
+  html.vx-wrist .vx-led{width:7px;height:7px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#b5ffcf,#1b7a3c 72%);opacity:calc(.28 + var(--v) * 1.6);box-shadow:0 0 calc(var(--v) * 14px) #39ff7a;transition:opacity .1s}
+  html.vx-wrist .vx-knob-wrap{display:grid;justify-items:center;gap:6px}
+  html.vx-wrist .vx-knob{pointer-events:auto;cursor:grab;touch-action:none;transform:rotate(var(--turn,120deg));transition:transform .2s cubic-bezier(.3,1.5,.5,1);
+    background:conic-gradient(#a8a47d,#4f4d36 12%,#8f8b66 25%,#3c3a28 37%,#a8a47d 50%,#55533a 62%,#8f8b66 75%,#3c3a28 87%,#a8a47d)!important}
+  html.vx-wrist .vx-knob::after{content:'';position:absolute;inset:13px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#96926c,#3a3828 72%);box-shadow:inset 0 1px 0 #ffffff38,0 1px 3px #0009}
+  html.vx-wrist .vx-knob i{z-index:1;top:5px!important;width:4px!important;height:18px!important;margin-left:-2px!important;border-radius:2px!important;background:#efe7bb!important;box-shadow:0 0 4px #0009!important}
+  html.vx-wrist .vx-knob.is-grabbed{cursor:grabbing}
+  html.vx-wrist :is(.vx-knob,.vx-wheel):focus-visible{outline:2px solid var(--term);outline-offset:6px}
+  html.vx-wrist .vx-knob-scale{display:flex;gap:6px}
+  html.vx-wrist .vx-knob-scale b{width:5px;height:5px;border-radius:50%;background:#15140c;box-shadow:inset 0 1px 1px #000}
+  html.vx-wrist .vx-knob-scale b.is-on{background:#39ff7a;box-shadow:0 0 5px #39ff7a}
+  html.vx-wrist .vx-knob-wrap small{font:700 12px/1 "Bahnschrift SemiCondensed","Bahnschrift","Arial Narrow",sans-serif;letter-spacing:.16em;color:#d9d3ab;text-shadow:0 1px 1px #000}
+  html.vx-wrist .vx-wheel{pointer-events:auto;cursor:ns-resize;touch-action:none;border-radius:10px!important;
+    background:linear-gradient(90deg,#000b,#0000 30%,#ffffff2e 50%,#0000 70%,#000b),repeating-linear-gradient(#2c2a1b 0 2px,#b0ab82 2px 4px,#5f5c40 4px 8px)!important;
+    background-size:100% 100%,100% 8px!important;background-position:0 0,0 var(--roll,0px)!important;transition:background-position .16s ease-out}
+  html.vx-wrist .vx-wheel:hover{filter:brightness(1.08)}
+  html.vx-wrist .vx-screw{pointer-events:auto;cursor:pointer}
+  html.vx-wrist .vx-screw::after{transform:rotate(var(--screw,35deg))!important;transition:transform .25s}
+  html.vx-wrist #vxWristKeys{box-shadow:inset 0 1px 0 #ffffff33,inset 0 -2px 0 #0006,0 0 0 2px #26251a,0 3px 8px #000a}
+  #vxScreenDim{position:fixed;left:var(--wl);top:var(--wt);right:var(--wr);bottom:var(--wb);border-radius:34px/42px;z-index:3;pointer-events:none;background:#000;opacity:var(--wrist-dim,0);transition:opacity .25s}
+
+  /* «Зона» PDA: working keys and d-pad, LEDs that follow the voices, a lens glint, a blinking clock, screen static. */
+  html[data-design=zone] #vxPdaKeys{pointer-events:auto;gap:34px!important;justify-items:center}
+  html[data-design=zone] #vxPdaKeys .vx-pda-key{display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:12px;cursor:pointer;
+    background:linear-gradient(#e4e7e9,#8b8f92);box-shadow:inset 0 1px 0 #fff9,inset 0 -2px 0 #0004,0 2px 3px #0008;transition:transform .08s,box-shadow .15s,filter .15s}
+  html[data-design=zone] #vxPdaKeys .vx-pda-key:hover{filter:brightness(1.06)}
+  html[data-design=zone] #vxPdaKeys .vx-pda-key:active{transform:translateY(1px);box-shadow:inset 0 2px 3px #0005,0 1px 1px #0008}
+  html[data-design=zone] #vxPdaKeys:not(.in-room) .is-hang{cursor:default;opacity:.75}
+  html[data-design=zone] #vxPdaKeys .is-call.is-lit{box-shadow:inset 0 1px 0 #fff9,inset 0 -2px 0 #0004,0 2px 3px #0008,0 0 12px #57c65baa}
+  html[data-design=zone] #vxPdaKeys svg{width:20px;height:20px}
+  html[data-design=zone] .vx-pda-pad{position:relative;width:52px;height:52px;border-radius:50%}
+  html[data-design=zone] .vx-pda-pad button{position:absolute;padding:0;border:0;border-radius:5px;background:transparent;cursor:pointer}
+  html[data-design=zone] .vx-pda-pad [data-pda=up]{left:17px;top:0;width:18px;height:17px}
+  html[data-design=zone] .vx-pda-pad [data-pda=down]{left:17px;bottom:0;width:18px;height:17px}
+  html[data-design=zone] .vx-pda-pad [data-pda=left]{left:0;top:17px;width:17px;height:18px}
+  html[data-design=zone] .vx-pda-pad [data-pda=right]{right:0;top:17px;width:17px;height:18px}
+  html[data-design=zone] .vx-pda-pad [data-pda=ok]{left:18px;top:19px;width:16px;height:14px;border-radius:3px}
+  html[data-design=zone] .vx-pda-pad button:hover{background:#ffffff26}
+  html[data-design=zone] :is(.vx-pda-pad button,.vx-pda-key).is-hit{animation:vx-pda-hit .24s ease-out}
+  html[data-design=zone] :is(.vx-pda-pad button,.vx-pda-key):focus-visible{outline:2px solid #e8a33a;outline-offset:2px}
+  #vxPdaLeds{position:fixed;left:8px;top:6px;bottom:6px;width:60px;z-index:1;pointer-events:none;--v:var(--room-voice,0)}
+  #vxPdaLeds i{position:absolute;border-radius:50%}
+  #vxPdaLeds .led-red{left:20px;top:30px;width:8px;height:8px;background:#ff5a4d;opacity:.25;transition:opacity .2s,box-shadow .2s}
+  #vxPdaLeds.mic-off .led-red{opacity:1;box-shadow:0 0 8px #ff5a4d}
+  #vxPdaLeds .led-green{left:20px;top:50px;width:8px;height:8px;background:#7ff083;opacity:calc(.25 + var(--v) * 1.6);box-shadow:0 0 calc(var(--v) * 16px) #57c65b;transition:opacity .1s}
+  #vxPdaLeds .lens{left:10px;top:calc(50% - 7px);width:14px;height:14px;overflow:hidden;background:linear-gradient(120deg,transparent 42%,#ffffffb0 50%,transparent 58%) 0 0/300% 100% no-repeat;background-position:120% 0}
+  html[data-design=zone][data-fx=full] #vxPdaLeds .lens{animation:vx-lens 7s ease-in-out infinite}
+  html[data-design=zone][data-fx=full] #vxPdaStrip .colon{animation:vx-colon 1s steps(1) infinite}
+  #vxPdaStrip .colon{font-weight:inherit}
+  #vxPdaStrip button i{transition:background .15s,box-shadow .15s}
+  #vxPdaStrip button.is-active i{background:#e8a33a;box-shadow:0 0 6px #e8a33a,inset 0 0 0 1px #7a4f12}
+  .vx-pda-noise{position:fixed;left:52px;top:30px;width:calc(100vw - 148px);height:calc(100vh - 60px - 44px);z-index:2147482000;pointer-events:none;border-radius:8px;
+    background:repeating-linear-gradient(0deg,#ffffff14 0 1px,transparent 1px 3px),linear-gradient(#e8a33a1c,#0000 60%);animation:vx-pda-static .36s steps(4) both}
+}
+@keyframes vx-pda-hit{0%{background-color:#0000003a}100%{background-color:transparent}}
+@keyframes vx-lens{0%,70%{background-position:120% 0}85%,100%{background-position:-20% 0}}
+@keyframes vx-colon{50%{opacity:.15}}
+@keyframes vx-pda-static{0%{opacity:.9;transform:translateY(-2px)}50%{opacity:.5;transform:translateY(1px)}100%{opacity:0;transform:none}}
+@media (max-width:760px){#vxScreenDim,#vxPdaLeds{display:none!important}}
+html[data-color-scheme=light] #vxScreenDim,html:not([data-design=zone]) #vxPdaLeds,html:not([data-design=zone]) .vx-pda-noise{display:none!important}
+html[data-fx=eco] :is(#vxWrist,#vxPdaLeds,#vxPdaKeys) *{transition:none!important}
+@media (prefers-reduced-motion:reduce){#vxPdaLeds .lens,#vxPdaStrip .colon,.vx-pda-noise{animation:none!important}.vx-pda-noise{display:none}}
+#vxPdaStrip .vx-strip-clock{display:flex!important;align-items:center;justify-content:center;white-space:pre}
+@media (min-width:761px){html[data-design=zone] #vxPdaKeys{right:24px!important;width:52px}}
+
+/* ===== «Олива»: an early-2000s desktop game launcher (original look: olive panels, bevelled edges, yellow captions) =====
+   Raised = light top/left edge + dark bottom/right edge; sunken = the reverse. No rounding, no glass, no glow. */
+html[data-design=olive]{--ol-bg:#3e4637;--ol-panel:#4c5844;--ol-raised:#5a6a50;--ol-hi:#8c9a80;--ol-lo:#282e23;--ol-ink:#dfe5d8;--ol-dim:#a0aa95;--ol-yellow:#c4b550;--ol-sel:#958831;
+  --vx-radius-pill:0px;--vx-radius-l:0px;--vx-radius-m:0px;--vx-radius-s:0px;--design-radius:0px;
+  --font-text:Tahoma,Verdana,"Segoe UI",sans-serif;--font-display:Tahoma,Verdana,"Segoe UI",sans-serif;
+  --shell-text:#dfe5d8;--shell-muted:#a0aa95;--shell-panel:#4c5844;--shell-border:#282e23;
+  --field-dot:#8c9a8040;--field-zone:#a0aa9555;--field-center:#c4b550;color-scheme:dark}
+html[data-design=olive] body{background:var(--ol-bg)!important;font-family:Tahoma,Verdana,"Segoe UI",sans-serif!important}
+html[data-design=olive] :is(body,body *){text-shadow:none!important}
+html[data-design=olive] :is(#app,.modal-bg,.channel-sheet) *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html[data-design=olive] #vxRoomGlow,html[data-design=olive] body::before,html[data-design=olive] body::after{display:none!important}
+/* Scrollbars with arrow buttons. */
+html[data-design=olive] ::-webkit-scrollbar{width:16px;height:16px;background:var(--ol-bg)}
+html[data-design=olive] ::-webkit-scrollbar-track{background:var(--ol-bg);box-shadow:inset 1px 1px 0 var(--ol-lo)}
+html[data-design=olive] ::-webkit-scrollbar-thumb{background:var(--ol-panel);border:1px solid;border-color:var(--ol-hi) var(--ol-lo) var(--ol-lo) var(--ol-hi);border-radius:0}
+html[data-design=olive] ::-webkit-scrollbar-button:single-button{display:block;width:16px;height:16px;background:var(--ol-panel) no-repeat 50% 50%/7px 5px;border:1px solid;border-color:var(--ol-hi) var(--ol-lo) var(--ol-lo) var(--ol-hi)}
+html[data-design=olive] ::-webkit-scrollbar-button:single-button:vertical:decrement{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 5'%3E%3Cpath d='M0 5L3.5 0L7 5z' fill='%23dfe5d8'/%3E%3C/svg%3E")}
+html[data-design=olive] ::-webkit-scrollbar-button:single-button:vertical:increment{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 5'%3E%3Cpath d='M0 0L3.5 5L7 0z' fill='%23dfe5d8'/%3E%3C/svg%3E")}
+html[data-design=olive] ::-webkit-scrollbar-corner{background:var(--ol-bg)}
+/* The window: panel colour everywhere, hairline bevels between areas. */
+html[data-design=olive]:not(#v):not(#v) #app{background:var(--ol-panel)!important}
+html[data-design=olive]:not(#v):not(#v):not(#v) #app :is(.v55-sidebar,.andu-sidebar,.v55-topbar,.room-header,.presence-panel,.lobby-presence,.vox-chat-panel,.v6-stage,.room-content,.control-dock,.lobby-v55>main,.v55-main){background:var(--ol-panel)!important;box-shadow:none!important}
+html[data-design=olive]:not(#v):not(#v):not(#v) #app :is(.v55-topbar,.room-header){border-bottom:1px solid var(--ol-lo)!important;box-shadow:0 1px 0 var(--ol-hi)!important}
+/* Buttons: raised bevel; pressed/selected: sunken with yellow text. */
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) :is(#app,.modal-bg,.channel-sheet,.field-pop,.emoji-picker,.voxora-toast) button:not(:is(.channel-link,.friend-link,.andu-channel,.vox-chat-actions button,.v55-sidebar nav>button,.v55-sidebar-links button,[role=option],.chat-reaction,.presence-person,.directory-room,.field-person,.field-person *,.channel-thread-link,.vox-chat-reply-ref,.emoji-picker-grid button,.emoji-grid button,.sound-favorite,[data-mention-index],.vox-chat-actions *)){
+  background:var(--ol-panel)!important;background-image:none!important;border:1px solid!important;border-color:var(--ol-hi) var(--ol-lo) var(--ol-lo) var(--ol-hi)!important;border-radius:0!important;box-shadow:none!important;color:var(--ol-ink)!important;font-family:Tahoma,Verdana,sans-serif!important;text-transform:none!important;letter-spacing:0!important;filter:none!important}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) :is(#app,.modal-bg,.channel-sheet) button:not(:is(.channel-link,.friend-link,.andu-channel,.v55-sidebar nav>button,.directory-room,.field-person *)):is(:active,[aria-pressed=true],[aria-selected=true],.active,.selected,.is-active){
+  background:var(--ol-bg)!important;border-color:var(--ol-lo) var(--ol-hi) var(--ol-hi) var(--ol-lo)!important;color:var(--ol-yellow)!important}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) :is(#app,.modal-bg,.channel-sheet) button:hover:not(:disabled){color:#fff!important}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) :is(#app,.modal-bg,.channel-sheet) :is(.primary,[type=submit].primary,.channel-send,#join,.lobby-primary-actions button:first-child){outline:1px solid #000!important;outline-offset:0}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) :is(#app,.modal-bg) :is(.danger,#leave,.round-control.danger){color:#e8907a!important}
+html[data-design=olive] :is(#app,.modal-bg,.channel-sheet) button:focus-visible{outline:1px dotted var(--ol-ink)!important;outline-offset:-4px!important}
+/* Fields and lists: sunken. */
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) :is(#app,.modal-bg,.channel-sheet) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),textarea,select,.product-directory-search,.vox-chat-composer,.channel-composer,.channel-list,.vox-chat-list,.chat-log,.directory-list){
+  background:var(--ol-bg)!important;border:1px solid!important;border-color:var(--ol-lo) var(--ol-hi) var(--ol-hi) var(--ol-lo)!important;border-radius:0!important;box-shadow:none!important;color:var(--ol-ink)!important;font-family:Tahoma,Verdana,sans-serif!important}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) :is(#app,.modal-bg,.channel-sheet) :is(.product-directory-search,.vox-chat-composer,.channel-composer) :is(input,textarea){border:0!important;background:transparent!important}
+/* Cards, dialogs and pop-ups: raised panels. */
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) :is(.modal-bg>.modal,.channel-sheet,.field-pop,.emoji-picker,.chat-mention-picker,.voxora-toast,.room-preview,.shortcut-tip,#app .v55-connect-copy,#app .directory-room,#app .directory-empty,#app .field-empty-card,#app .v55-sidebar-empty,#app .chat-roulette,#app .chat-poll,#app .friends-login,#app .field-invite){
+  background:var(--ol-panel)!important;background-image:none!important;border:1px solid!important;border-color:var(--ol-hi) var(--ol-lo) var(--ol-lo) var(--ol-hi)!important;border-radius:0!important;box-shadow:1px 1px 0 #000!important;color:var(--ol-ink)!important}
+html[data-design=olive] .modal-bg{background:#1a1e1680!important}
+/* Dialog title bar: small bold title on the panel with a rule under it, like a desktop window. */
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) .modal>header{border-bottom:1px solid var(--ol-lo)!important;box-shadow:0 1px 0 var(--ol-hi)!important;background:transparent!important}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) .modal>header :is(h2,h3){font-size:16px!important;font-weight:700!important;letter-spacing:0!important;color:var(--ol-ink)!important}
+/* Section captions: yellow capitals (MY GAMES / AVAILABLE). */
+html[data-design=olive]:not(#v):not(#v):not(#v) :is(#app,.modal-bg) :is(.channels-head>span,.andu-category>span,.v55-sidebar-head>span,.room-kicker,.first-run-kicker,.modal>header span:first-child:not(:only-child),.settings-section>h4,.studio-section>h4,.presence-heading small){color:var(--ol-yellow)!important;text-transform:uppercase!important;letter-spacing:.04em!important;font-weight:700!important}
+html[data-design=olive]:not(#v):not(#v):not(#v) #app :is(h1,h2){color:var(--ol-ink)!important;font-family:Tahoma,Verdana,sans-serif!important;letter-spacing:0!important}
+html[data-design=olive]:not(#v):not(#v):not(#v) #app :is(small,.muted,time){color:var(--ol-dim)}
+/* Lists: selected row = sunken strip with yellow text; unread markers are small squares. */
+html[data-design=olive]:not(#v):not(#v):not(#v) #app :is(.channel-link,.friend-link,.andu-channel,.v55-sidebar nav>button){border-radius:0!important;background:transparent!important;box-shadow:none!important;color:var(--ol-ink)!important}
+html[data-design=olive]:not(#v):not(#v):not(#v) #app :is(.channel-link,.friend-link,.andu-channel,.v55-sidebar nav>button):hover{background:var(--ol-raised)!important}
+
+html[data-design=olive] :is(.channel-dot,.channel-at){border-radius:0!important;background:var(--ol-yellow)!important;color:#1f2419!important}
+/* Chat: a plain log on the sunken list — names in yellow, no bubbles. */
+html[data-design=olive]:not(#v):not(#v):not(#v) :is(#app,.channel-sheet) .vox-chat-bubble{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding-left:0!important}
+html[data-design=olive]:not(#v):not(#v):not(#v) :is(#app,.channel-sheet) .vox-chat-bubble>header b{color:var(--ol-yellow)!important}
+html[data-design=olive]:not(#v):not(#v):not(#v) :is(#app,.channel-sheet) .vox-chat-bubble>p{color:var(--ol-ink)!important}
+html[data-design=olive] :is(.vox-chat-avatar,.presence-monogram,.vx-room-tile,.avatar,.avatar-stage,.avatar-stage *,.andu-channel img,.room-emblem){border-radius:0!important}
+html[data-design=olive] .chat-mention{background:var(--ol-sel)!important;color:#fff!important;border-radius:0!important}
+html[data-design=olive] a{color:var(--ol-yellow)}
+/* Field: flat olive, square portraits with a bevel, yellow ring for the speaker. */
+html[data-design=olive]:not(#v):not(#v):not(#v) #app .live-field{box-shadow:inset 1px 1px 0 var(--ol-lo),inset -1px -1px 0 var(--ol-hi)!important}
+html[data-design=olive]:not(#v):not(#v):not(#v) #app .field-person .avatar-stage{box-shadow:0 0 0 1px var(--ol-lo),0 0 0 2px var(--ol-hi)!important}
+html[data-design=olive]:not(#v):not(#v):not(#v) #app .field-person.is-speaking .avatar-stage{box-shadow:0 0 0 2px var(--ol-yellow)!important}
+/* Switches and checkboxes: square. */
+html[data-design=olive] :is(.studio-toggle i,.desktop-app-preferences i,.switch,.toggle,[role=switch]){border-radius:0!important}
+html[data-design=olive] :is(.studio-toggle i,.desktop-app-preferences i)::after{border-radius:0!important}
+/* Preset swatch. */
+html[data-design=olive] .vx-preset[data-surface=olive],html .vx-preset[data-surface=olive]{background:linear-gradient(135deg,#4c5844,#3e4637)!important;box-shadow:inset 1px 1px 0 #8c9a80,inset -1px -1px 0 #282e23!important}
+/* «Олива»: everything square; the roulette is a sunken readout with the winner as a selected row. */
+html[data-design=olive]:not(#v):not(#v):not(#v) :is(#app,.modal-bg,.channel-sheet,.field-pop,.emoji-picker,.voxora-toast) :is(*,*::before,*::after){border-radius:0!important}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) :is(#app,.modal-bg,.channel-sheet) button{clip-path:none!important}
+html[data-design=olive]:not(#v):not(#v) .chat-roulette{background:var(--ol-bg)!important;border:1px solid!important;border-color:var(--ol-lo) var(--ol-hi) var(--ol-hi) var(--ol-lo)!important}
+html[data-design=olive]:not(#v):not(#v) .chat-roulette :is(.roulette-marquee b,.roulette-result,.roulette-result *){color:var(--ol-yellow)!important}
+
+html[data-design=olive]:not(#v):not(#v) :is(#app,.modal-bg) :is(.lobby-live>span,.directory-talk-pill,.status-chip,.pill){background:var(--ol-bg)!important;border:1px solid!important;border-color:var(--ol-lo) var(--ol-hi) var(--ol-hi) var(--ol-lo)!important;box-shadow:none!important}
+html[data-design=olive] .vx-brand .vx-mark,html[data-design=olive] #app .v55-connect-copy .vx-mark{filter:none!important;box-shadow:none!important}
+/* «Олива»: secondary text is a readable pale olive grey (never faded), values and captions stay yellow. */
+html[data-design=olive]:not(#v):not(#v) :is(#app,.modal-bg,.channel-sheet) :is(p,small,em,summary,time,label>span,.meter-copy span,.invite-footnote span,.invite-room-card span,.room-center-grid>div>span,.room-events-empty small){color:var(--ol-dim)!important;opacity:1!important}
+html[data-design=olive]:not(#v):not(#v) :is(#app,.modal-bg,.channel-sheet) :is(b,strong,h4,.sound-pad>b,.sound-pad>span){opacity:1!important}
+/* Checkboxes and progress: sunken square with a yellow tick; progress as yellow blocks. */
+html[data-design=olive] :is(#app,.modal-bg) input[type=checkbox]{accent-color:var(--ol-yellow)}
+html[data-design=olive] :is(#app,.modal-bg) :is(progress,.meter,.mic-meter,.first-run-meter){background:var(--ol-bg)!important;border:1px solid!important;border-color:var(--ol-lo) var(--ol-hi) var(--ol-hi) var(--ol-lo)!important;border-radius:0!important}
+html[data-design=olive] :is(#app,.modal-bg) :is(.mic-meter i,.meter i,.first-run-meter i,.meter-fill){background:repeating-linear-gradient(90deg,var(--ol-yellow) 0 6px,transparent 6px 8px)!important;border-radius:0!important;box-shadow:none!important}
+/* Dialog title reads like a window caption: dim, small, with the close box as a bevelled square. */
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) .modal>header :is(#closeModal,#closeInvite,#closeAnduInfo,#closeShortcuts,#closeRoomEvents,[data-close]){width:22px!important;height:22px!important;min-width:22px!important;padding:0!important;font-size:14px!important}
+html[data-design=olive]:not(#v):not(#v):not(#v) .modal-bg :is(.soundboard-controls label span,.room-center-grid>div>span,.room-center-grid>div>small,.invite-room-card span,.invite-room-card small){color:var(--ol-ink)!important;opacity:1!important}
+
+/* ===== «Олива»: the old game main menu inside the launcher (original rendition: no logos, no copied assets) =====
+   Dark hero with a faded ring emblem, a wide-spaced title, amber text entries with the first letter underlined
+   that flare brighter under the pointer, a build number in the corner, brown-amber selected rows. */
+html[data-design=olive]{--ol-amber:#e0a33a;--ol-amber-hot:#ffd65a;--ol-row:#5c4214}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) #app .v55-connect-copy{position:relative;overflow:hidden;
+  background:
+    radial-gradient(circle at 80% 42%,transparent 0 96px,#ffffff0c 97px 112px,transparent 113px 130px,#ffffff08 131px 136px,transparent 137px),
+    radial-gradient(120% 90% at 30% 20%,#ffffff08,transparent 60%),
+    repeating-radial-gradient(circle at 17% 31%,#ffffff05 0 1px,transparent 1px 3px),
+    repeating-radial-gradient(circle at 71% 67%,#00000014 0 1px,transparent 1px 4px),
+    linear-gradient(160deg,#2b3026,#1d211a)!important;
+  border-color:var(--ol-lo) var(--ol-hi) var(--ol-hi) var(--ol-lo)!important}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) #app .v55-connect-copy::after{content:var(--vx-version,"");position:absolute;right:12px;bottom:8px;font:12px/1 Tahoma,Verdana,sans-serif;letter-spacing:.2em;color:#8c9585;pointer-events:none}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) #app .v55-connect-copy h1{text-transform:uppercase;letter-spacing:.32em!important;font-weight:400!important;color:#ecefe6!important;font-family:"Trebuchet MS",Tahoma,Verdana,sans-serif!important}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) #app .v55-connect-copy h1 em{font-style:normal;color:var(--ol-amber)!important}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) #app .v55-connect-copy .lobby-hero-mark{filter:grayscale(.85) brightness(.9)!important;opacity:.85}
+/* Menu entries: text only, amber, first letter underlined; the pointer makes them flare. */
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v):not(#v) #app .lobby-primary-actions button{display:block!important;background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important;
+  padding:4px 10px!important;min-height:0!important;font:17px/1.3 "Trebuchet MS",Tahoma,Verdana,sans-serif!important;color:var(--ol-amber)!important;text-align:left!important;transition:color .08s,text-shadow .08s}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v):not(#v) #app .lobby-primary-actions button>svg,html[data-design=olive]:not(#v):not(#v):not(#v):not(#v):not(#v) #app .lobby-primary-actions button>.vx-room-tile{display:none!important}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v):not(#v) #app .lobby-primary-actions button::first-letter{text-decoration:underline;text-underline-offset:3px}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v):not(#v) #app .lobby-primary-actions button:is(:hover,:focus-visible){color:var(--ol-amber-hot)!important;text-shadow:0 0 6px #ffc83a99,0 0 14px #ffb02a55!important}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v):not(#v) #app .lobby-primary-actions button:active{color:#fff3b0!important}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v):not(#v) #app .lobby-primary-actions button b{color:inherit!important}
+/* Sidebar entries read like the same menu: amber label, underlined first letter, flare on hover. */
+html[data-design=olive]:not(#v):not(#v):not(#v) #app :is(.v55-sidebar nav>button,.andu-channel,.v55-sidebar-links button){color:var(--ol-amber)!important}
+html[data-design=olive]:not(#v):not(#v):not(#v) #app :is(.v55-sidebar nav>button,.v55-sidebar-links button)>span{display:inline-block}
+html[data-design=olive]:not(#v):not(#v):not(#v) #app :is(.v55-sidebar nav>button,.v55-sidebar-links button)>span::first-letter{text-decoration:underline;text-underline-offset:3px}
+html[data-design=olive]:not(#v):not(#v):not(#v) #app :is(.v55-sidebar nav>button,.andu-channel,.v55-sidebar-links button,.channel-link,.friend-link):hover{background:transparent!important;color:var(--ol-amber-hot)!important;text-shadow:0 0 6px #ffc83a88!important}
+/* Selected row: a brown-amber bar with bright text, as in the old server/game lists. */
+html[data-design=olive]:not(#v):not(#v):not(#v) #app :is(.channel-link.is-open,.andu-channel.active,.v55-sidebar nav>button.active){background:var(--ol-row)!important;color:var(--ol-amber-hot)!important;box-shadow:none!important}
+html[data-design=olive]:not(#v):not(#v):not(#v) #app .directory-room:hover{background:#51452a!important}
+html[data-design=olive]:not(#v):not(#v) .chat-roulette .roulette-list :is(.is-win,[aria-current=true]){background:var(--ol-row)!important;color:var(--ol-amber-hot)!important}
+html[data-design=olive]:not(#v):not(#v) :is(#app,.modal-bg) [role=option][aria-selected=true]{background:var(--ol-row)!important;color:var(--ol-amber-hot)!important}
+@media (prefers-reduced-motion:reduce){html[data-design=olive] #app .lobby-primary-actions button{transition:none}}
+/* Framed themes on narrow windows: «Выйти» shrinks to its icon so it never slides under the side panel;
+   the Terminal field mascot steps aside so it does not cover your own place. */
+@media (min-width:761px) and (max-width:1200px){
+  html:is(.vx-wrist,[data-design=zone]):not(#v):not(#v):not(#v) #app #leave>span{display:none!important}
+  html:is(.vx-wrist,[data-design=zone]):not(#v):not(#v):not(#v) #app #leave{min-width:42px!important;width:42px!important;padding:0!important;justify-content:center!important}
+  html.vx-wrist .vx-mascot.is-field{display:none!important}
+}
+
+/* ===== «Олива» 9.0.2: the old game menu everywhere, not only in the lobby ===== */
+/* Dark stone with a faded ring emblem: dialogs and the room field. */
+html[data-design=olive]{--ol-stone:radial-gradient(circle at 82% 30%,transparent 0 120px,#ffffff0b 121px 138px,transparent 139px 160px,#ffffff07 161px 167px,transparent 168px),radial-gradient(120% 90% at 30% 20%,#ffffff08,transparent 60%),repeating-radial-gradient(circle at 17% 31%,#ffffff05 0 1px,transparent 1px 3px),repeating-radial-gradient(circle at 71% 67%,#00000014 0 1px,transparent 1px 4px),linear-gradient(160deg,#2b3026,#1b1f18)}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v):not(#v) .modal-bg>.modal{background:var(--ol-stone)!important}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v):not(#v) .modal-bg>.modal :is(.settings-nav,.settings-sidebar,.settings-body,.settings-section,.modal-body,.settings-main){background:transparent!important}
+html[data-design=olive]:not(#v):not(#v):not(#v) #app .live-field{background:var(--ol-stone)!important}
+/* Titles: big, wide-spaced, faded — like a sub-menu heading. */
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v):not(#v) .modal>header :is(h2,h3){font:400 26px/1.1 "Trebuchet MS",Tahoma,Verdana,sans-serif!important;text-transform:uppercase;letter-spacing:.3em!important;color:#cfd4c8!important;opacity:.85}
+html[data-design=olive]:not(#v):not(#v):not(#v) #app :is(.room-title-wrap h2,.room-heading-line h2,.v6-stage-heading h1){text-transform:uppercase;letter-spacing:.24em!important;font-weight:400!important;font-family:"Trebuchet MS",Tahoma,Verdana,sans-serif!important}
+/* Menu entries: amber text, first letter underlined, flare on hover — dialog actions, settings tabs, the call dock. */
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v):not(#v) :is(.modal-bg .modal :is(.secondary-button,.primary,.compact-primary,[data-settings-tab],.settings-tabs button),#app .control-dock .round-control){
+  background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important;color:var(--ol-amber)!important;font-family:"Trebuchet MS",Tahoma,Verdana,sans-serif!important;transition:color .08s,text-shadow .08s}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v):not(#v) .modal-bg .modal :is(.secondary-button,.primary,.compact-primary){font-size:16px!important;padding:4px 8px!important;justify-content:flex-start!important}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v):not(#v) :is(.modal-bg .modal :is(.secondary-button,.primary,.compact-primary,[data-settings-tab],.settings-tabs button),#app .control-dock .round-control):is(:hover,:focus-visible){color:var(--ol-amber-hot)!important;text-shadow:0 0 6px #ffc83a99,0 0 14px #ffb02a55!important}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v):not(#v) .modal-bg .modal :is([data-settings-tab],.settings-tabs button):is(.active,[aria-selected=true]){background:var(--ol-row)!important;color:var(--ol-amber-hot)!important}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v):not(#v) :is(.modal-bg .modal :is(.secondary-button,.primary,.compact-primary,[data-settings-tab]),#app .control-dock .round-control) :is(span,small,b)::first-letter{text-decoration:underline;text-underline-offset:3px}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v):not(#v) :is(.modal-bg .modal :is(.secondary-button,.primary,.compact-primary,[data-settings-tab]),#app .control-dock .round-control) :is(span,small,b){display:inline-block;color:inherit!important}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v):not(#v) #app .control-dock{background:transparent!important;border:0!important;box-shadow:none!important}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v):not(#v) #app .control-dock .round-control svg{opacity:.8}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v):not(#v) #app .control-dock .round-control.danger{color:#e8907a!important}
+/* Framed themes on narrow windows: the people panel sits in its own grid column instead of floating over the room
+   (the case makes #app narrower than the window, so a window-sized panel would cover «Выйти» and the field). */
+@media (min-width:761px) and (max-width:1200px){
+  html:is(.vx-wrist,[data-design=zone]):not(#v):not(#v):not(#v) #app .room-shell:not(.chat-panel-open):not(.mobile-members-open) .andu-members{position:relative!important;inset:auto!important;width:auto!important;min-width:0!important;transform:none!important;grid-column:3!important;grid-row:1!important;height:100%!important;box-shadow:none!important}
+}
+/* Square portraits: the voice ring follows the portrait's square shape and the theme's own colour
+   (it was a round ring in the user's accent colour sitting inside the square frame). */
+html:is([data-design=terminal],[data-design=zone]):not(#v):not(#v):not(#v) :is(#app,.modal-bg) .avatar-ring{border-radius:3px!important}
+html[data-design=terminal]:not(#v):not(#v):not(#v) #app .field-person .avatar-ring{border-color:rgb(var(--term-rgb) / .7)!important;--ring:var(--term);color:var(--term)}
+html[data-design=zone]:not(#v):not(#v):not(#v) #app .field-person .avatar-ring{border-color:#46b04acc!important;--ring:#46b04a;color:#46b04a}
+/* Device themes: a person card opens above the device tab bar, never under it. */
+html:is([data-design=terminal],[data-design=zone]) .live-field .field-pop{z-index:60!important}
+/* Sidebar inline forms (new channel, add friend): the field shrinks, the button always fits (all themes). */
+html:not(#v):not(#v) :is([data-channels-nav],[data-friends-nav]) .channel-new{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:6px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;min-width:0!important}
+html:not(#v):not(#v) :is([data-channels-nav],[data-friends-nav]) .channel-new input{width:100%!important;min-width:0!important;max-width:none!important;box-sizing:border-box!important}
+html:not(#v):not(#v) :is([data-channels-nav],[data-friends-nav]) .channel-new button{white-space:nowrap!important;min-width:0!important;width:auto!important;padding:0 10px!important}
+/* Framed themes: lobby room cards without the default coloured glow; people chips and the hero mark are square. */
+html:is([data-design=zone],[data-design=terminal],[data-design=olive]):not(#v):not(#v):not(#v) #app .directory-room{box-shadow:none!important}
+html:is([data-design=zone],[data-design=terminal]):not(#v):not(#v):not(#v) #app .directory-room :is([class*=people],[class*=avatar]) :is(span,img,i,b){border-radius:2px!important}
+html[data-design=zone]:not(#v):not(#v):not(#v) #app .lobby-hero-mark :is(svg,i,span,rect){border-radius:3px!important;box-shadow:none!important;filter:none!important}
+html[data-design=zone]:not(#v):not(#v):not(#v) #app .lobby-hero-mark{border-radius:3px!important;box-shadow:0 0 0 1px #4a525c!important;filter:saturate(.55) brightness(.9)!important}
+html[data-design=zone]:not(#v):not(#v):not(#v) #app .lobby-hero-mark>i{display:none!important}
+html[data-design=zone] #app .lobby-hero-mark svg rect{rx:4px;ry:4px}
+/* Framed themes: every chip and tile on a lobby card is square (people stack, room emblem, room tile and its inner letter). */
+html:is([data-design=zone],[data-design=terminal],[data-design=olive]):not(#v):not(#v):not(#v) #app .directory-room :is(.directory-stack,.directory-stack *,.directory-emblem,.directory-emblem *,.vx-room-tile,.vx-room-tile *,.directory-people *){border-radius:2px!important}
+/* «Олива» 10.0: tabs with breathing room, square sliders, classic drop-downs, segmented progress. */
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v):not(#v) :is(.modal-bg,.profile-studio,#app) [role=tab]{padding-left:14px!important;padding-right:14px!important;margin-right:2px}
+html[data-design=olive] :is(#app,.modal-bg,.field-pop) input[type=range]{-webkit-appearance:none;appearance:none;height:16px;background:transparent!important;border:0!important}
+html[data-design=olive] :is(#app,.modal-bg,.field-pop) input[type=range]::-webkit-slider-runnable-track{height:6px;background:var(--ol-bg);border:1px solid;border-color:var(--ol-lo) var(--ol-hi) var(--ol-hi) var(--ol-lo);border-radius:0}
+html[data-design=olive] :is(#app,.modal-bg,.field-pop) input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:11px;height:18px;margin-top:-7px;background:var(--ol-panel);border:1px solid;border-color:var(--ol-hi) var(--ol-lo) var(--ol-lo) var(--ol-hi);border-radius:0;box-shadow:none}
+html[data-design=olive]:not(#v):not(#v):not(#v):not(#v) :is(#app,.modal-bg,.channel-sheet) select{appearance:none;-webkit-appearance:none;padding-right:26px!important;
+  background-image:linear-gradient(var(--ol-panel),var(--ol-panel)),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 5'%3E%3Cpath d='M0 0L3.5 5L7 0z' fill='%23dfe5d8'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 1px center,right 7px center!important;background-size:20px calc(100% - 2px),7px 5px!important;background-blend-mode:normal}
+html[data-design=olive] :is(#app,.modal-bg) progress{appearance:none;-webkit-appearance:none;height:14px}
+html[data-design=olive] :is(#app,.modal-bg) progress::-webkit-progress-bar{background:var(--ol-bg)}
+html[data-design=olive] :is(#app,.modal-bg) progress::-webkit-progress-value{background:repeating-linear-gradient(90deg,var(--ol-yellow) 0 7px,transparent 7px 9px)}
+html[data-design=olive] select option{background:#3e4637;color:#dfe5d8}
+/* One-time note about the working case controls (terminal-world.js caseHint). */
+.vx-case-hint{position:fixed;z-index:2147482600;left:50%;top:92px;translate:-50% 0;display:flex;align-items:center;gap:12px;max-width:min(560px,calc(100vw - 40px));padding:10px 12px 10px 14px;font:13px/1.4 "Segoe UI",Arial,sans-serif;box-shadow:0 8px 24px #000a}
+.vx-case-hint button{flex:none;height:28px;padding:0 12px;cursor:pointer;font:600 12px inherit}
+.vx-case-hint.is-terminal{background:#04140a;border:1px solid rgb(57 255 122 / .6);color:#8dffae}
+.vx-case-hint.is-terminal button{background:transparent;border:1px solid rgb(57 255 122 / .6);color:#39ff7a}
+.vx-case-hint.is-zone{background:#171b21;border:1px solid #59626d;border-radius:3px;color:#d6dade}
+.vx-case-hint.is-zone button{background:linear-gradient(#353c45,#232830);border:1px solid #59626d;border-radius:2px;color:#e8a33a}
+
+/* Square-portrait themes: the same square portraits in the grid, compact and stage views and in people lists. */
+html:is([data-design=terminal],[data-design=zone]):not(#v):not(#v):not(#v) #app :is(.person-card,.presence-person,.andu-member,.stage-person) :is(.avatar-stage,.avatar-stage *,.avatar-ring,.avatar,.avatar-media,.avatar-initials){border-radius:2px!important}
+
+/* Device themes 10.0: unread counters and a short "incoming" signal (finite animations, nothing loops). */
+#vxPdaStrip .vx-strip-count{display:inline-grid;place-items:center;min-width:16px;height:16px;margin-left:6px;padding:0 4px;background:#e8a33a;color:#14110a;font:700 12px/1 "Segoe UI",Arial,sans-serif;font-style:normal;border-radius:2px}
+#vxPdaStrip button.has-unread{color:#dfe3e6}
+#vxPdaStrip button.is-new{animation:vx-strip-new .4s steps(2) 3}
+#vxPdaLeds.is-msg .led-green{animation:vx-led-msg .2s steps(2) 6}
+#vxWristKeys .has-unread b::after{content:' •';color:#ffb13a}
+#vxWristKeys .is-new i{animation:vx-key-new .22s steps(2) 6}
+@keyframes vx-strip-new{50%{color:#e8a33a;text-shadow:0 0 6px #e8a33a}}
+@keyframes vx-led-msg{50%{opacity:1;box-shadow:0 0 12px #57c65b}}
+@keyframes vx-key-new{50%{background:radial-gradient(circle at 45% 40%,#fff3c4,#ffb13a 40%,#c45a12 80%);box-shadow:0 0 0 4px #7d7a58,0 0 0 6px #2c2a1c,0 0 22px #ffae3aaa}}
+@media (prefers-reduced-motion:reduce){#vxPdaStrip button.is-new,#vxPdaLeds.is-msg .led-green,#vxWristKeys .is-new i{animation:none}}
+/* PDA screen wakes with a short scan when the theme starts (one pass). */
+html[data-design=zone][data-fx=full] #app{animation:vx-pda-wake .5s ease-out 1}
+@keyframes vx-pda-wake{0%{filter:brightness(.35) contrast(1.3)}60%{filter:brightness(1.15)}100%{filter:none}}
+@media (max-width:980px){#vxPdaStrip{display:none!important}}
+
+/* Appearance studio. Use the surface's ink for small text on the actual panel.
+   These overrides stay local so the original palettes and custom accents survive. */
+html[data-design=olive] .profile-studio {
+  --ol-dim: color-mix(in srgb, var(--ol-ink) 75%, var(--design-muted));
+  --st-muted: var(--ol-dim);
+  --ol-yellow: color-mix(in srgb, var(--design-accent) 48%, var(--ol-ink));
+}
+html[data-design=terminal][data-color-scheme=light] .studio-segmented {
+  --st-muted: color-mix(in srgb, var(--design-muted) 72%, var(--design-ink));
+}
+/* Match the legacy reset rule in system.css, including its specificity. */
+html[data-design][data-color-scheme]:not(#v):not(#v):not(#v) .profile-studio .studio-reset #resetAppearance {
+  color: var(--design-ink) !important;
+}
+.profile-studio .studio-link {
+  color: var(--design-ink);
+  text-underline-offset: .18em;
+}
+.profile-studio .studio-link:is(:hover,:focus-visible) { text-decoration: underline; }
+.profile-studio .studio-presets button[aria-current=true] i {
+  display: grid;
+  place-items: center;
+  background: var(--design-accent);
+  color: var(--design-on-accent);
+}
+.profile-studio .studio-presets button[aria-current=true] i::after {
+  content: "";
+  width: 9px;
+  height: 5px;
+  border-left: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-1px) rotate(-45deg);
+}
+.profile-studio .studio-color-hint { color:var(--st-muted); margin:8px 0 0; }
+/* Keep the application behind the preview steady during device power-on effects. */
+html:is([data-design=zone],[data-design=terminal],[data-design=olive]) body:has(> .profile-studio-bg) #app {
+  animation-duration: 0s !important;
+}

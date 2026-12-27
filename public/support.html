@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c0e13">
+  <meta name="description" content="Поддержка и обратная связь VEYNELO: отправить сообщение об ошибке или предложение напрямую разработчикам или скачать текстовый отчёт.">
+  <title>Поддержка и обратная связь · VEYNELO</title>
+  <link rel="icon" href="/icon-192.png">
+  <link rel="stylesheet" href="/download-page.css">
+  <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/support-report.css">
+  <script type="module" src="/support-report.js"></script>
+</head>
+<body>
+  <header class="site-header shell">
+    <a class="brand" href="/welcome"><img src="/icon-192.png" width="34" height="34" alt="">VEYNELO</a>
+    <nav aria-label="Навигация">
+      <a href="/features">Возможности</a>
+      <a href="/download">Скачать</a>
+      <a href="/beta">Бета-тест</a>
+      <a href="/changelog">Обновления</a>
+      <a href="/faq">FAQ</a>
+      <a href="/status">Статус</a>
+      <a href="/support" aria-current="page">Поддержка</a>
+      <a class="nav-cta" href="/">Открыть приложение</a>
+    </nav>
+  </header>
+
+  <main class="shell support-page">
+    <section class="page-head">
+      <span class="eyebrow">Обратная связь</span>
+      <h1>Поддержка и отчёт об ошибке</h1>
+      <p class="lead">Сформируйте отчёт прямо на этом устройстве и отправьте его на сервер разработчикам, либо сохраните в <code>.txt</code> и передайте организатору тестирования.</p>
+    </section>
+
+    <section class="panel" aria-label="Подготовка отчёта">
+      <h2>Форма обратной связи</h2>
+      <p>Не включайте в описание пароли, токены, закрытые приглашения и адреса личных серверов. Поле «Контакт» заполняется только по желанию.</p>
+      <noscript><p>Включите JavaScript, чтобы подготовить и отправить отчёт.</p></noscript>
+      <div id="support-report-page"></div>
+    </section>
+
+    <section class="panel" aria-label="Полезные ссылки">
+      <h2>Быстрая проверка перед отправкой</h2>
+      <ul>
+        <li>Проверьте работу сервера и TURN-ретранслятора на странице <a href="/status">Статус сервера</a>.</li>
+        <li>Частые вопросы по микрофону, NAT и WebView2 собраны в разделе <a href="/faq">FAQ</a> и на странице <a href="/download#help">Скачать</a>.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="/welcome"><img src="/icon-192.png" width="28" height="28" alt="">VEYNELO</a>
+          <p>Спасибо, что помогаете тестировать VEYNELO.</p>
+        </div>
+        <div class="footer-links">
+          <div class="footer-col">
+            <strong>Навигация</strong>
+            <a href="/welcome">Главная</a>
+            <a href="/features">Возможности</a>
+            <a href="/download">Скачать</a>
+            <a href="/beta">Бета-тест</a>
+          </div>
+          <div class="footer-col">
+            <strong>Сервис</strong>
+            <a href="/status">Статус сервера</a>
+            <a href="/faq">FAQ</a>
+            <a href="/privacy">Конфиденциальность</a>
+            <a href="/terms">Условия</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

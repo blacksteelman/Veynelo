@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c0e13">
+  <meta name="description" content="О проекте VEYNELO: история создания от приложения для друзей до самостоятельного продукта на Rust и WebRTC.">
+  <title>О проекте · VEYNELO</title>
+  <link rel="icon" href="/icon-192.png">
+  <link rel="stylesheet" href="/site.css">
+</head>
+<body>
+  <header class="site-header shell">
+    <a class="brand" href="/welcome"><img src="/icon-192.png" width="34" height="34" alt="">VEYNELO</a>
+    <nav aria-label="Навигация">
+      <a href="/features">Возможности</a>
+      <a href="/download">Скачать</a>
+      <a href="/beta">Бета-тест</a>
+      <a href="/changelog">Обновления</a>
+      <a href="/faq">FAQ</a>
+      <a href="/status">Статус</a>
+      <a href="/support">Поддержка</a>
+      <a class="nav-cta" href="/">Открыть приложение</a>
+    </nav>
+  </header>
+
+  <main class="shell">
+    <section class="page-head">
+      <span class="eyebrow">История и философия</span>
+      <h1>Почему мы делаем VEYNELO</h1>
+      <p class="lead">VEYNELO вырос из ежедневного инструмента для нашей собственной компании друзей, когда стандартные мессенджеры стали требовать VPN, перегружать систему и мешать общению в играх.</p>
+    </section>
+
+    <div class="site-grid cols-2">
+      <article class="site-card">
+        <h2>Наши принципы</h2>
+        <ul>
+          <li><strong>Свобода от лишнего:</strong> вход в комнату занимает секунды, без навязчивых витрин и лишних фоновых процессов.</li>
+          <li><strong>Производительность прежде всего:</strong> сервер на Rust (Tokio / Axum) + лёгкий клиент Windows на Wry/WebView2 без тяжёлого фреймворка.</li>
+          <li><strong>Контроль у владельца:</strong> понятные настройки звука, локальные предпочтения и возможность запускать собственный узел.</li>
+        </ul>
+      </article>
+
+      <article class="site-card">
+        <h2>Куда движется продукт</h2>
+        <p>После серии крупных версий (14–16) и полного переписывания ядра на Rust в 17-й ветке мы готовим VEYNELO к закрытому бета-тестированию с независимыми игроками и сообществами.</p>
+        <div class="actions">
+          <a class="button primary" href="/beta">О бета-тесте</a>
+          <a class="button" href="/changelog">История версий</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell">
+      <p class="footer-copy">VEYNELO · <a href="/welcome">Главная</a> · <a href="/privacy">Конфиденциальность</a> · <a href="/terms">Условия</a></p>
+    </div>
+  </footer>
+</body>
+</html>

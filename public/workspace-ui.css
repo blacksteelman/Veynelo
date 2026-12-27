@@ -1,0 +1,559 @@
+:root {
+  --work-panel: #181622;
+  --work-raised: #211d2c;
+  --work-line: #ffffff18;
+  --work-copy: #f2edf8;
+  --work-muted: #ada4bb;
+  --work-accent: var(--design-accent, #ff966c);
+  --work-hover: color-mix(in srgb, var(--work-accent) 12%, var(--work-panel));
+}
+
+html[data-color-scheme=light] {
+  --work-panel: #f8f6fc;
+  --work-raised: #fff;
+  --work-line: #42345624;
+  --work-copy: #282039;
+  --work-muted: #635970;
+}
+
+#app .lobby-v55 .v55-sidebar-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  margin: 6px 0 12px;
+  padding: 6px 10px;
+  background: none;
+  border: 0;
+  color: var(--work-muted);
+  font-size: 12px;
+}
+
+#app .lobby-v55 .v55-sidebar-empty svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+html[data-design=glass] #app .lobby-v55 .v55-connect-copy {
+  color: var(--work-copy);
+  border-color: var(--work-line);
+  background: linear-gradient(120deg, var(--work-hover), var(--work-panel));
+  padding-block: 18px;
+}
+
+#app .lobby-v55 .lobby-intro h1 {
+  margin: 0;
+  font-size: clamp(23px, 2.4vw, 33px);
+  letter-spacing: -.035em;
+}
+
+#app .lobby-v55 .lobby-primary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: start;
+  gap: 7px;
+  margin-top: 14px;
+}
+
+#app .lobby-discovery-panel .server-directory-head h2 {
+  font-size: 20px;
+  font-weight: 680;
+  letter-spacing: -.02em;
+}
+
+#app .lobby-discovery-panel .product-directory-search {
+  gap: 10px;
+  min-height: 40px;
+}
+
+.product-directory-search kbd {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-right: 3px;
+  color: var(--work-muted);
+  border: 1px solid var(--work-line);
+  border-radius: 6px;
+  font: inherit;
+}
+
+#app .lobby-discovery-panel .product-directory-controls {
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+#app .lobby-discovery-panel .product-directory-controls .directory-filters {
+  margin-inline-end: auto;
+}
+
+#app .lobby-discovery-panel .directory-group:has(.directory-entry) {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)) !important;
+  align-items: stretch;
+  justify-content: initial;
+  gap: 10px;
+  margin-block: 13px 20px;
+}
+
+#app .lobby-discovery-panel .directory-group:has(.directory-entry) > :is(h4, p) {
+  grid-column: 1 / -1;
+}
+
+.directory-entry {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--work-copy);
+  background: var(--work-panel);
+  border: 1px solid var(--work-line);
+  border-radius: var(--vx-radius-m, 14px);
+  transition: border-color .18s, background-color .18s;
+}
+
+.directory-entry.is-active {
+  border-inline-start: 3px solid color-mix(in srgb, var(--rt-a, var(--work-accent)) 82%, var(--work-line));
+}
+
+.directory-entry:hover, .directory-entry:focus-within, .directory-entry.is-current {
+  background: var(--work-hover);
+  border-color: color-mix(in srgb, var(--work-accent) 58%, var(--work-line));
+}
+
+html:not(#v):not(#v):not(#v) #app .lobby-discovery-panel .directory-entry .directory-entry-open {
+  display: grid !important;
+  grid-template-columns: 42px minmax(0, 1fr) auto !important;
+  grid-template-rows: 42px 23px !important;
+  align-items: center !important;
+  gap: 3px 11px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 91px !important;
+  max-height: none !important;
+  padding: 11px 12px 9px !important;
+  border: 0 !important;
+  border-radius: inherit !important;
+  color: inherit !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+  text-align: left !important;
+}
+
+.directory-entry .directory-entry-open::before, .directory-entry .directory-entry-open::after {
+  display: none !important;
+}
+
+.directory-entry .directory-entry-open[disabled] {
+  cursor: default;
+}
+
+.directory-entry-tile {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+}
+
+.directory-entry-info {
+  grid-area: 1 / 2;
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.directory-entry-info :is(b, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.directory-entry-info b { font-size: 15px; font-weight: 680; }
+.directory-entry-info small { color: var(--work-muted); font-size: 12px; }
+
+html:not(#v):not(#v):not(#v) #app .directory-entry .directory-room-meta {
+  display: block !important;
+  position: static !important;
+  grid-area: 1 / 3;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: none !important;
+  color: var(--work-muted) !important;
+  font-size: 12px !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.directory-entry .directory-room-meta b { font-size: 13px !important; }
+.directory-entry .directory-room-meta small { font-size: 11px !important; }
+
+.directory-entry-action {
+  grid-area: 2 / 1 / 3 / 3;
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  min-width: 0;
+  color: var(--work-muted);
+  font-size: 12px;
+  font-weight: 630;
+}
+
+.directory-entry.is-active .directory-entry-action { color: var(--work-copy); }
+.directory-entry-action svg { width: 14px; height: 14px; }
+
+.directory-entry-tools {
+  position: absolute;
+  inset-inline-end: 8px;
+  bottom: 5px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.directory-entry-tools button {
+  display: grid;
+  place-items: center;
+  min-width: 30px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--work-muted);
+  background: transparent;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.directory-entry-tools button:hover { border-color: var(--work-line); color: var(--work-copy); }
+.directory-entry-tools button[aria-pressed=true] { color: var(--work-accent); }
+.directory-entry-tools svg { width: 14px; height: 14px; }
+
+#app .directory-entry :is(.directory-entry-open, .directory-entry-tools button):focus-visible {
+  outline: 2px solid var(--work-accent);
+  outline-offset: -2px;
+}
+
+@media (min-width: 761px) {
+  html[data-design=glass] #app .room-header {
+    border-bottom: 1px solid var(--work-line);
+    background: color-mix(in srgb, var(--work-panel) 89%, transparent);
+  }
+
+  html[data-design=glass] #app .control-dock .main-controls {
+    color: var(--work-copy);
+    background: var(--work-panel);
+    border-color: var(--work-line);
+  }
+}
+
+html[data-design=glass] #app #workspaceChat {
+  border-color: var(--work-line);
+  background: var(--work-panel);
+}
+
+html[data-design=glass] #app #workspaceChat > header {
+  background: var(--work-panel);
+  border-bottom: 1px solid var(--work-line);
+}
+
+#app #workspaceChat #roomChatHeading {
+  font-size: 15px;
+  font-weight: 680;
+}
+
+#app #workspaceChat #voxChatList {
+  scrollbar-color: var(--work-line) transparent;
+  overscroll-behavior: contain;
+}
+
+html[data-design=glass] #app #workspaceChat #chatForm {
+  background: var(--work-raised);
+  border-color: var(--work-line);
+}
+
+#app #workspaceChat #chatComposer {
+  min-height: 42px;
+  line-height: 1.4;
+}
+
+#app #workspaceChat .chat-header-actions button {
+  min-width: 36px;
+  min-height: 36px;
+}
+
+#app #workspaceChat .vox-chat-bubble > header {
+  height: auto;
+  min-height: 24px;
+  flex-wrap: wrap;
+  column-gap: 7px;
+}
+
+@media (max-width: 660px), (hover: none) {
+  html:not(.vx15) #app #workspaceChat .vox-chat-message.is-cont .vox-chat-bubble {
+    display: flex;
+    flex-direction: column;
+  }
+
+  html:not(.vx15) #app #workspaceChat .vox-chat-message.is-cont .vox-chat-bubble > header {
+    position: static;
+    order: 1;
+    margin-block: 2px 4px;
+  }
+
+  html:not(.vx15) #app #workspaceChat .vox-chat-message.is-cont .vox-chat-actions {
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .product-directory-search kbd { display: none; }
+  .directory-entry-tools button { min-width: 34px; height: 32px; }
+  #app .lobby-v55 .lobby-primary-actions { margin-top: 8px; }
+}
+html[data-color-scheme="light"] .connection-banner.warning {
+  color: #5b390c;
+  background: #fff1d6;
+  border-color: #b58236;
+}
+html[data-color-scheme="light"] .connection-banner.warning span {
+  color: #59452c;
+}
+
+html[data-release="7"] #app .voxora-v55.product-v7.classic-lobby:has(> .version-banner) {
+  grid-template-rows: 56px auto minmax(0, 1fr);
+}
+
+#app .classic-lobby > .version-banner {
+  flex-wrap: wrap;
+  margin: 8px clamp(12px, 3vw, 28px);
+  box-shadow: none;
+}
+
+#app .classic-lobby > .version-banner > div { flex: 1 1 145px; min-width: 0; }
+#app .classic-lobby > .version-banner > div > span { flex: none; }
+#app .classic-lobby > .version-banner :is(b, button) { color: var(--work-copy); }
+#app .classic-lobby > .version-banner small { color: var(--work-muted); }
+#app .classic-lobby #lobbyMicCopy { white-space: normal; }
+
+html:not(.vx15) #app .live-field:not(:has(.field-person ~ .field-person)) .field-hint {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  html[data-release="7"] #app .voxora-v55.product-v7 .room-header.classic-call-header {
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    height: auto !important;
+    padding: 8px 10px !important;
+  }
+
+  #app .classic-call-header :is(#workspaceNavigation, #mobileChannelsToggle) { grid-area: 1 / 1; }
+  #app .classic-call-header .room-title-wrap { grid-area: 1 / 2; min-width: 0; }
+
+  #app .product-v7 .classic-call-header .room-title-wrap h2 {
+    max-width: none !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+
+  #app .classic-call-header .room-title-wrap p {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  #app .classic-call-header .room-actions {
+    grid-area: 2 / 1 / 3 / -1;
+    position: static;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    margin-left: 0;
+  }
+}
+
+@media (min-width:981px) {
+  html:not(#v):not(#v):not(#v) #app .classic-lobby .lobby-discovery-panel .directory-entry .directory-entry-open {
+    grid-template-columns:46px minmax(0,1fr) auto !important;
+    grid-template-rows:auto !important;
+    min-height:78px !important;
+    gap:14px !important;
+    padding:12px 96px 12px 16px !important;
+  }
+}
+
+/* Voice devices are first. Keep the two signal paths aligned and wrap on narrow panels. */
+.settings-modal-v55 .audio-devices {container-type:inline-size}
+.audio-devices :is(.audio-heading,.device-title,#refresh,.audio-current) {
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+}
+.audio-devices .audio-heading {justify-content:space-between}
+.audio-devices .audio-heading h4 {font-size:18px; margin:0}
+.audio-devices #refresh {
+  background:none; color:var(--vx-muted); min-height:36px; font-size:14px;
+  padding-inline:5px; border:0; gap:6px;
+}
+.audio-devices #refresh:hover {color:var(--vx-ink); background:var(--vx-hover)}
+.audio-devices :is(#refresh,.device-title) svg {width:18px; height:18px}
+.audio-devices .audio-device-grid {
+  grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px; margin:14px 0;
+}
+.audio-devices .audio-device-field {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:10px;
+}
+.audio-devices .audio-device-field .device-title {font-size:15px!important; font-weight:650; margin:0}
+.audio-devices .audio-device-field :is(select,button) {
+  min-width:0; width:100%; margin:0; min-height:40px; text-overflow:ellipsis;
+}
+.audio-devices .audio-fader {
+  display:grid; grid-template-columns:1fr auto; align-items:center; gap:4px;
+  font-size:14px!important; color:var(--vx-muted); margin:3px 0 0;
+}
+.audio-devices .audio-fader output {color:var(--vx-ink); font-variant-numeric:tabular-nums}
+.audio-devices .audio-fader input[type=range] {
+  grid-column:1/-1; margin:0; width:100%; min-height:24px; accent-color:var(--vx-accent);
+}
+.audio-devices .audio-current {font-size:14px; overflow-wrap:anywhere}
+.audio-devices .audio-current span {color:var(--vx-muted)}
+.audio-devices [hidden] {display:none!important}
+.audio-devices #audioDeviceStatus:empty {display:none}
+.audio-devices :is(#inputTestMeter,#audioDeviceStatus,#outputFallback) {
+  margin:8px 0; min-height:0; font-size:14px!important; line-height:1.4;
+}
+.audio-devices #inputTestMeter {display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+.audio-devices #inputTestMeter meter {flex:1 1 128px; accent-color:var(--vx-accent)}
+.audio-devices #inputTestMeter span {font-variant-numeric:tabular-nums}
+.audio-devices #audioDeviceStatus[data-tone] {color:var(--vx-ink)}
+.audio-devices #audioDeviceStatus[data-tone=warn],.audio-devices #outputFallback {
+  border-inline-start:3px solid var(--vx-accent); padding-left:10px;
+}
+.settings-modal-v55 .audio-devices .check-all {
+  padding:12px 0; margin:0; border:0; border-radius:0; background:none;
+}
+.audio-devices .check-all #checkAll {min-width:160px; white-space:normal; height:auto; min-height:42px}
+.audio-devices .check-all span {line-height:1.5}
+.audio-devices .check-all ol[hidden] {display:none!important}
+.audio-devices .audio-shortcuts {margin-top:6px; border-top:1px solid var(--vx-line)}
+.audio-devices .voice-mode-setting {padding:14px 0; margin-bottom:14px}
+.audio-devices .voice-mode-setting>div {min-width:0}
+.audio-devices .voice-mode-setting small {font-size:13px}
+.audio-devices .voice-mode-setting #ptt {padding:6px 12px; min-height:38px}
+.audio-devices .noise-level button[aria-checked=true] b::after {content:" ✓"}
+.audio-devices .mic-comparison {border-top:1px solid var(--vx-line); margin-top:20px}
+.audio-devices .mic-comparison p {font-size:14px; color:var(--vx-muted); line-height:1.5}
+@container (max-width: 500px) {
+  .audio-devices .audio-device-grid,.audio-devices .check-all,.audio-devices .noise-level>div {grid-template-columns:minmax(0,1fr)}
+  .audio-devices .check-all li {grid-template-columns:22px 1fr}
+  .audio-devices .check-all li span {grid-column:2}
+  .audio-devices .voice-mode-setting {flex-wrap:wrap; gap:10px}
+  .audio-devices .voice-mode-setting>div {flex:1 1 200px}
+}
+
+/* The room form shares one column on desktop and at high display scales. */
+@layer lobbyEntry {
+  .classic-lobby.connect-open #lobbyConnectCard {
+    --entry-size: 44px;
+    display:flex!important; flex-direction:column!important; gap:14px!important;
+    max-width:560px!important; padding:22px 26px 14px!important;
+    container-type:inline-size;
+  }
+  #lobbyConnectCard :is(.connect-form-heading,.connect-identity,.entry-access,.room-field) {
+    display:grid!important; grid-template-columns:minmax(0,1fr) var(--entry-size)!important;
+    gap:10px!important; align-items:end!important; margin:0!important;
+  }
+  #lobbyConnectCard .connect-form-heading {
+    grid-template-columns:var(--entry-size) minmax(0,1fr) 36px!important;
+    align-items:center!important; gap:12px!important; padding:0 0 14px!important;
+  }
+  #lobbyConnectCard .connect-form-heading>div {min-width:0}
+  #lobbyConnectCard .connect-form-heading>div :is(h2,p) {margin:0!important;line-height:1.32!important}
+  #lobbyConnectCard .connect-form-heading #roomPreviewCaption {
+    margin-top:3px!important; font-size:13px!important; font-weight:500!important;
+    color:var(--vx-muted)!important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  #lobbyConnectCard .create-room-preview {
+    display:flex!important; padding:0!important; margin:0!important; border:0!important;
+    width:var(--entry-size)!important; background:none!important;
+  }
+  #lobbyConnectCard .create-room-preview .vx-room-tile {width:var(--entry-size);height:var(--entry-size)}
+  #lobbyConnectCard .create-room-preview .vx-room-lock {right:-5px;bottom:-5px;display:grid;place-items:center}
+  #lobbyConnectCard .create-room-preview .vx-room-lock svg {width:12px!important;height:12px!important}
+  #lobbyConnectCard :is(.field,.advanced,.entry-checks .v55-preflight,.andu-connect-actions) {
+    min-width:0!important; margin:0!important; padding:0!important;
+  }
+  #lobbyConnectCard .field {display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:6px!important}
+  #lobbyConnectCard .field>:is(span,label) {
+    font-size:14px!important;font-weight:600!important;color:var(--vx-ink)!important;line-height:1.4!important;
+    margin:0!important;padding:0!important;
+  }
+  #lobbyConnectCard .field input {min-width:0!important;width:100%!important;height:var(--entry-size)!important}
+  #lobbyConnectCard .field input::placeholder {opacity:1!important;color:var(--vx-muted)!important}
+  #lobbyConnectCard #newRoom {width:var(--entry-size)!important;height:var(--entry-size)!important}
+  #lobbyConnectCard #lobbyProfile {
+    position:relative;display:grid;place-items:center;
+    width:var(--entry-size);height:var(--entry-size);border-radius:50%;
+    padding:0;border:0;background:transparent;overflow:visible;
+  }
+  #lobbyConnectCard #lobbyProfile .vox-profile-avatar {
+    width:var(--entry-size)!important;height:var(--entry-size)!important;margin:0!important;font-size:16px!important;
+  }
+  #lobbyConnectCard #lobbyProfile>i {
+    display:grid;place-items:center;position:absolute;right:-3px;bottom:-2px;
+    width:21px;height:21px;border-radius:50%;border:2px solid var(--vx-panel);
+    background:var(--vx-raised);color:var(--vx-ink)
+  }
+  #lobbyConnectCard #lobbyProfile>i svg {width:11px!important;height:11px!important}
+  #lobbyConnectCard #lobbyProfile:hover i {background:var(--vx-accent);color:var(--vx-on-accent)}
+  #lobbyConnectCard .advanced summary {
+    min-height:44px;display:flex!important;align-items:center!important;gap:8px!important;
+    padding:8px 0!important;cursor:pointer;flex-wrap:wrap;
+  }
+  #lobbyConnectCard .advanced summary em {font-style:normal!important;line-height:1.4;margin:0!important}
+  #lobbyConnectCard .advanced summary::after {font-size:19px!important;color:var(--vx-muted)!important;margin-left:auto}
+  #lobbyConnectCard .advanced .entry-access {
+    grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)!important; gap:8px 14px!important;
+    padding:4px 0 10px!important;
+  }
+  #lobbyConnectCard .entry-access>.field:only-child,
+  #lobbyConnectCard .entry-access>.directory-visibility {grid-column:1 / -1}
+  #lobbyConnectCard .entry-access>.directory-visibility {
+    display:flex!important;align-items:center!important;gap:10px!important;cursor:pointer;
+    min-height:32px;margin:0!important;padding:0!important;font-size:14px!important;color:var(--vx-ink)!important;
+  }
+  #lobbyConnectCard #newRoomListed {width:18px!important;height:18px!important;accent-color:var(--vx-accent);margin:0!important}
+  #lobbyConnectCard #entryError {font-size:14px;line-height:1.4;color:color-mix(in srgb,var(--vx-danger),var(--vx-ink) 32%)}
+  #lobbyConnectCard #entryError[hidden],#lobbyConnectCard #joinProgress:empty {display:none!important}
+  #lobbyConnectCard .field input[aria-invalid=true] {border-color:var(--vx-danger)!important}
+  #lobbyConnectCard .entry-checks {
+    display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 24px;
+  }
+  #lobbyConnectCard .entry-checks :is(#testMic,summary) {
+    display:flex!important;align-items:center;justify-content:center;gap:7px!important;
+    min-height:38px!important;padding:0!important; margin:0!important;cursor:pointer;
+    font-size:14px!important;font-weight:550!important;color:var(--vx-muted)!important;
+    background:none!important;border:0!important;
+  }
+  #lobbyConnectCard .entry-checks .v55-preflight {border:0!important;width:auto!important}
+  #lobbyConnectCard .entry-checks .v55-preflight[open] {flex-basis:100%}
+  #lobbyConnectCard .entry-checks :is(#testMic,summary):hover {color:var(--vx-ink)!important}
+  #lobbyConnectCard .entry-checks :is(#testMic,summary) svg {width:18px!important;height:18px!important}
+  #lobbyConnectCard .entry-checks [open] summary svg:last-child {transform:rotate(180deg)}
+  @container (width < 420px) {
+    #lobbyConnectCard .advanced .entry-access {grid-template-columns:minmax(0,1fr)!important}
+    #lobbyConnectCard .advanced summary {display:grid!important;grid-template-columns:1fr auto;gap:2px!important}
+    #lobbyConnectCard .advanced summary em {grid-column:1}
+    #lobbyConnectCard .advanced summary::after {grid-column:2;grid-row:1/3}
+    #lobbyConnectCard .connect-form-heading h2 {font-size:18px!important}
+    #lobbyConnectCard .entry-checks {flex-direction:column}
+  }
+  @media (max-width:690px), (max-height:670px) {
+    .classic-lobby.connect-open #lobbyConnectCard {padding:14px 16px 10px!important;gap:10px!important}
+    #lobbyConnectCard .connect-form-heading {padding-bottom:10px!important;gap:8px!important}
+  }
+}

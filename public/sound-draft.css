@@ -1,0 +1,21 @@
+.sound-upload-draft {
+  display: grid;
+  gap: 12px;
+  flex: 1 0 100%;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--shell-line, currentColor);
+  border-radius: 10px;
+}
+.sound-upload-draft[hidden] { display: none !important; }
+.sound-upload-draft .setting-label input { max-width: 100%; }
+.sound-upload-draft .audio-device-grid { align-items: end; }
+.sound-preview-player {
+  display: grid;
+  grid-template-columns: auto minmax(64px, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+.sound-preview-player output { font: inherit; font-variant-numeric: tabular-nums; }
+.sound-preview-player input { min-width: 0; }
+.soundboard-current { margin: 0; padding: 8px 0; }

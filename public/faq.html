@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c0e13">
+  <meta name="description" content="Частые вопросы по VEYNELO: связь WebRTC и TURN, микрофон, клавиша речи, клиент Windows, конфиденциальность и проверка SHA-512.">
+  <title>Вопросы и ответы (FAQ) · VEYNELO</title>
+  <link rel="icon" href="/icon-192.png">
+  <link rel="stylesheet" href="/site.css">
+</head>
+<body>
+  <header class="site-header shell">
+    <a class="brand" href="/welcome"><img src="/icon-192.png" width="34" height="34" alt="">VEYNELO</a>
+    <nav aria-label="Навигация">
+      <a href="/features">Возможности</a>
+      <a href="/download">Скачать</a>
+      <a href="/beta">Бета-тест</a>
+      <a href="/changelog">Обновления</a>
+      <a href="/faq" aria-current="page">FAQ</a>
+      <a href="/status">Статус</a>
+      <a href="/support">Поддержка</a>
+      <a class="nav-cta" href="/">Открыть приложение</a>
+    </nav>
+  </header>
+
+  <main class="shell">
+    <section class="page-head">
+      <span class="eyebrow">База знаний</span>
+      <h1>Частые вопросы</h1>
+      <p class="lead">Ответы по подключению, настройке голоса, безопасности и приложению для Windows.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="faq-voice-title">
+      <h2 id="faq-voice-title">Связь и звук</h2>
+      <details class="faq-item">
+        <summary>Нужен ли VPN для работы VEYNELO?</summary>
+        <p>Нет. VEYNELO работает напрямую по WebRTC между участниками или через встроенный UDP/TURN-ретранслятор сервера. Откройте сайт или клиент Windows и входите в комнату.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Можно ли зайти в комнату без микрофона?</summary>
+        <p>Да. Если микрофон не подключён или доступ к нему не выдан, VEYNELO предложит войти в режиме «только слушать». Когда подключите гарнитуру, микрофон можно включить прямо из звонка.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Как работает режим «Говорить по клавише» (PTT)?</summary>
+        <p>В Настройках можно назначить удобную клавишу (по умолчанию — «Пробел») и переключаться между голосом по активации и удержанием клавиши. Пока клавиша удерживается за пределами полей ввода, микрофон открыт.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Зачем в Настройках показываются STUN/TURN, джиттер и битрейт?</summary>
+        <p>В разделе «Настройки» → «Сеть» отображается реальное состояние каждого пиринга: тип маршрута (прямой P2P или ретранслятор), задержка, джиттер, потери пакетов и битрейт отправки/приёма — это помогает быстро понять причину плохой связи.</p>
+      </details>
+    </section>
+
+    <section class="panel" aria-labelledby="faq-client-title">
+      <h2 id="faq-client-title">Браузер и клиент Windows</h2>
+      <details class="faq-item">
+        <summary>Чем приложение Windows отличается от веб-версии?</summary>
+        <p>Голосовое ядро одинаково, но клиент Windows (Rust + WebView2) дополнительно поддерживает чтение текущей музыки из Windows (GSMTC), компактный оверлей, системные уведомления, обработку ссылок <code>veynelo://</code> и автообновление с проверкой SHA-512.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Влияет ли приложение на FPS в играх?</summary>
+        <p>VEYNELO проектируется с минимальным фоновым потреблением памяти и CPU. На слабых видеокартах можно также включить режим «Экономия эффектов» в Настройках, который отключает тяжёлую анимацию интерфейса.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Как проверить подлинность установщика Windows?</summary>
+        <p>На странице <a href="/download">Скачать</a> отображается хеш SHA-512 текущего релиза и готовая команда PowerShell <code>Get-FileHash -Algorithm SHA512</code> для сверки скачанного файла.</p>
+      </details>
+    </section>
+
+    <section class="panel" aria-labelledby="faq-account-title">
+      <h2 id="faq-account-title">Аккаунты, приватность и свой сервер</h2>
+      <details class="faq-item">
+        <summary>Обязательно ли создавать аккаунт?</summary>
+        <p>Нет. Для входа в голосовую комнату по имени или приглашению регистрация не требуется. Аккаунт с паролем нужен только для постоянного списка друзей, заметок о собеседниках и личных сообщений.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Как стать владельцем собственного сервера?</summary>
+        <p>При первом запуске сервер создаёт файл <code>owner-claim.txt</code> с кодом. Передайте этот код или откройте форму «Мой сервер» внутри приложения, чтобы закрепить права администратора узла.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Куда написать, если я нашёл ошибку?</summary>
+        <p>Откройте страницу <a href="/support">Поддержка</a>, выберите раздел, опишите проблему и отправьте отчёт прямо разработчикам или скачайте файл <code>.txt</code>.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell">
+      <p class="footer-copy">VEYNELO · <a href="/welcome">Главная</a> · <a href="/support">Обратная связь</a> · <a href="/privacy">Конфиденциальность</a></p>
+    </div>
+  </footer>
+</body>
+</html>

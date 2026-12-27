@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c0e13">
+  <meta name="description" content="Скачать установщик VEYNELO для Windows x64, проверить контрольную сумму SHA-512 и статус сервера.">
+  <title>Скачать VEYNELO для Windows</title>
+  <link rel="icon" href="/icon-192.png">
+  <link rel="stylesheet" href="/download-page.css">
+  <link rel="stylesheet" href="/site.css">
+  <script type="module" src="/download-page.js"></script>
+</head>
+<body>
+  <header class="site-header shell">
+    <a class="brand" href="/welcome"><img src="/icon-192.png" width="34" height="34" alt="">VEYNELO</a>
+    <nav aria-label="Навигация">
+      <a href="/features">Возможности</a>
+      <a href="/download" aria-current="page">Скачать</a>
+      <a href="/beta">Бета-тест</a>
+      <a href="/changelog">Обновления</a>
+      <a href="/faq">FAQ</a>
+      <a href="/status">Статус</a>
+      <a href="/support">Поддержка</a>
+      <a class="nav-cta" href="/">Открыть приложение</a>
+    </nav>
+  </header>
+
+  <main class="shell">
+    <section class="site-hero hero-split download-intro" aria-labelledby="page-title">
+      <div class="hero-content">
+        <span class="platform-text">Windows 10 и 11 · x64</span>
+        <h1 id="page-title">Скачать VEYNELO</h1>
+        <p class="lead">Для приложения нужен Microsoft Edge WebView2. Приложение проверяет обновления при запуске.</p>
+        <div class="actions">
+          <a id="installer-link" class="button primary" download hidden>Скачать для Windows x64</a>
+          <a class="button" href="/">Открыть в браузере</a>
+        </div>
+        <p id="download-status" class="feedback" role="status">Включите JavaScript, чтобы проверить наличие установщика.</p>
+      </div>
+      <div class="hero-mark" aria-hidden="true">
+        <img src="/icon-512.png" width="220" height="220" alt="">
+      </div>
+    </section>
+
+    <section id="release" class="panel" aria-labelledby="release-title" hidden>
+      <h2 id="release-title">Версия и изменения</h2>
+      <p id="release-summary"></p>
+      <p hidden>Дата публикации: <time id="release-date"></time></p>
+      <p id="release-notes" hidden></p>
+      <details>
+        <summary>Контрольная сумма SHA-512</summary>
+        <code id="release-digest" class="block"></code>
+      </details>
+    </section>
+
+    <section id="service" class="panel" aria-labelledby="service-title">
+      <div class="panel-heading">
+        <h2 id="service-title">Состояние узла</h2>
+        <button type="button" id="refresh-status" hidden>Обновить</button>
+      </div>
+      <dl class="spec-list">
+        <div><dt>Подключение к серверу</dt><dd id="service-api" role="status">Проверяем…</dd></div>
+        <div><dt>Резервный маршрут голоса (TURN)</dt><dd id="service-relay">Проверяем…</dd></div>
+      </dl>
+    </section>
+
+    <section class="site-grid cols-2" aria-label="Системные требования">
+      <article class="site-card">
+        <h2>Приложение Windows</h2>
+        <dl class="spec-list">
+          <div><dt>Система</dt><dd>Windows 10 или 11, x64</dd></div>
+          <div><dt>Среда интерфейса</dt><dd>Microsoft Edge WebView2 Runtime</dd></div>
+          <div><dt>Аудио и игры</dt><dd>Поддержка GSMTC (музыка в профиле), компактный оверлей и протокол veynelo://</dd></div>
+        </dl>
+      </article>
+      <article class="site-card">
+        <h2>Веб-версия в браузере</h2>
+        <dl class="spec-list">
+          <div><dt>Браузеры</dt><dd>Chrome, Edge, Firefox, Opera (актуальные версии)</dd></div>
+          <div><dt>Доступ</dt><dd>Соединение HTTPS и разрешение на микрофон</dd></div>
+          <div><dt>Установка</dt><dd>Не требуется; поддерживается режим прослушивания без микрофона</dd></div>
+        </dl>
+      </article>
+    </section>
+
+    <section id="help" class="panel" aria-labelledby="help-title">
+      <h2 id="help-title">Помощь с установкой и подключением</h2>
+      <details class="faq-item">
+        <summary>Что нужно для установки на Windows</summary>
+        <p>Установщик рассчитан на Windows x64 и использует системный компонент Microsoft Edge WebView2. На Windows 11 он установлен изначально; на Windows 10 при отсутствии устанавливается автоматически или с сайта Microsoft.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Как войти в комнату без установки</summary>
+        <p>Нажмите «Открыть в браузере» или перейдите по приглашению вида <code>/i/...</code>. Введите имя, выберите комнату и разрешите доступ к микрофону (или зайдите в режиме прослушивания, если микрофон отключён).</p>
+      </details>
+      <details class="faq-item">
+        <summary>Что делать, если вас не слышно</summary>
+        <p>Откройте Настройки внутри приложения (или прямо в лобби) и проверьте выбранный микрофон, уровень шумоподавления и режим «Говорить по клавише». Если вы за строгим NAT, проверьте блок «Состояние узла» выше — при включённом TURN голос пройдёт через резервный ретранслятор.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Как проверить подлинность скачанного установщика</summary>
+        <p>Сравните SHA-512 загруженного файла в PowerShell со значением из блока «Версия и изменения» выше:</p>
+        <code id="hash-command" class="block">Get-FileHash -Algorithm SHA512 ".\Veynelo-Setup-&lt;версия&gt;-x64.exe"</code>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="/welcome"><img src="/icon-192.png" width="28" height="28" alt="">VEYNELO</a>
+          <p>Голосовое общение без лишних сложностей.</p>
+        </div>
+        <div class="footer-links">
+          <div class="footer-col">
+            <strong>Продукт</strong>
+            <a href="/">Открыть приложение</a>
+            <a href="/features">Возможности</a>
+            <a href="/changelog">Обновления</a>
+          </div>
+          <div class="footer-col">
+            <strong>Помощь</strong>
+            <a href="/beta">Бета-тест</a>
+            <a href="/status">Статус сервера</a>
+            <a href="/faq">FAQ</a>
+            <a href="/support">Обратная связь</a>
+          </div>
+          <div class="footer-col">
+            <strong>Документы</strong>
+            <a href="/about">О проекте</a>
+            <a href="/privacy">Конфиденциальность</a>
+            <a href="/terms">Условия</a>
+          </div>
+        </div>
+      </div>
+      <p class="footer-copy">VEYNELO · Windows x64 + Web</p>
+    </div>
+  </footer>
+</body>
+</html>
