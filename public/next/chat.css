@@ -173,3 +173,18 @@
 @layer vn-access {
  .channel-sheet .channel-composer:focus-within {outline-offset:-1px!important}
 }
+
+@layer vn-scenes {
+  .channel-sheet [data-history-state]:not([hidden]) {
+    display:flex!important;align-items:center!important;justify-content:space-between!important;flex:none!important;flex-wrap:wrap!important;
+    padding:6px 14px!important;gap:5px 12px!important;min-width:0!important;line-height:1.25!important;
+    background:color-mix(in srgb,var(--vn-caution) 7%,var(--vn-panel))!important;
+    color:var(--vn-detail)!important;font:470 var(--vn-note)/1.4 var(--vn-ui)!important
+  }
+  .channel-sheet [data-history-retry]:not([hidden]) {
+    display:inline-flex!important;align-items:center!important;min-height:29px!important;padding:4px 8px!important;
+    background:var(--vn-raised)!important;border:1px solid var(--vn-edge)!important;border-radius:var(--vn-small)!important;
+    color:var(--vn-action)!important;font:560 var(--vn-note)/1.25 var(--vn-ui)!important
+  }
+  .channel-sheet [data-history-retry]:hover {background:var(--vn-hover)!important}
+}

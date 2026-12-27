@@ -169,5 +169,5 @@ export function createTimeline(box, afterPaint) {
     delete box.dataset.virtual;
     box.replaceChildren();
   }
-  return {update, show, destroy, end, atEnd:() => nearEnd(box)};
+  return {update, show, destroy, end, readAnchor, atEnd:() => nearEnd(box)};
 }

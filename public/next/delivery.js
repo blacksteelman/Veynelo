@@ -106,3 +106,24 @@ export const verificationFailed = 'Не удалось сверить истор
 export const offlineDraft = 'Нет подключения. Сообщение осталось в черновике.';
 export const changedDraft = 'Черновик изменён. Проверь текст перед отправкой.';
 export const unconfirmed = () => Object.assign(new Error(deliveryUnknown), {unconfirmed:true});
+
+// Message IDs are immutable on .41. An HTTP receipt can arrive after the
+// sender's second device has edited the same message, or after moderation
+// has removed it. Only retain IDs within the current conversation, no text.
+export function createDeliveryOrder(limit=2048) {
+  const removed=new Set();
+  function hide(id) {
+    if(!id||removed.has(id))return;
+    if(removed.size>=limit)removed.delete(removed.values().next().value);
+    removed.add(id);
+  }
+  function accepts(message,previous) {
+    if (!message?.id||removed.has(message.id))return false;
+    if (!previous)return true;
+    if (previous.id!==message.id)return false;
+    const revision=(Number(message.editedAt)||0)-(Number(previous.editedAt)||0);
+    if(revision!==0)return revision>0;
+    return (Number(message.edits)||0)>=(Number(previous.edits)||0);
+  }
+  return {hide,accepts,clear:()=>removed.clear()};
+}

@@ -44,7 +44,7 @@ def run(origin,destination):
         p.click('.channel-results [data-hit]')
         p.wait_for_selector('.channel-list article.is-found')
         assert '02505' in p.locator('article.is-found .chat-rich').inner_text()
-        p.click('.channel-top [data-search]')
+        if p.is_visible('.channel-search input'):p.click('.channel-top [data-search]')
         p.click('[data-latest]')
         p.wait_for_timeout(480)
         print('end:',p.locator('.channel-list').evaluate('b=>[b.scrollHeight,b.scrollTop,b.clientHeight,b.lastElementChild.style.height]'),p.faults,flush=True)

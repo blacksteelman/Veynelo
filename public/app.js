@@ -12,7 +12,7 @@ import {stageFocus,activityScale,participantTile,arrangeSeats,resetSeats} from '
 import {updateVoiceRow,localVoiceStatus} from './next/room.js';
 import {speechOf, readSpeech, nextPlayout, stalledSpeech, budgetSpeech, programSpeech} from './next/voice-link.js';
 import {samplePeer,selectedPair} from './next/rtc-stats.js';
-import {ordered, visibleMessage, prepareAttempt, postHeaders, findConfirmation, uncertain, unconfirmed, deliveryUnknown, offlineDraft} from './next/delivery.js';
+import {ordered, visibleMessage, createDeliveryOrder, prepareAttempt, postHeaders, findConfirmation, uncertain, unconfirmed, deliveryUnknown, offlineDraft} from './next/delivery.js';
 import {optionWriter} from './next/room-admin.js';
 import {inviteSheet} from './next/invite.js';
 import {linkOrigin,upgradeAtStartup} from './next/address.js';
@@ -2518,11 +2518,12 @@ function setAnduMobilePanel(panel = '') {
   if (restoreChannelsFocus) channelsToggle?.focus({preventScroll: true});
 }
 
+const roomOrder=createDeliveryOrder();
 function restoreRoomHistory(chat, recovering = false) {
   if (!Array.isArray(chat)) return;
   const last = state.chatMessages.at(-1);
   const before = new Set(state.chatMessages.map(message => message.id));
-  const page = ordered(chat.map(normalizeChatMessage),150);
+  const page = ordered(chat.map(normalizeChatMessage).filter(m=>roomOrder.accepts(m)),150);
   state.chatMessages = page;
   if (!recovering) return;
   const fresh = page.filter(m => m.peerId !== state.selfId && !before.has(m.id) && (!last || m.at >= last.at));
@@ -2536,7 +2537,7 @@ function restoreRoomHistory(chat, recovering = false) {
   refreshChatMessages();
 }
 function receiveRoomMessage(message) {
-  if (!message.id || (!message.text && !message.image && !message.files?.length) || state.chatMessages.some(item => item.id === message.id)) return;
+  if (!roomOrder.accepts(message) || (!message.text && !message.image && !message.files?.length) || state.chatMessages.some(item => item.id === message.id)) return;
   const chatList = document.getElementById('voxChatList');
   const readingHistory = Boolean(roomChatVisible() && chatList && chatList.scrollHeight-chatList.scrollTop-chatList.clientHeight >= 90);
   if (message.at >= (state.chatMessages.at(-1)?.at || 0)) {
@@ -2567,6 +2568,7 @@ function editRoomMessage(message) {
   refreshChatMessages(false); refreshChatComposerContext(false);
 }
 function deleteRoomMessage(messageId) {
+  roomOrder.hide(messageId);
   if (!state.chatMessages.some(m => m.id === messageId)) return;
   state.chatMessages = state.chatMessages.filter(item => item.id !== messageId);
   if (state.chatReplyTo?.id === messageId || state.chatEditingId === messageId) cancelChatComposerContext({restoreDraft:state.chatEditingId === messageId});
@@ -2956,6 +2958,7 @@ function announceChatTyping(active) {
 }
 let chatSendFeedback = null, lastRoomAttempt = null;
 function resetRoomRetry() {
+  roomOrder.clear();
   chatSendFeedback = lastRoomAttempt = null;
 }
 function setChatSendFeedback(message) {

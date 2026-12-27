@@ -5,10 +5,11 @@ import {continuesRun,excerpt} from './next/reading.js';
 import {messageActions} from './next/menus.js';
 import {createAuthors} from './next/authors.js';
 import {dockConversation} from './next/chat-pane.js';
-import {ordered, mergeHistory, prepareAttempt, postHeaders, findConfirmation, canVerify, fingerprint, uncertain, verificationFailed, offlineDraft, unconfirmed} from './next/delivery.js';
+import {ordered, mergeHistory, createDeliveryOrder, prepareAttempt, postHeaders, findConfirmation, canVerify, fingerprint, uncertain, verificationFailed, offlineDraft, unconfirmed} from './next/delivery.js';
 import {createTimeline} from './next/timeline.js';
 import {portrait} from './next/portrait.js';
 import {validAvatarSource} from './avatar-storage.js';
+import {assertProgress,previousPage,recoverWindow,readingTarget} from './next/history-window.js';
 import {reconnectQueue} from './next/reconnect.js';
 import {safeImageUrl} from './chat-files.js?v=17.0.41';
 import {groupNavigation} from './next/home.js';
@@ -77,6 +78,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
       if(changed)renderList();
     }
   }
+  const deliveryOrder=createDeliveryOrder();
   const recentEvents = new Map(), ownLast = load('veynelo-own-channel-at', {});
   function newEvent(message) {
     if (!message?.id || recentEvents.has(message.id)) return false;
@@ -84,7 +86,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
     recentEvents.set(message.id, true);
     return true;
   }
-  let historyChanges = null, historyRefreshPending = false;
+  let historyChanges = null, historyRefreshPending = false, historyTask = null, historyStale = false;
   // The room chat (app.js) plugs in here: forward into the room, search its messages, open one of them.
   let navExtra = null;   // {markup:()=>html, bind:(nav)=>void} — one more block under the channel list (server events)
   let roomBridge = null;   // {id, title, active:()=>bool, messages:()=>[], send:({text,files,forwardFrom})=>Promise, open:(messageId)=>void}
@@ -308,7 +310,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
   }).observe(document.body,{childList:true});
 
   function arrive(message, ownSend = false) {
-    if (!message?.id) return;
+    if (!deliveryOrder.accepts(message)) return;
     const existing = messages.find(m => m.id === message.id);
     if (existing) {
       if (ownSend && !thread && (message.editedAt || 0) > (existing.editedAt || 0)) replace(message);
@@ -330,18 +332,28 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
     if (live && !blocked.has(message.peerId) && !mine(message)) live.textContent = message.name + '. ' + (plainChatText(message.text) || 'Вложение').slice(0,160);
   }
   function replace(message) {
+    const index = messages.findIndex(m => m.id === message?.id);
+    const previous=messages[index]||historyChanges?.get(message?.id)?.message;
+    if (!deliveryOrder.accepts(message,previous)) return;
     if (historyChanges) historyChanges.set(message.id, {message, insert: historyChanges.get(message.id)?.insert});
-    const index = messages.findIndex(m => m.id === message.id);
     if (index < 0) return;
-    const previous=messages[index];
     messages[index] = message;
+    if (replyTo?.id === message.id) {replyTo=message;context();}
     renderList();
     showReaction(sheet?.querySelector('.channel-list'),previous,message);
     if (panel === 'pins') showPins();
   }
   function remove(id) {
+    if (!id) return;
+    deliveryOrder.hide(id);
     historyChanges?.set(id, {message: null});
     messages = messages.filter(m => m.id !== id);
+    if (replyTo?.id===id||editing?.id===id||thread===id) {
+      if (editing?.id===id) restoreNewDraft(sheet.querySelector('textarea'));
+      if (replyTo?.id===id) replyTo=null;
+      if (thread===id) thread='';
+      context();
+    }
     renderList();
     if (panel === 'pins') showPins();
   }
@@ -455,6 +467,11 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
   }
 
   function resetTimeline() {
+    historyTask?.abort();
+    historyTask=null;
+    historyStale=false;
+    historyLabel();
+    deliveryOrder.clear();
     timeline?.destroy();
     timeline = null;
     newBelow = 0;
@@ -470,7 +487,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
   }
 
   function readVisible() {
-    if (hidden() || thread || !timeline?.atEnd() || !historyReady) return;
+    if (hidden() || thread || !timeline?.atEnd() || !historyReady || historyStale) return;
     if (conv?.kind === 'channel') { markRead(); paint(); }
     else if(conv){
       sendRead();
@@ -485,8 +502,17 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
     label.hidden = state === 'live';
     label.textContent = state === 'offline' ? 'Без сети' : state === 'live' ? '' : 'Подключение…';
   }
+  function historyLabel(text='',error=false) {
+    const label=sheet?.querySelector('[data-history-state]');
+    if(!label)return;
+    label.hidden=!text;
+    label.querySelector('span').textContent=text;
+    label.querySelector('button').hidden=!error;
+  }
+
   function refreshOpenHistory() {
     if (!conv) return;
+    if(historyReady)historyStale=true;
     if (loading) historyRefreshPending = true;
     else void loadPage(false, true);
   }
@@ -495,43 +521,84 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
     if (loading || !conv) return;
     const current = conv;
     const firstPage = !messages.length;
+    const resuming = !older && !firstPage;
     const changes = new Map();
     loading = true;
+    const job=historyTask=new AbortController();
+    const active=()=>conv===current&&historyTask===job&&!job.signal.aborted;
     historyChanges = changes;
+    if(resuming)historyStale=true;
+    let labelTimer=resuming?setTimeout(()=>{
+      if(active())historyLabel('Сверяем историю…');
+    },480):null;
     try {
-      const cursor = older && messages[0] ? '?before=' + messages[0].at : '';
-      const path = pathOf(current) + '/messages' + cursor;
-      const request = () => getJson(path, {signal: AbortSignal.timeout(12_000)});
-      const data = await request().catch(async error => {
-        const transient = error.status >= 500 || error.name === 'TimeoutError' || error instanceof TypeError;
-        if (!recovering || !transient || current !== conv) throw error;
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        if (current === conv) return request();
-      });
-      if (current !== conv) return;
-      const page = data.messages || [];
+      const base=pathOf(current)+'/messages';
+      const initial=older?previousPage(messages):resuming?'?limit=100':'';
+      const read=async cursor=>{
+        const request=()=>{
+          job.signal.throwIfAborted();
+          const timeout=AbortSignal.timeout(12_000);
+          const signal=AbortSignal.any?AbortSignal.any([job.signal,timeout]):timeout;
+          return getJson(base+cursor,{signal});
+        };
+        return request().catch(async error=>{
+          const transient=error.status>=500||error.name==='TimeoutError'||error instanceof TypeError;
+          if(!recovering||!transient||!active())throw error;
+          await new Promise(resolve=>setTimeout(resolve,1000));
+          if(!active())throw error;
+          return request();
+        });
+      };
+      const before=messages[0]?.at;
+      let data=await read(initial);
+      if(!active())return;
+      if(older)assertProgress(data,before);
+      if(resuming) {
+        // The server only exposes a "before" cursor. Rebuild back to the
+        // current viewport, never cache blindly across an offline interval.
+        const target=()=>readingTarget(messages,{
+          anchor:timeline&&!timeline.atEnd()?timeline.readAnchor()?.key:null,
+          thread,editing:editing?.id,replyTo:replyTo?.id
+        });
+        data=await recoverWindow(data,{target,read,signal:job.signal});
+        if(!active())return;
+      }
+      const page=(data.messages||[]).filter(m=>deliveryOrder.accepts(m));
+      const following=firstPage||resuming&&timeline?.atEnd();
+      messages = mergeHistory(older?messages:[],page,{older,more:data.more,changes});
       historyReady = true;
       historyFailed = false;
-      messages = mergeHistory(messages,page,{older,more:data.more,changes});
+      if(!older)historyStale=false;
+      historyLabel();
+      if(resuming) {
+        if(replyTo)replyTo=messages.find(m=>m.id===replyTo.id)||null;
+        if(editing&&!messages.some(m=>m.id===editing.id))restoreNewDraft(sheet.querySelector('textarea'));
+        if(thread&&!messages.some(m=>m.id===thread))thread='';
+        context();
+      }
       authors.scan(page,me,current.kind === 'dm');
       if (current.kind === 'channel' && mine(messages.at(-1))) {
         ownLast[current.id] = messages.at(-1).at;
         save('veynelo-own-channel-at',ownLast);
       }
-      if (older || !messages.length || !data.more || !messages.some(m => m.at < page[0]?.at)) more = Boolean(data.more && page.length);
+      more = Boolean(data.more && page.length);
       if (!older) readAt = Math.max(readAt, Number(data.readAt) || 0);
-      renderList(older ? {keepTop: true} : {stick: firstPage});
+      renderList({keepTop:older||resuming&&!following,stick:Boolean(following)});
       if (!older) {
         readVisible();
         if (current.kind === 'channel') paint();
         if (recovering && panel === 'pins') showPins();
       }
     } catch (error) {
-      if (current === conv && !historyReady) { historyFailed = true; renderList(); }
-      if (current === conv) toast(error.name === 'TimeoutError' ? 'Переписка не загрузилась вовремя' : error.message || 'Переписка не загрузилась', 'warn');
+      if (!active()) return;
+      if (!historyReady) { historyFailed = true; renderList(); }
+      if (resuming)historyLabel('История могла измениться',true);
+      else toast(error.name === 'TimeoutError' ? 'Переписка не загрузилась вовремя' : error.message || 'Переписка не загрузилась', 'warn');
     } finally {
-      if (current === conv) {
+      clearTimeout(labelTimer);
+      if (active()) {
         loading = false;
+        historyTask=null;
         historyChanges = null;
         if (historyRefreshPending) {
           historyRefreshPending = false;
@@ -671,6 +738,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
         <button type="button" data-pins title="Закреплённые сообщения" aria-label="Закреплённые сообщения">${icon('pin')}</button>
         <button type="button" data-search title="Поиск" aria-label="Поиск в переписке">${icon('search')}</button><button type="button" data-close aria-label="Закрыть"><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M3,3l10,10M13,3L3,13></path></svg></button></header>
       <div class="channel-search" hidden><input type="search" placeholder="Найти в переписке…" aria-label="Поиск в переписке"><div class="channel-results"></div></div>
+      <div data-history-state hidden role="status"><span></span><button type="button" data-history-retry hidden>Сверить снова</button></div>
       <div class="vn-scroll-chat">
         <div class="channel-list" role="region" aria-label="История сообщений" tabindex="0"></div>
         <button type="button" data-latest hidden><span></span>${icon('arrow')}</button>
@@ -727,6 +795,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
       refreshSendingUi();
     }
     sheet.querySelector('[data-send-again]').onclick = () => form.requestSubmit();
+    sheet.querySelector('[data-history-retry]').onclick = refreshOpenHistory;
     sheet.querySelector('[data-latest]').onclick = () => {
       timeline?.end(!matchMedia('(prefers-reduced-motion: reduce)').matches &&
         !['minimal','disabled','off'].includes(document.documentElement.dataset.motion));
@@ -738,6 +807,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
       const target = pathOf(current);
       const destination = convKey(current), owner=store, queue=pendingSends;
       const draft = input.value, text = draft.trim(), editId = editing?.id;
+      const original=editId&&messages.find(m=>m.id===editId);
       const files = editId ? [] : tray.ready();
       if (!editId && tray.busy()) return toast('Файл ещё загружается. Дождись загрузки или убери его.', 'neutral');
       if (!editId && tray.failed()) return toast('Повтори загрузку файла или убери его из сообщения', 'warn');
@@ -785,10 +855,13 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
         if(owner.verified&&owner!==store)return;
         failures.delete(destination);
         if (convKey(conv) === destination) {
-          if (ack?.id) {
-            if (editId) replace(ack);
-            else arrive(ack,true);
-          } else refreshOpenHistory();
+          if (!ack?.id || current!==conv) refreshOpenHistory();
+          else if (editId) {
+            // A later event from another device wins. In particular a
+            // reaction that arrived after this edit retains its counters.
+            const now=messages.find(m=>m.id===editId);
+            if(now&&(now===original||Number(ack.editedAt)>Number(now.editedAt)))replace(ack);
+          } else arrive(ack,true);
         }
         if (current !== conv) {
           if (!editId && drafts[destination] === draft) {
@@ -862,11 +935,11 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
       const wasBelow = newBelow;
       updateJump();
       if (wasBelow && !newBelow) readVisible();
-      if (box.scrollTop < 40 && more && !thread && !loading && box.scrollHeight > box.clientHeight) loadPage(true);
+      if (box.scrollTop < 40 && more && !thread && !historyStale && !loading && box.scrollHeight > box.clientHeight) loadPage(true);
     }, {passive: true});
     box.addEventListener('click', async e => {
       if (e.target.closest('[data-reload-history]')) return loadPage();
-      if (e.target.closest('[data-more]')) return loadPage(true);
+      if (e.target.closest('[data-more]')) return historyStale?refreshOpenHistory():loadPage(true);
       const th = e.target.closest('[data-thread]'); if (th) return setThread(th.dataset.thread);
       if (e.target.closest('[data-thread-exit]')) return setThread('');
       const callBtn = e.target.closest('[data-call-room]'); if (callBtn) return joinRoom(callBtn.dataset.callRoom, conv?.title || '');
