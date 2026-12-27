@@ -49,7 +49,7 @@ const portable = new Set([
   'voxora-room-views', 'voxora-compact-room', 'voxora-room-scene', 'voxora-focus-speaker',
   'voxora-audio-profile', 'voxora-audio-quality', 'voxora-auto-sensitivity', 'voxora-click-guard',
   'voxora-echo', 'voxora-fec', 'voxora-gain', 'voxora-level-peers', 'voxora-noise', 'voxora-noise-gate',
-  'voxora-ptt', 'voxora-process-audio', 'voxora-sensitivity',
+  'veynelo-listen-first', 'voxora-ptt', 'voxora-process-audio', 'voxora-sensitivity',
   'voxora-enter-send', 'voxora-keys', 'voxora-overlay', 'voxora-overlay-corner', 'voxora-overlay-speakers',
   'voxora-quiet-from', 'voxora-quiet-on', 'voxora-quiet-to', 'voxora-screen-options',
   'voxora-screen-view-low', 'voxora-screen-volume', 'voxora-screen-layout', 'voxora-screen-position', 'voxora-autojoin',
@@ -66,6 +66,7 @@ function transferable(key, value) {
   if(/^veynelo-fold-(recent|rooms|channels|friends|events|schedule|servers|voice)$/.test(key))return ['open','closed'].includes(value);
   if(['voxora-people-open','veynelo-mix-home','veynelo-mix-call','veynelo-mix-linear','voxora-ptt','voxora-noise','voxora-gain','voxora-echo','voxora-click-guard','voxora-level-peers','voxora-auto-sensitivity'].includes(key))return value==='1'||value==='0';
   if(/^voxora-voice-(input|output)$/.test(key))return /^\d{1,3}$/.test(value)&&Number(value)>=1&&Number(value)<=100;
+  if(key==='veynelo-listen-first')return value==='1'; // importing other settings must not re-enable capture
   if(key==='voxora-latency-mode')return ['low','balanced','stable'].includes(value);
   if(key==='voxora-connection-mode')return ['auto','direct-prefer','relay'].includes(value);
   if(key==='voxora-performance-mode')return ['auto','full','balanced','eco'].includes(value);

@@ -2,6 +2,7 @@ import {connectDials,dialControl,reflectDial} from './dials.js';
 import {action,escapeText as esc,meter,setMeter,paintSlider} from './controls.js';
 import {icon} from './icons.js';
 import {portrait} from './portrait.js';
+import {localVoiceStatus} from './room.js';
 
 const label=(node,text)=>{if(node&&node.textContent!==text)node.textContent=text;};
 const write=(node,key,val)=>{if(node&&node.getAttribute(key)!==String(val))node.setAttribute(key,String(val));};
@@ -136,7 +137,7 @@ export function makeConsole(state,actions) {
     row.classList.toggle('vn-talking',!!active);
     const solo=state.voiceSoloId&&state.voiceSoloId!==p.id;
     const v=p.volume??100;
-    label(row.querySelector('small'),p.deafened?'Без звука':p.muted?'Без микрофона':!self&&(v===0||solo)?'Тихо у тебя':active?'Говорит':p.id===state.roomOwnerId?'Хозяин комнаты':'В разговоре');
+    label(row.querySelector('small'),self?localVoiceStatus(state,active):p.deafened?'Без звука':p.muted?'Микрофон выкл.':v===0||solo?'Тихо у тебя':active?'Говорит':p.id===state.roomOwnerId?'Хозяин комнаты':'В разговоре');
     if(self)return;
     valueTo(row.querySelector('input'),v);
     write(row.querySelector('[data-mix-solo]'),'aria-pressed',state.voiceSoloId===p.id);

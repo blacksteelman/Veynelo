@@ -13,7 +13,9 @@
  .vn-segments button svg {width:16px!important;height:16px!important;flex:none!important}
  .vn-segments button:is(:hover,[data-over]) {color:var(--vn-ink)!important;background:var(--vn-hover)!important}
  .vn-segments button[aria-checked=true] {color:var(--vn-action)!important;background:var(--vn-accent-bg)!important;box-shadow:var(--vn-low)!important}
- .vn-segments button .vn-running-line {border-radius:inherit!important;inset:0!important;z-index:-1!important;height:100%!important;background:var(--vn-hover)!important}
+ .vn-segments:has(.vn-running-line) button {isolation:auto!important;overflow:visible!important;transition-property:color!important}
+ .vn-segments button[aria-checked=true]:has(>.vn-running-line) {background:none!important;box-shadow:none!important}
+ .vn-segments button .vn-running-line {border-radius:inherit!important;inset:0!important;z-index:-1!important;height:100%!important;background:var(--vn-accent-bg)!important;box-shadow:var(--vn-low)!important}
  .vn-user-hit {position:absolute!important;inset:0!important;border-radius:50%!important;z-index:3!important;width:100%!important;height:100%!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;cursor:pointer!important}
  .vn-card-profile {display:inline-flex!important;align-items:center!important;gap:6px!important;padding:5px 8px!important;background:none!important;border:0!important;color:var(--vn-muted)!important;font-size:var(--vn-sm)!important}
  .vn-card-profile:hover {color:var(--vn-ink)!important;background:var(--vn-hover)!important}

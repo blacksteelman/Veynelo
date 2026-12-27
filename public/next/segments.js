@@ -47,16 +47,17 @@ export function bindSegments(root,onChange) {
   root.addEventListener('pointerdown',e=>{
     const first=e.target.closest('[data-option]');
     if(!first||e.button||!e.isPrimary)return;
-    drag={id:e.pointerId,x:e.clientX,first};
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,first};
   });
   root.addEventListener('pointermove',e=>{
     if(!drag||drag.id!==e.pointerId)return;
-    if(!drag.moved&&Math.abs(e.clientX-drag.x)<6)return;
+    if(!drag.moved&&Math.max(Math.abs(e.clientX-drag.x),e.pointerType==='touch'?0:Math.abs(e.clientY-drag.y))<6)return;
     if(!drag.moved){drag.moved=true;try{root.setPointerCapture(e.pointerId);}catch{return cancel();}}
     e.preventDefault();
     const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-option]');
-    if(hit&&root.contains(hit)&&hit!==drag.item){
-      drag.item?.removeAttribute('data-over');drag.item=hit;hit.setAttribute('data-over','');
+    const over=hit&&root.contains(hit)&&!hit.disabled?hit:null;
+    if(over!==drag.item){
+      drag.item?.removeAttribute('data-over');drag.item=over;over?.setAttribute('data-over','');
     }
   });
   function cancel(){

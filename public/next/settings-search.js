@@ -14,6 +14,7 @@ export const shortcuts=[
   ['audio','#audioQualitySelect','Качество звука','битрейт opus кодек голос'],
   ['audio','#latencyModeSelect','Задержка звука','задержка буфер jitter buffer игры'],
   ['audio','#connectionModeSelect','Режим соединения','turn stun прямой сервер'],
+  ['voice','#vnVoiceListen','Входить слушателем','без микрофона вход разрешение не подключать слушатель'],
   ['voice','.noise-level','Шумоподавление','микрофон шум подавление RNNoise фильтр'],
   ['voice','#echoToggle','Подавление эха','эхоподавление звук микрофон AEC'],
   ['voice','#gainToggle','Автоматическая громкость микрофона','AGC микрофон усиление'],

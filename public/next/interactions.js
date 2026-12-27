@@ -3,35 +3,46 @@ import {move,easing,modeFor,milliseconds} from './move.js';
 
 const still=()=>!milliseconds('layout');
 
-// SmoothUI · use-active-tab-indicator.ts. Offsets relative to a positioned
-// tablist work while its parent translates. Each underline remains attached
-// to the selected tab during a resize, with no observer on the document.
-function selectedBox(list,selector) {
-  const tab=list.querySelector(selector);
-  return tab?{left:tab.offsetLeft,top:tab.offsetTop,width:tab.offsetWidth,height:tab.offsetHeight,tab}:null;
-}
+// SmoothUI · use-active-tab-indicator.ts. An underline is attached to its
+// target and follows it through a resize. For a segmented radio group keep
+// one moving surface behind the labels, including in a wrapped second row.
 const markers=new WeakMap();
 export function moveSelection(list,change,selector='[aria-pressed="true"]') {
-  if(!list||still()){change();return;}
-  const old=selectedBox(list,selector);
-  change();
-  const next=selectedBox(list,selector);
-  if(!old||!next||!next.width||old.tab===next.tab)return;
+  if(!list){change();return;}
   const pending=markers.get(list);
-  // On rapid input start from the actual visible location, not the last target.
-  const rect=pending?.element?.getBoundingClientRect();
-  const target=next.tab.getBoundingClientRect();
-  const x=rect?.width?rect.left-target.left:old.left-next.left;
-  const w=rect?.width||old.width;
-  pending?.animation?.cancel();
-  pending?.element?.remove();
+  const old=list.querySelector(selector);
+  const enabled=!still()&&old;
+  const live=enabled&&pending?.element.getBoundingClientRect();
+  const from=enabled&&(live?.width?live:old.getBoundingClientRect());
+  pending?.animation.cancel();
+  pending?.element.remove();
+  markers.delete(list);
+  change();
+  if(!from?.width||!list.isConnected)return;
+  const next=list.querySelector(selector);
+  if(!next||next===old)return;
+  const segment=list.classList.contains('vn-segments');
   const element=document.createElement('i');
   element.className='vn-running-line';
   element.setAttribute('aria-hidden','true');
-  next.tab.append(element);
+  next.append(element);
   const clear=()=>{element.remove();if(markers.get(list)?.element===element)markers.delete(list);};
-  const animation=move(element,'selection',[{transform:`translateX(${x}px) scaleX(${w/next.width})`},{transform:'none'}],
-    {kind:'panel',curve:easing.settle,done:clear});
+  const tab=next.getBoundingClientRect();
+  const box=element.getBoundingClientRect();
+  if(!tab.width||!tab.height||!box.width||!box.height){clear();return;}
+  // Both DOMRects are screen-space. WebView zoom and a modal's entry
+  // transform apply to the line too, so undo that scale for CSS distances.
+  const style=getComputedStyle(next);
+  const width=style.boxSizing==='border-box'?parseFloat(style.width):next.offsetWidth;
+  const height=style.boxSizing==='border-box'?parseFloat(style.height):next.offsetHeight;
+  const sx=(width||tab.width)/tab.width,sy=(height||tab.height)/tab.height;
+  const x=(from.left-box.left)*sx;
+  const y=(live?.width||segment
+    ?from.top+from.height*.5-box.top-box.height*.5
+    :from.bottom-tab.bottom)*sy;
+  const start=`translate(${x}px,${y}px) scale(${from.width/box.width},${segment?from.height/box.height:1})`;
+  const animation=move(element,'selection',[{transform:start},{transform:'none'}],
+    {kind:'panel',curve:easing.select,done:clear});
   if(animation)markers.set(list,{element,animation});
 }
 

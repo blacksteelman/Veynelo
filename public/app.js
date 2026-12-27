@@ -9,7 +9,7 @@ import {messageActions,installContextMenus} from './next/menus.js';
 import {audioGlyph,switchGlyph} from './next/glyphs.js';
 import {beforeMove,afterMove,cancelMoves,reveal} from './next/move.js';
 import {stageFocus,activityScale,participantTile,arrangeSeats,resetSeats} from './next/people.js';
-import {updateVoiceRow} from './next/room.js';
+import {updateVoiceRow,localVoiceStatus} from './next/room.js';
 import {speechOf, readSpeech, nextPlayout, stalledSpeech, budgetSpeech, programSpeech} from './next/voice-link.js';
 import {samplePeer,selectedPair} from './next/rtc-stats.js';
 import {ordered, visibleMessage, prepareAttempt, postHeaders, findConfirmation, uncertain, unconfirmed, deliveryUnknown, offlineDraft} from './next/delivery.js';
@@ -75,6 +75,7 @@ import {installLinkBar} from './link-bar.js';
 import {installFrameDrag} from './frame-drag.js';
 import {installTouchGestures} from './touch-gestures.js';
 
+import {listenKey, readListening, saveListening, listeningControl, bindListening, reflectListening, mountBeforeRoom} from './next/before-room.js';
 import {VIEWS_KEY, readViews, rememberView, viewFor} from './room-views.js';
 installLobbyKeys(); installNavWidth();
 let workspaceLayoutCleanup=null;
@@ -158,6 +159,7 @@ const state = {
   turnConfigured: false,
   builtinStun: false,
   muted: false,
+  listenFirst: readListening(),
   deafened: false,
   ptt: (() => { try { return localStorage.getItem('voxora-ptt') === '1'; } catch { return false; } })(),
   speaking: false,
@@ -306,7 +308,7 @@ function updateNotificationPrivacy(sharing=sharingLocalScreen) {
 function privateToast(message,kind,options) {
   return showToast(hideNotices()?'Новое уведомление':message,kind,{...options,privateNotice:true});
 }
-const collaborationFeatures = createCollaborationFeatures({state,onLocalShare:updateNotificationPrivacy, esc, icon, api, auth, changeRoom, memberKey:()=>channelsUi.memberKey(), showToast, sendSignal: (peerId, payload) => sendSignal(peerId, payload), shareImage: file => sendChatImage(file), openMicrophone, addSpeechTransceiver, audioBitrateTarget, renderLobby, switchRoomSession, handleRoomDeleted, refreshParticipantGrid,routeOutput:target=>outputRouter.apply(target)});
+const collaborationFeatures = createCollaborationFeatures({state,onEmptyRooms:prepareFirstRoom,onLocalShare:updateNotificationPrivacy, esc, icon, api, auth, changeRoom, memberKey:()=>channelsUi.memberKey(), showToast, sendSignal: (peerId, payload) => sendSignal(peerId, payload), shareImage: file => sendChatImage(file), openMicrophone, addSpeechTransceiver, audioBitrateTarget, renderLobby, switchRoomSession, handleRoomDeleted, refreshParticipantGrid,routeOutput:target=>outputRouter.apply(target)});
 const outputRouter=createOutputRouter({
   getTargets:()=>[...state.audios.values(),state.uiAudioContext,state.startSoundContext,state.outputTestAudio,state.comparisonAudio,...collaborationFeatures.outputTargets()],
   getSelected:()=>state.selectedOutput,createProbe:()=>new Audio(),
@@ -824,7 +826,47 @@ async function refreshClientBuild() {
   reloadWhenFree();
 }
 
+function changeListenFirst(value){
+  if(state.phase==='joining')return;
+  state.listenFirst=!!value;
+  if(!saveListening(state.listenFirst))showToast('Режим входа действует до перезагрузки. Не удалось сохранить выбор.','warn');
+  reflectListening(state);
+  updatePreflight();
+}
+// A preference for more privacy in another tab also applies here. Never
+// request a microphone in response to a storage event or unmute an open call.
+window.addEventListener('storage',event=>{
+  if(event.key===listenKey&&event.newValue==='1'&&!state.listenFirst){
+    state.listenFirst=true;
+    if(state.phase==='joining')keepEntryPrivate();
+    reflectListening(state);updatePreflight();
+  }
+});
+// A stricter choice arriving while join/resume is waiting must also govern
+// the delayed result. No preference event opens a device or changes a live call.
+function keepEntryPrivate(){
+  if(!state.listenFirst)return;
+  if(state.localTrack||state.stream)cleanupMedia();
+  state.muted=state.mutedBeforeDeafen=true;
+}
+function prepareFirstRoom(root){
+  mountBeforeRoom(root,{
+    state,
+    avatar:()=>avatarMarkup({id:'vn-before-profile',name:state.name||'V',speaking:false,profile:localProfile()},'vn-before-avatar'),
+    onLayout:value=>{
+      state.roomView=value; state.compactRoom=value==='compact';
+      try {
+        localStorage.setItem('voxora-room-view',value);
+        localStorage.setItem('voxora-compact-room',state.compactRoom?'1':'0');
+      }catch{showToast('Вид комнаты применён до перезагрузки.','warn');}
+      applyAppearance();
+    },
+    onProfile:()=>openAppearance('avatar'),
+    onListen:changeListenFirst
+  });
+}
 function microphonePermissionLabel() {
+  if (state.listenFirst && state.phase!=='room') return {tone:'ready',title:'Микрофон',copy:'не нужен'};
   if (state.previewActive || state.localTrack?.readyState === 'live') return {tone:'ready', title:'Микрофон', copy:'проверен'};
   if (state.micPermission === 'granted') return {tone:'ready', title:'Микрофон', copy:'разрешён'};
   if (state.micPermission === 'denied') return {tone:'bad', title:'Микрофон', copy:'заблокирован'};
@@ -1952,6 +1994,7 @@ function renderLobby() {
               <i>${icon('edit')}</i>
             </button>
           </div>
+          ${listeningControl('vnJoinListen',state.listenFirst)}
           ${!creating&&!addressMode ? roomAddress : ''}
           <details class="advanced" ${state.lobbySelectedRoom?.protected||state.roomPassword?'open':''}>
             <summary>${creating?'Адрес и доступ':'Пароль комнаты'} <em></em></summary>
@@ -1985,6 +2028,7 @@ function renderLobby() {
   const room = document.getElementById('room');
   const password = document.getElementById('password');
   const card = document.getElementById('lobbyConnectCard');
+  bindListening(card,state,changeListenFirst);
   if(document.documentElement.dataset.addressPending)pendingAddress.paint();
   const access = password.closest('details');
   function updatePasswordHint(required) {
@@ -2384,7 +2428,7 @@ function refreshAnduSidePanels() {
   const members = document.getElementById('anduMemberList'); if (members) members.innerHTML = anduMemberListMarkup(list);
   const count = document.getElementById('anduMembersCount'); if (count) count.textContent = `В СЕТИ — ${list.length}`;
   const voiceCount = document.querySelector('#mainVoiceChannel small'); if (voiceCount) voiceCount.textContent = String(list.length);
-  const selfStatus = document.getElementById('anduSelfSidebarStatus'); if (selfStatus) selfStatus.textContent = state.muted ? 'Без микрофона' : state.speaking ? 'Говорит' : state.signalingOnline ? 'В сети' : 'Переподключение';
+  const selfStatus = document.getElementById('anduSelfSidebarStatus'); if (selfStatus) selfStatus.textContent = state.signalingOnline ? localVoiceStatus(state) : 'Переподключение';
 }
 
 // 14.0 К2: on a phone the side panels follow the finger — see touch-gestures.js
@@ -3187,7 +3231,7 @@ function renderRoom() {
         ${state.selfId === state.roomOwnerId ? `<button id="roomAccess" class="andu-channel sidebar-room-action ${state.roomClosed ? 'closed' : ''}" aria-label="${state.roomClosed ? 'Открыть вход в комнату' : 'Закрыть вход в комнату'}"><span data-room-access-icon>${icon(state.roomClosed ? 'lock' : 'unlock')}</span><b>Вход в комнату</b><small data-room-access-label>${state.roomClosed ? 'Закрыт' : 'Открыт'}</small></button>` : ''}
       </div>
       ${voiceRailMarkup(icon)}
-      <footer><button id="sidebarProfile" class="sidebar-profile-button" type="button" title="Изменить профиль и аватар">${avatarMarkup({id:state.selfId,name:state.name,speaking:state.speaking,voiceLevel:state.voiceLevel,profile:localProfile()}, 'dock-avatar')}<div><b>${esc(state.name)}</b><small id="anduSelfSidebarStatus">${state.muted?'Без микрофона':state.speaking?'Говорит':'В сети'}</small></div></button><button id="channelMute" aria-label="Микрофон">${icon('mic')}</button><button id="settingsRail" aria-label="Настройки">${icon('settings')}</button></footer>
+      <footer><button id="sidebarProfile" class="sidebar-profile-button" type="button" title="Изменить профиль и аватар">${avatarMarkup({id:state.selfId,name:state.name,speaking:state.speaking,voiceLevel:state.voiceLevel,profile:localProfile()}, 'dock-avatar')}<div><b>${esc(state.name)}</b><small id="anduSelfSidebarStatus">${localVoiceStatus(state)}</small></div></button><button id="channelMute" aria-label="Микрофон">${icon('mic')}</button><button id="settingsRail" aria-label="Настройки">${icon('settings')}</button></footer>
     </aside>
     <section class="room-app">
       <header class="room-header classic-call-header">
@@ -3256,7 +3300,7 @@ function renderRoom() {
     document.querySelector('.room-content')?.focus({preventScroll:true});
   });
   document.getElementById('channelSettings')?.addEventListener('click', () => { setAnduMobilePanel(''); openSettings(); });
-  document.getElementById('channelMute')?.addEventListener('click', () => !state.ptt && setMuted(!state.muted));
+  document.getElementById('channelMute')?.addEventListener('click', toggleDockMicrophone);
   document.getElementById('sidebarProfile')?.addEventListener('click', () => { setAnduMobilePanel(''); openAppearance('avatar'); });
   document.getElementById('dockProfile')?.addEventListener('click', () => openAppearance('avatar'));
   document.getElementById('mobileChannelsToggle')?.addEventListener('click', () => setAnduMobilePanel('channels'));
@@ -3273,7 +3317,7 @@ function renderRoom() {
   document.getElementById('roomAccess')?.addEventListener('click', toggleRoomAccess);
   document.getElementById('roomViewQuick')?.addEventListener('click', openRoomView);
   document.getElementById('unlockAudio')?.addEventListener('click', unlockRemoteAudio);
-  document.getElementById('mute')?.addEventListener('click', () => !state.ptt && setMuted(!state.muted));
+  document.getElementById('mute')?.addEventListener('click', toggleDockMicrophone);
   const muteButton = document.getElementById('mute');
   for (const button of [muteButton,document.getElementById('deafen')]) {
     button?.addEventListener('contextmenu', event => {
@@ -3282,7 +3326,7 @@ function renderRoom() {
     });
   }
   muteButton?.addEventListener('pointerdown', event => {
-    if (!state.ptt || event.button !== 0) return;
+    if (!state.ptt || event.button !== 0 || !state.localTrack) return;
     pttPointerHeld = true;
     setMuted(false, {cue:'ptt'});
   });
@@ -3315,7 +3359,7 @@ function renderRoom() {
     openCommands:openCommandPalette,openPerson:(id,el)=>id===state.selfId?openAppearance('avatar'):participantInspector.open(id,el),
     ptt:togglePtt,view:setRoomView
   });
-  callAccess(state,pttKeyHint);
+  refreshLocalControlUi();
   const dropDevices=bindDeviceMenu(app.querySelector('.control-dock'),{
     state,refresh:refreshDevices,preferredOutput:()=>outputRouter.preferred(),input:switchMic,
     output:async id=>{const ok=await switchOutput(id);if(ok)collaborationFeatures.refreshScreenStage();return ok;},
@@ -3428,7 +3472,7 @@ function participantCard(p) {
   const owner = p.id === state.roomOwnerId;
   const link = state.peers.get(p.id);
   const cs = self ? 'local' : (link?.pc.connectionState || 'new');
-  const subtitle = p.deafened ? 'Без звука' : p.muted ? 'Без микрофона' : speakingNow(p) ? 'Говорит' : self ? (state.ptt ? 'По нажатию' : 'На связи') : connectionSubtitle(link, cs);
+  const subtitle = self ? localVoiceStatus(state,speakingNow(p)) : p.deafened ? 'Без звука' : p.muted ? 'Микрофон выкл.' : speakingNow(p) ? 'Говорит' : connectionSubtitle(link, cs);
   const route = self ? '' : routeBadge(link, cs);
   return participantTile({
     peer:p,self,owner,subtitle,route,quality:self?'local':link?.quality||'checking',
@@ -3575,7 +3619,7 @@ function refreshSpeakingUi(peerId,activityOnly=false) {
       const self = p.id === state.selfId;
       const link = state.peers.get(p.id);
       const cs = self ? 'local' : (link?.pc?.connectionState || 'new');
-      const status = p.deafened ? 'Без звука' : p.muted ? 'Без микрофона' : speaking ? 'Говорит' : self ? (state.ptt ? 'По нажатию' : 'На связи') : connectionSubtitle(link, cs);
+      const status = self ? localVoiceStatus(state,speaking) : p.deafened ? 'Без звука' : p.muted ? 'Микрофон выкл.' : speaking ? 'Говорит' : connectionSubtitle(link, cs);
       if(line.textContent!==status)line.textContent=line.title=status;
     }
     const micState = card.querySelector('.mic-state');
@@ -3611,7 +3655,7 @@ function refreshSpeakingUi(peerId,activityOnly=false) {
   }
   if (p.id === state.selfId) {
     const side = document.getElementById('anduSelfSidebarStatus');
-    if (side)side.textContent = state.deafened?'Звук выключен':state.muted?'Без микрофона':speaking?'Говоришь':'На связи';
+    if (side)side.textContent = state.signalingOnline ? localVoiceStatus(state,speaking) : 'Переподключение';
   }
   studio.refreshPerson(peerId);
   serverPresence.update(p);
@@ -3684,6 +3728,14 @@ function refreshLocalControlUi() {
     }
     mute.classList.toggle('is-locked', locked);
     mute.title = locked ? 'Хозяин комнаты ещё не дал тебе слово — подними руку' : state.ptt ? `Говорить по нажатию: удерживай ${pttKeyHint()} или эту кнопку` : 'Микрофон';
+    const pending=!!firstCapture&&firstCapture.session===state.selfId;
+    mute.setAttribute('aria-busy',String(pending));
+    if(!locked&&!state.localTrack){
+      mute.title=pending?'Отменить подключение микрофона':state.ptt?'Подключить микрофон для PTT':'Подключить и включить микрофон';
+      mute.setAttribute('aria-label',mute.title);
+      const input=document.getElementById('vnInputState');
+      if(pending&&input)input.textContent='Подключаю…';
+    }
     const label = mute.querySelector('small'); if (label) label.textContent = locked ? 'Слушаю' : state.ptt ? 'Зажми' : state.muted ? 'Выключен' : 'Микрофон';
   }
   const deafen = document.getElementById('deafen');
@@ -3964,10 +4016,10 @@ async function syncRoomState(remotePeers) {
 function joinProgressMarkup(){
   if(!currentJoinAttempt?.active)return state.joinNotice?`<p class="join-notice" role="status">${esc(state.joinNotice)}</p>`:'';
   const network=currentJoinAttempt.stage==='server';
-  const summary=network?'Ждём ответ сервера…':'Дай доступ к микрофону в системном запросе.';
+  const summary=network?'Ждём ответ сервера…':state.listenFirst?'Подключаемся без микрофона.':'Дай доступ к микрофону в системном запросе.';
   return `<section class="join-progress" aria-label="Ход подключения">
     <ol>
-      <li ${network?'data-complete':'aria-current="step"'}><span>${icon(network?'check':'mic')}</span>Микрофон</li>
+      <li ${network?'data-complete':'aria-current="step"'}><span>${icon(network?'check':state.listenFirst?'headphones':'mic')}</span>${state.listenFirst?'Слушатель':'Микрофон'}</li>
       <li ${network?'aria-current="step"':''}><span>${icon('server')}</span>Сервер</li>
       <li><span>${icon('headphones')}</span>Комната</li>
     </ol>
@@ -4017,7 +4069,8 @@ async function joinRoom() {
   // Freeze the submitted values before microphone permission or network awaits.
   const pasted = state.lobbyRoomIntent === 'address';
   const invitation = pasted ? state.linkInvite : cleanRoom === normalizeRoom(roomFromPath()) ? state.inviteToken : '';
-  const joinRequest={memberKey:channelsUi.memberKey(),invite:invitation||undefined,requireExisting:pasted || Boolean(state.lobbySelectedRoom),roomId:cleanRoom,roomTitle:requestedRoomTitle||cleanRoom,roomMood:state.roomScene,roomEmblem:state.roomEmblem,name:cleanName,password:state.roomPassword,profile:localProfile(),listed:state.roomListed,muted:state.muted,deafened:state.deafened};
+  const listening=state.listenFirst;
+  const joinRequest={memberKey:channelsUi.memberKey(),invite:invitation||undefined,requireExisting:pasted || Boolean(state.lobbySelectedRoom),roomId:cleanRoom,roomTitle:requestedRoomTitle||cleanRoom,roomMood:state.roomScene,roomEmblem:state.roomEmblem,name:cleanName,password:state.roomPassword,profile:localProfile(),listed:state.roomListed,muted:listening||state.muted,deafened:state.deafened};
   let joined=null,applied=false,listenOnlyFallback=false;
   const attempt=createJoinAttempt({onStage:()=>{
     const slot=document.getElementById('joinProgress');if(slot){const focused=document.activeElement?.id==='cancelJoin';slot.parentElement.toggleAttribute('data-joining',!!currentJoinAttempt?.active);slot.innerHTML=joinProgressMarkup();const cancel=slot.querySelector('#cancelJoin');cancel?.addEventListener('click',()=>attempt.cancel());if(focused)cancel?.focus({preventScroll:true});}
@@ -4030,10 +4083,15 @@ async function joinRoom() {
   }});
   const isCurrent=()=>currentJoinAttempt===attempt&&attempt.active;
   currentJoinAttempt=attempt;
-  state.phase = 'joining'; state.error = '';state.joinNotice=''; state.name = cleanName; state.roomId = cleanRoom; state.roomTitle = requestedRoomTitle || cleanRoom;renderLobby();attempt.advance('microphone');
+  state.phase = 'joining'; state.error = '';state.joinNotice=''; state.name = cleanName; state.roomId = cleanRoom; state.roomTitle = requestedRoomTitle || cleanRoom;renderLobby();attempt.advance(listening?'server':'microphone');
   document.getElementById('cancelJoin')?.focus({preventScroll:true});
   try {
-    if (!navigator.mediaDevices?.getUserMedia) {
+    if (listening) {
+      // Opt-in listener mode leaves no capture running, including an earlier test.
+      cleanupMedia();
+      state.muted=true;
+      state.mutedBeforeDeafen=true;
+    } else if (!navigator.mediaDevices?.getUserMedia) {
       listenOnlyFallback = true;
       state.stream = null;
       state.localTrack = null;
@@ -4056,6 +4114,7 @@ async function joinRoom() {
         }
       }
     }
+    keepEntryPrivate();
     if (listenOnlyFallback || onFallbackMicrophone() || state.ptt || state.deafened) {
       if (state.deafened && (listenOnlyFallback || onFallbackMicrophone())) state.mutedBeforeDeafen = true;
       state.muted = true;
@@ -4064,11 +4123,13 @@ async function joinRoom() {
     stopLobbyMeter(true);
     try { await refreshDevices(); } catch {}
     if(!isCurrent())return;
+    if(state.listenFirst)joinRequest.muted=true;
     attempt.advance('server');
     // Keep observing the response after cancellation so an issued peer can leave.
     joined = await observeJoinResult(api('/api/join', joinRequest), isCurrent, releaseCancelledJoin);
     if (!joined) return;
     if (!isCurrent()) { void releaseCancelledJoin(joined); return; }
+    keepEntryPrivate();
     applied=true;
     enterJoinedRoom(joined);
     attempt.finish();currentJoinAttempt=null;
@@ -4942,17 +5003,49 @@ async function attachAudio(peerId, stream) {
   }
 }
 
+let firstCapture=null;
+function cancelFirstCapture(){
+  if(!firstCapture)return;
+  const revision=firstCapture.revision;
+  firstCapture=null;
+  if(state.micSwitchBusy&&revision===micUiRevision)microphoneSwitcher.cancel();
+  refreshLocalControlUi();
+}
+async function toggleDockMicrophone(){
+  if(firstCapture){cancelFirstCapture();return;}
+  if(state.localTrack||!canSpeakNow()||state.deafened){
+    if(!state.ptt)setMuted(!state.muted);
+    return;
+  }
+  if(state.micSwitchBusy||state.processingBusy||state.phase!=='room')return;
+  const ticket=firstCapture={session:state.selfId,revision:micUiRevision+1,ptt:state.ptt};
+  refreshLocalControlUi();
+  // A listener may press again to cancel a pending native permission prompt.
+  // Never start sending audio for a PTT press which has already ended.
+  const attached=await switchMic(state.selectedMic);
+  if(firstCapture!==ticket)return;
+  firstCapture=null;
+  refreshLocalControlUi();
+  if(!attached||state.phase!=='room'||state.selfId!==ticket.session||!canSpeakNow()||state.deafened||
+     ticket.revision!==micUiRevision||ticket.ptt!==state.ptt)return;
+  if(!ticket.ptt)setMuted(false);
+  else showToast('Микрофон подключён. Для разговора удерживай '+pttKeyHint()+'.','good',{key:'microphone'});
+}
 function setMuted(value, {cue = 'auto'} = {}) {
   let nextMuted = Boolean(value);
+  if(nextMuted && firstCapture && cue!=='ptt')cancelFirstCapture();
   if (!nextMuted && state.phase === 'room' && (state.deafened || (state.ptt && cue !== 'ptt'))) return;
   if (!nextMuted && state.phase === 'room' && !canSpeakNow()) { showToast('В этой комнате новые участники сначала слушают. Подними руку — хозяин даст слово.', 'neutral', {key: 'listen-only'}); nextMuted = true; }
   if (!nextMuted && state.phase === 'room' && (!state.localTrack || state.localTrack.readyState !== 'live')) {
-    if (!state.ptt && !state.micSwitchBusy) {
+    if(!state.localTrack && !state.ptt && !state.listenFirst){
+      void toggleDockMicrophone();
+    } else if(state.localTrack && !state.ptt && !state.micSwitchBusy){
+      const session=state.selfId;
       void switchMic(state.selectedMic).then(ok => {
-        if (ok && state.phase === 'room' && canSpeakNow() && !state.ptt && !state.deafened) setMuted(false, {cue});
+        if(ok && session===state.selfId && state.phase==='room' && canSpeakNow() && !state.ptt && !state.deafened)setMuted(false,{cue});
       });
-    } else if (state.ptt) {
-      showToast('Микрофон не подключён — выбери устройство в настройках', 'warn', {key: 'microphone'});
+    } else if (!firstCapture) {
+      showToast('Сначала подключи микрофон кнопкой на панели звонка', 'warn', {key: 'microphone'});
     }
     return;
   }
@@ -4970,6 +5063,7 @@ function setMuted(value, {cue = 'auto'} = {}) {
   }
 }
 function toggleDeafen() {
+  cancelFirstCapture();
   if (!state.deafened) {
     state.mutedBeforeDeafen = state.muted;
     state.deafened = true;
@@ -4990,6 +5084,7 @@ function toggleDeafen() {
   playUiTone(state.deafened ? 'deafen' : 'undeafen');
 }
 function togglePtt() {
+  cancelFirstCapture();
   resetHolds();
   state.ptt = !state.ptt;
   try { localStorage.setItem('voxora-ptt', state.ptt ? '1' : '0'); } catch {}
@@ -5252,7 +5347,8 @@ async function switchMic(deviceId,{quiet=false,fallbackFor=''}={}) {
     withdrawMicrophoneOffer();
     rememberSession(state);
     void refreshDevices().catch(()=>{});
-    if (!quiet) { audioDeviceStatus('Микрофон подключён. Настройка сохранена.','good'); showToast('Микрофон изменён','good',{key:'microphone'}); }
+    refreshLocalControlUi();
+    if (!quiet && !firstCapture) { audioDeviceStatus('Микрофон подключён. Настройка сохранена.','good'); showToast('Микрофон изменён','good',{key:'microphone'}); }
     return true;
   } catch(error) {
     if(error.name==='AbortError'||quiet)return false;
@@ -5474,7 +5570,7 @@ const {exportSettings, importSettings} = createSettingsTransfer({
 // «Сбросить раздел»: only the keys of one settings tab go back to their defaults; everything else stays.
 const SETTINGS_SECTIONS = {
   audio: ['Устройства', ['voxora-audio-quality','voxora-latency-mode','voxora-connection-mode', 'voxora-direct-mic', 'voxora-direct-output', 'voxora-voice-input', 'voxora-voice-output']],
-  voice: ['Голос', ['voxora-gain','voxora-noise', 'voxora-noise-gate', 'voxora-echo', 'voxora-auto-sensitivity', 'voxora-sensitivity', 'voxora-level-peers', 'voxora-click-guard', 'voxora-process-audio', 'voxora-audio-profile']],
+  voice: ['Голос', [listenKey,'voxora-gain','voxora-noise', 'voxora-noise-gate', 'voxora-echo', 'voxora-auto-sensitivity', 'voxora-sensitivity', 'voxora-level-peers', 'voxora-click-guard', 'voxora-process-audio', 'voxora-audio-profile']],
   interface: ['Уведомления', ['voxora-quiet-from','voxora-quiet-to','voxora-quiet-on','voxora-event-sounds', 'voxora-ui-sound-volume', 'voxora-notify-sound-volume', 'voxora-notify-prefs', 'voxora-soundboard-volume', 'voxora-soundboard-duck-voice']]
 };
 Object.assign(SETTINGS_SECTIONS, EXTRA_RESET);   // 12.0: Видео, Трансляция, Клавиши, Вид, Приложение
@@ -5482,7 +5578,7 @@ function resetSettingsSection(tab, {ask = true} = {}) {
   const section = Object.hasOwn(SETTINGS_SECTIONS,tab)?SETTINGS_SECTIONS[tab]:null;
   if(!section)return -1;
   if(updateBlocked()){showToast('Сначала заверши разговор или проверку звука. Настройки сохранены.','neutral');return -1;}
-  if(ask&&!confirm(`Вернуть раздел «${section[0]}» к исходным настройкам? Интерфейс перезагрузится.${tab==='audio'?' Устройства вернутся к системным.':''}`))return -1;
+  if(ask&&!confirm(`Вернуть раздел «${section[0]}» к исходным настройкам? Интерфейс перезагрузится.${tab==='audio'?' Устройства вернутся к системным.':tab==='voice'&&state.listenFirst?' При следующем входе будет запрошен микрофон.':''}`))return -1;
   const fields={look:['density','textSize','radius','atmosphere','intensity'],
     themes:['surface','accent','mode','followRoom'],performance:['motion','motionMode']}[tab];
   let changed=0;
@@ -5626,6 +5722,7 @@ function openSettings(initialSection,initialTarget) {
     </div>
     <div class="settings-section processing">
       <div class="setting-heading"><div><b>Обработка голоса</b><span>Работает прямо в браузере на твоём устройстве.</span></div></div>
+      ${listeningControl('vnVoiceListen',state.listenFirst)}
       <p class="processing-status" role="status">${state.stream?.voxoraProcessing?.engine==='RNNoise'?'RNNoise загружен · 48 кГц · обработка локально':'Обработка не подтверждена: переподключи микрофон'} · ${state.noiseSuppression?'включена':'выключена'}</p>
       <div class="noise-level" role="radiogroup" aria-label="Шумоподавление"><span>Шумоподавление</span><div>${[['off','Выкл','Голос как есть'],['balanced','Обычное','Убирает фон, речь не трогает'],['strong','Сильное','Шумная комната, клавиатура']].map(([v,t,d])=>`<button type="button" role="radio" data-noise-level="${v}" aria-checked="${(!state.noiseSuppression?'off':(localStorage.getItem('voxora-noise-gate')==='strong'?'strong':'balanced'))===v}"><b>${t}</b><small>${d}</small></button>`).join('')}</div></div>
       <details class="noise-fine"><summary>Тонкая настройка</summary>
@@ -5686,6 +5783,7 @@ function openSettings(initialSection,initialTarget) {
   </section>`;
   document.body.appendChild(wrap);
   collaborationFeatures.mountSettings(wrap);
+  bindListening(wrap,state,changeListenFirst);
   const content=document.createElement('div');content.className='settings-content';
   wrap.querySelectorAll('.settings-section').forEach(section=>content.append(section));
   wrap.querySelector('.settings-modal-v55').append(content);
@@ -6285,13 +6383,14 @@ function handleKicked(message) {
 async function switchRoomSession(room, password, signal) {
   const source = auth();
   const sourceRoom = state.roomId;
+  const listening=state.listenFirst;
   const current = () => !signal.aborted && state.phase === 'room' && state.roomId === sourceRoom && state.selfId === source.peerId && state.token === source.token;
   if (!current() || room.id === sourceRoom) return false;
   // Observe a late response too, so cancellation releases any peer already created by the server.
   const existing = room.createdAt ? {recover:true, expectedCreatedAt:Number(room.createdAt)} : {};
   const joined = await api('/api/join', {
     ...existing, memberKey:channelsUi.memberKey(), roomId:room.id, roomTitle:room.title,
-    name:state.name, password, profile:localProfile(), muted:state.muted, deafened:state.deafened
+    name:state.name, password, profile:localProfile(), muted:listening||state.muted, deafened:state.deafened
   });
   if (!current()) {
     void releaseCancelledJoin(joined);
@@ -6300,7 +6399,8 @@ async function switchRoomSession(room, password, signal) {
 
   clearStoredSession();
   state.phase = 'joining';
-  cleanupAll({keepMicrophone:true});
+  cleanupAll({keepMicrophone:!listening&&!state.listenFirst});
+  if(listening||state.listenFirst){state.muted=true;state.mutedBeforeDeafen=true;}
   void releaseCancelledJoin({peer:{id:source.peerId}, token:source.token});
   state.selfId = state.token = state.eventToken = '';
   state.roomId = room.id;
@@ -6341,6 +6441,7 @@ async function leaveRoom() {
   state.phase='lobby'; state.error=''; state.roomJoinedAt=0; state.selfId=''; state.token=''; state.eventToken=''; state.roomOwnerId=''; state.roomClosed=false; state.roomSoundboardPolicy='everyone'; state.roomProtected=false; state.signalingOnline=false; state.signalingHadError=false; state.chatMessages=[]; state.chatOpen=false; state.chatUnread=0; state.chatNewBelow=0; state.chatDraft=''; state.chatReplyTo=null; state.chatEditingId=''; state.chatDraftBeforeEdit=''; state.chatTypers.clear(); state.participants.clear(); clearSignalingRecovery(); renderLobby();
 }
 function cleanupMedia({keepMicrophone = false} = {}) {
+  firstCapture=null;
   microphoneSwitcher.cancel();
   micUiRevision++;state.micSwitchBusy=false;state.micRecoveryBusy=false;
   clearTimeout(state.deviceChangeTimer);state.deviceChangeTimer=null;micDeviceCheckPending=false;
@@ -6757,7 +6858,7 @@ async function tryRestoreSession() {
     if (!resumed) return false;
     if (!current()) { void releaseCancelledJoin(resumed); return false; }
     Object.assign(state, restoredAudioState(saved, resumed.peer, state.ptt));
-    if (saved.listener === false && state.micPermission === 'granted' && resumed.peer.canSpeak !== false) {
+    if (!state.listenFirst && saved.listener === false && state.micPermission === 'granted' && resumed.peer.canSpeak !== false) {
       attempt.advance('microphone');
       try {
         const stream = await openMicrophone(state.selectedMic, {signal:attempt.signal, fallback:false});
@@ -6774,6 +6875,7 @@ async function tryRestoreSession() {
         showToast(microphoneError(error), 'warn', {key:'microphone'});
       }
     }
+    keepEntryPrivate();
     if (!microphoneIsLive()) {
       state.muted = true;
       state.mutedBeforeDeafen = true;

@@ -184,7 +184,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     // Alone: a small card with the one useful action, instead of a grey caption.
     let invite=root.querySelector('.field-invite');
     if(people.length<=1&&!invite){invite=document.createElement('div');invite.className='field-invite';
-      invite.innerHTML='<b>Ты в комнате один</b><span>Позови друзей — они появятся вокруг тебя</span><button type="button">Пригласить друзей</button>';
+      invite.innerHTML='<b>В комнате только ты</b><span>Позови друзей — они появятся вокруг тебя</span><button type="button">Пригласить друзей</button>';
       invite.querySelector('button').addEventListener('click',()=>document.querySelector('#copy.invite-button,#copy')?.click());
       root.append(invite);}
     else if(people.length>1&&invite)invite.remove();root.classList.toggle('is-deafened',Boolean(state.deafened));

@@ -9,6 +9,15 @@ export function callSummary(ptt) {
     <span id="vnInputState"></span>${meter('Сигнал с микрофона','vnDockMeter')}
   </div>`;
 }
+// A muted online participant does not tell us whether their device is
+// connected. Only the local client can distinguish PTT from no capture.
+export function localVoiceStatus(state,talking=state.speaking){
+  if(state.deafened)return 'Без звука';
+  if(!state.localTrack)return 'Слушатель';
+  if(state.localTrack.readyState==='ended')return 'Нет сигнала';
+  if(state.muted)return state.ptt?'PTT · ожидание':'Микрофон выкл.';
+  return talking?'Говоришь':state.ptt?'PTT · передача':'На связи';
+}
 export function callAccess(state,keyHint) {
   const key=document.getElementById('vnPTT');
   if(!key)return;
@@ -17,7 +26,8 @@ export function callAccess(state,keyHint) {
   key.setAttribute('aria-label',title);
   key.setAttribute('aria-pressed',String(state.ptt));
   const status=document.getElementById('vnInputState');
-  const text=state.deafened?'Звук выключен':state.ptt?(state.muted?'Удерживай '+keyHint():'Говоришь'):state.muted?'Без микрофона':'Микрофон';
+  const text=state.deafened?'Звук выключен':!state.localTrack?'Слушатель':
+    state.localTrack.readyState==='ended'?'Нет сигнала':state.ptt?(state.muted?'Удерживай '+keyHint():'Говоришь'):state.muted?'Микрофон выкл.':'Микрофон';
   if(text!==status.textContent)status.textContent=text;
   key.parentElement.dataset.input=state.deafened||state.muted?'muted':'on';
 }
@@ -175,7 +185,7 @@ export function voiceRows(people,selfId,isTalking) {
   return people.map(p=>{
     const live=isTalking(p)&&!p.muted&&!p.deafened;
     const who=p.name+(p.id===selfId?' · ты':'');
-    const state=p.deafened?'Без звука':p.muted?'Без микрофона':live?'Говорит':'В разговоре';
+    const state=p.deafened?'Без звука':p.muted?'Микрофон выключен':live?'Говорит':'В разговоре';
     return `<button type="button" data-voice-person="${escapeText(p.id)}" title="${escapeText(who+' · '+state)}" class="vn-voice-person${live?' speaking':''}">
       ${portrait(p.name,p.profile?.avatarData,'',24)}
       <b>${escapeText(who)}</b><span aria-label="${state}">${p.deafened?icon('volumeOff'):p.muted?icon('micOff'):live?icon('waves'):''}</span>
@@ -185,7 +195,7 @@ export function voiceRows(people,selfId,isTalking) {
 
 export function updateVoiceRow(row,p,talking) {
   const active=!p.deafened&&!p.muted&&talking;
-  const label=p.deafened?'Без звука':p.muted?'Без микрофона':active?'Говорит':'В разговоре';
+  const label=p.deafened?'Без звука':p.muted?'Микрофон выключен':active?'Говорит':'В разговоре';
   const badge=row.querySelector(':scope>span:last-child');
   if (!badge || badge.getAttribute('aria-label')===label) return;
   row.classList.toggle('speaking',active);

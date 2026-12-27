@@ -113,7 +113,7 @@
     height:23px!important;min-width:23px!important;background:var(--vn-tint)!important;color:var(--vn-detail)!important
   }
   #app .room-shell .v6-stage-heading #vnViews {background:var(--vn-panel)!important;border-color:var(--vn-border)!important;box-shadow:var(--vn-low)!important}
-  #app .room-shell .v6-stage-heading #vnViews button[aria-checked=true] {background:var(--vn-accent-bg)!important;color:var(--vn-action)!important}
+  #app .room-shell .v6-stage-heading #vnViews button[aria-checked=true]:not(:has(>.vn-running-line)) {background:var(--vn-accent-bg)!important;color:var(--vn-action)!important}
   #app .room-shell .v6-stage-heading #activeSpeakerRibbon:not(.idle) {font-weight:500!important}
   #app .room-shell .v6-stage-heading #activeSpeakerRibbon.idle {display:none!important}
   #app #workspaceChannels .andu-channel-scroll {padding:5px 12px 14px!important}

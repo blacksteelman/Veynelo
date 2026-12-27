@@ -41,7 +41,11 @@ export async function bindAnswerMedia(pc, audioTrack, audioStream, presentation)
         if(opus.length)speech.setCodecPreferences([...opus,...rest]);
       }
     }catch{}
-    if(audioTrack){speech.direction='sendrecv';await speech.sender.replaceTrack(audioTrack);speech.sender.setStreams?.(audioStream||new MediaStream([audioTrack]));}
+    // The answer may be sent while listening without a microphone. Reserve
+    // the same dormant sender as the offerer so a later replaceTrack can
+    // carry speech without renegotiation. No capture or null track is added.
+    speech.direction='sendrecv';
+    if(audioTrack){await speech.sender.replaceTrack(audioTrack);speech.sender.setStreams?.(audioStream||new MediaStream([audioTrack]));}
   }
   const screen=pc.getTransceivers().find(item=>item.receiver.track.kind==='video');
   if(screen){screen.direction='sendrecv';preferScreenCodecs(screen);}
@@ -225,7 +229,7 @@ export async function createMicrophoneMonitor({stream, addSpeechTransceiver, bit
 }
 
 function counted(value,one,few,many){const n=Math.abs(value),last=n%10;return `${value} ${n%100>=11&&n%100<=14?many:last===1?one:last>=2&&last<=4?few:many}`;}
-export function createCollaborationFeatures({state, onLocalShare=()=>{},esc, icon, api, auth, changeRoom, memberKey, showToast, openMicrophone, addSpeechTransceiver, audioBitrateTarget, renderLobby, switchRoomSession, handleRoomDeleted, refreshParticipantGrid, captureScreen = null,routeOutput,sendSignal=null,shareImage=null}) {
+export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=()=>{},esc, icon, api, auth, changeRoom, memberKey, showToast, openMicrophone, addSpeechTransceiver, audioBitrateTarget, renderLobby, switchRoomSession, handleRoomDeleted, refreshParticipantGrid, captureScreen = null,routeOutput,sendSignal=null,shareImage=null}) {
   let directory = [], directoryError = '', directoryBusy = false, directoryLoaded = false, micClose = null, screenEpoch = 0;
   let screenStream = null, screenBusy = false;
   const screenUpdates = new Map();
@@ -460,11 +464,7 @@ export function createCollaborationFeatures({state, onLocalShare=()=>{},esc, ico
     if (!directoryLoaded && !directoryError) return `<div class="directory-empty directory-loading" role="status"><b>Загружаем комнаты</b><span>Получаем список с этого сервера.</span><div class="directory-skeleton" aria-hidden="true"><i></i><i></i><i></i></div></div>`;
     if (directoryError) return `<div class="directory-empty is-error" role="status">${emptyMark('refresh-cw')}<b>Каталог недоступен</b><span>${esc(directoryError)}</span><button type="button" data-directory-retry>Повторить</button></div>`;
     const rooms = filterRoomDirectory(directory,compact?lobbyDirectoryQuery:directoryQuery,compact?lobbyDirectoryFilter:directoryFilter,favourites);
-    if (compact && !directory.length) return `<section class="vn-quiet" aria-labelledby="vnStart">
-      <div class="vn-quiet-icon">${icon('headphones')}</div>
-      <div><h2 id="vnStart">Здесь пока тихо</h2><p>Открой первую комнату или войди по приглашению. А пока можно проверить, как тебя слышно.</p></div>
-      <button class="vn-button" data-tone="surface" type="button" data-vn-check>${icon('mic')}Проверить звук</button>
-    </section>`;
+    if (compact && !directory.length) return '<section class="vn-before-room" aria-labelledby="vnStart"></section>';
     if (!rooms.length) return directory.length
       ? `<div class="directory-empty">${emptyMark('search')}<b>Ничего не найдено</b><span>Измени запрос или сбрось фильтры каталога.</span><button type="button" data-directory-reset>Сбросить фильтры</button></div>`
       : `<div class="directory-empty">${emptyMark('sparkles')}<b>Комнат пока нет</b><span>Создай комнату, чтобы начать разговор.</span><button type="button" data-directory-create>Создать первую комнату</button></div>`;
@@ -642,6 +642,8 @@ export function createCollaborationFeatures({state, onLocalShare=()=>{},esc, ico
     close();prepareRoomEntry(room);
   }
   function bindDirectory(root, close) {
+    const empty=root.querySelector('.vn-before-room');
+    if(empty&&!empty.childElementCount)onEmptyRooms?.(empty);
     root.querySelectorAll('[data-directory-room]').forEach(button=>button.onclick=event=>{if(event.target.closest('[data-directory-fav],[data-directory-folder]'))return;selectRoom(button.dataset.directoryRoom,close);});
     root.querySelectorAll('[data-directory-folder]').forEach(pick=>{const openMenu=event=>{event.preventDefault();event.stopPropagation();folderMenu(pick,{roomId:pick.dataset.directoryFolder});};pick.onclick=openMenu;if(pick.tagName!=='BUTTON')pick.onkeydown=event=>{if(event.key==='Enter'||event.key===' ')openMenu(event);};});
     root.querySelectorAll('[data-folder-toggle]').forEach(button=>button.onclick=()=>{const folder=folders.find(x=>x.id===button.dataset.folderToggle);if(folder){folder.collapsed=!folder.collapsed;saveFolders();}});
@@ -710,7 +712,7 @@ export function createCollaborationFeatures({state, onLocalShare=()=>{},esc, ico
     tools?.classList.toggle('short-list',directoryLoaded&&!directoryError&&directory.length<4&&lobbyDirectoryFilter==='all');
     const lobbyStatus = document.querySelector('[data-lobby-status]');
     if (lobbyStatus) lobbyStatus.textContent = directoryLoaded && !directoryError && !directory.length
-      ? 'Создай место для разговора или присоединись к друзьям.' : statusText;
+      ? 'Открытых комнат пока нет. Создай свою или войди по ссылке.' : statusText;
     const summary=document.querySelector('[data-directory-summary]');
     if(summary)summary.textContent=statusText;
     paintDirectory();
@@ -783,7 +785,6 @@ export function createCollaborationFeatures({state, onLocalShare=()=>{},esc, ico
 
     document.querySelectorAll('[data-open-directory]').forEach(button=>button.onclick=openDirectory);
     if(discovery){
-      discovery.addEventListener('click',e=>{if(e.target.closest('[data-vn-check]'))openMicCheck();});
       bindDirectory(discovery);
     }
     if(discovery){

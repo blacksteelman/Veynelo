@@ -10,6 +10,9 @@ const reduce = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 const ease = value => globalThis.CSS?.supports?.('animation-timing-function',value) ? value : 'cubic-bezier(.2,.72,.2,1)';
 export const easing = Object.freeze({
   settle:ease(curves.settle), tap:ease(curves.tap), icon:ease(iconSpring),
+  // easeOutCubic stays within the control even when reversing mid-flight.
+  // See media/calibration for the interruption and overshoot experiment.
+  select:'cubic-bezier(.3333333333,1,.6666666667,1)',
   out:'cubic-bezier(.16,.8,.24,1)', close:'cubic-bezier(.28,.08,.6,1)'
 });
 export const times=Object.freeze({hover:100,press:80,menu:148,panel:194,dialog:218,leave:134,layout:210,icon:166});
