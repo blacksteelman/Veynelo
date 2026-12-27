@@ -32,6 +32,9 @@ def browser(speech=True):
         flags = ['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream',
                  '--disable-background-networking','--autoplay-policy=no-user-gesture-required',
                  '--disable-component-update','--no-first-run']
+        rate=os.getenv('QA_CHROMIUM_FPS','')
+        if rate in ('30','60'):
+            flags[0]+='=fps='+rate
         if speech:
             wav = Path(folder)/'fixture.wav'
             make_speech(wav)

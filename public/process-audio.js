@@ -54,15 +54,21 @@ export async function attachApplicationAudio(stream, bridge, source) {
         endAudio();
         return;
       }
-      const incoming = new Uint8Array(packet.pcm);
-      const combined = new Uint8Array(remainder.length + incoming.length);
-      combined.set(remainder);
-      combined.set(incoming, remainder.length);
-      const size = combined.length - combined.length % 4;
-      remainder = combined.slice(size);
-      if (size) {
-        const bytes = combined.slice(0, size);
-        node.port.postMessage(bytes.buffer, [bytes.buffer]);
+      const incoming = packet.pcm instanceof Uint8Array ? packet.pcm : new Uint8Array(packet.pcm);
+      if (!remainder.length && incoming.byteLength % 4 === 0) {
+        // Transfer an owned buffer. The native bridge may reuse its view.
+        const buffer = incoming.slice().buffer;
+        node.port.postMessage(buffer,[buffer]);
+      } else {
+        const combined = new Uint8Array(remainder.length + incoming.length);
+        combined.set(remainder);
+        combined.set(incoming,remainder.length);
+        const size = combined.length - combined.length % 4;
+        remainder = combined.slice(size);
+        if (size) {
+          const buffer = combined.buffer.slice(0,size);
+          node.port.postMessage(buffer,[buffer]);
+        }
       }
       bridge.ackApplicationAudio(id);
     };

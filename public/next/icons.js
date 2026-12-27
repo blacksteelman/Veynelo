@@ -1,3 +1,4 @@
+import {moreIcons} from './lucide.js';
 import {LUCIDE} from '../vendor/icons/lucide.js';
 const UI_ICONS = {more:"ellipsis",arrow:"arrow-right",clock:"clock",mic:"mic",headphones:"headphones",settings:"settings",copy:"copy",leave:"log-out",lock:"lock",spark:"sparkles",link:"link",share:"share-2",shield:"shield-check",crown:"crown",unlock:"lock-open",userx:"user-x",users:"users",palette:"palette",image:"image",grid:"layout-grid",check:"check",music:"music",gamepad:"gamepad-2",volume:"volume-2",chat:"message-square-text",send:"send",reply:"reply",screen:"monitor-up",expand:"maximize",game:"gamepad-2",edit:"pencil",trash:"trash-2",search:"search",refresh:"refresh-cw",smile:"smile",poll:"chart-bar",pin:"pin",tv:"tv",dice:"dices",menu:"menu",chevron:"chevron-down",micOff:"mic-off",login:"log-in",userPlus:"user-plus",userMinus:"user-minus",volumeOff:"volume-x",star:"star",monitor:"monitor",hash:"hash",plus:"plus",globe:"globe"};
 // Icons that are not in the vendored set — drawn here in the same 24-px line style.
@@ -30,5 +31,5 @@ const EXTRA_ICONS = {
 };
 export function icon(name) {
   const common = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
-  return `<svg ${common}>${LUCIDE[UI_ICONS[name] ?? name] || EXTRA_ICONS[name] || LUCIDE.ellipsis}</svg>`;
+  return `<svg ${common}>${LUCIDE[UI_ICONS[name] ?? name] || moreIcons[name] || EXTRA_ICONS[name] || LUCIDE.ellipsis}</svg>`;
 }

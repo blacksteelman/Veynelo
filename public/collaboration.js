@@ -1,3 +1,8 @@
+import {cropSource} from './next/crop.js';
+import {projectionForm,setupProjection,playerButtons} from './next/projection.js';
+import {createVideoMonitor,bindVideoReport} from './next/video-report.js';
+import {chooseVideoCodec,commitSender,createBudget,serializeVideo,videoCeilings} from './next/video-budget.js';
+import {cancelFrame} from './next/rtc-stats.js';
 import {portraitContents,inkStyle} from './next/portrait.js';
 import {moveSelection} from './next/interactions.js';
 import {createMusic,musicSettings} from './music.js';
@@ -28,7 +33,7 @@ export function volumePreference(stored) {
   return Number.isFinite(value)?Math.max(0,Math.min(200,value)):100;
 }
 
-export async function bindAnswerMedia(pc, audioTrack, audioStream) {
+export async function bindAnswerMedia(pc, audioTrack, audioStream, presentation) {
   const speech=pc.getTransceivers().find(item=>item.receiver.track.kind==='audio');
   if(speech){
     try{
@@ -45,6 +50,10 @@ export async function bindAnswerMedia(pc, audioTrack, audioStream) {
   if(screen){screen.direction='sendrecv';preferScreenCodecs(screen);}
   const screenAudio=pc.getTransceivers().filter(item=>item.receiver.track.kind==='audio')[1];
   if(screenAudio)screenAudio.direction='sendrecv';
+  if (presentation) {
+    screen?.sender.setStreams?.(presentation);
+    screenAudio?.sender.setStreams?.(presentation);
+  }
   return {speechSender:speech?.sender||null,screenSender:screen?.sender||null,screenAudioSender:screenAudio?.sender||null};
 }
 
@@ -60,7 +69,7 @@ export function screenCaptureOptions(options={}) {
   const {audio=false}=options,profile=screenQualityProfile(options);
   return {video:{frameRate:{ideal:profile.fps,max:profile.fps},width:{ideal:profile.width,max:profile.width},height:{ideal:profile.height,max:profile.height}},
     audio:audio?{echoCancellation:false,noiseSuppression:false,autoGainControl:false,restrictOwnAudio:true}:false,
-    systemAudio:'exclude',windowAudio:'exclude',selfBrowserSurface:'exclude',surfaceSwitching:'exclude'};
+    systemAudio:audio&&options.systemAudio?'include':'exclude',windowAudio:audio&&options.systemAudio?'window':'exclude',selfBrowserSurface:'exclude',surfaceSwitching:'exclude'};
 }
 
 // Screen video starts at a useful bitrate instead of crawling up from ~300 kbit/s (the first seconds used to be a
@@ -141,7 +150,7 @@ export function watchBlackCapture(track,onBlack,{every=2000,blackSeconds=6,doc=g
   const stop=()=>{clearInterval(timer);video.pause();video.srcObject=null;};
   const timer=setInterval(()=>{
     if(track.readyState!=='live'){stop();return;}
-    if(!video.videoWidth||!ctx)return;
+    if(!video.videoWidth||!ctx||!track.enabled||track.muted||doc.hidden){black=0;return;}
     try{ctx.drawImage(video,0,0,32,18);black=blackFrame(ctx.getImageData(0,0,32,18).data)?black+every/1000:0;}catch{return;}
     if(black>=blackSeconds&&!told){told=true;onBlack();}
     if(!black)told=false;
@@ -289,9 +298,10 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
     const video=slot?.querySelector('video');if(!video)return;
     if(document.pictureInPictureElement===video)document.exitPictureInPicture?.().catch(()=>{});
     if(document.fullscreenElement===slot)document.exitFullscreen?.().catch(()=>{});
+    cancelFrame(video);
     video.pause();video.muted=true;video.srcObject=null;
   }
-  const onStageFullscreen=()=>{const slot=document.getElementById('screenStage');const button=slot?.querySelector('[data-screen-fullscreen]');if(button){const active=document.fullscreenElement===slot||slot.classList.contains('screen-expanded');button.textContent=active?'Вернуться в комнату':'На весь экран';button.setAttribute('aria-label',button.textContent);button.setAttribute('aria-pressed',String(active));}};
+  const onStageFullscreen=()=>{const slot=document.getElementById('screenStage');const button=slot?.querySelector('[data-screen-fullscreen]');if(button){const active=document.fullscreenElement===slot||slot.classList.contains('screen-expanded');button.textContent=active?'Вернуться в комнату':'На весь экран';button.setAttribute('aria-label',button.textContent);button.setAttribute('aria-pressed',String(active));playerButtons(slot);}};
   const onScreenEscape=event=>{const slot=document.getElementById('screenStage');if(event.key==='Escape'&&slot?.classList.contains('screen-expanded')){restoreExpanded();document.dispatchEvent(new Event('fullscreenchange'));}};
   let sourcePickerClose = null;
   // Last used screen options are remembered on this device (resolution, frame rate, priority, codec).
@@ -300,10 +310,14 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
   let screenCodec=SCREEN_CODECS.some(([id])=>id===storedScreen.codec)?storedScreen.codec:'auto';
   // Which codecs this computer encodes on the graphics card (asked once; unknown until answered).
   const hardwareEncoders={};
-  (async()=>{try{for(const [name,type] of [['H265','video/H265'],['AV1','video/AV1'],['H264','video/H264']]){
-    const info=await navigator.mediaCapabilities?.encodingInfo?.({type:'webrtc',video:{contentType:type,width:1920,height:1080,bitrate:8_000_000,framerate:60}});
-    if(info)hardwareEncoders[name]=Boolean(info.supported&&info.powerEfficient);}}catch{}})();
-  let screenWanted=null,lastStepAt=0,clearSeconds=0,warnedSoftware='';
+  let encodersChecked;
+  const probeEncoders=()=>encodersChecked ||= Promise.allSettled(['H265','AV1','H264','VP9','VP8'].map(async name=>{
+    const info=await navigator.mediaCapabilities?.encodingInfo?.({type:'webrtc',video:{
+      contentType:'video/'+name,width:1920,height:1080,bitrate:8_000_000,framerate:60
+    }});
+    if (info) hardwareEncoders[name]=Boolean(info.supported && info.powerEfficient);
+  }));
+  let screenWanted=null,warnedSoftware='';
   let screenQuality=screenQualityProfile({quality:storedScreen.quality||1080,fps:storedScreen.fps||60,priority:storedScreen.priority||'detail'}),screenVolume=(()=>{try{const v=Number(localStorage.getItem('voxora-screen-volume'));return v>=0&&v<=100&&localStorage.getItem('voxora-screen-volume')!==null?v:80;}catch{return 80;}})(),screenListenMuted=false,nativeAudioStop=null,activitySyncBusy=false,activityPublishError='';
 
   function modal(className, title, copy, content) {
@@ -896,59 +910,69 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
     });
   }
   // Real numbers under the player, once a second: what the viewer receives / what the presenter sends.
-  let statsTimer=0,statsFor=null,statsPrev=null;
-  function watchScreenStats(slot,ownerId,isSelf){
-    statsFor={slot,ownerId,isSelf};
-    if(statsTimer)return;
-    statsTimer=setInterval(async()=>{
-      const t=statsFor,label=t?.slot?.isConnected?t.slot.querySelector('[data-screen-audio-status]'):null;
-      if(!label){clearInterval(statsTimer);statsTimer=0;statsPrev=null;return;}
-      try{
-        const link=t.isSelf?[...state.peers.values()].find(p=>p.screenSender?.track):state.peers.get(t.ownerId);
-        const report=t.isSelf?await link?.screenSender?.getStats():await link?.pc?.getStats();if(!report)return;
-        const all=[...report.values()],rtp=all.find(x=>x.kind==='video'&&x.type===(t.isSelf?'outbound-rtp':'inbound-rtp')&&(x.bytesSent||x.bytesReceived));if(!rtp)return;
-        const bytes=t.isSelf?rtp.bytesSent:rtp.bytesReceived,frames=t.isSelf?rtp.framesEncoded:rtp.framesDecoded,now=performance.now();
-        const codec=(all.find(x=>x.id===rtp.codecId)?.mimeType||'').replace('video/','').replace('H265','HEVC');
-        if(statsPrev&&statsPrev.key===t.ownerId+t.isSelf){
-          const dt=(now-statsPrev.at)/1000,fps=Math.max(0,(frames-statsPrev.frames)/dt),mbps=Math.max(0,(bytes-statsPrev.bytes)*8/dt/1e6);
-          const limit={cpu:' · не хватает процессора',bandwidth:' · не хватает канала'}[rtp.qualityLimitationReason]||'';
-          const why=t.isSelf&&codec?screenCodecReason(codec.replace('HEVC','H265'),screenCodec,screenQuality.priority,hardwareEncoders):'';
-          const text=` · ${rtp.frameWidth||'—'}×${rtp.frameHeight||'—'} · ${fps.toFixed(0)} к/с · ${mbps.toFixed(1)} Мбит/с${codec?' · '+codec:''}${why?' ('+why+')':''}${limit}`;
-          let live=label.querySelector('[data-screen-live]');if(!live){live=document.createElement('span');live.dataset.screenLive='';label.append(live);}
-          if(live.textContent!==text)live.textContent=text;
-        }
-        statsPrev={key:t.ownerId+t.isSelf,at:now,bytes,frames};
-      }catch{}
-    },1000);
-  }
-  // While sharing: if encoders report a CPU limit for several seconds, or a chosen codec produces no frames, the share
-  // steps down by itself (60 → 30 FPS, then 1080p → 720p; HEVC/AV1 → H.264) and says so.
-  let healthTimer=0,cpuSeconds=0,stalledSeconds=0;const encoded=new Map();
   let stopBlackWatch=null;
-  function watchScreenHealth(){
-    clearInterval(healthTimer);cpuSeconds=stalledSeconds=clearSeconds=0;encoded.clear();lastStepAt=Date.now();
-    healthTimer=setInterval(async()=>{
-      const stream = screenStream;
-      if(!stream){clearInterval(healthTimer);healthTimer=0;return;}
-      let cpu=false,stalled=false,codec='';
-      for(const [id,link] of state.peers){
-        if(!link.screenSender?.track)continue;
-        try{const all=[...(await link.screenSender.getStats()).values()],o=all.find(x=>x.type==='outbound-rtp'&&x.kind==='video');if(!o)continue;
-          if(o.qualityLimitationReason==='cpu')cpu=true;
-          const before=encoded.get(id);encoded.set(id,o.framesEncoded||0);
-          if(before!=null&&(o.framesEncoded||0)===before&&link.pc?.connectionState==='connected'){stalled=true;codec=(all.find(x=>x.id===o.codecId)?.mimeType||'').replace('video/','')||screenCodec;}
-        }catch{}
-      }
-      if (screenStream !== stream) return;
-      cpuSeconds=cpu?cpuSeconds+2:0;stalledSeconds=stalled?stalledSeconds+2:0;clearSeconds=cpu||stalled?0:clearSeconds+2;
-      const next=screenAdaptNext(screenQuality,screenWanted,{cpuSeconds,stalledSeconds,clearSeconds,sinceStep:(Date.now()-lastStepAt)/1000,codec});if(!next)return;
-      cpuSeconds=stalledSeconds=clearSeconds=0;encoded.clear();lastStepAt=Date.now();
-      screenQuality=screenQualityProfile(next);if(next.codec)screenCodec=next.codec;
-      try{await screenStream.getVideoTracks()[0]?.applyConstraints({frameRate:{max:screenQuality.fps},width:{max:screenQuality.width},height:{max:screenQuality.height}});}catch{}
-      for(const link of state.peers.values())await configureScreenSender(link).catch(()=>{});
-      showToast(next.reason==='codec'?'Выбранный кодек не выдаёт кадры на этом компьютере — трансляция переключена на H.264.':next.dir==='up'?`Нагрузка спала — трансляция снова ${screenQuality.height}p / ${screenQuality.fps} FPS.`:`Компьютер не успевает кодировать трансляцию — снижено до ${screenQuality.height}p / ${screenQuality.fps} FPS. Вернётся само, когда нагрузка спадёт.`,next.dir==='up'?'good':'warn',{key:'screen-adapt'});
-      refreshScreenStage?.();
-    },2000);
+  let captureAudioMode='none';
+  const screenMonitor=createVideoMonitor({
+    state,stream:()=>screenStream,profile:()=>screenQuality,paused:()=>screenPaused,
+    onBudget:link=>configureScreenSender(link),
+    async onCpu(interval) {
+      if (screenBusy || !screenStream || screenPaused) return false;
+      const next=screenAdaptNext(screenQuality,screenWanted,interval);
+      if (!next) return false;
+      const active = screenStream;
+      const track = rawTrack || active.getVideoTracks()[0];
+      const target=screenQualityProfile(next);
+      await applyCaptureLimit(track,target);
+      if (active !== screenStream || screenBusy || track.readyState!=='live') return false;
+      screenQuality=target;
+      await Promise.allSettled([...state.peers.values()].map(configureScreenSender));
+      if (active !== screenStream) return false;
+      const label=next.dir==='up'?'Нагрузка снизилась. Новый предел':'Перегрузка кодировщика. Снижаем предел до';
+      showToast(`${label} ${target.height}p, ${target.fps} кадр/с`,next.dir==='up'?'good':'warn',{key:'screen-adapt'});
+      refreshScreenStage();
+      return true;
+    }
+  });
+
+  async function applyCaptureLimit(track,profile) {
+    if (!track?.applyConstraints) return false;
+    try {
+      await track.applyConstraints({
+        width:{ideal:profile.width,max:profile.width},height:{ideal:profile.height,max:profile.height},
+        frameRate:{ideal:profile.fps,max:profile.fps}
+      });
+      return true;
+    } catch {
+      try { await track.applyConstraints({frameRate:{max:profile.fps}}); } catch {}
+      return false;
+    }
+  }
+
+  // A display request does not imply consent to transmit system sound.
+  // The picker and the VEYNELO checkbox must both grant access.
+  function permittedAudio(stream,mode) {
+    const surface=stream.getVideoTracks()[0]?.getSettings?.().displaySurface;
+    const allowed=mode==='application' || mode==='system' || (mode==='tab' && surface==='browser');
+    let active;
+    for (const audio of stream.getAudioTracks()) {
+      if (allowed && !active && audio.readyState==='live') active=audio;
+      else { audio.stop(); stream.removeTrack(audio); }
+    }
+    return active;
+  }
+  function watchAudio(stream,audioTrack) {
+    if (!audioTrack) return;
+    audioTrack.contentHint='music';
+    audioTrack.onended=()=>{
+      if (screenStream!==stream || !stream.getTracks().includes(audioTrack)) return;
+      stream.removeTrack(audioTrack);
+      captureAudioMode='none';
+      const self=state.participants.get(state.selfId);
+      if (self) self.screenAudio=false;
+      void publishScreen(auth(),{active:true,audio:false,paused:screenPaused,marks:self?.screenMarks!==false}).catch(()=>{});
+      void Promise.allSettled([...state.peers.values()].map(configureScreenSender));
+      refreshScreenStage();
+    };
   }
   function watchCapture(track) {
     stopBlackWatch?.();
@@ -965,81 +989,104 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
   async function changeScreenSource() {
     if (!screenStream || screenBusy || state.phase !== 'room') return false;
     const current = screenOperation();
-    const options = {quality:screenQuality.height, fps:screenQuality.fps, priority:screenQuality.priority, codec:screenCodec, audio:false};
-    let stream = null, adopted = false;
+    const active=screenStream, old=active.getVideoTracks()[0];
+    const oldAudio=active.getAudioTracks()[0];
+    const mode=oldAudio?.enabled ? captureAudioMode : 'none';
+    const browserSound=['system','tab'].includes(mode);
+    const options={quality:screenWanted?.height||screenQuality.height,fps:screenWanted?.fps||screenQuality.fps,
+      priority:screenQuality.priority,codec:screenCodec,audio:browserSound,systemAudio:mode==='system'};
+    let candidate=null, adopted=false;
     try {
-      stream = captureScreen ? await captureScreen(options) : window.voxoraDesktop?.getScreenSources
-        ? await pickDesktopScreen(options, current) : await navigator.mediaDevices.getDisplayMedia(screenCaptureOptions(options));
-      const next = stream?.getVideoTracks()[0];
-      if (!current() || next?.readyState !== 'live') return false;
-      await next.applyConstraints({width:{ideal:screenQuality.width,max:screenQuality.width},height:{ideal:screenQuality.height,max:screenQuality.height},frameRate:{ideal:screenQuality.fps,max:screenQuality.fps}}).catch(() => {});
-      if (!current() || next.readyState !== 'live') return false;
-
+      candidate=captureScreen ? await captureScreen(options) : window.voxoraDesktop?.getScreenSources
+        ? await pickDesktopScreen(options,current) : await navigator.mediaDevices.getDisplayMedia(screenCaptureOptions(options));
+      const next=candidate?.getVideoTracks()[0];
+      if (!current() || next?.readyState!=='live') return false;
+      await applyCaptureLimit(next,screenQuality);
+      if (!current() || next.readyState!=='live') return false;
+      next.contentHint=screenQuality.priority;
+      next.enabled=!screenPaused;
+      // The prior application cannot continue to be heard over a different window.
+      // Native process isolation is bound to the previous source. Never silently
+      // re-select another process or enable full-system capture.
+      const sound=permittedAudio(candidate,browserSound?mode:'none');
+      const links=[...state.peers.values()].filter(link=>link.screenSender && link.pc.connectionState!=='closed');
+      const results=await Promise.allSettled(links.map(link=>serializeVideo(link,async()=>{
+        if (!current()) return;
+        if (link.screenAudioSender?.track) await link.screenAudioSender.replaceTrack(null);
+        if (current()) await link.screenSender.replaceTrack(next);
+      })));
+      if (!current()) return false;
+      if (next.readyState!=='live' || results.some(r=>r.status==='rejected')) {
+        await Promise.allSettled(links.map(configureScreenSender));
+        throw new Error('Источник недоступен. Продолжаем предыдущую трансляцию.');
+      }
       stopRegion(false);
-      const old = screenStream.getVideoTracks()[0];
-      for (const track of new Set([old, rawTrack].filter(Boolean))) {
-        track.onended = null;
-        if (screenStream.getTracks().includes(track)) screenStream.removeTrack(track);
+      nativeAudioStop?.();
+      nativeAudioStop=null;
+      for (const track of new Set([...active.getTracks(),rawTrack].filter(Boolean))) {
+        track.onended=null;
+        active.removeTrack(track);
         track.stop();
       }
-      rawTrack = null;
-      screenRegion = null;
-      regionPick = false;
-      next.contentHint = screenQuality.priority;
-      next.enabled = !screenPaused;
-      next.onended = () => sourceEnded(next);
-      screenStream.addTrack(next);
-      adopted = true;
+      rawTrack=null;
+      screenRegion=null;
+      regionPick=false;
+      next.onended=()=>sourceEnded(next);
+      active.addTrack(next);
+      for (const track of candidate.getVideoTracks()) if (track!==next) track.stop();
+      if (sound) { active.addTrack(sound); watchAudio(active,sound); }
+      captureAudioMode=sound?mode:'none';
+      adopted=true;
       watchCapture(next);
-      const audio = screenStream.getAudioTracks();
-      if (audio.length) {
-        nativeAudioStop?.();
-        nativeAudioStop = null;
-        for (const track of audio) {
-          track.onended = null;
-          screenStream.removeTrack(track);
-          track.stop();
-        }
-        const own = state.participants.get(state.selfId);
-        if (own) own.screenAudio = false;
-        void publishScreen(auth(), {active:true, audio:false, paused:screenPaused, marks:own?.screenMarks!==false}).catch(() => {});
-      }
+      screenMonitor.start();
+      const own=state.participants.get(state.selfId);
+      if (own) own.screenAudio=Boolean(sound);
       await Promise.allSettled([...state.peers.values()].map(configureScreenSender));
       if (!current()) return false;
-      showToast('Источник трансляции сменён', 'good', {key:'screen-source'});
+      void publishScreen(auth(),{active:true,audio:Boolean(sound),paused:screenPaused,marks:own?.screenMarks!==false})
+        .catch(()=>showToast('Не удалось обновить статус звука трансляции','warn'));
+      const lost=mode!=='none' && !sound;
+      showToast(lost?'Источник изменён. Для нового окна заново выбери звук.':'Источник трансляции изменён',lost?'warn':'good',{key:'screen-source'});
       return true;
     } catch (error) {
-      if (current() && error.name !== 'NotAllowedError') showToast('Не удалось сменить источник: ' + error.message, 'warn');
+      if (current() && error.name!=='NotAllowedError') showToast(error.message || 'Не удалось сменить источник','warn');
       return false;
     } finally {
-      if (adopted) stream.getAudioTracks().forEach(track => track.stop());
-      else releaseCapture(stream);
-      if (current()) {
-        screenBusy = false;
-        refreshScreenStage();
-      }
+      if (!adopted) releaseCapture(candidate);
+      if (current()) { screenBusy=false; refreshScreenStage(); }
     }
   }
-  async function configureScreenSender(link) {
-    if(!link.screenSender)return;
-    const video = screenStream?.getVideoTracks()[0] || null;
-    await link.screenSender.replaceTrack(video);
-    if ((screenStream?.getVideoTracks()[0] || null) !== video) return;
-    const params=link.screenSender.getParameters();
-    if(params.encodings?.length){const e=params.encodings[0];e.maxBitrate=screenQuality.bitrate;e.maxFramerate=screenQuality.fps;e.scaleResolutionDownBy=1;e.priority='high';e.networkPriority='high';
-      // A chosen codec applies to this share only; «Авто» takes the first negotiated one (HEVC → AV1 → H.264 → VP9 → VP8).
-      const byName=name=>(params.codecs||[]).find(c=>c.mimeType.toLowerCase()==='video/'+name.toLowerCase());
-      const chosen=screenCodec==='auto'?autoScreenCodecs(screenQuality.priority,hardwareEncoders).map(byName).find(Boolean):byName(screenCodec)||autoScreenCodecs(screenQuality.priority,hardwareEncoders).map(byName).find(Boolean);
-      // A viewer who asked for «Экономия трафика» gets half the resolution and a third of the bitrate; others are untouched.
-      if(link.screenPrefer==='low'){e.scaleResolutionDownBy=2;e.maxBitrate=Math.round(screenQuality.bitrate/3);}
-      if(chosen)e.codec=chosen;else delete e.codec;
-      // «Чёткость» never trades pixels for frames; «Плавность» keeps the frame rate and gives resolution back as soon as it can.
-      params.degradationPreference=screenQuality.priority==='detail'?'maintain-resolution':'maintain-framerate';try{await link.screenSender.setParameters(params);}catch(error){console.warn('Screen encoder limits rejected',error.name);showToast('Кодировщик не принял настройки качества. Проверь параметры в трансляции.','warn',{key:'screen-quality'});}}
-    if(link.screenAudioSender && (screenStream?.getVideoTracks()[0] || null) === video){
-      await link.screenAudioSender.replaceTrack(screenStream?.getAudioTracks()[0]||null);
-      const audioParams=link.screenAudioSender.getParameters();
-      if(audioParams.encodings?.length){audioParams.encodings[0].maxBitrate=128_000;try{await link.screenAudioSender.setParameters(audioParams);}catch{}}
-    }
+
+  function configureScreenSender(link) {
+    if (!link?.screenSender) return Promise.resolve();
+    return serializeVideo(link,async()=>{
+      const video=screenStream?.getVideoTracks()[0] || null;
+      const audio=screenStream?.getAudioTracks()[0] || null;
+      const sender=link.screenSender;
+      if (link.pc.connectionState==='closed') return;
+      if (sender.track!==video) await sender.replaceTrack(video);
+      if ((screenStream?.getVideoTracks()[0] || null)!==video) return;
+      if (link.screenAudioSender && link.screenAudioSender.track!==audio) {
+        await link.screenAudioSender.replaceTrack(audio);
+        const params=link.screenAudioSender.getParameters();
+        if (audio && params.encodings?.length) {
+          params.encodings[0].maxBitrate=128_000;
+          try { await link.screenAudioSender.setParameters(params); } catch {}
+        }
+      }
+      if (!video) return;
+      const budget=link.videoBudget ||= createBudget();
+      const params=sender.getParameters();
+      const caps=videoCeilings(screenQuality,budget,link.screenPrefer==='low',video.getSettings());
+      const codec=chooseVideoCodec(params,screenCodec,autoScreenCodecs(screenQuality.priority,hardwareEncoders),budget.codecOverride);
+      try {
+        const result=await commitSender(sender,caps,codec);
+        if (result==='bitrate') showToast('Устройство приняло только лимит битрейта. Разрешение выбирает WebRTC.','neutral',{key:'screen-quality'});
+      } catch {
+        if (screenStream?.getVideoTracks()[0]===video && link.pc.connectionState!=='closed')
+          showToast('Настройки кодировщика недоступны. WebRTC подбирает качество автоматически.','warn',{key:'screen-quality'});
+      }
+    });
   }
   async function stopScreen(notify = true) {
     const credentials = auth();
@@ -1047,8 +1094,8 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
     if (!notify) pendingScreenStop = null;
     sourcePickerClose?.();
     screenBusy = false;
-    clearInterval(healthTimer);
-    healthTimer = 0;
+    screenMonitor.stop();
+    captureAudioMode='none';
     stopBlackWatch?.();
     stopBlackWatch = null;
     stopRegion(false);
@@ -1083,28 +1130,13 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
     if(state.phase !== 'room' || document.querySelector('.screen-options-modal'))return;
     const sessionId = state.selfId, epoch = screenEpoch;
     const desktop=window.voxoraDesktop;
+    void probeEncoders();
     const capability=desktop?await desktop.getMediaCapabilities?.().catch(()=>null):null;
     if (state.phase !== 'room' || state.selfId !== sessionId || epoch !== screenEpoch || document.querySelector('.screen-options-modal')) return;
-    const view=modal('screen-options-modal','Демонстрация экрана','Выбери детализацию и плавность. Микрофон работает независимо.',`<div class="feature-body"><div class="screen-config-grid"><label class="feature-field">Разрешение<select data-screen-quality><option value="480">480p · экономия трафика</option><option value="720" selected>720p · сбалансированное</option><option value="1080">1080p · высокая детализация</option><option value="1440">1440p (2K) · нужна видеокарта</option><option value="2160">4K · мощный компьютер и быстрый канал</option></select></label><label class="feature-field">Частота кадров<select data-screen-fps><option value="30">30 кадров/с</option><option value="60">60 кадров/с</option></select></label></div><label class="toggle-row"><div><b>Звук приложения</b><span>${desktop?(capability?.applicationAudio?(desktop.getApplicationAudioWindows ? 'Сначала выбери окно или монитор для видео, затем приложение для звука.' : 'Звук только из приложения выбранного окна.'):'Изоляция звука требует Windows 11 / Server build 20348+. На этой системе доступно видео без звука.'):'В браузере — только звук выбранной вкладки. Для звука отдельного приложения используй Windows-клиент.'}</span></div><input data-share-audio type="checkbox" ${desktop&&!capability?.applicationAudio?'disabled':''}><i></i></label><div class="feature-notice">Разрешение и FPS — верхние границы: фактическое качество зависит от размера окна, нагрузки и сети. Для 1080p / 60 нужен более быстрый исходящий канал.</div></div><footer class="screen-setup-actions"><button type="button" data-screen-start class="primary compact-primary">Выбрать источник</button></footer>`);
-    view.wrap.querySelector('[data-screen-quality]').value=String(screenQuality.height);
-    view.wrap.querySelector('[data-screen-fps]').insertAdjacentHTML('beforeend','<option value="120">120 кадров/с · сколько выдаст источник, обычно до 90</option>');
-    view.wrap.querySelector('.screen-config-grid').insertAdjacentHTML('beforeend',`<label class="feature-field">Приоритет<select data-screen-priority><option value="detail">Чёткость · текст и детали</option><option value="motion">Плавность · игры и движение</option></select></label>`);
-    view.wrap.querySelector('[data-screen-priority]').value=screenQuality.priority;
     const canSend=new Set((globalThis.RTCRtpSender?.getCapabilities?.('video')?.codecs||[]).map(c=>c.mimeType.split('/')[1].toUpperCase()));
-    view.wrap.querySelector('.screen-config-grid').insertAdjacentHTML('beforeend',`<label class="feature-field">Кодек<select data-screen-codec>${SCREEN_CODECS.filter(([id])=>id==='auto'||canSend.has(id)).map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select></label>`);
-    // Three ready-made setups and an honest note about the uplink they need.
-    view.wrap.querySelector('.screen-config-grid').insertAdjacentHTML('beforebegin',`<div class="screen-presets" role="group" aria-label="Готовые настройки"><button type="button" data-screen-preset="1080,60,motion"><b>Игра</b><small>1080p · 60 кадров · плавность</small></button><button type="button" data-screen-preset="1080,30,detail"><b>Работа и текст</b><small>1080p · 30 кадров · чёткость</small></button><button type="button" data-screen-preset="720,30,motion"><b>Экономия</b><small>720p · 30 кадров · слабый интернет</small></button></div>`);
-    const notice=view.wrap.querySelector('.feature-notice'),pick=name=>view.wrap.querySelector(`[data-screen-${name}]`);
-    const describe=()=>{const p=screenQualityProfile({quality:Number(pick('quality').value),fps:Number(pick('fps').value),priority:pick('priority').value}),mbit=p.bitrate/1e6;
-      notice.textContent=(p.height>1080?`${p.height===2160?'4K':'1440p'} передаётся, только если экран или окно такого размера и видеокарта кодирует сама; иначе VEYNELO шаг за шагом снизит качество. `:'')+`Нужно до ${mbit.toFixed(0)} Мбит/с исходящей скорости на каждого зрителя (на троих — до ${(mbit*3).toFixed(0)}). Если канал слабее, картинка сама станет проще и вернётся, когда он освободится. Кодек берётся из тех, что есть у обоих: без HEVC или AV1 у зрителя пойдёт H.264. Реальные разрешение, кадры, битрейт и кодек видны под плеером.`;
-      view.wrap.querySelectorAll('[data-screen-preset]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.screenPreset===[pick('quality').value,pick('fps').value,pick('priority').value].join(','))));};
-    view.wrap.querySelectorAll('[data-screen-preset]').forEach(b=>b.onclick=()=>{const [q,f,pr]=b.dataset.screenPreset.split(',');pick('quality').value=q;pick('fps').value=f;pick('priority').value=pr;describe();});
-    for(const name of ['quality','fps','priority'])pick(name).addEventListener('change',describe);
-    setTimeout(describe,0);
-    const codecSelect=view.wrap.querySelector('[data-screen-codec]');codecSelect.value=[...codecSelect.options].some(o=>o.value===screenCodec)?screenCodec:'auto';
-    
-    view.wrap.querySelector('[data-screen-fps]').value=String(screenQuality.fps);
-    view.wrap.querySelector('[data-screen-start]').onclick=()=>{const options={audio:view.wrap.querySelector('[data-share-audio]').checked,quality:Number(view.wrap.querySelector('[data-screen-quality]').value),fps:Number(view.wrap.querySelector('[data-screen-fps]').value),priority:view.wrap.querySelector('[data-screen-priority]').value,codec:view.wrap.querySelector('[data-screen-codec]').value};view.close();startScreen(options);};
+    const content=projectionForm({desktop,capability,heights:SCREEN_HEIGHTS,codecs:SCREEN_CODECS.filter(([id])=>id==='auto'||canSend.has(id))});
+    const view=modal('screen-options-modal','Демонстрация экрана','Выбери профиль или настрой качество вручную. Микрофон работает независимо.',content);
+    setupProjection({view,profile:screenWanted||screenQuality,codec:screenCodec,calculate:screenQualityProfile,encoders:hardwareEncoders,onStart:startScreen});
   }
   async function selectProcessAudio(current) {
     const bridge = window.voxoraDesktop;
@@ -1133,6 +1165,7 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
     const current = screenOperation();
     const credentials = auth();
     try{
+      void probeEncoders();
       screenQuality=screenQualityProfile(options);screenWanted=screenQuality;
       if(['H265','AV1'].includes(options.codec)&&hardwareEncoders[options.codec]===false&&warnedSoftware!==options.codec){warnedSoftware=options.codec;showToast(`У этого компьютера нет аппаратного кодировщика ${options.codec==='H265'?'HEVC':'AV1'}: кодировать будет процессор. Если картинка пойдёт рывками — выбери «Авто» или H.264.`,'warn',{key:'screen-codec'});}
       if(SCREEN_CODECS.some(([id])=>id===options.codec))screenCodec=options.codec;
@@ -1152,10 +1185,8 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
       track.contentHint = screenQuality.priority;
       track.onended = () => sourceEnded(track);
       refreshScreenStage();
-      try {
-        await track.applyConstraints({width:{ideal:screenQuality.width,max:screenQuality.width},height:{ideal:screenQuality.height,max:screenQuality.height},frameRate:{ideal:screenQuality.fps,max:screenQuality.fps}});
-      } catch {
-        if (current()) showToast('Источник не принял выбранное качество. Используются доступные параметры.', 'warn');
+      if (!await applyCaptureLimit(track,screenQuality) && current()) {
+        showToast('Захват ограничен возможностями источника. Проверяем размер при передаче.', 'neutral');
       }
       if (!current()) return;
       if (!captureScreen && options.audio && (processAudio || shell?.getScreenSources)) {
@@ -1173,22 +1204,10 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
       }
       if (!current()) return;
       if (track.readyState !== 'live') { sourceEnded(track); return; }
-      // Capture audio in the browser is allowed only from an identified tab.
-      if (!captureScreen && !processAudio && !shell?.getScreenSources && track.getSettings().displaySurface !== 'browser') {
-        stream.getAudioTracks().forEach(audio => { audio.stop(); stream.removeTrack(audio); });
-      }
-      const audioTrack = stream.getAudioTracks().find(track => track.readyState === 'live');
-      if (audioTrack) {
-        audioTrack.contentHint = 'music';
-        audioTrack.onended = () => {
-          if (screenStream !== stream || !stream.getTracks().includes(audioTrack)) return;
-          stream.removeTrack(audioTrack);
-          const self = state.participants.get(state.selfId);
-          if (self) self.screenAudio = false;
-          void publishScreen(credentials, {active:true, audio:false, paused:screenPaused, marks:self?.screenMarks!==false}).catch(() => {});
-          refreshScreenStage();
-        };
-      }
+      const mode = !options.audio ? 'none' : nativeAudioStop || captureScreen ? 'application' : options.systemAudio ? 'system' : 'tab';
+      const audioTrack = permittedAudio(stream,mode);
+      captureAudioMode=audioTrack ? mode : 'none';
+      watchAudio(stream,audioTrack);
       await publishScreen(credentials, {active:true, audio:Boolean(audioTrack)});
       if (!current()) return;
       pendingScreenStop = null;
@@ -1200,7 +1219,7 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
       const self = state.participants.get(state.selfId);
       if (self) { self.screenSharing = true; self.screenAudio = Boolean(hasAudio); self.screenPaused = false; self.screenMarks = true; }
       stageOwner = state.selfId;
-      watchScreenHealth();
+      screenMonitor.start();
       watchCapture(track);
       refreshParticipantGrid();
       showToast(hasAudio ? 'Экран и звук передаются участникам' : options.audio ? 'Экран передаётся без звука: источник не предоставил аудиодорожку.' : 'Экран передаётся участникам комнаты', options.audio && !hasAudio ? 'warn' : 'good');
@@ -1217,7 +1236,10 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
   }
   function attachScreenTrack(peerId,track){
     let stream=remoteScreens.get(peerId);if(!stream){stream=new MediaStream();remoteScreens.set(peerId,stream);}
-    for(const previous of stream.getTracks().filter(item=>item.kind===track.kind))stream.removeTrack(previous);
+    for(const previous of stream.getTracks().filter(item=>item.kind===track.kind)) {
+      previous.onmute=previous.onunmute=previous.onended=null;
+      stream.removeTrack(previous);
+    }
     stream.addTrack(track);
     track.onunmute=refreshScreenStage;track.onmute=refreshScreenStage;track.onended=()=>{stream.removeTrack(track);refreshScreenStage();};
     refreshScreenStage();
@@ -1242,7 +1264,7 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
     refreshScreenStage();
   }
   // ---- 12.0: several shares at once, marks over the picture, pause, region, snapshot, own window ----
-  let stageOwner='',sideBySide=false,drawMode=false,screenPaused=false,rawTrack=null,cropTimer=0,cropVideo=null,screenRegion=null,regionPick=false,popout=null,marksFrame=0;
+  let stageOwner='',sideBySide=false,drawMode=false,screenPaused=false,rawTrack=null,cropHandle=null,screenRegion=null,regionPick=false,popout=null,marksFrame=0;
   const marks=[],MARK_LIFE=4500;
   const myMarkColor=()=>'hsl('+[...String(state.selfId||'x')].reduce((n,c)=>(n*31+c.charCodeAt(0))%360,7)+' 90% 60%)';
   // Where the picture really is inside the element (object-fit contain / cover).
@@ -1329,25 +1351,53 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
     refreshScreenStage();
   }
   // «Область»: only a part of the captured picture is sent. The capture goes on; a canvas cuts the part out.
-  function startRegion(region){
-    if(!screenStream)return false;const source=rawTrack||screenStream.getVideoTracks()[0];if(!source)return false;
-    stopRegion(false);rawTrack=source;
-    const set=source.getSettings(),sw=set.width||1920,sh=set.height||1080;
-    const canvas=document.createElement('canvas');canvas.width=Math.max(160,Math.round(sw*region.w/2)*2);canvas.height=Math.max(90,Math.round(sh*region.h/2)*2);
-    const g=canvas.getContext('2d',{alpha:false}),fps=Math.min(60,screenQuality.fps||30);
-    cropVideo=document.createElement('video');cropVideo.muted=true;cropVideo.playsInline=true;cropVideo.srcObject=new MediaStream([source]);cropVideo.play().catch(()=>{});
-    const paint=()=>{if(cropVideo&&cropVideo.readyState>=2){const vw=cropVideo.videoWidth,vh=cropVideo.videoHeight;g.drawImage(cropVideo,region.x*vw,region.y*vh,region.w*vw,region.h*vh,0,0,canvas.width,canvas.height);}};
-    paint();cropTimer=setInterval(paint,1000/fps);
-    const cropped=canvas.captureStream(fps).getVideoTracks()[0];cropped.contentHint=screenQuality.priority;
-    const current=screenStream.getVideoTracks()[0];screenStream.addTrack(cropped);if(current){screenStream.removeTrack(current);if(current!==rawTrack)current.stop();}
-    for(const link of state.peers.values())configureScreenSender(link).catch(()=>{});
-    screenRegion=region;refreshScreenStage();showToast('Зрители видят только выбранную область','good',{key:'screen-source'});return true;
+  function startRegion(region) {
+    if (!screenStream || screenBusy) return false;
+    const source=rawTrack || screenStream.getVideoTracks()[0];
+    if (!source || source.readyState!=='live') return false;
+    function failure(track) {
+      if (!screenStream || cropHandle?.track!==track) return;
+      // Never fall back to transmitting the unredacted desktop.
+      void stopScreen();
+      showToast('Захват области прерван. Передача экрана остановлена.','warn',{key:'screen-source'});
+    }
+    let handle;
+    try { handle=cropSource(source,region,screenQuality.fps,failure); }
+    catch { void stopScreen();showToast('Выделение области недоступно. Передача остановлена.','warn');return false; }
+    const current=screenStream.getVideoTracks()[0];
+    stopRegion(false);
+    cropHandle=handle;
+    rawTrack=source;
+    const crop=handle.track;
+    crop.contentHint=screenQuality.priority;
+    crop.enabled=!screenPaused;
+    crop.onended=()=>failure(crop);
+    screenStream.addTrack(crop);
+    if(current){screenStream.removeTrack(current);if(current!==rawTrack)current.stop();}
+    const streams=[...state.peers.values()].map(configureScreenSender);
+    Promise.all(streams).then(()=>{
+      if (cropHandle===handle) showToast('Передаётся выбранная область','good',{key:'screen-source'});
+    }).catch(()=>failure(crop));
+    screenRegion=region;
+    refreshScreenStage();
+    return true;
   }
-  function stopRegion(restore=true){
-    if(cropTimer){clearInterval(cropTimer);cropTimer=0;}if(cropVideo){cropVideo.srcObject=null;cropVideo=null;}
-    if(!restore)return;
-    if(rawTrack&&screenStream){const current=screenStream.getVideoTracks()[0];if(current!==rawTrack){screenStream.addTrack(rawTrack);if(current){screenStream.removeTrack(current);current.stop();}for(const link of state.peers.values())configureScreenSender(link).catch(()=>{});}}
-    const had=Boolean(screenRegion);rawTrack=null;screenRegion=null;if(had){refreshScreenStage();showToast('Снова показывается весь экран','good',{key:'screen-source'});}
+  function stopRegion(restore=true) {
+    const handle=cropHandle;
+    cropHandle=null;
+    if (handle) { handle.track.onended=null;handle.stop(); }
+    if (!restore) return;
+    if (rawTrack && screenStream) {
+      const current=screenStream.getVideoTracks()[0];
+      if (current!==rawTrack) {
+        rawTrack.enabled=!screenPaused;
+        screenStream.addTrack(rawTrack);
+        if (current) { screenStream.removeTrack(current);current.stop(); }
+        void Promise.allSettled([...state.peers.values()].map(configureScreenSender));
+      }
+    }
+    const had=Boolean(screenRegion);rawTrack=null;screenRegion=null;
+    if (had) {refreshScreenStage();showToast('Снова показывается весь экран','good',{key:'screen-source'});}
   }
   function bindRegionPick(slot){
     const layer=slot.querySelector('[data-screen-region-pick]'),video=slot.querySelector('.screen-video-wrap video'),box=layer.querySelector('i');let from=null;
@@ -1402,12 +1452,13 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
     const owner=owners.find(peer=>peer.id===stageOwner)||owners.find(peer=>peer.id!==state.selfId)||owners[0];
     stageOwner=owner?.id||'';
     if(popout&&!popout.closed&&(!owner||popout.ownerId!==owner.id)){popout.close();popout=null;}
-    if(!owner){drawMode=false;regionPick=false;releasePlayer(slot);slot.hidden=true;slot.classList.remove('screen-mini','screen-pip','screen-collapsed','screen-expanded');slot.replaceChildren();return;}
+    if(!owner){screenMonitor.setPlayer(null);drawMode=false;regionPick=false;releasePlayer(slot);slot.hidden=true;slot.classList.remove('screen-mini','screen-pip','screen-collapsed','screen-expanded');slot.replaceChildren();return;}
     slot.hidden=false;
     if(slot.dataset.owner!==owner.id||!slot.querySelector('video')){
       slot.dataset.owner=owner.id;
       releasePlayer(slot);
       slot.innerHTML=`<header class="screen-heading"><div><span class="screen-live">В ЭФИРЕ</span><b data-screen-owner></b><small data-screen-audio-status></small></div><button data-screen-watch></button></header><div class="screen-collapsed-copy"><span>${icon('screen')}</span><div><b>Трансляция доступна</b><p data-screen-collapsed-copy></p></div><button data-screen-start class="secondary-button">Смотреть трансляцию</button></div><div class="screen-video-wrap"><video autoplay playsinline muted></video><p class="screen-waiting">Ожидаем видеопоток…</p><p class="screen-pip-notice">Видео открыто в отдельном окне</p></div><div class="screen-view-controls"><button data-screen-fullscreen aria-label="На весь экран">На весь экран</button><button data-screen-pip>Картинка в картинке</button><button data-screen-mini>Мини-плеер</button></div><footer class="screen-audio-controls"><button data-screen-sound></button><label>Громкость <input data-screen-volume aria-label="Громкость трансляции" type="range" min="0" max="100" value="${screenVolume}"></label><button data-screen-play hidden>Включить просмотр</button></footer>`;
+      bindVideoReport(slot);
       const setWatching=watching=>{const view=viewFor(owner.id);view.watching=watching;view.mini=false;if(!watching)releasePlayer(slot);refreshScreenStage();};
       slot.querySelector('[data-screen-watch]').onclick=()=>setWatching(!viewFor(owner.id).watching);
       slot.querySelector('[data-screen-start]').onclick=()=>setWatching(true);
@@ -1448,7 +1499,7 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
         document.removeEventListener('pointerdown',awayMore,true);
         if(closeScreenMenu===closeMore)closeScreenMenu=null;
       };
-      const awayMore=e=>{if(!more.contains(e.target)&&e.target!==moreToggle)closeMore();};
+      const awayMore=e=>{if(!more.contains(e.target)&&!moreToggle.contains(e.target))closeMore();};
       moreToggle.onclick=()=>{
         if(!more.hidden)return closeMore();
         closeScreenMenu=closeMore;
@@ -1457,8 +1508,25 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
         document.addEventListener('pointerdown',awayMore,true);
         more.querySelector('button:not([hidden]):not(:disabled)')?.focus();
       };
-      more.addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(closeMore,0);});
-      more.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeMore();moreToggle.focus();}});
+      more.addEventListener('click',event=>{
+        // A menu action can redraw its child icon synchronously. Use the original
+        // event path, which stays attached to the action even after a redraw.
+        if (!event.composedPath().some(node=>node?.tagName==='BUTTON')) return;
+        closeMore();
+        if (more.contains(document.activeElement)) moreToggle.focus({preventScroll:true});
+      });
+      more.addEventListener('keydown',e=>{
+        if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeMore();moreToggle.focus();}
+        if (['ArrowUp','ArrowDown','Home','End'].includes(e.key)) {
+          const items=[...more.querySelectorAll('button:not([hidden]):not(:disabled)')];
+          const n=items.length;
+          if (!n) return;
+          e.preventDefault();
+          const i=items.indexOf(document.activeElement);
+          items[e.key==='Home'?0:e.key==='End'?n-1:(i+(e.key==='ArrowDown'?1:-1)+n)%n].focus();
+        }
+        if (e.key==='Tab') closeMore();
+      });
       bindMarks(slot);bindRegionPick(slot);
       slot.querySelector('[data-screen-pip]').onclick=async()=>{const target=slot.querySelector('video');try{if(document.pictureInPictureElement===target)await document.exitPictureInPicture();else{if(presentation.active())await presentation.exit();await target.requestPictureInPicture();}}catch{showToast('Не удалось открыть отдельное окно. Попробуй мини-плеер или дождись изображения.','warn');}};
       slot.querySelector('[data-screen-mini]').onclick=()=>{const view=viewFor(owner.id);view.mini=!view.mini;refreshScreenStage();};
@@ -1505,8 +1573,11 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
     sound.setAttribute('aria-pressed',String(isSelf?Boolean(owner.screenAudio):!screenListenMuted));
     slot.querySelector('[data-screen-volume]').closest('label').hidden=isSelf||!owner.screenAudio;
     const capture=stream?.getVideoTracks()[0]?.getSettings?.()||{};
-    slot.querySelector('[data-screen-audio-status]').textContent=`${owner.screenAudio?'Со звуком':'Без звука'} · ${video.videoWidth||capture.width||'—'} × ${video.videoHeight||capture.height||'—'}${isSelf?` · захват ${Math.round(capture.frameRate||0)} FPS / цель ${screenQuality.fps}`:''}`;
-    watchScreenStats(slot,owner.id,isSelf);
+    const audioStatus=slot.querySelector('[data-screen-audio-status]');
+    const width=video.videoWidth||capture.width, height=video.videoHeight||capture.height;
+    const baseLabel=(owner.screenAudio?'Со звуком':'Без звука')+(width && height?' · '+width+'×'+height:'');
+    if (audioStatus.firstChild?.nodeType!==3 || audioStatus.firstChild.nodeValue!==baseLabel) audioStatus.textContent=baseLabel;
+    screenMonitor.setPlayer(slot,owner.id,isSelf,view.watching);
     { const t=slot.querySelector('[data-screen-more-toggle]'),m=slot.querySelector('[data-screen-more]'); if(t&&m){ t.hidden=!view.watching; if(!view.watching)m.hidden=true; } }
     {
       // Tabs: whose screen is on the stage; «Рядом» puts the others next to it.
@@ -1542,6 +1613,7 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
       const pop=slot.querySelector('[data-screen-popout]');pop.hidden=!view.watching;pop.textContent=popout&&!popout.closed?'Закрыть отдельное окно':'В отдельном окне';pop.title='Плеер в своём окне: его можно перенести на второй монитор, оно остаётся поверх других окон';
       if(marks.length&&!marksFrame)marksFrame=requestAnimationFrame(drawMarks);
     }
+    playerButtons(slot);
     const playbackStream=view.watching?stream:null;
     if(video.srcObject!==playbackStream){video.srcObject=playbackStream||null;}
     if(!view.watching){video.muted=true;video.pause();}
@@ -1565,9 +1637,9 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
     document.getElementById('roomDirectory')?.insertAdjacentHTML('afterend','<nav id="inlineServerRooms" class="desk-room-navigation" aria-label="Голосовые комнаты сервера"></nav>');void refreshDirectory();
     refreshScreenStage();
   }
-  function closePeer(peerId){const stream=remoteScreens.get(peerId);stream?.getTracks().forEach(track=>{track.onmute=null;track.onunmute=null;track.onended=null;});remoteScreens.delete(peerId);refreshScreenStage();}
-  function cleanup(){roomSwitchClose?.(false);releasePlayer(document.getElementById('screenStage'));screenViews.clear();document.removeEventListener('fullscreenchange',onStageFullscreen);document.removeEventListener('keydown',onScreenEscape);stageListener=false;micClose?.();stopScreen(false);for(const id of remoteScreens.keys())closePeer(id);document.querySelectorAll('.game-activity-modal [data-feature-close],.room-directory-modal [data-feature-close],.screen-options-modal [data-feature-close]').forEach(button=>button.click());}
+  function closePeer(peerId){screenMonitor.unlink(peerId);const stream=remoteScreens.get(peerId);stream?.getTracks().forEach(track=>{track.onmute=null;track.onunmute=null;track.onended=null;});remoteScreens.delete(peerId);refreshScreenStage();}
+  function cleanup(){screenMonitor.setPlayer(null);roomSwitchClose?.(false);releasePlayer(document.getElementById('screenStage'));screenViews.clear();document.removeEventListener('fullscreenchange',onStageFullscreen);document.removeEventListener('keydown',onScreenEscape);stageListener=false;micClose?.();stopScreen(false);for(const id of remoteScreens.keys())closePeer(id);document.querySelectorAll('.game-activity-modal [data-feature-close],.room-directory-modal [data-feature-close],.screen-options-modal [data-feature-close]').forEach(button=>button.click());}
   setInterval(()=>{if(state.phase==='lobby'&&!document.hidden)refreshDirectory();},15000);
   setInterval(syncAutomaticActivity,5000);
-  return {adaptStep:screenAdaptStep,prepareScreenTransceiver:(transceiver,_preset,options={})=>preferScreenCodecs(transceiver,options.order),tuneScreenSdp:sdp=>tuneVideoSdp(sdp,screenStartBitrate(screenQuality)),adaptNext:screenAdaptNext,rooms:()=>directory.slice(),directoryStatus:()=>({error:directoryError,loaded:directoryLoaded}),openRoom:id=>selectRoom(id),setViewerPreference,changeScreenSource,receiveMark,startRegion,stopRegion,togglePause,hardwareEncoders:()=>({...hardwareEncoders}),mountLobby,mountRoom,mountSettings,openMicCheck,openDirectory,openActivity,openMusic,currentMusic:music.current,syncMusic:()=>music.sync(true),activityMarkup,configureScreenSender,attachScreenTrack,refreshScreenStage,toggleScreen,startScreen,stopScreen,retryScreenStop,closePeer,cleanup,refreshDirectory,outputTargets:()=>[...micOutputs,document.querySelector('#screenStage video')]};
+  return {screenStats:screenMonitor.inspect,adaptStep:screenAdaptStep,prepareScreenTransceiver:(transceiver,_preset,options={})=>preferScreenCodecs(transceiver,options.order),tuneScreenSdp:sdp=>tuneVideoSdp(sdp,screenStartBitrate(screenQuality)),adaptNext:screenAdaptNext,rooms:()=>directory.slice(),directoryStatus:()=>({error:directoryError,loaded:directoryLoaded}),openRoom:id=>selectRoom(id),setViewerPreference,changeScreenSource,receiveMark,startRegion,stopRegion,togglePause,hardwareEncoders:()=>({...hardwareEncoders}),mountLobby,mountRoom,mountSettings,openMicCheck,openDirectory,openActivity,openMusic,currentMusic:music.current,syncMusic:()=>music.sync(true),activityMarkup,configureScreenSender,attachScreenTrack,refreshScreenStage,toggleScreen,startScreen,stopScreen,retryScreenStop,closePeer,cleanup,refreshDirectory,outputTargets:()=>[...micOutputs,document.querySelector('#screenStage video')]};
 }

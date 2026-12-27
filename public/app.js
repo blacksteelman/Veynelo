@@ -1,3 +1,4 @@
+import {samplePeer,selectedPair} from './next/rtc-stats.js';
 import {ordered, visibleMessage, prepareAttempt, findConfirmation, uncertain, unconfirmed, deliveryUnknown, offlineDraft} from './next/delivery.js';
 import {linkOrigin,serverAddress} from './next/address.js';
 import {mountCallHealth, callReport, previewReport, recordCallEvent} from '/call-health.js?v=17.0.41';
@@ -382,7 +383,7 @@ async function afkTick(forcedIdleSeconds = null) {
 setInterval(() => { afkTick().catch(() => {}); }, 30000);
 async function refreshServerBadge() { const button = document.getElementById('lobbyServer'); if (!button || !window.voxoraDesktop?.getServers) return; try { const data = await window.voxoraDesktop.getServers(); button.classList.toggle('has-other-unread', data.servers.some(x => !x.active && x.unread)); } catch {} }
 setInterval(refreshServerBadge, 45000); setTimeout(refreshServerBadge, 4000);
-window.__voxoraDebug = {...(window.__voxoraDebug || {}), afkTick, stuck: () => [...state.peers.values()].reduce((n, l) => n + (l.nudges || 0), 0), voiceStats: () => Promise.all([...state.peers.values()].map(async l => { const r = await l.pc.getStats(); let o = {}, sent = 0; for (const s of r.values()) { if (s.type === 'outbound-rtp' && s.kind === 'audio' && !sent) sent = s.bytesSent; } for (const s of r.values()) if (s.type === 'inbound-rtp' && s.kind === 'audio' && !o.received) o = {lost: s.packetsLost, received: s.packetsReceived, concealed: s.concealedSamples, total: s.totalSamplesReceived, fec: s.fecPacketsReceived, fecDiscarded: s.fecPacketsDiscarded, jbDelay: s.jitterBufferDelay, jbCount: s.jitterBufferEmittedCount, concealEvents: s.concealmentEvents}; return {...o, sent, state: l.pc.connectionState, sig: l.pc.signalingState + (l.pc.localDescription ? '+L' : '') + (l.pc.remoteDescription ? '+R' : '') + (l.offerInFlight ? '+busy' : ''), rtt: l.rttMs, quality: l.quality}; })), voice: () => ({fmtp: [...state.peers.values()].map(l => (String(l.pc.localDescription?.sdp || '').match(/a=fmtp:\d+ [^\r\n]*useinbandfec[^\r\n]*/) || [''])[0]), out: [...voiceOutApplied], gains: [...state.audios.keys()].map(id => [id, autoLevel.gain(id)]), meters: [...state.audios.keys()].map(id => voiceMeters.state(id)), played: [...state.audios.values()].map(el => ({volume: el.volume, paused: el.paused})), links: [...state.peers].map(([id, l]) => [id, linkLine(l)])})};
+window.__voxoraDebug = {...(window.__voxoraDebug || {}), screenStats:collaborationFeatures.screenStats, afkTick, stuck: () => [...state.peers.values()].reduce((n, l) => n + (l.nudges || 0), 0), voiceStats: () => Promise.all([...state.peers.values()].map(async l => { const r = await l.pc.getStats(); let o = {}, sent = 0; for (const s of r.values()) { if (s.type === 'outbound-rtp' && s.kind === 'audio' && !sent) sent = s.bytesSent; } for (const s of r.values()) if (s.type === 'inbound-rtp' && s.kind === 'audio' && !o.received) o = {lost: s.packetsLost, received: s.packetsReceived, concealed: s.concealedSamples, total: s.totalSamplesReceived, fec: s.fecPacketsReceived, fecDiscarded: s.fecPacketsDiscarded, jbDelay: s.jitterBufferDelay, jbCount: s.jitterBufferEmittedCount, concealEvents: s.concealmentEvents}; return {...o, sent, state: l.pc.connectionState, sig: l.pc.signalingState + (l.pc.localDescription ? '+L' : '') + (l.pc.remoteDescription ? '+R' : '') + (l.offerInFlight ? '+busy' : ''), rtt: l.rttMs, quality: l.quality}; })), voice: () => ({fmtp: [...state.peers.values()].map(l => (String(l.pc.localDescription?.sdp || '').match(/a=fmtp:\d+ [^\r\n]*useinbandfec[^\r\n]*/) || [''])[0]), out: [...voiceOutApplied], gains: [...state.audios.keys()].map(id => [id, autoLevel.gain(id)]), meters: [...state.audios.keys()].map(id => voiceMeters.state(id)), played: [...state.audios.values()].map(el => ({volume: el.volume, paused: el.paused})), links: [...state.peers].map(([id, l]) => [id, linkLine(l)])})};
 function joinRoomById(roomId, title = '', {unlisted = false} = {}) {
   if (state.phase === 'room') { if (state.roomId !== roomId) showToast('Сначала выйди из текущей комнаты, потом нажми «Присоединиться» ещё раз', 'warn'); return; }
   if (state.phase === 'joining') return;
@@ -4174,6 +4175,9 @@ async function createPeer(peerInfo, {preferRelay = false} = {}) {
   const linkPolicy = effectiveIcePolicy({preferRelay});
   const pc = new RTCPeerConnection({ iceServers: state.iceServers, iceCandidatePoolSize: 4, bundlePolicy: 'max-bundle', rtcpMuxPolicy: 'require', iceTransportPolicy: linkPolicy });
   const link = { pc, route: 'checking', preferRelay: Boolean(preferRelay), rttMs: null, jitterMs: null, jitterBufferMs: null, prevJbDelay: null, prevJbCount: null, directBadSamples: 0, lastAutoRelayAt: 0, lossPct: null, quality: 'checking', protocol: '', restartAttempts: 0, restartTimer: null, offerInFlight: false, restarting: false, hadFailure: false, prevPacketsReceived: null, prevPacketsLost: null, qualitySamples: [], remoteLossPct: null, remoteJitterMs: null, remoteRttMs: null, localCandidates: {host:0,srflx:0,relay:0,prflx:0}, relayTransports: new Set(), remoteCandidates: {host:0,srflx:0,relay:0,prflx:0}, voiceReceiver: null, candidateBatch: [], candidateTimer: null, sentFirstCandidate: false, createdAt: Date.now() };
+  // Both presentation tracks share an MSID for browser A/V synchronization.
+  // Voice remains on the original independent microphone stream.
+  link.presentation = new MediaStream();
   state.peers.set(peerInfo.id, link);
   state.pendingCandidates.set(peerInfo.id, []);
 
@@ -4182,10 +4186,10 @@ async function createPeer(peerInfo, {preferRelay = false} = {}) {
   // duplicate, unnegotiated transceivers and make media one-way.
   if (shouldInitiate(peerInfo.id)) {
     addSpeechTransceiver(pc, state.localTrack, state.stream);
-    const screenSlot = pc.addTransceiver('video', {direction:'sendrecv'});
+    const screenSlot = pc.addTransceiver('video', {direction:'sendrecv', streams:[link.presentation]});
     collaborationFeatures.prepareScreenTransceiver(screenSlot);
     link.screenSender = screenSlot.sender;
-    link.screenAudioSender = pc.addTransceiver('audio', {direction:'sendrecv'}).sender;
+    link.screenAudioSender = pc.addTransceiver('audio', {direction:'sendrecv', streams:[link.presentation]}).sender;
     await collaborationFeatures.configureScreenSender(link);
   }
   const isCurrent = () => state.peers.get(peerInfo.id) === link;
@@ -4389,7 +4393,7 @@ async function handleSignal(fromPeer, signal, queued) {
     await pc.setRemoteDescription(desc);
     if (!current()) return;
     if (desc.type === 'offer') {
-      const screenSenders = await bindAnswerMedia(pc, state.localTrack, state.stream);
+      const screenSenders = await bindAnswerMedia(pc, state.localTrack, state.stream, link.presentation);
       if (current()) {
         Object.assign(link,screenSenders);
         if (screenSenders?.speechSender) await tuneAudioSender(screenSenders.speechSender);
@@ -4411,6 +4415,7 @@ async function handleSignal(fromPeer, signal, queued) {
     } else if (desc.type === 'answer' && link) {
       link.restarting = false;
     }
+    if (current() && link?.screenSender?.track) await collaborationFeatures.configureScreenSender(link);
   }
   if (signal.candidate && current()) {
     const kind = candidateType(signal.candidate);
@@ -4555,19 +4560,9 @@ async function inspectPeerPath(peerId) {
   const link = state.peers.get(peerId);
   if (!link || link.pc.connectionState !== 'connected') return;
   try {
-    const reports = await link.pc.getStats();
-    let pair = null;
-    for (const stat of reports.values()) {
-      if (stat.type === 'transport' && stat.selectedCandidatePairId) {
-        pair = reports.get(stat.selectedCandidatePairId);
-        if (pair) break;
-      }
-    }
-    if (!pair) {
-      for (const stat of reports.values()) {
-        if (stat.type === 'candidate-pair' && stat.state === 'succeeded' && stat.nominated) { pair = stat; break; }
-      }
-    }
+    const reports = await samplePeer(link.pc);
+    if (link !== state.peers.get(peerId)) return;
+    const pair = selectedPair(reports);
     if (!pair) return;
     const local = reports.get(pair.localCandidateId);
     const remote = reports.get(pair.remoteCandidateId);
