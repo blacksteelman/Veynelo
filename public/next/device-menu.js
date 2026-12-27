@@ -16,7 +16,7 @@ export function choices(devices,preferred,kind) {
 
 // The original buttons remain the mute / deafen actions. Only a separate
 // adjacent arrow or the keyboard context command opens the device picker.
-export function bindDeviceMenu(dock,{state,refresh,preferredOutput,input,output,settings}){
+export function bindDeviceMenu(dock,{state,refresh,preferredOutput,input,output,settings,stereo}){
   const main=dock.querySelector('.main-controls');
   const life=new AbortController(),{signal}=life;
   let open=null;
@@ -63,6 +63,7 @@ export function bindDeviceMenu(dock,{state,refresh,preferredOutput,input,output,
           ${icon(incoming?'mic':'headphones')}<span>${esc(item.name)}</span>${item.checked?icon('check'):''}
         </button>`).join('')}
         <p role="status" ${problem?'data-error':''}>${esc(notice||(unsupported?'Эта версия браузера поддерживает только системный выход.':fallback?'Выбранное устройство недоступно. Звук идёт через системный выход.':''))}</p>
+        ${!incoming&&stereo?`<button type="button" role="menuitem" data-stereo-menu tabindex="-1">${icon('headphones')}<span>Проверка стерео</span>${icon('arrow')}</button>`:''}
         <button type="button" role="menuitem" data-settings tabindex="-1">${icon('sliders')}<span>Звук и устройства</span>${icon('chevronRight')}</button>`;
       if(active)focus(available()[idx]||current());
     }
@@ -95,6 +96,7 @@ export function bindDeviceMenu(dock,{state,refresh,preferredOutput,input,output,
     node.addEventListener('click',e=>{
       const b=e.target.closest('button');
       if(!b||b.disabled||pending)return;
+      if(b.hasAttribute('data-stereo-menu')){close();void stereo();return;}
       if(b.hasAttribute('data-settings')){close();settings();return;}
       if(b.hasAttribute('data-refresh')){void scan();return;}
       if(b.hasAttribute('data-option'))void select(list[Number(b.dataset.option)]);

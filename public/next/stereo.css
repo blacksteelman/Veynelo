@@ -1,0 +1,151 @@
+/* Stereo channel check. The media controls never depend on the renderer. */
+@layer vn-responsive {
+  .classic-lobby .lobby-header-main #vnHeadset {
+    display:flex!important;position:absolute!important;z-index:1!important;inset:5px 8% 5px auto!important;width:min(30%,314px)!important;height:auto!important;min-width:0!important;
+    align-items:flex-end!important;justify-content:flex-end!important;background:none!important;box-shadow:none!important;border:0!important;border-radius:var(--vn-inner)!important;padding:8px!important;
+    color:var(--vn-ink)!important;cursor:pointer!important
+  }
+  .classic-lobby #vnHeadset span {
+    display:inline-flex!important;align-items:center!important;gap:7px!important;background:color-mix(in srgb,var(--vn-sidebar) 90%,transparent)!important;
+    border:1px solid var(--vn-edge)!important;padding:5px 10px!important;border-radius:99px!important;font:530 var(--vn-note)/1.32 var(--vn-ui)!important;
+    transition:background var(--vn-hover-ms) var(--vn-ease),color var(--vn-hover-ms) var(--vn-ease)!important
+  }
+  .classic-lobby #vnHeadset span svg {width:15px!important;height:15px!important;color:var(--vn-action)!important}
+  .classic-lobby #vnHeadset:is(:hover,:focus-visible) span {color:var(--design-on-accent)!important;background:var(--vn-accent)!important}
+  .classic-lobby #vnHeadset:is(:hover,:focus-visible) span svg {color:currentColor!important}
+  .classic-lobby #vnHeadset:focus-visible {outline:none!important}
+  .classic-lobby #vnHeadset:focus-visible span {outline:var(--vn-ring)!important;outline-offset:3px!important}
+  @container vn-browser (max-width:840px) {
+    .classic-lobby .lobby-header-main #vnHeadset {right:1%!important;width:25%!important;padding:5px!important}
+  }
+  @container vn-browser (max-width:578px) {
+    .classic-lobby .lobby-header-main #vnHeadset {top:4px!important;bottom:auto!important;right:3px!important;height:min(46%,86px)!important;width:26%!important;align-items:flex-start!important}
+    .classic-lobby #vnHeadset span {font-size:0!important;padding:6px!important;gap:0!important}
+    .classic-lobby #vnHeadset span svg {width:17px!important;height:17px!important}
+  }
+  .vn-preferences .vn-output-checks {display:flex!important;align-self:end!important;gap:6px!important;min-width:0!important;flex-wrap:wrap!important}
+  .vn-preferences .settings-section .vn-output-checks .secondary-button {width:auto!important;flex:1 1 auto!important;min-width:0!important;padding-inline:9px!important}
+  .vn-preferences .settings-section .vn-output-checks #checkStereo {color:var(--vn-action)!important;background:var(--vn-accent-bg)!important}
+  .vn-preferences .settings-section .vn-output-checks #checkStereo:hover {background:var(--vn-press)!important}
+  .modal-bg.vn-stereo-bg {
+    display:grid!important;place-items:center!important;position:fixed!important;z-index:12080!important;inset:0!important;padding:14px!important;
+    background:color-mix(in srgb,var(--vn-shadow) 66%,transparent)!important;backdrop-filter:none!important
+  }
+  .modal-bg .modal.vn-stereo {
+    width:min(782px,calc(100vw - 28px))!important;height:auto!important;max-height:calc(100dvh - 28px)!important;max-width:none!important;min-width:0!important;
+    display:block!important;overflow:auto!important;overscroll-behavior:contain!important;box-sizing:border-box!important;padding:0!important;
+    background:var(--vn-panel)!important;border-radius:var(--vn-outer)!important;box-shadow:var(--vn-high)!important;border:1px solid var(--vn-edge)!important;
+    color:var(--vn-ink)!important;font:450 var(--vn-type)/1.45 var(--vn-ui)!important;isolation:isolate!important
+  }
+  .modal.vn-stereo>header {display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:16px!important;padding:23px 25px 21px!important;margin:0!important;border:0!important;background:none!important}
+  .modal.vn-stereo>header h2 {font:630 var(--vn-title)/1.25 var(--vn-ui)!important;margin:0!important;color:var(--vn-ink)!important;letter-spacing:-.025em!important}
+  .modal.vn-stereo>header p {margin:6px 0 0!important;color:var(--vn-muted)!important;font:440 var(--vn-sm)/1.45 var(--vn-ui)!important}
+  .modal.vn-stereo button {
+    appearance:none!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;position:relative!important;inset:auto!important;
+    font:540 var(--vn-type)/1.25 var(--vn-ui)!important;color:var(--vn-ink)!important;background:var(--vn-hover)!important;border:0!important;
+    width:auto!important;height:var(--vn-control)!important;min-height:0!important;min-width:0!important;border-radius:var(--vn-inner)!important;
+    padding:0 14px!important;box-shadow:none!important;margin:0!important;cursor:pointer!important;
+    transition:background var(--vn-hover-ms) var(--vn-ease),color var(--vn-hover-ms) var(--vn-ease)!important
+  }
+  .modal.vn-stereo button svg {width:18px!important;height:18px!important;flex:none!important;pointer-events:none!important}
+  .modal.vn-stereo button:hover {background:var(--vn-press)!important}
+  .modal.vn-stereo button:focus-visible,.vn-lab canvas:focus-visible {outline:var(--vn-ring)!important;outline-offset:3px!important}
+  .modal.vn-stereo>header button {width:34px!important;height:34px!important;padding:0!important;color:var(--vn-muted)!important;flex:none!important}
+  .modal.vn-stereo>header button:hover {color:var(--vn-ink)!important}
+  .vn-stereo-body {
+    display:grid!important;grid-template-columns:minmax(0,1.07fr) minmax(0,.93fr)!important;
+    grid-auto-rows:minmax(355px,auto)!important;padding:0 24px 24px!important;gap:24px!important
+  }
+  .vn-stereo-body .vn-lab {
+    --spot:var(--vn-signal-echo);
+    position:relative!important;isolation:isolate!important;display:grid!important;place-items:center!important;align-self:stretch!important;min-height:0!important;overflow:hidden!important;
+    border-radius:var(--vn-r)!important;box-shadow:inset 0 0 0 1px var(--vn-border)!important;
+    background:
+      radial-gradient(ellipse at 23% 32%,color-mix(in srgb,var(--vn-accent) 17%,transparent),transparent 53%),
+      radial-gradient(ellipse at 78% 67%,color-mix(in srgb,var(--spot) 19%,transparent),transparent 57%),
+      var(--vn-field)!important
+  }
+  .vn-stereo-body .vn-lab::before {
+    content:""!important;position:absolute!important;inset:0!important;pointer-events:none!important;opacity:.45!important;
+    background:radial-gradient(circle at 0.9px 0.9px,color-mix(in srgb,var(--vn-ink) 22%,transparent) .8px, transparent 1px) 0 0/14px 14px!important;
+    mask-image:radial-gradient(ellipse,transparent 28%,currentColor 84%)!important
+  }
+  .vn-stereo-body .vn-lab::after {
+    content:""!important;pointer-events:none!important;position:absolute!important;left:24%!important;right:24%!important;height:8%!important;bottom:14%!important;
+    background:radial-gradient(ellipse closest-side,color-mix(in srgb,var(--vn-shadow) 51%,transparent),transparent)!important
+  }
+  .vn-stereo-body .vn-lab>img,.vn-stereo-body [data-viewport] {display:block!important;position:absolute!important;inset:4% 0 13%!important;width:100%!important;height:83%!important;z-index:2!important;object-fit:contain!important}
+  .vn-stereo-body .vn-lab>img {pointer-events:none!important}
+  .vn-stereo-body .vn-lab[data-engine=poster]>img {inset:3% 0!important;width:100%!important;height:94%!important}
+  .vn-stereo-body .vn-lab[data-engine=webgl]>img {visibility:hidden!important}
+  .vn-stereo-body .vn-lab canvas {display:block!important;position:relative!important;cursor:grab!important;width:100%!important;height:100%!important;touch-action:none!important;max-width:none!important;max-height:none!important}
+  .vn-stereo-body .vn-lab canvas:active {cursor:grabbing!important}
+  .vn-stereo-body .vn-lab canvas:focus-visible {outline-offset:-4px!important;border-radius:var(--vn-small)!important}
+  .vn-stereo-body .vn-controls-3d[hidden] {display:none!important}
+  .vn-stereo-body .vn-controls-3d:not([hidden]) {
+    position:absolute!important;z-index:3!important;left:0!important;right:0!important;bottom:10px!important;display:flex!important;gap:6px!important;justify-content:center!important;pointer-events:none!important
+  }
+  .modal.vn-stereo .vn-controls-3d button {width:32px!important;height:32px!important;pointer-events:auto!important;align-items:center!important;justify-content:center!important;padding:0!important;color:var(--vn-detail)!important;background:var(--vn-hover)!important}
+  .modal.vn-stereo .vn-controls-3d button:hover {background:var(--vn-press)!important;color:var(--vn-ink)!important}
+  .modal.vn-stereo .vn-controls-3d [data-spin="-1"] svg {transform:rotate(90deg)!important}
+  .modal.vn-stereo .vn-controls-3d [data-spin="1"] svg {transform:rotate(-90deg)!important}
+  .vn-stereo-body .vn-probes {visibility:hidden!important;width:0!important;height:0!important;position:absolute!important}
+  .vn-stereo-body .vn-probes i:nth-child(1) {color:var(--vn-accent)!important}
+  .vn-stereo-body .vn-probes i:nth-child(2) {color:var(--vn-signal-echo)!important}
+  .vn-stereo-body .vn-probes i:nth-child(3) {color:var(--vn-field)!important}
+  .vn-stereo-body .vn-acoustic {display:flex!important;min-width:0!important;flex-direction:column!important;justify-content:center!important;padding:2px 1px!important;gap:18px!important}
+  .vn-stereo-body .vn-output-label {display:grid!important;gap:4px!important;grid-template-columns:minmax(0,1fr)!important}
+  .vn-stereo-body .vn-output-label span {color:var(--vn-muted)!important;font:470 var(--vn-sm)/1.3 var(--vn-ui)!important}
+  .vn-stereo-body .vn-output-label b {
+    font:595 max(var(--vn-type),17px)/1.35 var(--vn-ui)!important;letter-spacing:-.018em!important;color:var(--vn-ink)!important;overflow-wrap:anywhere!important;
+    display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;overflow:hidden!important
+  }
+  .vn-stereo-body .vn-lr {display:grid!important;gap:8px!important}
+  .vn-stereo-body .vn-acoustic [data-direction] {
+    display:grid!important;width:100%!important;height:auto!important;min-height:60px!important;grid-template-columns:40px 1fr 38px!important;
+    padding:10px 16px 10px 11px!important;text-align:left!important;background:var(--vn-field)!important;box-shadow:inset 0 0 0 1px var(--vn-border)!important
+  }
+  .vn-stereo-body [data-direction] b {display:grid!important;place-items:center!important;width:38px!important;height:38px!important;border-radius:50%!important;background:var(--vn-hover)!important;color:var(--vn-detail)!important;font:550 16px/1 var(--vn-mono)!important}
+  .vn-stereo-body [data-direction] i {display:flex!important;gap:3px!important;justify-content:flex-end!important;align-items:center!important;height:30px!important;color:var(--vn-muted)!important}
+  .vn-stereo-body [data-direction] em {display:block!important;width:3px!important;height:7px!important;background:currentColor!important;border-radius:99px!important;opacity:.72!important;transition:transform var(--vn-hover-ms) var(--vn-ease)!important}
+  .vn-stereo-body [data-direction] em:nth-child(even) {height:14px!important}
+  .vn-stereo-body [data-direction] em:nth-child(3) {height:20px!important}
+  .vn-stereo-body .vn-acoustic [data-direction]:is(:hover,.is-playing) {background:var(--vn-accent-bg)!important;box-shadow:inset 0 0 0 1px var(--vn-action)!important}
+  .vn-stereo-body .vn-acoustic [data-direction].is-playing b {color:var(--design-on-accent)!important;background:var(--vn-accent)!important}
+  .vn-stereo-body .vn-acoustic .vn-lr button[aria-disabled=true].is-playing {opacity:1!important;cursor:default!important}
+  .vn-stereo-body .is-playing i {color:var(--vn-action)!important}
+  .vn-stereo-body .is-playing em {transform:scaleY(1.35)!important;opacity:1!important}
+  .vn-stereo-body [data-stereo-state] {color:var(--vn-muted)!important;font:445 var(--vn-sm)/1.46 var(--vn-ui)!important;margin:0!important;min-height:3em!important;text-wrap:pretty!important}
+  .vn-stereo-body [data-stereo-state].is-error {color:var(--vn-danger)!important}
+  .modal.vn-stereo .vn-acoustic [data-stereo-settings] {display:flex!important;justify-content:center!important;font-size:var(--vn-sm)!important;color:var(--vn-detail)!important;min-height:38px!important}
+  @media(max-width:674px) {
+    .modal.vn-stereo>header {padding:17px 17px 15px!important;gap:8px!important}
+    .vn-stereo-body {grid-template-columns:minmax(0,1fr)!important;grid-template-rows:clamp(154px,37dvh,265px) auto!important;grid-auto-rows:auto!important;padding:0 16px 16px!important;gap:14px!important}
+    .vn-stereo-body .vn-lab>img,.vn-stereo-body [data-viewport] {inset:0 0 41px!important;width:100%!important;height:calc(100% - 41px)!important}
+    .vn-stereo-body .vn-controls-3d:not([hidden]) {bottom:6px!important}
+    .vn-stereo-body .vn-acoustic {gap:11px!important}
+    .vn-stereo-body .vn-acoustic .vn-lr {grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
+    .vn-stereo-body .vn-acoustic [data-direction] {display:flex!important;justify-content:center!important;gap:7px!important;min-height:51px!important;padding:5px!important}
+    .vn-stereo-body .vn-acoustic [data-direction] b {width:28px!important;height:28px!important;font-size:var(--vn-sm)!important}
+    .vn-stereo-body .vn-acoustic [data-direction] i {display:none!important}
+  }
+  @media(min-width:675px) and (max-height:513px) {
+    .modal.vn-stereo>header {padding-block:10px!important}
+    .vn-stereo-body {padding-bottom:13px!important;grid-auto-rows:auto!important}
+    .vn-stereo-body .vn-acoustic {gap:9px!important}
+    .vn-stereo-body .vn-acoustic [data-direction] {min-height:42px!important;padding-block:4px!important}
+    .vn-stereo-body .vn-acoustic [data-direction] b {height:31px!important;width:31px!important}
+  }
+}
+
+@layer vn-responsive {
+  @media(max-width:674px) and (max-height:612px) {
+    .modal.vn-stereo>header {padding:13px 14px 9px!important;gap:6px!important}
+    .modal.vn-stereo>header h2 {font-size:18px!important}
+    .modal.vn-stereo>header p {font-size:var(--vn-note)!important;margin-top:4px!important}
+    .vn-stereo-body {grid-template-rows:clamp(118px,calc(100dvh - 384px),220px) auto!important;gap:10px!important;padding:0 14px 12px!important}
+    .vn-stereo-body .vn-acoustic {gap:8px!important}
+    .vn-stereo-body .vn-output-label b {font-size:var(--vn-type)!important}
+    .vn-stereo-body .vn-acoustic [data-direction] {min-height:46px!important}
+  }
+}

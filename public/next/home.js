@@ -61,6 +61,9 @@ export function homeIntro({notice,online,lastRoom,lastName}) {
     ${notice?`<p class="server-notice" role="note"><b>Объявление</b><span>${esc(notice)}</span></p>`:''}
     <div class="lobby-header-main">
       <div class="vn-horizon-print">${landscape('vn-print')}<img alt="" src="/next/headset.webp" width="720" height="720" decoding="async"></div>
+      <button type="button" id="vnHeadset" aria-label="Проверить левый и правый каналы" title="Проверка стерео" aria-haspopup="dialog">
+        <span>${icon('headphones')} Стерео</span>
+      </button>
       <div class="lobby-intro">
         <h1><span class="lobby-greet">Голосовые комнаты</span></h1>
         <p class="lobby-status-line" data-lobby-status role="status">${online?'Сервер на связи':'Подключение к серверу…'}</p>

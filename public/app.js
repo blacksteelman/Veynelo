@@ -1033,6 +1033,19 @@ function savePeerVolume(peer, volume) {
 }
 // The screen behind a dialog may re-render while it is open (e.g. on resize); then focus goes back
 // to the new element with the same id instead of being lost.
+async function openStereoCheck(){
+  if(state.outputTestBusy||state.outputSwitchBusy){showToast('Дождись окончания проверки устройства.','neutral');return;}
+  const entry=document.activeElement;
+  let openStereo;
+  try{({openStereo}=await import('./next/stereo.js'));}
+  catch{showToast('Не удалось загрузить проверку стерео. Доступна проверка звука в настройках.','warn');return;}
+  if(!entry?.isConnected&&entry!==document.body)return;
+  openStereo({state,router:outputRouter,restoreFocus,bindDialog,settings:()=>{
+    if(document.querySelector('.settings-modal-v55'))document.getElementById('outputSelect')?.focus();
+    else openSettings('audio');
+  }});
+}
+
 function restoreFocus(previous) {
   const target = previous?.isConnected ? previous : previous?.id ? document.getElementById(previous.id) : null;
   target?.focus?.({preventScroll:true});
@@ -2003,6 +2016,7 @@ function renderLobby() {
   });
   document.getElementById('lobbySidebarProfile')?.addEventListener('click',()=>openAppearance('avatar'));
   document.getElementById('lobbyPresenceToggle')?.addEventListener('click', togglePeoplePanel);
+  document.getElementById('vnHeadset')?.addEventListener('click',openStereoCheck);
   document.getElementById('lobbyQuickSetup')?.addEventListener('click',()=>openSettings('audio'));
   attachCreatePreview(card,{normalizeRoom,maxParticipants:()=>state.maxRoomSize||6});
   document.getElementById('vnFind').onclick=openCommandPalette;
@@ -3238,7 +3252,7 @@ function renderRoom() {
   const dropDevices=bindDeviceMenu(app.querySelector('.control-dock'),{
     state,refresh:refreshDevices,preferredOutput:()=>outputRouter.preferred(),input:switchMic,
     output:async id=>{const ok=await switchOutput(id);if(ok)collaborationFeatures.refreshScreenStage();return ok;},
-    settings:()=>openSettings('audio')
+    settings:()=>openSettings('audio'),stereo:openStereoCheck
   });
   const dropSplitters=mountWorkspaceLayout(app.querySelector('.room-shell'),{onSaveError:()=>showToast('Вид изменён, но браузер не разрешил сохранить его','warn',{key:'workspace-save'})});
   workspaceLayoutCleanup=()=>{dropDevices();dropSplitters();disposeTools();};
@@ -5536,7 +5550,10 @@ function openSettings(initialSection) {
           <label class="audio-fader" for="outputVoiceLevel">Голоса собеседников <output for="outputVoiceLevel">${state.outputVoiceLevel}%</output>
             <input type="range" id="outputVoiceLevel" min="1" max="100" value="${state.outputVoiceLevel}">
           </label>
-          <button type="button" id="testOutput" class="secondary-button">Проверить звук</button>
+          <div class="vn-output-checks">
+            <button type="button" id="testOutput" class="secondary-button">Проверить звук</button>
+            <button type="button" id="checkStereo" class="secondary-button" aria-haspopup="dialog" title="Проверить левый и правый каналы">Стерео</button>
+          </div>
         </div>
       </div>
       <p id="outputFallback" hidden>Звук идёт через системный выход. Выбранное устройство подключится при возвращении.</p>
@@ -5706,6 +5723,10 @@ function openSettings(initialSection) {
   wrap.querySelector('#notifyTest')?.addEventListener('click', () => callDesktop('notify', {kind: 'dm', test: true, urgent: true, title: 'VEYNELO · тестовое уведомление', body: 'Так выглядит уведомление в твоей теме.', action: 'show-window'}));
   wrap.querySelector('#overlayCorner')?.addEventListener('change', e => { localStorage.setItem('voxora-overlay-corner', e.currentTarget.value); syncGameOverlay(true); });
   wrap.querySelector('#overlaySpeakers')?.addEventListener('change', e => { localStorage.setItem('voxora-overlay-speakers', e.currentTarget.checked ? '1' : '0'); syncGameOverlay(true); });
+  audioPanel.querySelector('#checkStereo')?.addEventListener('click',()=>{
+    audioPanel.dispatchEvent(new Event('suspendAudioTest'));
+    openStereoCheck();
+  },{signal:controller.signal});
   mountDeviceChecks(audioPanel, {signal:controller.signal, state, openMicrophone, playOutputTest,
     showToast, version:CLIENT_VERSION, status:audioDeviceStatus, refreshDevices});
   for (const direction of ['input','output']) {
