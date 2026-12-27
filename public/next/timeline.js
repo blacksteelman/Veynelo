@@ -1,4 +1,4 @@
-import {enterRow} from './reading.js';
+import {enterRow,reachedLatest as nearEnd} from './reading.js';
 // Variable-height list for conversations. The list itself retains delegated mouse,
 // keyboard and swipe handlers. A row is not replaced on a neighbouring edit.
 const WINDOW_AT = 48;
@@ -8,7 +8,6 @@ const loadVirtual = () => toolkit ||= import('../vendor/virtual/index.js').catch
   return null; // ordinary keyed list still allows reading if optional assets failed
 });
 const size = (node, pixels) => node.style.height = Math.max(0, pixels) + 'px';
-const nearEnd = box => box.scrollHeight - box.scrollTop - box.clientHeight < 76;
 
 export function createTimeline(box, afterPaint) {
   const top = document.createElement('div'), bottom = document.createElement('div');
@@ -146,7 +145,7 @@ export function createTimeline(box, afterPaint) {
     else box.scrollTo({top:box.scrollHeight, behavior});
   }
 
-  function show(key, callback) {
+  function show(key, callback, missed) {
     const index = rows.findIndex(r => r.key === key);
     if (index < 0) return false;
     const reveal = () => {
@@ -154,6 +153,7 @@ export function createTimeline(box, afterPaint) {
       paint();
       const el = nodes.get(key)?.el;
       if (el) callback(el);
+      else missed?.();
     };
     if (virtual) virtual.scrollToIndex(index, {align:'center', onSettled:reveal});
     else reveal();

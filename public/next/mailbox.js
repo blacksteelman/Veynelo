@@ -5,13 +5,14 @@ const BIND='veynelo-mail:v1:legacy';
 const keys=new Set([
   'voxora-notify-history','voxora-channel-drafts','voxora-room-drafts',
   'voxora-saved-messages','voxora-dm-unread','voxora-friend-watch',
-  'veynelo-contacts-pin'
+  'veynelo-contacts-pin','veynelo-read-positions-v1','voxora-channel-read',
+  'voxora-channel-mentions','veynelo-own-channel-at'
 ]);
 
 // If 17.0.41 was already signed out, there is no verified owner for old
 // direct/group content. Leave it at the old key. A later login cannot claim it.
 function guestCopy(key,raw) {
-  if(key==='voxora-room-drafts')return raw;
+  if(['voxora-room-drafts','voxora-channel-read','voxora-channel-mentions','veynelo-own-channel-at'].includes(key))return raw;
   try {
     const data=JSON.parse(raw);
     if(key==='voxora-channel-drafts'&&data&&typeof data==='object')

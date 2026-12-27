@@ -1,5 +1,5 @@
 import {showReaction} from './next/reaction-motion.js';
-import {continuesRun,dayHeading,dayKey,timeLabel,updateTailButton,watchReading,enterRow} from './next/reading.js';
+import {continuesRun,dayHeading,dayKey,timeLabel,updateTailButton,reachedLatest,atLiveEdge,watchReading,enterRow} from './next/reading.js';
 import {settingsFinder} from './next/settings-search.js';
 import {showQuick} from './next/quick.js';
 import {quickItems} from './next/quick-items.js';
@@ -2448,7 +2448,7 @@ function revealMissedChat(){
     state.chatUnread=0;
     refreshChatBadge();
   }
-  const readingUp=list.scrollHeight-list.scrollTop-list.clientHeight>=90;
+  const readingUp=!reachedLatest(list);
   if(readingUp)state.chatNewBelow+=unread;
   refreshChatMessages();
   if(unread&&!readingUp&&!chatSearch.opened){
@@ -2539,7 +2539,7 @@ function restoreRoomHistory(chat, recovering = false) {
 function receiveRoomMessage(message) {
   if (!roomOrder.accepts(message) || (!message.text && !message.image && !message.files?.length) || state.chatMessages.some(item => item.id === message.id)) return;
   const chatList = document.getElementById('voxChatList');
-  const readingHistory = Boolean(roomChatVisible() && chatList && chatList.scrollHeight-chatList.scrollTop-chatList.clientHeight >= 90);
+  const readingHistory = Boolean(roomChatVisible() && chatList && !reachedLatest(chatList));
   if (message.at >= (state.chatMessages.at(-1)?.at || 0)) {
     state.chatMessages.push(message);
     if (state.chatMessages.length > 150) state.chatMessages.shift();
@@ -2911,14 +2911,14 @@ function refreshChatJump(remaining) {
     const list=document.getElementById('voxChatList');
     remaining=list?list.scrollHeight-list.clientHeight-list.scrollTop:0;
   }
-  const hidden=remaining<90&&!state.chatNewBelow;
+  const hidden=atLiveEdge(remaining)&&!state.chatNewBelow;
   updateTailButton(button,hidden,state.chatNewBelow);
 }
 function refreshChatMessages(scrollToEnd = false) {
   if (!roomChatVisible()) return;
   const list = document.getElementById('voxChatList');
   if (!list) return;
-  const nearEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 90;
+  const nearEnd = reachedLatest(list);
   const previousTop = list.scrollTop;
   const listTop=list.getBoundingClientRect().top;
   const anchor=nearEnd&&!chatSearch.query?null:[...list.children].find(element=>element.getBoundingClientRect().bottom>listTop);

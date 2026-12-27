@@ -9,6 +9,7 @@ import {ordered, mergeHistory, createDeliveryOrder, prepareAttempt, postHeaders,
 import {createTimeline} from './next/timeline.js';
 import {portrait} from './next/portrait.js';
 import {validAvatarSource} from './avatar-storage.js';
+import {readPosition,recordRead,unreadBoundary} from './next/read-position.js';
 import {assertProgress,previousPage,recoverWindow,readingTarget,recoverViewport,tailOf,openWindow,stepWindow} from './next/history-window.js';
 import {reconnectQueue} from './next/reconnect.js';
 import {safeImageUrl} from './chat-files.js?v=17.0.41';
@@ -79,7 +80,9 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
     }
   }
   const deliveryOrder=createDeliveryOrder();
-  const recentEvents = new Map(), ownLast = load('veynelo-own-channel-at', {});
+  const recentEvents = new Map();
+  let ownLast={}, read={}, mentions=new Set();
+  let openingMark=null, firstUnseen='', positioning='', seenAtEnd='', wasAtEnd=true;
   function newEvent(message) {
     if (!message?.id || recentEvents.has(message.id)) return false;
     if (recentEvents.size > 1024) recentEvents.delete(recentEvents.keys().next().value);
@@ -96,7 +99,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
   const NOTIFY_LABEL = {all: 'Уведомления: все сообщения', mentions: 'Уведомления: только упоминания', none: 'Уведомления: выключены'};
   const notifyModes = load('voxora-channel-notify', {}), modeOf = id => ['all', 'none'].includes(notifyModes[id]) ? notifyModes[id] : 'mentions';
   const nextMode = mode => mode === 'mentions' ? 'all' : mode === 'all' ? 'none' : 'mentions';
-  const listeners = new Set(), read = load(READ_STORE, {}), mentions = new Set(load(MENTION_STORE, [])), typing = new Map();
+  const listeners = new Set(), typing = new Map();
   let store=mailbox.current, drafts={}, saved=[];
   mailbox.subscribe((next,previous)=>{
     if(previous.verified){
@@ -111,6 +114,11 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
       recentEvents.clear();
     }
     store=next;
+    read=store.read(READ_STORE,{});
+    mentions=new Set(store.read(MENTION_STORE,[]));
+    ownLast=store.read('veynelo-own-channel-at',{});
+    seenAtEnd='';
+    if(conv&&!historyReady)openingMark=readPosition(store,convKey(conv),conv.kind==='channel'?read[conv.id]:0);
     const before=drafts;
     drafts=store.read(DRAFT_STORE,{});
     saved=store.read(SAVED_STORE,[]);
@@ -125,6 +133,8 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
         refreshDraftInput(input);
       }
     }
+    if(conv&&historyReady)readVisible();
+    paint();
   });
   // «@Имя» for the current profile name; authors of loaded messages are the people the picker offers.
   const mentionsMe = text => { const name = getName(); return Boolean(name) && mentionedIds(text, [{id: 'me', name}]).includes('me'); };
@@ -257,7 +267,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
       if (!newEvent(message)) return;
       if (mine(message)) {
         ownLast[channelId] = Math.max(message.at,ownLast[channelId] || 0);
-        save('veynelo-own-channel-at',ownLast);
+        store.write('veynelo-own-channel-at',ownLast);
       }
       const c = list.find(x => x.id === channelId); if (c && message.at >= (c.last?.at || 0)) { c.last = {at: message.at, peerId: message.peerId, name: message.name, text: plainChatText(message.text).slice(0, 80) || ((message.files || []).length ? '📎 файл' : '')}; c.count++; }
       const here = conv?.kind === 'channel' && channelId === conv.id;
@@ -268,7 +278,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
         notify({kind: 'message', target:pending,title: `${message.name} в #${c?.name || 'канале'}`, body: plainChatText(message.text).slice(0, 160) || 'файл', action: 'open-conversation'});
       }
       if (!mine(message) && mode !== 'none' && mentionsMe(message.text) && (!here || hidden())) {
-        if (!here) { mentions.add(channelId); save(MENTION_STORE, [...mentions]); tone('mention'); }
+        if (!here) { mentions.add(channelId); store.write(MENTION_STORE, [...mentions]); tone('mention'); }
         pending = {kind: 'channel', id: channelId, messageId:message.id};
         notify({kind: 'mention', target:pending,title: `${message.name} упоминает тебя в #${c?.name || 'канале'}`, body: plainChatText(message.text).slice(0, 160), action: 'open-conversation', urgent: true});
       }
@@ -326,7 +336,10 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
       messages.splice(0, messages.length - 5000);
       more = true;
     }
-    if (!follow && !thread && !blocked.has(message.peerId)) newBelow++;
+    if (!follow && !thread && !mine(message) && !blocked.has(message.peerId)) {
+      if(!newBelow)firstUnseen=message.id;
+      newBelow++;
+    }
     renderList({stick:Boolean(follow)});
     if (!mine(message) && !blocked.has(message.peerId)) tone('message');
     const live = sheet.querySelector('[data-chat-announcer]');
@@ -347,6 +360,11 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
   function remove(id) {
     if (!id) return;
     deliveryOrder.hide(id);
+    if (firstUnseen===id) {
+      const index=messages.findIndex(m=>m.id===id);
+      firstUnseen=index<0?'':messages.slice(index+1).find(m=>!mine(m)&&!blocked.has(m.peerId))?.id||'';
+      newBelow=Math.max(0,newBelow-1);
+    }
     historyChanges?.set(id, {message: null});
     messages = messages.filter(m => m.id !== id);
     if (replyTo?.id===id||editing?.id===id||thread===id) {
@@ -358,7 +376,15 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
     renderList();
     if (panel === 'pins') showPins();
   }
-  function markRead() { if (conv?.kind !== 'channel') return; if (mentions.delete(conv.id)) save(MENTION_STORE, [...mentions]); const c = list.find(x => x.id === conv.id); const at = Math.max(c?.last?.at || 0, messages.at(-1)?.at || 0); if (at) { read[conv.id] = Math.max(read[conv.id] || 0, at); save(READ_STORE, read); } }
+  function markRead() {
+    if (conv?.kind !== 'channel') return;
+    if (mentions.delete(conv.id)) store.write(MENTION_STORE, [...mentions]);
+    const at=messages.at(-1)?.at||0;
+    if (at>(read[conv.id]||0)) {
+      read[conv.id]=at;
+      store.write(READ_STORE,read);
+    }
+  }
   // «Прочитано»: tell the friend how far I have read (only while the conversation is really on screen).
   function sendRead() {
     if (conv?.kind !== 'dm' || hidden() || !timeline?.atEnd() || thread) return;
@@ -455,7 +481,9 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
           header('$day'+day,`<div class="vn-day"><time datetime="${new Date(m.at).toISOString()}">${date}</time></div>`);
         }
       }
-      const prev=firstOfDay||separated?null:shown[i-1], replies=counts.get(m.id)||0;
+      const marker=m.id===firstUnseen&&!ids;
+      if(marker)header('$unread','<div class="chat-unread-divider" role="separator" aria-label="Новые сообщения"><span>Новые сообщения</span></div>');
+      const prev=firstOfDay||separated||marker?null:shown[i-1], replies=counts.get(m.id)||0;
       const cont = continuesRun(m,prev);
       rows.push({
         key:m.id, source:m, height:m.files?.length || m.image ? 182 : cont ? 40 : 72,
@@ -480,7 +508,9 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
   function resetTimeline() {
     historyTask?.abort();
     historyTask=null;
-    historyGap=pendingJump=null;
+    historyGap=pendingJump=openingMark=null;
+    firstUnseen=positioning=seenAtEnd='';
+    wasAtEnd=true;
     historyStale=false;
     historyLabel();
     deliveryOrder.clear();
@@ -498,7 +528,12 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
   }
 
   function readVisible() {
-    if (hidden() || thread || !timeline?.atEnd() || !historyReady || historyStale) return;
+    if (!conv||positioning||hidden() || thread || !timeline?.atEnd() || !historyReady || historyStale) return;
+    const last=messages.at(-1);
+    if(last?.id&&seenAtEnd!==last.id){
+      if(store.verified)recordRead(store,convKey(conv),last);
+      seenAtEnd=last.id;
+    }
     if (conv?.kind === 'channel') { markRead(); paint(); }
     else if(conv){
       sendRead();
@@ -594,6 +629,13 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
         data=await read(initial);
         if(!active())return;
         if(older)assertProgress(data,before);
+        if(firstPage&&!older&&!pendingJump&&openingMark?.id&&data.more&&openingMark.at<data.messages?.[0]?.at){
+          // A saved marker is an address, never proof of permission or content.
+          // A missing/deleted anchor must not hide an available live tail.
+          const saved=await openWindow({...openingMark,tail:data.messages,read,signal:job.signal}).catch(()=>null);
+          if(!active())return;
+          if(saved)data={...data,...saved};
+        }
         if(resuming){
           const anchor=()=>timeline&&!timeline.atEnd()?timeline.readAnchor()?.key:null;
           const target=()=>readingTarget(messages,{anchor:anchor(),thread,editing:editing?.id,replyTo:replyTo?.id});
@@ -610,6 +652,13 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
       const following=firstPage||resuming&&timeline?.atEnd();
       if(!older||action)historyGap=data.gap||null;
       messages = mergeHistory(older&&!action?messages:[],page,{older,more:data.more,changes});
+      const initialUnread=firstPage&&!pendingJump&&openingMark?
+        unreadBoundary(messages,openingMark,historyGap,m=>!mine(m)&&!blocked.has(m.peerId)):null;
+      if(firstPage)openingMark=null;
+      if(initialUnread){
+        firstUnseen=initialUnread.first||'';
+        positioning=firstUnseen?'$unread':initialUnread.anchor;
+      }
       historyReady = true;
       historyFailed = false;
       if(!older)historyStale=false;
@@ -623,12 +672,24 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
       authors.scan(page,me,current.kind === 'dm');
       if (current.kind === 'channel' && mine(messages.at(-1))) {
         ownLast[current.id] = messages.at(-1).at;
-        save('veynelo-own-channel-at',ownLast);
+        store.write('veynelo-own-channel-at',ownLast);
       }
       more = Boolean(data.more && page.length);
       if (!older) readAt = Math.max(readAt, Number(data.readAt) || 0);
       renderList({keepTop:older||resuming&&!following,stick:Boolean(following)});
       if(point)timeline?.show(point,el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+      if(initialUnread&&positioning) {
+        const marker=positioning;
+        const focus=el=>{
+          if(current!==conv||positioning!==marker)return;
+          el?.scrollIntoView({block:'start',behavior:'instant'});
+          positioning='';
+          newBelow=initialUnread.count;
+          updateJump();
+          readVisible();
+        };
+        if(!timeline?.show(marker,focus,focus))focus();
+      }
       if (!older) {
         readVisible();
         if (current.kind === 'channel') paint();
@@ -667,6 +728,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
     tray?.clear();
     resetTimeline();
     conv = next;
+    openingMark=readPosition(store,convKey(conv),conv.kind==='channel'?read[conv.id]:0);
     messages = [];
     more = loading = historyRefreshPending = false;
     historyChanges = null;
@@ -847,6 +909,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
     sheet.querySelector('[data-send-again]').onclick = () => form.requestSubmit();
     sheet.querySelector('[data-history-retry]').onclick = refreshOpenHistory;
     sheet.querySelector('[data-latest]').onclick = () => {
+      positioning='';
       timeline?.end(!matchMedia('(prefers-reduced-motion: reduce)').matches &&
         !['minimal','disabled','off'].includes(document.documentElement.dataset.motion));
     };
@@ -984,7 +1047,9 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
     box.addEventListener('scroll', () => {
       const wasBelow = newBelow;
       updateJump();
-      if (wasBelow && !newBelow) readVisible();
+      const bottom=timeline?.atEnd();
+      if (bottom&&(!wasAtEnd||wasBelow&&!newBelow)) readVisible();
+      wasAtEnd=Boolean(bottom);
       if (box.scrollTop < 40 && more && !thread && !historyStale && !loading && box.scrollHeight > box.clientHeight) loadPage(true);
     }, {passive: true});
     box.addEventListener('click', async e => {
@@ -1135,6 +1200,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
       if(!await loadPage(true,false,{seek:{id,at}}))return;
     }
     if (!current || current !== conv) return;
+    positioning='';
     if (thread && !threadIds(thread).has(id)) setThread('');
     highlight(id);
   }

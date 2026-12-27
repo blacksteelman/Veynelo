@@ -32,6 +32,11 @@ export function enterRow(node){
     {kind:'menu'});
 }
 
+// Allow for fractional pixels and the list's bottom padding. Don't count an
+// unread line just below the viewport as read when arriving at the live edge.
+export const atLiveEdge=remaining=>remaining<=12;
+export const reachedLatest=box=>atLiveEdge(box.scrollHeight-box.scrollTop-box.clientHeight);
+
 // A single navigation button in the header leaves every line selectable.
 // Keep the focused element and the accessible text stable on scroll.
 export function updateTailButton(button,hidden,total=0){
@@ -56,7 +61,7 @@ export function watchReading(list,{status,clear,allowMotion}){
     frame=0;
     if(!list.clientHeight)return;
     const remaining=list.scrollHeight-list.scrollTop-list.clientHeight;
-    follow=remaining<55;
+    follow=atLiveEdge(remaining);
     if(follow)clear();
     status(remaining);
   }

@@ -1,3 +1,4 @@
+import {reachedLatest} from './next/reading.js';
 import {icon as symbol} from './next/icons.js';
 import {move,reveal,modeFor,beforeMove,afterMove,easing} from './next/move.js';
 import {paintSlider} from './next/controls.js';
@@ -62,7 +63,7 @@ export function chatScrollAnchor(list) {
     id: message?.dataset.chatMessage,
     offset: message ? (message.querySelector('.vox-chat-bubble') || message).getBoundingClientRect().top - top : 0,
     top: list.scrollTop,
-    atEnd: list.scrollHeight - list.scrollTop - list.clientHeight < 55
+    atEnd: reachedLatest(list)
   };
 }
 
