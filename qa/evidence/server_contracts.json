@@ -1,0 +1,102 @@
+{
+  "serverVersion": "17.0.41",
+  "direct": {
+    "baselineEqual": true,
+    "checks": 19,
+    "sampleRequests": 44,
+    "permissions": {
+      "editSomeoneElse": 403,
+      "nonOwnerChannelDelete": 403,
+      "unauthenticatedDm": 401
+    },
+    "clientProtocol": 2,
+    "staticRangeBytes": 128,
+    "sigintExit": 0
+  },
+  "guarded": {
+    "baselineEqual": true,
+    "checks": 19,
+    "sampleRequests": 44,
+    "permissions": {
+      "editSomeoneElse": 403,
+      "nonOwnerChannelDelete": 403,
+      "unauthenticatedDm": 401
+    },
+    "clientProtocol": 2,
+    "staticRangeBytes": 128,
+    "sigintExit": 0
+  },
+  "identicalClientHtmlAndSecurityHeaders": true,
+  "delivery": {
+    "singleWrites": [
+      "channel",
+      "dm",
+      "group",
+      "room"
+    ],
+    "sameUuidDifferentActorAndPath": true,
+    "differentBody": 409,
+    "invalidUuid": 400,
+    "failedSendRetry": true,
+    "unauthenticatedDm": 401,
+    "afterGroupLeave": 404,
+    "wrongRoomToken": 401,
+    "concurrent": {
+      "requests": 8,
+      "receipts": 7,
+      "writes": 1
+    },
+    "lostAck": {
+      "connectionResetBeforeResponse": true,
+      "eventReceived": true,
+      "retryReceipt": true,
+      "writes": 1
+    },
+    "sseCleanup": {
+      "opened": 3,
+      "bothProcessesBackToBaselineWithinMs": 2000
+    },
+    "operations": {
+      "concurrent": 7,
+      "confirmed": 8,
+      "conflicts": 1,
+      "failed": 4,
+      "repeats": 6,
+      "saturated": 0,
+      "started": 12
+    },
+    "privateLogCheck": true
+  },
+  "storage": {
+    "invalidHost": 403,
+    "invalidOrigin": 403,
+    "oversizedOperation": 413,
+    "nonJsonOperation": 415,
+    "turnWithoutSecretRefused": true,
+    "childInheritedLock": true,
+    "chunkedUploadBytes": 3145775,
+    "downloadVerified": true,
+    "liveSnapshotRefused": true,
+    "concurrentServeRefused": true,
+    "sigtermWithOpenSseAndPendingSendMs": 768,
+    "pendingWritePreserved": true,
+    "verifiedFiles": 4,
+    "verifiedBytes": 3146997,
+    "restoredHistoryOrder": true,
+    "restoredFileDigest": true,
+    "privateModes": true,
+    "tamperedRestoreRefused": true,
+    "overwriteRefused": true
+  },
+  "restart": {
+    "forcedChildExits": 2,
+    "automaticRestarts": 1,
+    "budgetEnforced": true,
+    "historyRecovered": true
+  },
+  "supervisorLoss": {
+    "inheritedLockEnforced": true,
+    "childExitCode": 0,
+    "historyRecovered": true
+  }
+}
