@@ -1,6 +1,7 @@
 import {identityHead,profileEditor,displayPhoto} from './next/identity.js';
 import {icon as glyph} from './next/icons.js';
 import {signIn} from './next/sign-in.js';
+import {friendOrder} from './next/contact-index.js';
 import {groupNavigation} from './next/home.js';
 // Friends and optional account ([data-friends-nav] in the lobby and room sidebars). Uses the conversation module
 // (channels.js) for the server calls, the live stream and direct-message sheets.
@@ -37,11 +38,13 @@ export function statusUntil(choice, now = Date.now()) {
 export function createFriends({mailbox,conversations, icon, localAvatar=()=>null,readPhoto, toast = () => {}, privateToast=toast,tone = () => {}, onAccount = () => {}, notify = () => {}, joinRoom = () => {}}) {
   let view = {account: null, friends: [], incoming: [], outgoing: [], notes: {}, blocked: [], blockedMembers: [], groups: []}, loaded = false;
   const empty = () => ({account: null, friends: [], incoming: [], outgoing: [], notes: {}, blocked: [], blockedMembers: [], groups: []});
-  let store=mailbox.current,unread=new Set(),watch=new Set();
+  const PIN_STORE='veynelo-contacts-pin';
+  let store=mailbox.current,unread=new Set(),watch=new Set(),pins=new Set(),desk,opening=false;
   mailbox.subscribe(next=>{
     store=next;
     unread=new Set(next.read(UNREAD_STORE,[]));
     watch=new Set(next.read(WATCH_STORE,[]));
+    pins=new Set(next.read(PIN_STORE,[]));
   });
   function markThreadRead(kind,id){
     const key=kind==='group'?'g:'+id:id;
@@ -51,7 +54,7 @@ export function createFriends({mailbox,conversations, icon, localAvatar=()=>null
   }
   const statusLine = f => f.card?.status?.text ? f.card.status.text : f.room ? `в комнате «${f.room.title}»` : f.activity ? `играет в ${f.activity.name}` : f.online ? 'в сети' : 'не в сети';
   let accountRevision=0;
-  const apply = next => { accountRevision++;loaded=true;view = {...empty(), ...next}; if (!view.account) view = empty(); mailbox.select(view.account?.id); conversations.setAccount(view.account,view.friends); conversations.setBlocked?.(new Set(view.blockedMembers)); };
+  const apply = next => { accountRevision++;loaded=true;loadFailed=false;view = {...empty(), ...next}; if (!view.account) view = empty(); mailbox.select(view.account?.id); conversations.setAccount(view.account,view.friends); conversations.setBlocked?.(new Set(view.blockedMembers)); };
   // Cross-window invalidation carries neither an account ID nor a secret.
   // Each window must verify the new session directly with the server.
   const switchKey='veynelo-mail:recheck';
@@ -62,21 +65,49 @@ export function createFriends({mailbox,conversations, icon, localAvatar=()=>null
     refresh();
   });
   let loadFailed = false;
-  let latestRefresh=0;
+  let latestRefresh=0,refreshTimer,lastSync=-Infinity;
+  const paused=()=>document.hidden||document.documentElement.dataset.background==='1'||!navigator.onLine;
+  function scheduleRefresh(){
+    clearTimeout(refreshTimer);
+    if(!paused())refreshTimer=setTimeout(refresh,desk?.active()?8000:30000);
+  }
+  function notifyChanges(before) {
+    if(!before.account||before.account.id!==view.account?.id)return;
+    const seen=new Set(before.incoming.map(x=>x.id));
+    for(const request of view.incoming)if(!seen.has(request.id)){
+      notify({kind:'friend',title:'Заявка в друзья',body:`${request.name} хочет добавить тебя в друзья`,
+              action:'open-friend-request',target:{kind:'friend-request',id:request.id}});
+    }
+    if(!watch.size)return;
+    const was=new Map(before.friends.map(f=>[f.id,f]));
+    for(const f of view.friends){
+      const old=was.get(f.id);
+      if(!old||!watch.has(f.id))continue;
+      const text=f.room&&f.room.id!==old.room?.id?`${f.name} в комнате «${f.room.title}»`:
+        f.online&&!old.online?`${f.name} в сети`:'';
+      if(!text)continue;
+      privateToast(text,'neutral',{key:'friend-'+f.id});
+      notify({kind:'friend',title:'Друг рядом',body:text,action:'show-window'});
+    }
+  }
   async function refresh() {
-    const request=++latestRefresh, revision=accountRevision;
+    clearTimeout(refreshTimer);
+    const request=++latestRefresh, revision=accountRevision,before=view;
     const relevant=()=>request===latestRefresh&&revision===accountRevision;
     loadFailed=false;
     if(!loaded)paint();
     try {
       const data=await conversations.call('/api/account/me');
       if(!relevant())return;
-      apply(data);loaded=true;
+      apply(data);lastSync=performance.now();
     } catch {
       if(!relevant())return;
       loadFailed=true;
+    } finally {
+      if(request===latestRefresh)scheduleRefresh();
     }
     paint();
+    if(!loadFailed)notifyChanges(before);
   }
   function markup() {
     if (!loaded) return `<div class="channels-head"><span>Друзья</span></div>${loadFailed
@@ -86,12 +117,12 @@ export function createFriends({mailbox,conversations, icon, localAvatar=()=>null
     const current=conversations.current?.();
     const selected=(kind,id)=>current?.kind===kind&&current.id===id?'aria-current="page"':'';
     const req = view.incoming.map(f => `<div class="friend-request"><b>${escHtml(f.name)}</b><small>хочет дружить</small><button type="button" data-accept="${escHtml(f.id)}" aria-label="Принять">${icon('check')}</button><button type="button" data-decline="${escHtml(f.id)}" aria-label="Отклонить"><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M3,3l10,10M13,3L3,13></path></svg></button></div>`).join('');
-    const friends = [...view.friends].sort((a, b) => (Boolean(b.room) - Boolean(a.room)) || (b.online - a.online) || a.name.localeCompare(b.name, 'ru')).map(f =>
-      `<div class="friend-row"><button type="button" class="friend-link ${f.online ? 'is-online' : ''} ${unread.has(f.id) ? 'is-unread' : ''}" ${selected('dm',f.id)} data-friend="${escHtml(f.id)}"  title="Написать"><i class="friend-avatar" aria-hidden="true">${displayPhoto(f.name,f.avatar)}<i class="friend-dot"></i></i><span><b>${escHtml(f.name)}</b><small>${escHtml(statusLine(f))}${f.card?.status?.text && f.room ? ` · в «${escHtml(f.room.title)}»` : ''}</small></span>${unread.has(f.id) ? '<i class="channel-dot" aria-label="Новые сообщения"></i>' : ''}</button>${f.room ? `<button type="button" class="friend-tool" data-friend-join="${escHtml(f.id)}" title="Зайти в комнату «${escHtml(f.room.title)}»" aria-label="Зайти к ${escHtml(f.name)} в комнату">${icon('login')}</button>` : ''}<button type="button" class="friend-tool" data-friend-card="${escHtml(f.id)}" title="Профиль, заметка, уведомления" aria-label="Профиль ${escHtml(f.name)}">${icon('more')}</button></div>`).join('');
+    const friends = [...view.friends].sort(friendOrder(pins)).map(f =>
+      `<div class="friend-row" ${pins.has(f.id)?'data-favorite':''}><button type="button" class="friend-link ${f.online ? 'is-online' : ''} ${unread.has(f.id) ? 'is-unread' : ''}" ${selected('dm',f.id)} data-friend="${escHtml(f.id)}"  title="Написать"><i class="friend-avatar" aria-hidden="true">${displayPhoto(f.name,f.avatar)}<i class="friend-dot"></i></i><span><b>${pins.has(f.id)?glyph('star'):''}${escHtml(f.name)}</b><small>${escHtml(statusLine(f))}${f.card?.status?.text && f.room ? ` · в «${escHtml(f.room.title)}»` : ''}</small></span>${unread.has(f.id) ? '<i class="channel-dot" aria-label="Новые сообщения"></i>' : ''}</button>${f.room ? `<button type="button" class="friend-tool" data-friend-join="${escHtml(f.id)}" title="Зайти в комнату «${escHtml(f.room.title)}»" aria-label="Зайти к ${escHtml(f.name)} в комнату">${icon('login')}</button>` : ''}<button type="button" class="friend-tool" data-friend-card="${escHtml(f.id)}" title="Профиль, заметка, уведомления" aria-label="Профиль ${escHtml(f.name)}">${icon('more')}</button></div>`).join('');
     const groups = view.groups.map(g => `<button type="button" class="friend-link group-link ${unread.has('g:' + g.id) ? 'is-unread' : ''}" ${selected('group',g.id)} data-group="${escHtml(g.id)}" title="${escHtml(g.name)}" ><span class="channel-hash">${icon('users')}</span><span><b>${escHtml(g.name)}</b><small>${g.members.length} ${g.members.length < 5 ? 'человека' : 'человек'} · ${escHtml(g.members.filter(m => m.id !== view.account.id).map(m => m.name).slice(0, 3).join(', '))}</small></span>${unread.has('g:' + g.id) ? '<i class="channel-dot" aria-label="Новые сообщения"></i>' : ''}</button>`).join('');
     const out = view.outgoing.map(f => `<small class="friends-hint">Заявка отправлена: ${escHtml(f.name)}</small>`).join('');
     const mine = view.account.card?.status?.text;
-    return `<div class="channels-head"><span>Друзья</span><span class="channels-head-tools"><button type="button" data-group-new title="Новая беседа на несколько человек" aria-label="Новая беседа">${icon('users')}</button><button type="button" data-friend-add title="Добавить друга" aria-label="Добавить друга">${icon('plus')}</button></span></div>${req}${friends || '<small class="friends-hint">Нажми «+», чтобы найти друга по имени</small>'}${groups ? `<div class="channels-head friends-groups-head"><span>Беседы</span></div>${groups}` : ''}${out}
+    return `<div class="channels-head"><span>Друзья</span><span class="channels-head-tools"><button type="button" data-contacts aria-haspopup="dialog" title="Все друзья и заявки" aria-label="Все друзья и заявки">${glyph('contact')}</button><button type="button" data-group-new title="Новая беседа на несколько человек" aria-label="Новая беседа">${icon('users')}</button><button type="button" data-friend-add title="Добавить друга" aria-label="Добавить друга">${icon('plus')}</button></span></div>${req}${friends || '<small class="friends-hint">Нажми «+», чтобы найти друга по имени</small>'}${groups ? `<div class="channels-head friends-groups-head"><span>Беседы</span></div>${groups}` : ''}${out}
       <div class="friends-me">
         <button type="button" class="friends-me-name" data-profile-edit title="Изменить статус и профиль на сервере">
           <span>${escHtml(view.account.name)}</span><small>${mine?escHtml(mine):'Мой профиль'}</small></button>
@@ -105,6 +136,7 @@ export function createFriends({mailbox,conversations, icon, localAvatar=()=>null
   }
   const painted=new WeakMap();
   function paint() {
+    if(desk?.active())desk.update();
     const navs=document.querySelectorAll('[data-friends-nav]');
     if(!navs.length)return;
     const html=markup();
@@ -126,6 +158,7 @@ export function createFriends({mailbox,conversations, icon, localAvatar=()=>null
         try { const r = await conversations.call('/api/account/logout-others'); toast(r.signedOut ? `Вышел на других устройствах: ${r.signedOut}` : 'Других устройств с входом нет', 'good'); } catch (err) { toast(err.message, 'warn'); } b.dataset.sure = ''; b.querySelector('span').textContent = 'Выйти на других устройствах'; });
       nav.querySelector('[data-account-logout]')?.addEventListener('click', async () => { try { await conversations.call('/api/account/logout'); apply(empty()); paint(); changedHere(); toast('Ты вышел(ла) из аккаунта на этом устройстве', 'neutral'); } catch (e) { toast(e.message, 'warn'); } });
       nav.querySelector('[data-friend-add]')?.addEventListener('click', e => addForm(e.currentTarget.closest('[data-friends-nav]')));
+      nav.querySelector('[data-contacts]')?.addEventListener('click', contacts);
       nav.querySelector('[data-group-new]')?.addEventListener('click', groupDialog);
       nav.querySelector('[data-profile-edit]')?.addEventListener('click', profileDialog);
       nav.querySelector('[data-account-code]')?.addEventListener('click', codeDialog);
@@ -137,6 +170,49 @@ export function createFriends({mailbox,conversations, icon, localAvatar=()=>null
         try { apply(await conversations.call('/api/friends/respond', {id: b.dataset.accept || b.dataset.decline, accept: Boolean(b.dataset.accept)})); paint(); } catch (e) { toast(e.message, 'warn'); }
       });
     });
+  }
+  function setLocal(field,id,on){
+    const set=field==='pin'?pins:watch;
+    const values=new Set(set);
+    if(on)values.add(id);else values.delete(id);
+    if(!store.write(field==='pin'?PIN_STORE:WATCH_STORE,[...values]))throw new Error('Нет места для сохранения. Освободи место на устройстве.');
+    if(field==='pin')pins=values;else watch=values;
+    paint();return on;
+  }
+  async function contacts() {
+    if(!view.account)return accountDialog();
+    if(opening||desk?.active())return;
+    const owner=store;
+    opening=true;
+    try{
+      const {contactsDesk}=await import('./next/contacts.js');
+      if(owner!==store||!view.account)return;
+      const mutate=async(path,body)=>{
+        const result=await conversations.call(path,body);
+        if(owner!==store)return;
+        apply(result);paint();
+      };
+      desk=contactsDesk({
+        snapshot:()=>({view,pins,unread,watch,statusLine,localTime:localTimeLine,stale:loadFailed||!navigator.onLine}),
+        bindDialog,
+        done:()=>{desk=null;scheduleRefresh();},
+        actions:{
+          retry:refresh,me:profileDialog,
+          write:id=>openFriend(id),
+          group:id=>openGroup(id),
+          newGroup:groupDialog,
+          manage:groupInfo,
+          profile:id=>openCard({id}),
+          join:id=>{const x=view.friends.find(f=>f.id===id);if(x?.room)joinRoom(x.room.id,x.room.title);},
+          pin:(id,on)=>setLocal('pin',id,on),
+          watch:(id,on)=>setLocal('watch',id,on),
+          respond:(id,accept)=>mutate('/api/friends/respond',{id,accept}),
+          request:name=>mutate('/api/friends/request',{name})
+        }
+      });
+      if(loadFailed||performance.now()-lastSync>2500)refresh();else scheduleRefresh();
+    }catch{toast('Список недоступен. Открой контакт в боковой панели.','warn');}
+    finally{opening=false;}
   }
   function openRequest(id) {
     const d = dialog('Заявка в друзья', '', 'friend-request-dialog');
@@ -304,7 +380,7 @@ export function createFriends({mailbox,conversations, icon, localAvatar=()=>null
     retry.onclick = saveNote;
     d.$('[data-write]')?.addEventListener('click', () => { d.shut(); openFriend(a.id); });
     d.$('[data-join]')?.addEventListener('click', () => { d.shut(); joinRoom(a.room.id, a.room.title); });
-    d.$('[data-watch]')?.addEventListener('change', e => { e.currentTarget.checked ? watch.add(a.id) : watch.delete(a.id); store.write(WATCH_STORE, [...watch]); toast(e.currentTarget.checked ? `Скажу, когда ${a.name} появится в сети или зайдёт в комнату` : 'Уведомления об этом человеке выключены', 'good'); });
+    d.$('[data-watch]')?.addEventListener('change', e => { try{setLocal('watch',a.id,e.currentTarget.checked);}catch(err){e.currentTarget.checked=!e.currentTarget.checked;toast(err.message,'warn');return;} toast(e.currentTarget.checked ? `Скажу, когда ${a.name} появится в сети или зайдёт в комнату` : 'Уведомления об этом человеке выключены', 'good'); });
     d.$('[data-befriend]')?.addEventListener('click', async () => { try { apply(await conversations.call('/api/friends/request', {name: a.name})); paint(); d.shut(); toast(`Заявка отправлена: ${a.name}`, 'good'); } catch (e) { toast(e.message, 'warn'); } });
     d.$('[data-unfriend]')?.addEventListener('click', async () => { try { apply(await conversations.call('/api/friends/remove', {id: a.id})); paint(); d.shut(); toast(`${a.name} больше не в друзьях`, 'neutral'); } catch (e) { toast(e.message, 'warn'); } });
     d.$('[data-block]').addEventListener('click', async e => { const block = e.currentTarget.dataset.block === '1'; try { apply(await conversations.call('/api/account/block', {id: a.id, block})); paint(); d.shut(); toast(block ? `${a.name} в чёрном списке` : `${a.name} разблокирован(а)`, 'good'); } catch (err) { toast(err.message, 'warn'); } });
@@ -397,18 +473,7 @@ export function createFriends({mailbox,conversations, icon, localAvatar=()=>null
   conversations.on((event, data, isOpen) => {
     if (event === 'paint') return paint();
     if (event === 'read-thread') return markThreadRead(data.kind,data.id);
-    if (event === 'friends-changed') {
-      const requests = new Set(view.incoming.map(x => x.id)), was = new Map(view.friends.map(f => [f.id, {online: f.online, room: f.room?.id || ''}]));
-      return refresh().then(() => {
-        const fresh = view.incoming.find(x => !requests.has(x.id)); if (fresh) notify({kind: 'friend', title: 'Заявка в друзья', body: `${fresh.name} хочет добавить тебя в друзья`, action: 'open-friend-request', target: {kind:'friend-request', id:fresh.id}});
-        // «друг в сети» / «друг зашёл в комнату» — only for the people this was switched on for.
-        for (const f of view.friends) {
-          if (!watch.has(f.id)) continue; const old = was.get(f.id); if (!old) continue;
-          const text = f.room && f.room.id !== old.room ? `${f.name} зашёл(ла) в комнату «${f.room.title}»` : f.online && !old.online ? `${f.name} в сети` : '';
-          if (text) { privateToast(text, 'neutral', {key: 'friend-' + f.id}); notify({kind: 'friend', title: 'Друг рядом', body: text, action: 'show-window'}); }
-        }
-      });
-    }
+    if (event === 'friends-changed') return refresh();
     if (event==='open-profile')return openCard(data);
     if (event === 'open-dm') return openFriend(data.id, data.messageId);
     if (event === 'open-group') return openGroup(data.id, data.messageId);
@@ -440,12 +505,14 @@ export function createFriends({mailbox,conversations, icon, localAvatar=()=>null
   let suspended=false;
   function checkVisible() {
     const was=suspended;
-    suspended=document.hidden||document.documentElement.dataset.background==='1';
-    if(was&&!suspended)refresh();
+    suspended=paused();
+    if(suspended){clearTimeout(refreshTimer);if(!navigator.onLine)desk?.update();}
+    else if(was)refresh();
   }
   document.addEventListener('visibilitychange',checkVisible);
   window.addEventListener('veynelo-background',checkVisible);
   checkVisible();
-  setInterval(()=>{if(!suspended)refresh();},30000);
-  return {refresh, paint, accountDialog, profileDialog, openCard, openRequest, groupInfo, account: () => view.account, unreadCount: () => unread.size, isBlockedMember: id => view.blockedMembers.includes(id), friends: () => view.friends, groups: () => view.groups};
+  window.addEventListener('online',checkVisible);
+  window.addEventListener('offline',checkVisible);
+  return {refresh, paint, contacts,accountDialog, profileDialog, openCard, openRequest, groupInfo, account: () => view.account, unreadCount: () => unread.size, isBlockedMember: id => view.blockedMembers.includes(id), friends: () => view.friends, groups: () => view.groups};
 }

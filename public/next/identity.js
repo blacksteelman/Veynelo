@@ -1,5 +1,6 @@
 import {escapeText as esc} from './controls.js';
 import {icon} from './icons.js';
+import {initials} from './portrait.js';
 import {landscape} from './landscape.js';
 import {safeImageUrl,uploadFile} from '../chat-files.js';
 import {validAvatarSource} from '../avatar-storage.js';
@@ -11,7 +12,7 @@ function cover(value,id) {
 }
 export function displayPhoto(name,avatar) {
   return validAvatarSource(avatar)?`<img loading="lazy" decoding="async" src="${esc(avatar)}" alt="">`:
-    esc(Array.from(String(name).trim()).slice(0,2).join('').toLocaleUpperCase('ru'));
+    esc(initials(name));
 }
 export function identityHead(name,card,online,room,avatar,own=false) {
   const id='vn-cover-'+(++sequence);

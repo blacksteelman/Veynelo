@@ -10,7 +10,7 @@ const names={
   minus:'Minus',sun:'Sun',play:'Play',pause:'Pause',monitorDown:'MonitorDown', pip:'PictureInPicture2', undo:'Undo2',
   switchSource:'MonitorCog',zoom:'Scan', shrink:'Minimize2',draw:'MousePointer2',crop:'Crop',close:'X',
   video:'Video', videoOff:'VideoOff',network:'Network',cloud:'Cloud',warning:'TriangleAlert',speed:'Gauge', list:'List',
-  text:'TextCursorInput',pointer:'MousePointerClick',pen:'PencilLine',contact:'Contact',at:'AtSign', chevronRight:'ChevronRight',
+  newMail:'MailBadge',text:'TextCursorInput',pointer:'MousePointerClick',pen:'PencilLine',contact:'Contact',at:'AtSign', chevronRight:'ChevronRight',
   rotate:'RotateCcw',cloudOff:'CloudOff',usersRound:'UsersRound',front:'PanelsTopLeft', xCircle:'CircleX',download:'Download',
   upload:'Upload',attach:'Paperclip',home:'House',eye:'Eye',eyeOff:'EyeOff',bell:'Bell',bellOff:'BellOff',moonStar:'MoonStar',
   sliders:'SlidersHorizontal', waves:'AudioLines', cpu:'Cpu',swatch:'SwatchBook',panel:'PanelLeft',profile:'UserRound',
