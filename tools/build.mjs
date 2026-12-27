@@ -1,0 +1,8 @@
+import {fileURLToPath} from 'node:url';
+import {join,relative} from 'node:path';
+import {inspectTree,writeBuild} from './ui-package.mjs';
+
+const root=fileURLToPath(new URL('../',import.meta.url));
+const bundle=await inspectTree(root);
+const path=process.argv.includes('--check')?null:relative(root,await writeBuild(join(root,'dist'),bundle));
+console.log(JSON.stringify({...bundle.report,path},null,2));

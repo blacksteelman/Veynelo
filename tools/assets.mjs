@@ -68,7 +68,9 @@ for(const file of await readdir(virtual+'/dist/esm')) {
 
 // Preserve the complete original list (including versioned aliases and licences).
 const manifest = 'public/assets-v17.json';
-const entries = new Set(JSON.parse(await readFile(manifest,'utf8')));
+// Start with the shipped URLs, not yesterday's generated output. Local files
+// deleted between builds must not remain in the next service worker.
+const entries = new Set(JSON.parse(await readFile('tools/source/stock-assets.json','utf8')));
 for (const dir of ['next','vendor/fonts','vendor/fluent','vendor/virtual']) {
   for (const file of await readdir('public/'+dir,{recursive:true,withFileTypes:true})) {
     if (!file.isFile() || !/\.(?:js|css|svg|woff2|webp|json)$/.test(file.name)) continue;
@@ -77,7 +79,6 @@ for (const dir of ['next','vendor/fonts','vendor/fluent','vendor/virtual']) {
 }
 const files=[...entries].sort();
 const contents=JSON.stringify(files)+'\n';
-await writeFile(manifest,contents);
 
 // An independent revision for the NEXT UI. API and native manifest versions
 // remain 17.0.41. Never hash/cache personal data, API calls or OTA payloads.
@@ -102,8 +103,9 @@ if(!block.test(worker))throw Error('Worker shell fence missing');
 const template=worker.replace(block,'');
 const revision=createHash('sha256').update(template).update(contents).update(hashes.join('')).digest('hex').slice(0,20);
 const generated=`/* generated-shell */
-const CACHE = 'voxora-v17.0.41-next.1-${revision}';
+const CACHE = 'voxora-v${version}-${revision}';
 const FILES_HASH = '${integrity(contents)}';
 const HASHES = ${JSON.stringify(hashes,null,2)};
 /* end-shell */`;
+await writeFile(manifest,contents);
 await writeFile('public/sw.js',worker.replace(block,generated));
