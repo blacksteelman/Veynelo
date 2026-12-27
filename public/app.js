@@ -829,18 +829,38 @@ const pendingAddress=addressRecovery({
   blocked:addressBlocked,toast:showToast,
   attempt:()=>upgradeAtStartup({page:location,desktop:window.voxoraDesktop,busy:addressBlocked})
 });
+let manualRefresh=false;
 async function refreshClientBuild() {
-  if (updateBlocked()) {
-    showToast(updateHoldText(updateReason()),'neutral');
-    reloadWhenFree();return;
-  }
-  try {
-    const registrations = await navigator.serviceWorker?.getRegistrations?.() || [];
-    await Promise.all(registrations.map(reg => reg.update().catch(() => {})));
-    // The worker atomically activates its complete shell. Never evict
-    // working caches while checking for updates on an unstable network.
-  } catch { showToast('Не удалось проверить обновление интерфейса','warn');return; }
-  reloadWhenFree();
+  if(manualRefresh||reloadTimer)return;
+  manualRefresh=true;
+  if(updateBlocked())showToast(updateHoldText(updateReason()),'neutral');
+  const check=async()=>{
+    if(reloadTimer){manualRefresh=false;return;}
+    // Wait before downloading a large shell requested during a call.
+    if(shellBusy()){setTimeout(check,2500);return;}
+    try {
+      const reg=await navigator.serviceWorker?.getRegistration?.();
+      if(!reg?.active || !navigator.serviceWorker.controller){reloadWhenFree();return;}
+      if(!reg.installing&&!reg.waiting)await reg.update();
+      // register.update() can resolve before install verifies the last asset.
+      // Only controllerchange may request a restart under a live controller.
+      const installing=reg.installing;
+      if(installing){
+        showToast('Проверяем файлы новой версии…','neutral');
+        const changed=()=>{
+          if(installing.state==='installing')return;
+          installing.removeEventListener('statechange',changed);
+          if(installing.state==='redundant'&&!reg.waiting)
+            showToast('Не удалось получить все файлы. Текущая версия сохранена.','warn');
+        };
+        installing.addEventListener('statechange',changed);
+        changed();
+      }else if(reg.waiting)showToast('Обновление готово. Заверши работу в других окнах VEYNELO.','neutral');
+      else if(!reloadTimer)showToast('На сервере пока нет новой сборки интерфейса.','neutral');
+    }catch {showToast('Не удалось проверить обновление интерфейса','warn');}
+    finally {manualRefresh=false;}
+  };
+  return check();
 }
 
 function changeListenFirst(value){
