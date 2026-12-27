@@ -405,3 +405,26 @@
     #vnVideoReport>header {padding-block:2px!important}
   }
 }
+
+/* Single video slot. Source selector lives outside the scrolling settings. */
+@layer vn-responsive {
+  .screen-options-modal:has(.vn-projection)>header>div {min-width:0!important;display:flex!important;align-items:center!important;flex-wrap:wrap!important;column-gap:20px!important;row-gap:5px!important;flex:1!important}
+  .screen-options-modal:has(.vn-projection)>header>div p {flex-basis:100%!important;max-width:100%!important}
+  .screen-options-modal #vnSourceKind[hidden],
+  .screen-options-modal:not(.with-camera) :is([data-profiles=camera],.vn-camera-device),
+  .screen-options-modal.with-camera :is([data-profiles=screen],.vn-display-audio) {display:none!important}
+  .screen-options-modal #vnSourceKind[inert] {opacity:.64!important}
+  .vn-projection .vn-camera-device .feature-field {grid-column:1/-1!important}
+  .vn-camera-device .vn-pick-one {min-width:0!important}
+  .vn-camera-device .vn-pick-one select {text-overflow:ellipsis!important;max-width:100%!important}
+  .vn-camera-device #vnCameraNote {font:440 var(--vn-sm)/1.4 var(--vn-ui)!important;margin:10px 0 0!important;color:var(--vn-muted)!important;text-wrap:pretty!important}
+  .vn-camera-device:has([aria-invalid=true]) #vnCameraNote {color:var(--vn-danger)!important}
+  @media(max-width:550px) {
+    .screen-options-modal:has(.vn-projection)>header>div {column-gap:12px!important}
+    .screen-options-modal:has(.vn-projection)>header>div #vnSourceKind {order:2!important}
+  }
+  @media(max-height:540px) {
+    .screen-options-modal:has(.vn-projection)>header {padding-block:9px!important}
+    .screen-options-modal:has(.vn-projection)>header>div p {font-size:var(--vn-note)!important;margin:0!important}
+  }
+}

@@ -64,13 +64,13 @@ function reportHtml(s) {
   if (sending) rows.push(['Лимит сети',fmt(s.availableKbps,' кбит/с')],['Вход',fmt(s.inputFps,' кадр/с',1)]);
   else rows.push(['Буфер',fmt(s.bufferMs,' мс',1)],['Пропуски декодера',fmt(s.totalDropped)],
     ['Пропуски плеера',fmt(s.playerDropped)],['Захват → показ',fmt(s.latencyMs,' мс')],
-    ['Замирания',[
+    ['Паузы WebRTC',[
       fmt(s.freezes),Number.isFinite(s.frozenMs)?fmt(s.frozenMs/1000,' с',2):''
     ].filter(Boolean).join(' · ')]);
   const efficient=s.powerEfficient===true?'Энергоэффективный режим':'';
   const info=[codecName(s),s.implementation,efficient,limitation(s)].filter(Boolean).join(' · ');
   return `<small data-report-codec>${esc(info)}</small>
-    <dl>${rows.map(([title,value])=>`<div><dt>${title}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
+    <dl>${rows.map(([title,value])=>`<div${title==='Паузы WebRTC'?' title="Длинные интервалы между кадрами. Счётчик браузера может расти и при показе неподвижного окна."':''}><dt>${title}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
 }
 
 export function createVideoMonitor({state,stream,profile,paused,onBudget,onCpu}) {

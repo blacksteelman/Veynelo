@@ -1,3 +1,4 @@
+import {cameraError} from './camera.js';
 import {icon} from './icons.js';
 import {reveal} from './move.js';
 
@@ -46,7 +47,7 @@ export function processMarkup(){
   </section>`;
 }
 
-export function bindCaptureReview({view,read,onPreview,onStart,windows,cleanup,valid}){
+export function bindCaptureReview({view,read,onPreview,onStart,onCamera,windows,cleanup,valid,selector,replaceCamera}){
   const root=view.wrap,find=s=>root.querySelector(s);
   const panel=find('.vn-screen-check'),config=find('.vn-projection'),hint=find('header p');
   const main=find('[data-screen-start]'),check=find('[data-screen-review]');
@@ -55,7 +56,9 @@ export function bindCaptureReview({view,read,onPreview,onStart,windows,cleanup,v
   const message=hint.textContent;
   let stream=null,chosen=null,loading=false,windowCycle=0,closed=false,staged=null;
   const current=()=>!closed&&root.isConnected&&valid();
-  const audioChosen=()=>!process||!sound.checked||!!app.value;
+  const tabs=find('#vnSourceKind');
+  const camera=()=>read().source==='camera';
+  const audioChosen=()=>camera()?selector.enabled():!process||!sound.checked||!!app.value;
   const heading=(line,problem=false)=>{
     hint.classList.toggle('is-error',problem);
     hint.textContent=line;
@@ -66,16 +69,20 @@ export function bindCaptureReview({view,read,onPreview,onStart,windows,cleanup,v
     const active=stream?.getVideoTracks()[0];
     const firstFrame=active?.readyState==='live'&&!active.muted&&thumb.readyState>=2&&thumb.videoWidth>0;
     main.disabled=loading||!audioChosen()||(review&&!firstFrame);
-    check.disabled=loading||!audioChosen();
-    check.hidden=!onPreview;
+    check.disabled=loading||(!stream&&!audioChosen());
+    check.hidden=camera()?!review:!onPreview;
+    if(tabs){
+      tabs.hidden=review;
+      tabs.inert=loading;
+    }
     if(review){
       wait.hidden=firstFrame;
       const ratio=thumb.videoWidth/thumb.videoHeight;
       if(Number.isFinite(ratio)&&ratio>0)thumb.parentNode.style.setProperty('--monitor-aspect',Math.min(2.39,Math.max(.86,ratio)));
       const details=active?.getSettings()||{};
-      find('[data-cap-pixels]').textContent=describeSource(details)+(firstFrame?' · '+thumb.videoWidth+' × '+thumb.videoHeight:'');
+      find('[data-cap-pixels]').textContent=(camera()?'Камера':describeSource(details))+(firstFrame?' · '+thumb.videoWidth+' × '+thumb.videoHeight:'');
       const audio=stream.getAudioTracks().some(t=>t.readyState==='live'&&t.enabled);
-      const text=chosen?.audioWindow?'Звук · '+chosen.audioWindow.name:
+      const text=camera()?'Микрофон звонка отдельно':chosen?.audioWindow?'Звук · '+chosen.audioWindow.name:
         audio?'Звук источника включён':chosen.audio?'У источника нет звука':'Без звука источника';
       const label=find('[data-cap-audio]');
       label.textContent=label.title=text;
@@ -119,11 +126,14 @@ export function bindCaptureReview({view,read,onPreview,onStart,windows,cleanup,v
     panel.hidden=!visible;config.hidden=visible;
     const output=find('[data-vn-cap]');
     output.hidden=visible;
-    main.innerHTML=(visible?'Начать показ':'Выбрать и показать')+' '+icon('arrow');
+    const confirm=camera()?(replaceCamera?'Заменить на паузе':'Включить в комнате'):'Начать показ';
+    main.innerHTML=(visible?confirm:camera()?'Проверить камеру':'Выбрать и показать')+' '+icon('arrow');
     check.innerHTML=visible?icon('rotate')+'<span>К настройкам</span>':icon('eye')+'<span>Предпросмотр</span>';
-    root.querySelector('h3').textContent=visible?'Проверь, что увидят участники':'Демонстрация экрана';
+    root.querySelector('h3').textContent=visible?'Проверь кадр':replaceCamera?'Сменить источник':tabs?'Трансляция':'Демонстрация экрана';
     root.querySelector('.screen-options-modal').classList.toggle('is-reviewing',visible);
-    heading(visible?'Передача начнётся после нажатия «Начать показ». Микрофон работает отдельно.':message);
+    heading(replaceCamera?'Трансляция на паузе. После замены нажми «Продолжить» в плеере.':
+      visible?`Участники увидят видео после нажатия «${confirm}».`:
+      camera()?'Сначала проверь кадр у себя. Для передачи видео нужно подтверждение.':message);
     sync();
   }
   function clear(keep=false){
@@ -136,18 +146,21 @@ export function bindCaptureReview({view,read,onPreview,onStart,windows,cleanup,v
     clear();config.inert=false;show(false);
     if(problem)heading(problem,true);
     reveal(config,'panel');
-    check.focus({preventScroll:true});
+    if(camera())void selector.refresh();
+    (camera()?main:check).focus({preventScroll:true});
   }
   async function inspect(){
-    if(!current()||loading||!audioChosen()||!onPreview)return;
+    if(!current()||loading)return;
     if(stream){back();return;}
+    const ask=camera()?onCamera:onPreview;
+    if(!audioChosen()||!ask)return;
     loading=true;sync();config.inert=true;
     find('[data-feature-close]').focus({preventScroll:true});
-    heading('Выбери источник в системном окне. Изображение появится только у тебя.');
+    heading(camera()?'Разреши доступ к камере. Сейчас кадр виден только тебе.':'Выбери источник в системном окне. Изображение появится только у тебя.');
     const options=settings();
     let requested;
     try{
-      const candidate=requested=await onPreview(options);
+      const candidate=requested=await ask(options);
       const video=candidate?.getVideoTracks()[0];
       if(!current()||video?.readyState!=='live'){
         for(const t of candidate?.getTracks()||[])t.stop();
@@ -172,7 +185,7 @@ export function bindCaptureReview({view,read,onPreview,onStart,windows,cleanup,v
       if(current()&&stream===candidate)sync();
     }catch(e){
       if(!current()||(requested&&stream!==requested))return;
-      const note=e.name==='NotAllowedError'?'Выбор отменён или доступ к экрану запрещён. Ничего не передаётся.':
+      const note=camera()?cameraError(e):e.name==='NotAllowedError'?'Выбор отменён или доступ к экрану запрещён. Ничего не передаётся.':
           'Не удалось открыть источник. Проверь разрешения и повтори выбор.';
       if(stream)back(note);else heading(note,true);
     }finally{
@@ -185,16 +198,23 @@ export function bindCaptureReview({view,read,onPreview,onStart,windows,cleanup,v
   check.onclick=inspect;
   main.onclick=()=>{
     if(!current()||loading||main.disabled||!audioChosen())return;
+    if(camera()&&!stream)return inspect();
     if(stream&&stream.getVideoTracks()[0]?.readyState!=='live')return back('Захват завершён.');
     const next=stream,options=chosen||settings();
     clear(true);view.close();
     onStart(options,next);
   };
+  function privatePreview(){
+    if(document.hidden&&(loading||stream)&&camera())view.close();
+  }
+  document.addEventListener('visibilitychange',privatePreview);
   window.addEventListener('pagehide',view.close);
   view.setCleanup(()=>{
     closed=true;windowCycle++;
+    document.removeEventListener('visibilitychange',privatePreview);
     window.removeEventListener('pagehide',view.close);
     clear();cleanup();
   });
   show(false);
+  return {sync,reset:()=>show(false),idle:()=>!loading&&!stream&&current()};
 }

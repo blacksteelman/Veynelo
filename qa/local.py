@@ -27,7 +27,7 @@ def make_speech(path):
         '-af','apad=pad_dur=1,aresample=48000','-ac','1','-c:a','pcm_s16le',str(path)], check=True)
 
 @contextmanager
-def browser(speech=True):
+def browser(speech=True,*,camera=None):
     with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
         flags = ['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream',
                  '--disable-background-networking','--autoplay-policy=no-user-gesture-required',
@@ -35,6 +35,8 @@ def browser(speech=True):
         rate=os.getenv('QA_CHROMIUM_FPS','')
         if rate in ('30','60'):
             flags[0]+='=fps='+rate
+        if camera is not None:
+            flags.append('--use-file-for-fake-video-capture='+str(Path(camera).resolve(strict=True)))
         if speech:
             wav = Path(folder)/'fixture.wav'
             (speech if callable(speech) else make_speech)(wav)

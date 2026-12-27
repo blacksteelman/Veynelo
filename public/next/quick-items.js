@@ -24,7 +24,7 @@ export function quickItems(ctx){
       'Голоса, трансляция и звуковые эффекты',run.deafen,
       {keys:keys.deafen,tags:'deafen заглушить наушники',verb:sound?'Включить':'Выключить'});
     add('action','link','Пригласить друзей','Поделиться ссылкой на комнату',run.invite,{keys:keys.invite});
-    if(run.share)add('action','screenLink','Показать экран','Выбрать окно или монитор и настроить звук',run.share,
+    if(run.share)add('action','screenLink','Экран или камера','Выбрать окно, монитор или камеру и настроить звук',run.share,
       {tags:'запустить трансляцию демонстрацию видео'});
     add('action','keyboard',state.ptt?'Выключить PTT':'Включить PTT','Говорить по нажатию клавиши',run.ptt,
       {tags:'рация push to talk',verb:state.ptt?'Выключить':'Включить'});

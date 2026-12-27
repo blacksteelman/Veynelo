@@ -1,5 +1,7 @@
 import {encoderNote} from './encoder-guide.js';
 import {reviewMarkup,processMarkup,bindCaptureReview} from './capture-review.js';
+import {bindCamera,cameraAvailable} from './camera.js';
+import {bindSegments,segments} from './segments.js';
 import {icon} from './icons.js';
 import {escapeText as esc} from './controls.js';
 
@@ -11,6 +13,19 @@ const modes=[
   ['leaf','Экономия',720,30,'detail'],
   ['zoom','Высокая чёткость',1440,60,'detail'],
 ];
+const cameraModes=[
+  ['video','Видеозвонок',720,30,'motion'],
+  ['leaf','Экономия',480,30,'motion'],
+  ['zoom','Студия',1080,30,'detail'],
+  ['speed','Движение',720,60,'motion']
+];
+function presets(entries,type){
+  return `<div class="screen-presets" data-profiles="${type}" data-slot="toggle-group">
+    ${entries.map(([glyph,label,h,fps,hint])=>`<button type="button" data-${type}-preset="${h},${fps},${hint}" aria-pressed="false">
+      <span data-icon="inline-start">${icon(glyph)}</span><span><b>${label}</b><small>${h}p · ${fps} кадр/с</small></span>${icon('check')}
+    </button>`).join('')}
+  </div>`;
+}
 const option = ([value,name]) => `<option value="${value}">${esc(name)}</option>`;
 const select = (name,title,entries) => `<label class="feature-field" data-slot="field"><span>${title}</span>
   <span class="vn-pick-one"><select data-screen-${name}>${entries.map(option).join('')}</select>${icon('chevron')}</span></label>`;
@@ -30,11 +45,8 @@ export function projectionForm({desktop,capability,codecs,heights}) {
       toggle('Разрешить звук системы или окна','Если браузер поддерживает этот режим, зрители могут услышать звонок и уведомления.','system-audio');
   return `<div class="feature-body vn-projection">
     <fieldset class="vn-profiles"><legend>Профиль передачи <span data-vn-manual hidden>Вручную</span></legend>
-      <div class="screen-presets" data-slot="toggle-group">
-        ${modes.map(([glyph,label,h,fps,hint])=>`<button type="button" data-screen-preset="${h},${fps},${hint}" aria-pressed="false">
-           <span data-icon="inline-start">${icon(glyph)}</span><span><b>${label}</b><small>${h}p · ${fps} кадр/с</small></span>${icon('check')}
-        </button>`).join('')}
-      </div>
+      ${presets(modes,'screen')}
+      ${presets(cameraModes,'camera')}
     </fieldset>
     <div class="vn-source-fields">
       <fieldset data-slot="field-group">
@@ -46,6 +58,13 @@ export function projectionForm({desktop,capability,codecs,heights}) {
           ${select('codec','Кодек',codecs.map(([name])=>[name,({auto:'Авто',H264:'H.264',H265:'HEVC'})[name]||name]))}
         </div>
         <p class="vn-codec-note"></p>
+      </fieldset>
+      <fieldset data-slot="field-group" class="vn-camera-device">
+        <legend>Устройство</legend>
+        <div class="screen-config-grid">
+          ${select('camera','Камера',[['','По умолчанию']])}
+        </div>
+        <p id="vnCameraNote" role="status">Микрофон звонка работает отдельно.</p>
       </fieldset>
       <fieldset data-slot="field-group" class="vn-display-audio"><legend>Аудио</legend>${audio}${selectable?processMarkup():''}</fieldset>
     </div>
@@ -61,7 +80,7 @@ export function projectionForm({desktop,capability,codecs,heights}) {
   </footer>`;
 }
 
-export function setupProjection({view,profile,codec,calculate,encoders,onStart,onPreview,windows,cleanup,valid}) {
+export function setupProjection({view,profile,codec,calculate,encoders,onStart,onPreview,onCamera,windows,cleanup,valid,replaceCamera=false}) {
   const root=view.wrap;
   const pick=name=>root.querySelector(`[data-screen-${name}]`);
   const audio=root.querySelector('[data-share-audio]');
@@ -76,18 +95,33 @@ export function setupProjection({view,profile,codec,calculate,encoders,onStart,o
     const control=pick(key);
     if ([...control.options].some(o=>o.value===String(value))) control.value=String(value);
   }
+  const modal=root.querySelector('.screen-options-modal');
+  const available=Boolean(onCamera&&cameraAvailable());
+  let camera=replaceCamera;
+  if(available&&!replaceCamera){
+    root.querySelector('h3').insertAdjacentHTML('afterend',segments('vnSourceKind','Источник видео',
+      [['display','Экран','screen'],['camera','Камера','video']],'display'));
+  }
+  const tabs=root.querySelector('#vnSourceKind');
+  const remembered={camera:{quality:720,fps:30,priority:'motion',codec:'auto'}};
   const read=()=>({
+    source:camera?'camera':'display',
+    ...(camera?{deviceId:pick('camera').value}:{}),
     quality:Number(pick('quality').value),fps:Number(pick('fps').value),
     priority:pick('priority').value,codec:pick('codec').value,
-    audio:audio.checked,systemAudio:audio.checked && Boolean(system?.checked)
+    audio:!camera&&audio.checked,systemAudio:!camera&&audio.checked && Boolean(system?.checked)
   });
-  const presets=[...root.querySelectorAll('[data-screen-preset]')];
+  const presets=[...root.querySelectorAll('[data-screen-preset],[data-camera-preset]')];
+  const preset=b=>b.dataset.screenPreset||b.dataset.cameraPreset;
+  const device=pick('camera');
+  device.setAttribute('aria-describedby','vnCameraNote');
+  const selector=bindCamera(device,root.querySelector('#vnCameraNote'),()=>review.sync());
   let query=0;
   function show() {
     if (!root.isConnected) return;
     const opts=read(),out=calculate(opts);
     for (const b of presets) {
-      const match=[opts.quality,opts.fps,opts.priority].join(',')===b.dataset.screenPreset;
+      const match=camera===b.hasAttribute('data-camera-preset')&&[opts.quality,opts.fps,opts.priority].join(',')===preset(b);
       b.setAttribute('aria-pressed',String(match));
     }
     root.querySelector('[data-vn-manual]').hidden=presets.some(b=>b.getAttribute('aria-pressed')==='true');
@@ -102,14 +136,31 @@ export function setupProjection({view,profile,codec,calculate,encoders,onStart,o
       <small>До ${String(rate).replace('.',',')} Мбит/с на участника</small>`;
   }
   presets.forEach(b=>b.onclick=()=>{
-    const [size,fps,hint]=b.dataset.screenPreset.split(',');
+    const [size,fps,hint]=preset(b).split(',');
     pick('quality').value=size;
     pick('fps').value=fps;
     pick('priority').value=hint;
     show();
   });
   for (const key of Object.keys(fields)) pick(key).addEventListener('change',show);
-  bindCaptureReview({view,read,onPreview,onStart,windows,cleanup,valid});
+  function change(source){
+    if(!review.idle())return;
+    const values=remembered[camera?'camera':'display']={};
+    for(const key of Object.keys(fields))values[key]=pick(key).value;
+    camera=source==='camera';
+    modal.classList.toggle('with-camera',camera);
+    for(const [key,value] of Object.entries(remembered[source]))pick(key).value=String(value);
+    selector.enable(camera);
+    review.reset();
+    show();
+  }
+  if(replaceCamera){
+    modal.classList.add('with-camera');
+    selector.enable(true);
+  }
+  const review=bindCaptureReview({view,read,onPreview,onStart,onCamera,windows,selector,valid,replaceCamera,
+    cleanup(){selector.enable(false);cleanup();}});
+  bindSegments(tabs,change);
   show();
 }
 
@@ -117,7 +168,7 @@ export function playerButtons(slot) {
   const names=[
     ['fullscreen',slot.classList.contains('screen-expanded')?'smaller':'expand','На весь экран'],
     ['mini','pip','Мини-плеер'],['draw','draw','Указка'],
-    ['more-toggle','more','Ещё'],['fit','zoom'],['pip','pip'],['economy','leaf'],['source-change','switchSource'],
+    ['more-toggle','more','Ещё'],['fit','zoom'],['pip','pip'],['economy','leaf'],['source-change','switchSource'],['camera','video'],
     ['region','crop'],['marks-allow','pen'],['shot','snap'],['shot-chat','chat'],['popout','front']
   ];
   for (const [name,glyph,short] of names) {

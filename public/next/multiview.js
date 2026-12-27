@@ -31,7 +31,7 @@ const sync=(video,stream,paused)=>{
 const placeKey=node=>node.dataset.share;
 const allCells=box=>[...box.querySelectorAll('[data-share]')];
 
-export function createMultiview(slot,{streamFor,activate}){
+export function createMultiview(slot,{streamFor,activate,selfName=()=>'Твой экран'}){
   const tabs=slot.querySelector('[data-screen-tabs]');
   const stage=slot.querySelector('.screen-video-wrap');
   const side=slot.querySelector('[data-screen-side-list]');
@@ -89,7 +89,7 @@ export function createMultiview(slot,{streamFor,activate}){
   }
   for(const type of ['waiting','emptied','playing','loadeddata','pause','error'])
     picture.addEventListener(type,stateOfPlayer,{signal:events.signal});
-  const name=p=>p.id===mine?'Твой экран':p.name;
+  const name=p=>p.id===mine?selfName():p.name;
   const show=id=>{
     if(!owners.some(p=>p.id===id))return;
     activate(id);

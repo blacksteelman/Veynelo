@@ -1,4 +1,5 @@
 import {createEncoderGuide,encoderOrder} from './next/encoder-guide.js';
+import {cameraAvailable,cameraTrack,requestLocalCamera,takeCamera} from './next/camera.js';
 import {uniqueWindows} from './next/capture-review.js';
 import {programVolume,readVolume,readShare} from './next/screen-preferences.js';
 import {createMultiview} from './next/multiview.js';
@@ -232,6 +233,8 @@ function counted(value,one,few,many){const n=Math.abs(value),last=n%10;return `$
 export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=()=>{},esc, icon, api, auth, changeRoom, memberKey, showToast, openMicrophone, addSpeechTransceiver, audioBitrateTarget, renderLobby, switchRoomSession, handleRoomDeleted, refreshParticipantGrid, captureScreen = null,routeOutput,sendSignal=null,shareImage=null}) {
   let directory = [], directoryError = '', directoryBusy = false, directoryLoaded = false, micClose = null, screenEpoch = 0;
   let screenStream = null, screenBusy = false;
+  const ownCamera=()=>cameraTrack(screenStream?.getVideoTracks()[0]);
+  const ownSource=()=>ownCamera()?'Твоя камера':'Твой экран';
   const screenUpdates = new Map();
   const gate=createShareGate();
   const failedRoutes=new WeakMap();
@@ -1030,34 +1033,68 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
   }
   function watchCapture(track) {
     stopBlackWatch?.();
+    stopBlackWatch=null;
+    if(cameraTrack(track))return;
     stopBlackWatch = watchBlackCapture(track, () => showToast('Картинка трансляции чёрная. Игры в полноэкранном режиме часто не захватываются окном: нажми «Сменить окно» и выбери экран целиком или переключи игру в режим «Окно без рамки».', 'warn'));
   }
   function sourceEnded(track) {
     if (!screenStream?.getTracks().includes(track) && rawTrack !== track) return;
-    showToast('Захват экрана завершён — трансляция остановлена.', 'neutral', {key: 'screen-source'});
+    showToast(cameraTrack(track)?'Камера отключилась. Трансляция остановлена.':'Захват экрана завершён. Трансляция остановлена.', 'neutral', {key: 'screen-source'});
     void stopScreen();
   }
   // A viewer asked for less traffic (or back to full quality): only their own stream changes.
   function setViewerPreference(peerId,value){const link=state.peers.get(peerId);if(!link)return;link.screenPrefer=value==='low'?'low':'';if(screenStream)configureScreenSender(link).catch(()=>{});}
 
-  async function changeScreenSource() {
-    if (!screenStream || screenBusy || changingAudio || gate.pending() || state.phase !== 'room') return false;
+  async function previewCamera(options){
+    const profile=screenQualityProfile(options);
+    const stream=await requestLocalCamera(profile,options.deviceId);
+    await applyCaptureLimit(stream.getVideoTracks()[0],profile);
+    return stream;
+  }
+  // No preview on an outgoing monitor/window capture. Pause programme sound
+  // as well and require a separate gesture to resume, even after Cancel.
+  async function replaceWithCamera(){
+    const active=screenStream;
+    if(!active||screenBusy||changingAudio||gate.pending()||sourcePickerClose||!cameraAvailable())return;
+    if(!screenPaused)await togglePause();
+    if(active!==screenStream || !screenPaused || gate.pending() || screenBusy || sourcePickerClose)return;
+    const sessionId=state.selfId,epoch=screenEpoch;
+    const valid=()=>state.phase==='room'&&state.selfId===sessionId&&screenEpoch===epoch&&screenStream===active&&screenPaused&&!screenBusy;
+    const canSend=new Set((globalThis.RTCRtpSender?.getCapabilities?.('video')?.codecs||[]).map(c=>c.mimeType.split('/')[1].toUpperCase()));
+    const content=projectionForm({heights:SCREEN_HEIGHTS,codecs:SCREEN_CODECS.filter(([id])=>id==='auto'||canSend.has(id))});
+    const view=modal('screen-options-modal','Сменить источник','Трансляция на паузе.',content);
+    sourcePickerClose=view.close;
+    const cleanup=()=>{
+      if(sourcePickerClose===view.close)sourcePickerClose=null;
+      if(valid())refreshScreenStage();
+    };
+    setupProjection({view,profile:ownCamera()?screenWanted:screenQualityProfile({quality:720,fps:30,priority:'motion'}),
+      codec:ownCamera()?screenCodec:'auto',calculate:screenQualityProfile,encoders,replaceCamera:true,
+      onCamera:previewCamera,onStart:(options,stream)=>changeScreenSource(stream,options),cleanup,valid});
+  }
+
+  async function changeScreenSource(approved=null,cameraOptions=null) {
+    if (!screenStream || screenBusy || changingAudio || gate.pending() || sourcePickerClose || state.phase !== 'room' ||
+        (cameraOptions&&(!screenPaused||!takeCamera(approved))) || (approved&&!cameraOptions)){
+      releaseCapture(approved);return false;
+    }
     const current = screenOperation();
     const active=screenStream, old=active.getVideoTracks()[0];
     const oldAudio=active.getAudioTracks()[0];
-    const mode=oldAudio?.enabled || gate.resumeSound(oldAudio) ? captureAudioMode : 'none';
+    const mode=!cameraOptions&&(oldAudio?.enabled || gate.resumeSound(oldAudio)) ? captureAudioMode : 'none';
+    const target=cameraOptions?screenQualityProfile(cameraOptions):screenQuality;
     const browserSound=['system','tab'].includes(mode);
     const options={quality:screenWanted?.height||screenQuality.height,fps:screenWanted?.fps||screenQuality.fps,
       priority:screenQuality.priority,codec:screenCodec,audio:browserSound,systemAudio:mode==='system'};
-    let candidate=null, adopted=false;
+    let candidate=approved, adopted=false;
     try {
-      candidate=captureScreen ? await captureScreen(options) : window.voxoraDesktop?.getScreenSources
+      candidate ||= captureScreen ? await captureScreen(options) : window.voxoraDesktop?.getScreenSources
         ? await pickDesktopScreen(options,current) : await navigator.mediaDevices.getDisplayMedia(screenCaptureOptions(options));
       const next=candidate?.getVideoTracks()[0];
       if (!current() || next?.readyState!=='live') return false;
-      await applyCaptureLimit(next,screenQuality);
+      if(!cameraOptions)await applyCaptureLimit(next,target);
       if (!current() || next.readyState!=='live') return false;
-      next.contentHint=screenQuality.priority;
+      next.contentHint=target.priority;
       next.enabled=!screenPaused;
       // The prior application cannot continue to be heard over a different window.
       // Native process isolation is bound to the previous source. Never silently
@@ -1091,6 +1128,11 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
       if(screenPaused)gate.replacePausedSound(sound);
       if (sound) { active.addTrack(sound); watchAudio(active,sound); }
       captureAudioMode=sound?mode:'none';
+      if(cameraOptions){
+        screenQuality=screenWanted=target;
+        screenCodec=cameraOptions.codec;
+        activeCodecs=encoderOrder(target.priority,encoders.peek(target));
+      }
       adopted=true;
       watchCapture(next);
       screenMonitor.start();
@@ -1100,6 +1142,10 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
       if (!current()) return false;
       void publishScreen(auth(),{active:true,audio:Boolean(sound?.enabled),paused:screenPaused,marks:own?.screenMarks!==false})
         .catch(()=>showToast('Не удалось обновить статус звука трансляции','warn'));
+      if(cameraOptions){
+        showToast('Камера выбрана. Для передачи видео нажми «Продолжить показ».','neutral',{key:'screen-source'});
+        return true;
+      }
       const lost=mode!=='none' && !sound;
       showToast(lost?'Источник изменён. Для нового окна заново выбери звук.':'Источник трансляции изменён',lost?'warn':'good',{key:'screen-source'});
       return true;
@@ -1213,7 +1259,7 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
     const cleanup=()=>{if(sourcePickerClose===view.close)sourcePickerClose=null;};
     sourcePickerClose=view.close;
     setupProjection({view,profile:screenQualityProfile(latest),codec,calculate:screenQualityProfile,encoders,
-      onStart:startScreen,onPreview:canInspect?inspect:null,windows:()=>desktop.getApplicationAudioWindows(),cleanup,valid});
+      onStart:startScreen,onCamera:previewCamera,onPreview:canInspect?inspect:null,windows:()=>desktop.getApplicationAudioWindows(),cleanup,valid});
   }
   async function selectProcessAudio(current) {
     const bridge = window.voxoraDesktop;
@@ -1236,6 +1282,11 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
     });
   }
   async function startScreen(options={},approved=null) {
+    const camera=options.source==='camera';
+    if(camera&&(!takeCamera(approved)||options.audio||options.systemAudio)){
+      releaseCapture(approved);
+      showToast('Не удалось включить камеру. Проверь кадр ещё раз.','warn');return;
+    }
     if(screenStream||screenBusy||state.phase!=='room'){releaseCapture(approved);return;}
     if(!approved&&!captureScreen&&!navigator.mediaDevices?.getDisplayMedia){showToast('На этом устройстве можно смотреть трансляции, но запуск захвата экрана недоступен.','warn');return;}
     if([...state.participants.values()].filter(peer=>peer.screenSharing&&peer.id!==state.selfId).length>=3){releaseCapture(approved);showToast('В комнате уже три трансляции. Дождись, пока одна закончится.','warn');return;}
@@ -1247,7 +1298,7 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
       // Do not await capabilities before getDisplayMedia: keep user activation.
       void encoders.check(screenQuality);
       if(SCREEN_CODECS.some(([id])=>id===options.codec))screenCodec=options.codec;
-      try{localStorage.setItem(SCREEN_STORE,JSON.stringify({quality:screenQuality.height,fps:screenQuality.fps,priority:screenQuality.priority,codec:screenCodec}));}catch{}
+      if(!camera)try{localStorage.setItem(SCREEN_STORE,JSON.stringify({quality:screenQuality.height,fps:screenQuality.fps,priority:screenQuality.priority,codec:screenCodec}));}catch{}
       const shell=window.voxoraDesktop;
       const processAudio=Boolean(options.audio&&shell?.getApplicationAudioWindows);
       const stream=candidate ||= captureScreen ? await captureScreen(options) : shell?.getScreenSources ? await pickDesktopScreen(options, current) :
@@ -1261,7 +1312,7 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
       }
       track.contentHint = screenQuality.priority;
       track.onended = () => {if(current()&&candidate===stream)sourcePickerClose?.();};
-      if (!await applyCaptureLimit(track,screenQuality) && current()) {
+      if (!camera&&!await applyCaptureLimit(track,screenQuality) && current()) {
         showToast('Захват ограничен возможностями источника. Проверяем размер при передаче.', 'neutral');
       }
       if (!current()) return;
@@ -1317,7 +1368,7 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
       screenMonitor.start();
       watchCapture(track);
       refreshParticipantGrid();
-      showToast(hasAudio ? 'Экран и звук передаются участникам' : options.audio ? 'Экран передаётся без звука: источник не предоставил аудиодорожку.' : 'Экран передаётся участникам комнаты', options.audio && !hasAudio ? 'warn' : 'good');
+      showToast(camera?'Камера включена в комнате':hasAudio ? 'Экран и звук передаются участникам' : options.audio ? 'Экран передаётся без звука: источник не предоставил аудиодорожку.' : 'Экран передаётся участникам комнаты', options.audio && !hasAudio ? 'warn' : 'good');
     } catch (error) {
       if (!current()) return;
       if (screenStream) void stopScreen();
@@ -1412,7 +1463,7 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
   }
   async function togglePause() {
     const stream=screenStream;
-    if(!stream||screenBusy||changingAudio||gate.pending())return;
+    if(!stream||screenBusy||changingAudio||gate.pending()||sourcePickerClose)return;
     const next=!screenPaused;
     try{
       const change=gate.transition(stream,next,{
@@ -1544,12 +1595,13 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
     if (button) {
       const live = Boolean(state.participants.get(state.selfId)?.screenSharing);
       const pending = screenBusy && !live;
-      const label = live ? 'Остановить трансляцию' : pending ? 'Отменить запуск трансляции' : 'Показать экран';
+      const label = live ? (ownCamera()?'Выключить камеру':'Остановить трансляцию') :
+        pending ? 'Отменить запуск трансляции' : cameraAvailable()?'Показать экран или включить камеру':'Показать экран';
       button.classList.toggle('active', live);
       button.setAttribute('aria-pressed', String(live));
       button.title = label;
       button.setAttribute('aria-label', label);
-      if(button.dataset.liveLabel!==label)button.innerHTML = `${pending ? '<svg class="vx-g" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8m0-8l-8 8"></path></svg>' : icon('screen')}<small>${live ? 'Остановить' : pending ? 'Отменить' : 'Экран'}</small>`;
+      if(button.dataset.liveLabel!==label)button.innerHTML = `${pending ? '<svg class="vx-g" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8m0-8l-8 8"></path></svg>' : icon(ownCamera()?'video':'screen')}<small>${live ? 'Остановить' : pending ? 'Отменить' : 'Экран'}</small>`;
       button.dataset.liveLabel=label;
       button.dataset.shareState=live?'live':pending?'pending':'idle';
     }
@@ -1618,6 +1670,7 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
       wrap.insertAdjacentHTML('beforeend','<canvas data-screen-freeze hidden></canvas><p class="screen-paused-note" hidden>Показ на паузе</p><canvas data-screen-marks></canvas><div data-screen-region-pick hidden><i></i><span>Обведи область, которую увидят зрители</span></div>');
       slot.querySelector('.screen-heading').insertAdjacentHTML('afterend','<nav class="screen-tabs" data-screen-tabs hidden aria-label="Трансляции в комнате"></nav>');
       wrap.insertAdjacentHTML('afterend','<div class="screen-side" data-screen-side-list hidden></div>');
+      add('screenCamera',()=>replaceWithCamera()).textContent='Сменить на камеру';
       add('screenDraw',()=>{drawMode=!drawMode;refreshScreenStage();});
       add('screenMarksAllow',()=>toggleMarksAllowed());
       add('screenPause',()=>togglePause());
@@ -1627,7 +1680,7 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
       add('screenPopout',()=>togglePopout(state.participants.get(stageOwner),stageOwner===state.selfId?screenStream:remoteScreens.get(stageOwner)));
       // Four things stay at hand; the rest lives in «Ещё» (the buttons keep their own hidden state — the menu only shows or hides them).
       const more=document.createElement('div');more.className='screen-more';more.dataset.screenMore='';more.hidden=true;more.setAttribute('role','menu');
-      for(const sel of ['[data-screen-fit]','[data-screen-pip]','[data-screen-economy]','[data-screen-source-change]','[data-screen-region]','[data-screen-marks-allow]','[data-screen-shot]','[data-screen-shot-chat]','[data-screen-popout]']){const b=controls.querySelector(sel);if(b){b.setAttribute('role','menuitem');more.append(b);}}
+      for(const sel of ['[data-screen-fit]','[data-screen-pip]','[data-screen-economy]','[data-screen-source-change]','[data-screen-camera]','[data-screen-region]','[data-screen-marks-allow]','[data-screen-shot]','[data-screen-shot-chat]','[data-screen-popout]']){const b=controls.querySelector(sel);if(b){b.setAttribute('role','menuitem');more.append(b);}}
       const moreToggle=document.createElement('button');moreToggle.type='button';moreToggle.dataset.screenMoreToggle='';moreToggle.setAttribute('aria-haspopup','menu');moreToggle.setAttribute('aria-expanded','false');moreToggle.textContent='Ещё';
       controls.append(moreToggle,more);
       const closeMore=()=>{
@@ -1673,6 +1726,7 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
       slot.querySelector('[data-screen-volume]').oninput=event=>setProgramVolume(event.target.value);
       slot.querySelector('[data-screen-play]').onclick=()=>{const video=slot.querySelector('video');video.play().then(()=>{slot.querySelector('[data-screen-play]').hidden=true;}).catch(()=>showToast('Браузер не разрешил воспроизведение. Проверь разрешения звука.','warn'));};
       multiview=createMultiview(slot,{
+        selfName:ownSource,
         streamFor:id=>id===state.selfId?screenStream:remoteScreens.get(id),
         activate:id=>{
           if(!state.participants.get(id)?.screenSharing)return;
@@ -1685,7 +1739,7 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
         }
       });
     }
-    slot.querySelector('[data-screen-owner]').textContent=owner.id===state.selfId?'Твой экран':owner.name;
+    slot.querySelector('[data-screen-owner]').textContent=owner.id===state.selfId?ownSource():owner.name;
     const video=slot.querySelector('.screen-video-wrap video'),stream=owner.id===state.selfId?screenStream:remoteScreens.get(owner.id);
     const isSelf=owner.id===state.selfId;
     const view=viewFor(owner.id),pip=document.pictureInPictureElement===video;
@@ -1693,12 +1747,20 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
     const fit=slot.querySelector('[data-screen-fit]');fit.textContent=view.fit==='cover'?'Вписать целиком':'Заполнить экран';fit.title=view.fit==='cover'?'Показать весь кадр без обрезки':'Заполнить область без полос: края изображения могут быть обрезаны';fit.setAttribute('aria-pressed',String(view.fit==='cover'));
     slot.classList.toggle('screen-collapsed',!view.watching);slot.classList.toggle('screen-mini',view.watching&&view.mini&&!pip&&!presentation.active());slot.classList.toggle('screen-pip',pip);
     slot.querySelector('[data-screen-watch]').textContent=view.watching?(isSelf?'Скрыть превью':'Не смотреть'):(isSelf?'Показать превью':'Смотреть');
-    slot.querySelector('[data-screen-collapsed-copy]').textContent=isSelf?'Ты продолжаешь передавать экран. Скрыто только локальное превью.':'Просмотр и звук выключены у тебя. Голосовой канал продолжает работать.';
+    slot.querySelector('[data-screen-collapsed-copy]').textContent=isSelf?(ownCamera()?'Камера включена. Скрыто только локальное превью.':'Ты продолжаешь передавать экран. Скрыто только локальное превью.'):'Просмотр и звук выключены у тебя. Голосовой канал продолжает работать.';
     slot.querySelector('[data-screen-start]').textContent=isSelf?'Показать превью':'Смотреть трансляцию';
     slot.querySelector('[data-screen-mini]').textContent=view.mini?'Вернуть в комнату':'Мини-плеер';
     {const e0=slot.querySelector('[data-screen-economy]');if(e0&&!isSelf&&sendSignal&&!view.economy&&!view.ecoAuto&&(()=>{try{return localStorage.getItem('voxora-screen-view-low')==='1';}catch{return false;}})()){view.ecoAuto=true;setTimeout(()=>e0.click(),0);}}
       const eco=slot.querySelector('[data-screen-economy]');if(eco){eco.hidden=isSelf||!sendSignal;eco.textContent=view.economy?'Полное качество':'Экономия трафика';eco.title=view.economy?'Вернуть полное разрешение':'Получать картинку в половинном разрешении — меньше трафика, остальным зрителям без изменений';eco.setAttribute('aria-pressed',String(Boolean(view.economy)));}
-    const src=slot.querySelector('[data-screen-source-change]');if(src)src.hidden=!isSelf;
+    const src=slot.querySelector('[data-screen-source-change]');
+    const cameraButton=slot.querySelector('[data-screen-camera]');
+    src.hidden=!isSelf||!(captureScreen||window.voxoraDesktop?.getScreenSources||navigator.mediaDevices?.getDisplayMedia);
+    cameraButton.hidden=!isSelf||!cameraAvailable();
+    src.disabled=cameraButton.disabled=Boolean(screenBusy||changingAudio||gate.pending()||sourcePickerClose);
+    if(isSelf){
+      src.textContent=ownCamera()?'Показать экран':'Сменить окно';
+      cameraButton.textContent=ownCamera()?'Выбрать камеру':'Сменить на камеру';
+    }
     const pipButton=slot.querySelector('[data-screen-pip]');const pipSupported=Boolean(document.pictureInPictureEnabled&&video.requestPictureInPicture);
     pipButton.textContent=pip?'Вернуть из PiP':'Картинка в картинке';pipButton.disabled=!pipSupported||!view.watching||video.readyState<1;pipButton.title=pipSupported?'Отдельное окно поверх других приложений':'Браузер не поддерживает PiP; используй мини-плеер';
     slot.querySelector('[data-screen-fullscreen]').disabled=!view.watching;onStageFullscreen();
@@ -1734,7 +1796,7 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
     const capture=stream?.getVideoTracks()[0]?.getSettings?.()||{};
     const audioStatus=slot.querySelector('[data-screen-audio-status]');
     const width=video.videoWidth||capture.width, height=video.videoHeight||capture.height;
-    const baseLabel=(owner.screenAudio?'Со звуком':'Без звука')+(width && height?' · '+width+'×'+height:'');
+    const baseLabel=(isSelf&&ownCamera()?'Микрофон отдельно':owner.screenAudio?'Со звуком':'Без звука')+(width && height?' · '+width+'×'+height:'');
     if (audioStatus.firstChild?.nodeType!==3 || audioStatus.firstChild.nodeValue!==baseLabel) audioStatus.textContent=baseLabel;
     screenMonitor.setPlayer(slot,owner.id,isSelf,view.watching);
     { const t=slot.querySelector('[data-screen-more-toggle]'),m=slot.querySelector('[data-screen-more]'); if(t&&m){ t.hidden=!view.watching; if(!view.watching)m.hidden=true; } }
@@ -1751,10 +1813,10 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
       const freeze=slot.querySelector('[data-screen-freeze]'),note=slot.querySelector('.screen-paused-note'),paused=Boolean(owner.screenPaused);
       if(paused&&freeze.hidden&&!isSelf&&view.watching&&video.srcObject===stream&&video.readyState>=2&&video.videoWidth){freeze.width=video.videoWidth;freeze.height=video.videoHeight;freeze.getContext('2d').drawImage(video,0,0);}
       if(!paused&&!freeze.hidden)freeze.width=freeze.height=0;
-      freeze.hidden=!paused||isSelf||!view.watching||!freeze.width;note.hidden=!paused;note.textContent=isSelf?'Показ и звук приостановлены':'Показ на паузе';
+      freeze.hidden=!paused||isSelf||!view.watching||!freeze.width;note.hidden=!paused;note.textContent=isSelf?(ownCamera()?'Камера на паузе':'Показ и звук приостановлены'):'Показ на паузе';
       slot.classList.toggle('screen-paused',paused);
       // Region.
-      const region=slot.querySelector('[data-screen-region]');region.hidden=!isSelf;region.textContent=screenRegion?'Показать весь экран':regionPick?'Отменить выбор области':'Показать область';region.setAttribute('aria-pressed',String(Boolean(screenRegion)));
+      const region=slot.querySelector('[data-screen-region]');region.hidden=!isSelf||ownCamera();region.textContent=screenRegion?'Показать весь экран':regionPick?'Отменить выбор области':'Показать область';region.setAttribute('aria-pressed',String(Boolean(screenRegion)));
       slot.querySelector('[data-screen-region-pick]').hidden=!(isSelf&&regionPick&&view.watching);
       // Snapshot and the window of its own.
       slot.querySelector('[data-screen-shot]').hidden=!view.watching;
