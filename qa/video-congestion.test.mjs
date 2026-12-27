@@ -43,12 +43,13 @@ test('A sudden collapse only changes that viewer’s ceiling. Text and motion ge
 test('Recovery requires continuous clear samples. CPU, missing RTCP, pauses or loss break the run',()=>{
   const b=createBudget();
   tick(b,burst);
+  const normal={...clear,rttMs:164};
   for(const conflict of [{lossPct:2},{limit:'cpu'},{frames:null},{seconds:15},{frames:0}]){
-    for(let n=0;n<4;n++)assert.equal(tick(b,clear),false);
+    for(let n=0;n<4;n++)assert.equal(tick(b,normal),false);
     assert.equal(tick(b,{...clear,...conflict}),false);
     assert.equal(b.clear,0);
   }
-  for(let n=0;n<4;n++)assert.equal(tick(b,clear),false);
+  for(let n=0;n<4;n++)assert.equal(tick(b,normal),false);
   assert.ok(tick(b,clear));
   assert.equal(b.level,1);
   assert.equal(b.emergency,0);
@@ -75,4 +76,17 @@ test('A deepening queue can still step down, with no rapid oscillation',()=>{
   for(let n=0;n<30;n++)assert.equal(tick(b,burst),false);
   const small=videoCeilings(profile,b,true,{width:256,height:144});
   assert.equal(small.scale,1);
+});
+
+test('A transitory bandwidth trough cannot pin a moving slide to 360p',()=>{
+  const b=createBudget();
+  tick(b,{...burst,availableKbps:432});
+  assert.equal(b.emergency,675000);
+  assert.equal(videoCeilings(profile,b).scale,1.333);
+  for(let i=0;i<5;i++)tick(b,{...burst,availableKbps:188,lossPct:3});
+  for(let i=0;i<2;i++)assert.equal(tick(b,clear),false);
+  assert.ok(tick(b,clear));
+  assert.equal(b.level,1);
+  assert.equal(b.emergency,0);
+  assert.equal(videoCeilings(profile,b).scale,1);
 });

@@ -48,15 +48,19 @@ export function updateBudget(budget, stats, ceilings) {
   const collapsed=!budget.emergency && budget.level<3 && budget.since>=5 && motion &&
     sample>=.7 && stats.limit!=='cpu' && stats.packets>25 && loss>=15 &&
     stats.rttMs>=235 && available>0 && available<ceilings.bitrate*.4;
+  // The first estimate during queue overflow can be below the sustained
+  // rate. Keep room for GCC to probe. This is a floor on the temporary
+  // ceiling only, never a forced minimum or a change to the capture.
+  const recovered=budget.clear>=7 && stats.rttMs<220 && available>=budget.emergency*.82;
+  const fastRecovery=budget.clear>=4 && stats.rttMs<90 && available>=budget.emergency*.6;
   if(collapsed){
     budget.level=3;
     budget.reason='loss';
     // Round once into a fixed band to avoid repeated parameter changes.
     // GCC still has authority to send less, voice retains higher priority.
-    budget.emergency=clamp(Math.round(available*1.05/75000)*75000,300000,3600000);
-  }else if(budget.emergency && budget.clear>=7 && budget.since>=7 &&
-      Number.isFinite(loss) && Number.isFinite(stats.rttMs) && stats.rttMs<220 &&
-      available>=budget.emergency*.82){
+    budget.emergency=clamp(Math.round(available*1.05/75000)*75000,675000,3600000);
+  }else if(budget.emergency && budget.since>=7 && (recovered||fastRecovery) &&
+      Number.isFinite(loss) && Number.isFinite(stats.rttMs)){
     // Recover the requested size before removing the last bitrate cap.
     budget.emergency=0;
     budget.level=1;
