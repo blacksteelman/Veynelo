@@ -28,7 +28,7 @@ export function createEventLine({esc,duration=3400,mergeWindow=2200}={}){
   return {
     attach(container){
       if(!container)return;
-      if(el?.isConnected&&container.contains(el))return;
+      if(el?.isConnected&&el.parentElement===container)return;
       el?.remove();el=document.createElement('div');el.className='event-line';el.setAttribute('role','status');el.setAttribute('aria-live','polite');
       container.append(el);if(current)render();
     },

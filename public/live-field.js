@@ -121,17 +121,18 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
   }
   // 12.0: a big room (up to 12). When the boxes no longer fit next to each other, everyone keeps their order around
   // you but is spread evenly over the circle. The remembered places are not overwritten: a smaller room uses them again.
-  function spreadEvenly(){
+  function spreadEvenly(balance=false){
     if(!geo)return false;
     const others=[...nodes.entries()].filter(([id,n])=>id!==state.selfId&&n.angle!=null&&n.dragRadius==null&&state.participants.get(id));
-    if(others.length<6)return false;
+    if(others.length<2)return false;
+    const free=balance&&others.every(([id])=>readAngle(state.participants.get(id))==null);
     if([...nodes.values()].some(n=>n.dragRadius!=null))return false;
     const boxes=others.map(([id,n])=>{const r=radiusFromVolume(volumeOf(state.participants.get(id)),geo);return boxAt(id,geo.cx+Math.cos(n.angle)*r,geo.cy+Math.sin(n.angle)*r);});
     let clash=false;for(let i=0;i<boxes.length&&!clash;i++)for(let j=i+1;j<boxes.length;j++){const a=boxes[i],b=boxes[j];if(a.l<b.r&&a.r>b.l&&a.t<b.b&&a.b>b.t){clash=true;break;}}
-    if(!clash)return false;
+    if(!clash&&!free)return false;
     // Sort from the same origin used to distribute seats. Sorting from zero
     // would rotate the entire group on every telemetry update.
-    const base=-Math.PI/2+Math.PI/others.length;
+    const base=-Math.PI/2+(others.length%2?0:Math.PI/others.length);
     others.sort((x,y)=>norm(x[1].angle+Math.PI/2)-norm(y[1].angle+Math.PI/2));
     if(others.every(([,n],i)=>Math.abs(n.angle-(base+i*TAU/others.length))<.0001))return false;
     others.forEach(([,n],i)=>{n.angle=base+i*TAU/others.length;});
@@ -186,6 +187,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
   function sync(){
     if(!root||!geo)return;
     const people=list(),wanted=new Set(people.map(p=>p.id));
+    const changed=nodes.size!==wanted.size||people.some(p=>!nodes.has(p.id));
     for(const [id,node] of nodes)if(!wanted.has(id)){
       // Leaving: the person dims out where they sat; the field keeps no gap.
       if(ready&&motionAllowed()){node.el.inert=true;node.el.classList.add('is-leaving');node.el.setAttribute('aria-hidden','true');setTimeout(()=>node.el.remove(),165);}else node.el.remove();
@@ -208,7 +210,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     // Batch the layout reads. Changing one participant's label must not force
     // the browser to lay the entire field out again before measuring the next.
     for (const node of nodes.values()) node.radius=portrait(node)?.offsetHeight/2||38;
-    if(people.length>6)spreadEvenly();
+    if(changed||people.length>6)spreadEvenly(changed);
     arrangeCaptions(people);
     for(const p of people)place(p);
     ready=true;

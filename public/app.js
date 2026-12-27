@@ -1,3 +1,5 @@
+import {beforeMove,afterMove} from './next/move.js';
+import {stageFocus,activityScale,participantTile,arrangeSeats,resetSeats} from './next/people.js';
 import {updateVoiceRow} from './next/room.js';
 import {speechOf, readSpeech, nextPlayout, stalledSpeech, budgetSpeech, programSpeech} from './next/voice-link.js';
 import {samplePeer,selectedPair} from './next/rtc-stats.js';
@@ -395,7 +397,8 @@ function joinRoomById(roomId, title = '', {unlisted = false} = {}) {
   state.lobbyConnectOpen = true; state.lobbyRoomIntent = 'join'; state.lobbySelectedRoom = null; state.error = '';
   renderLobby(); if (state.name.trim()) joinRoom();
 } // "Терминал" palette: boot log, wrist-computer bar, mascot (decoration only)
-const voiceMeters = createVoiceMeters({onLevel: applyMeteredVoice,keepLevels:()=>state.levelPeers});
+const voiceMeters = createVoiceMeters({onLevel: applyMeteredVoice,reported:id=>!!state.participants.get(id)?.speaking,keepLevels:()=>state.levelPeers});
+const stageDirector=stageFocus(state);
 const voiceDisplay = createVoiceDisplay({state,paintField:()=>liveField.levels()});
 const eventLine = createEventLine({esc});
 const liveField = createLiveField({state, esc, avatarMarkup, speakingNow, setVolume, toggleMute: toggleRemoteMute, inspect: (id, anchor) => participantInspector.open(id, anchor), activityMarkup: peer => collaborationFeatures.activityMarkup(peer), onDetent: kind => { playUiTone('detent-' + kind); navigator.vibrate?.(8); }, react: sendReaction, greet: sendGreeting, linkState: fieldLinkState, linkStats: id => linkLine(state.peers.get(id)),
@@ -938,7 +941,7 @@ function avatarMarkup(peer, extraClass = '') {
   // One ring: at rest it is the profile frame, while speaking it becomes the voice indicator.
   const speaking = peer?.previewSpeaking ?? speakingNow(peer);
   const level = speaking ? Math.max(0, Math.min(1, Number(peer?.voiceLevel) || 0)) : 0;
-  return `<div class="avatar-stage avatar-v2 frame-${profile.frame} accent-${effectiveAccent(profile.accent, peer?.name || state.name)} motion-${profile.motion} ${speaking ? 'is-speaking' : ''} ${peer?.muted ? 'is-muted' : ''} ${extraClass}" data-avatar-peer="${esc(peer?.id || '')}" style="--voice-level:${level.toFixed(3)};${inkStyle(displayName)}"><div class="avatar-media">${image}</div><span class="avatar-ring" aria-hidden="true"></span><span class="avatar-voice" aria-hidden="true"></span></div>`;
+  return `<div class="avatar-stage avatar-v2 frame-${profile.frame} accent-${effectiveAccent(profile.accent, peer?.name || state.name)} motion-${profile.motion} ${speaking ? 'is-speaking' : ''} ${peer?.muted ? 'is-muted' : ''} ${extraClass}" data-avatar-peer="${esc(peer?.id || '')}" style="--voice-level:${level.toFixed(3)};${inkStyle(displayName)}"><div class="avatar-media">${image}</div><span class="avatar-ring" aria-hidden="true"></span><span class="avatar-voice" aria-hidden="true"></span>${extraClass==='vn-seated'?activityScale():''}</div>`;
 }
 async function pushProfile({signal} = {}) {
   const profile = localProfile();
@@ -962,7 +965,7 @@ function refreshPeerProfileUi(peerId) {
   document.querySelectorAll(`[data-avatar-peer="${safe}"]`).forEach(current => {
     if (current.closest('.profile-studio')) return; // the studio previews the unsaved draft
     const holder = document.createElement('div');
-    holder.innerHTML = avatarMarkup(p);
+    holder.innerHTML = avatarMarkup(p,current.classList.contains('vn-seated')?'vn-seated':'');
     const next = holder.firstElementChild;
     if (!next) return;
     for (const cls of [...current.classList]) if (cls !== 'avatar-stage' && !/^frame-|^accent-|^motion-|^is-speaking$|^is-muted$/.test(cls)) next.classList.add(cls);
@@ -3190,6 +3193,7 @@ function renderRoom() {
   applyDesign(state.design,state.roomDesign,true);
   mountLiveFieldIfNeeded();
   bindPeerControls();
+  arrangeSeats();
   bindVersionRefresh();
   applyActiveSpeaker(true);
   voiceDisplay.sync();
@@ -3201,7 +3205,7 @@ function renderRoom() {
 function mountLiveFieldIfNeeded() {
   const host = document.querySelector('[data-live-field-host]');
   // Room happenings live on the stage itself: in the field, or above the list views.
-  if (state.phase === 'room') eventLine.attach(state.roomView === 'field' && host ? host : document.querySelector('.room-content'));
+  if (state.phase === 'room') eventLine.attach(state.roomView === 'field' && host ? host : document.querySelector('.v6-stage-heading'));
   if (state.phase !== 'room' || state.roomView !== 'field' || !host) { liveField.destroy(); return; }
   if (!liveField.active() || !host.querySelector('.live-field')) liveField.mount(host); else liveField.refresh();
 }
@@ -3243,6 +3247,7 @@ function refreshParticipantGrid() {
   if(roomCount && roomCount.textContent!==countText) roomCount.textContent=countText;
   const grid = document.querySelector('.people-grid');
   if (!grid) return renderRoom();
+  const previous=state.roomView!=='field'&&grid.children.length!==list.length?beforeMove(grid.children):null;
   grid.dataset.count = String(list.length);
   const wanted = new Set(list.map(peer => String(peer.id)));
   grid.querySelectorAll(':scope > [data-peer-card]').forEach(card => {
@@ -3261,6 +3266,8 @@ function refreshParticipantGrid() {
     const game = collaborationFeatures.activityMarkup(peer);
     if (activity && activity.innerHTML !== game) activity.innerHTML = game;
   });
+  arrangeSeats(grid);
+  afterMove(previous,grid.children);
   const sectionCount = document.querySelector('.section-title>div>b'); if (sectionCount) sectionCount.textContent = String(list.length);
   const overviewCount = document.querySelector('.room-overview .overview-card:first-child b'); if (overviewCount) overviewCount.innerHTML = `${list.length} <em>/ ${state.maxRoomSize}</em>`;
   refreshConnectionUi();
@@ -3283,25 +3290,20 @@ function iceBanner(summary) {
 
 function participantCard(p) {
   const self = p.id === state.selfId;
-  const selfIsOwner = state.selfId === state.roomOwnerId;
   const owner = p.id === state.roomOwnerId;
   const link = state.peers.get(p.id);
   const cs = self ? 'local' : (link?.pc.connectionState || 'new');
-  const subtitle = p.deafened ? 'Звук выключен' : p.muted ? 'Микрофон выключен' : speakingNow(p) ? 'Говорит сейчас' : self ? (owner ? 'Хозяин комнаты' : 'Это ты') : connectionSubtitle(link, cs);
+  const subtitle = p.deafened ? 'Звук выключен' : p.muted ? 'Микрофон выключен' : speakingNow(p) ? 'Говорит сейчас' : self ? (state.ptt ? 'По нажатию' : 'Микрофон включён') : connectionSubtitle(link, cs);
   const route = self ? '' : routeBadge(link, cs);
-  const badges = `${socialBadges(p)}${self ? '<small>ТЫ</small>' : ''}${owner ? '<small class="owner-tag">ХОЗЯИН</small>' : ''}${!self && (p.volume ?? 100) === 0 ? '<small class="quiet-tag">ТИХО У ТЕБЯ</small>' : ''}`;
-  return `<article style="${inkStyle(p.name)}" data-peer-card="${esc(p.id)}" data-quality="${self ? 'local' : (link?.quality || 'checking')}" class="person-card ${p.social?.hand ? 'hand-raised' : ''} ${speakingNow(p) ? 'speaking' : ''} ${p.muted ? 'muted' : ''} ${owner ? 'owner' : ''} ${!self && (p.volume ?? 100) === 0 ? 'local-silenced' : ''}">
-    <div class="person-top">
-      <div class="avatar-wrap">${avatarMarkup(p)}<button class="vn-user-hit" type="button" ${self?'data-edit-profile':'data-peer-inspect="'+esc(p.id)+'"'} aria-label="${self?'Мой профиль':'Карточка · '+esc(p.name)}" aria-haspopup="dialog"></button><span class="mic-state ${p.muted ? 'off' : ''}">${p.muted ? icon('micOff') : icon('mic')}</span>${owner ? `<span class="owner-crown">${icon('crown')}</span>` : ''}</div>
-      <div class="person-copy"><div class="person-name"><b class="vn-user-title" title="${esc(p.name)}">${esc(p.name)}</b>${badges}</div><div class="person-state" data-peer-state="${p.id}">${esc(subtitle)}</div><span data-person-game>${collaborationFeatures.activityMarkup(p)}</span><veynelo-profile-music compact peer="${esc(p.id)}"></veynelo-profile-music></div>
-      ${route}
-    </div>
-    ${self ? `<button class="vn-card-profile" type="button" data-edit-profile>${icon('profile')}Мой профиль</button>` : `<div class="volume-row"><span>${icon('headphones')}</span><input data-volume="${p.id}" type="range" min="0" max="200" value="${p.volume ?? 100}" aria-label="Громкость ${esc(p.name)}"><b>${p.volume ?? 100}%</b><button class="peer-inspect" data-peer-inspect="${p.id}" type="button" aria-label="Настройки участника ${esc(p.name)}" title="Настройки участника" aria-haspopup="dialog">${icon('more')}</button></div>`}
-  </article>`;
+  return participantTile({
+    peer:p,self,owner,subtitle,route,quality:self?'local':link?.quality||'checking',
+    badges:socialBadges(p),avatar:avatarMarkup(p,'vn-seated'),
+    speaking:speakingNow(p),activity:collaborationFeatures.activityMarkup(p)
+  });
 }
 
 function connectionSubtitle(link, cs) {
-  if (cs === 'connected') return link?.rttMs ? `Подключён · ${link.rttMs} мс` : 'Подключён';
+  if (cs === 'connected') return Number.isFinite(link?.rttMs) ? `Подключён · ${link.rttMs===0?'<1':link.rttMs} мс` : 'Подключён';
   if (cs === 'failed') return 'Восстанавливаем связь…';
   if (cs === 'disconnected') return 'Связь прервалась…';
   if (cs === 'connecting') return 'Подключаем…';
@@ -3315,9 +3317,9 @@ function qualityDots(link) {
 function routeBadge(link, cs) {
   if (cs !== 'connected') return '<div class="peer-badges"><span class="route-badge pending">•••</span></div>';
   const route = link?.route === 'turn'
-    ? '<span class="route-badge backup">РЕЗЕРВ</span>'
+    ? '<span class="route-badge backup" title="Через сервер ретрансляции">TURN</span>'
     : link?.route === 'direct'
-      ? '<span class="route-badge direct">НАПРЯМУЮ</span>'
+      ? '<span class="route-badge direct" title="Прямое соединение">P2P</span>'
       : '<span class="route-badge pending">СВЯЗЬ</span>';
   return `<div class="peer-badges">${route}${qualityDots(link)}</div>`;
 }
@@ -3429,17 +3431,17 @@ function refreshSpeakingUi(peerId) {
     const line = card.querySelector('[data-peer-state]');
     if (line) {
       const self = p.id === state.selfId;
-      const owner = p.id === state.roomOwnerId;
       const link = state.peers.get(p.id);
       const cs = self ? 'local' : (link?.pc?.connectionState || 'new');
-      line.textContent = p.deafened ? 'Звук выключен' : p.muted ? 'Микрофон выключен' : speaking ? 'Говорит сейчас' : self ? (owner ? 'Хозяин комнаты' : 'Это ты') : connectionSubtitle(link, cs);
+      line.textContent = p.deafened ? 'Звук выключен' : p.muted ? 'Микрофон выключен' : speaking ? 'Говорит сейчас' : self ? (state.ptt ? 'По нажатию' : 'Микрофон включён') : connectionSubtitle(link, cs);
     }
     const micState = card.querySelector('.mic-state');
     if (micState) {
       micState.classList.toggle('off', Boolean(p.muted));
-      if (micState.dataset.off !== String(Boolean(p.muted))) {
-        micState.dataset.off = String(Boolean(p.muted));
-        micState.innerHTML = p.muted ? icon('micOff') : icon('mic');
+      const glyph=p.deafened?'volumeOff':p.muted?'micOff':'mic';
+      if (micState.dataset.glyph!==glyph) {
+        micState.dataset.glyph=card.dataset.mic=glyph;
+        micState.innerHTML=icon(glyph);
       }
     }
     if (p.id === state.selfId) {
@@ -4818,13 +4820,18 @@ function setVolume(peerId, volume, slider) {
   paintSlider(range);
   const label = range?.nextElementSibling; if (label) label.textContent = `${Math.round(volume)}%`;
   const muteButton = document.querySelector(`[data-peer-mute="${safe}"]`);
-  if (muteButton) { muteButton.textContent = volume === 0 ? 'ВЕРНУТЬ' : 'ТИХО'; muteButton.title = volume === 0 ? 'Вернуть звук' : 'Заглушить только у себя'; }
+  if (muteButton && muteButton.getAttribute('aria-pressed')!==String(volume===0)) {
+    muteButton.setAttribute('aria-pressed',String(volume===0));
+    muteButton.innerHTML=icon(volume===0?'volumeOff':'headphones');
+    muteButton.title=volume===0?'Вернуть звук':'Заглушить у себя';
+  }
+  range?.setAttribute('aria-valuetext',Math.round(volume)+'%');
   if (card) {
     card.classList.toggle('local-silenced', volume === 0);
     const name = card.querySelector('.person-name');
     let quiet = name?.querySelector('.quiet-tag');
     if (volume === 0 && name && !quiet) {
-      quiet = document.createElement('small'); quiet.className = 'quiet-tag'; quiet.textContent = 'ТИХО У ТЕБЯ'; name.appendChild(quiet);
+      quiet = document.createElement('small'); quiet.className = 'quiet-tag'; quiet.textContent = 'Без звука у тебя'; name.appendChild(quiet);
     } else if (volume > 0) quiet?.remove();
   }
   participantInspector.refresh();
@@ -4864,13 +4871,7 @@ function currentSpeakerCandidate() {
   return best;
 }
 // «Сцена»: one person is always large — who speaks now, else who spoke last, else the first other person.
-function applyStageLead() {
-  const cards = [...document.querySelectorAll('[data-peer-card]')]; if (!cards.length) return;
-  if (state.roomView !== 'stage') { cards.forEach(card => card.classList.remove('stage-lead')); return; }
-  if (state.activeSpeakerId) state.stageLeadId = state.activeSpeakerId;
-  if (!state.stageLeadId || !cards.some(card => card.dataset.peerCard === state.stageLeadId)) state.stageLeadId = (cards.find(card => card.dataset.peerCard !== state.selfId) || cards[0]).dataset.peerCard;
-  cards.forEach(card => card.classList.toggle('stage-lead', card.dataset.peerCard === state.stageLeadId));
-}
+function applyStageLead() {stageDirector.update();}
 function applyActiveSpeaker(force = false) {
   if (state.phase !== 'room') {
     state.activeSpeakerId = '';
@@ -4949,6 +4950,7 @@ function startVad(track) {
       const value=state.muted?0:loudness(state.inputLevel);
       studio.meterValue(value);
       setMeter(document.getElementById('vnDockMeter'),value);
+      if(state.roomView!=='field')setMeter(document.getElementById('vnSelfMeter'),value);
     }
     const now = performance.now();
     if (probeAnalyser && state.muted && !state.ptt && state.phase === 'room') {
@@ -5999,8 +6001,12 @@ function handleRecoveryNeedsPassword() {
 function runRoomViewTransition(change) {
   // Apply synchronously: document-wide ViewTransition may time out while resizing
   // or leaving a call. Animate only the cards, never freeze the media workspace.
+  const selector='.people-grid > .person-card';
+  const before=beforeMove(document.querySelectorAll(selector));
   change();
-  animateArrival(document.querySelectorAll('.people-grid > .person-card'),{stagger:20});
+  const cards=document.querySelectorAll(selector);
+  if(before?.size)afterMove(before,cards);
+  else if(state.roomView!=='field')animateArrival(cards,{stagger:20});
 }
 function setRoomView(value) {
   const next=safeChoice(value,ROOM_VIEW_MODES,'grid');
@@ -6012,7 +6018,7 @@ function setRoomView(value) {
     const button = document.getElementById('roomViewQuick');
     if (button) { button.title = `Вид: ${roomViewName(next)}`; const label = button.querySelector('[data-room-view-label]'); if (label) label.textContent = roomViewName(next); }
     applyActiveSpeaker(true);
-  voiceDisplay.sync();
+    voiceDisplay.sync();
   });
 }
 function openRoomView() {
@@ -6273,7 +6279,7 @@ function cleanupAll({keepMicrophone = false} = {}) {
   state.lastSignalingHeartbeatAt = 0;
   for (const id of [...state.peers.keys()]) closePeer(id);
   voiceMeters.close();
-  voiceDisplay.stop();
+  voiceDisplay.stop();resetSeats();stageDirector.reset();
   autoLevel.reset();voiceOutApplied.clear();
   eventLine.clear();
   liveField.destroy();

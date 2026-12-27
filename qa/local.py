@@ -100,6 +100,11 @@ def send(p,message):
     p.locator('#voxChatList').get_by_text(message, exact=True).first.wait_for()
 
 def switch(p,view):
+    direct=p.locator('#vnViews button').filter(has_text=view)
+    if direct.count() and direct.first.is_visible():
+        direct.first.click()
+        p.wait_for_timeout(265)
+        return
     p.click('#roomViewQuick')
     p.locator('.modal-bg button').filter(has_text=view).first.click()
     if p.locator('.modal-bg').count():p.keyboard.press('Escape')

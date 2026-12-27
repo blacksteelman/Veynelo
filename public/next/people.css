@@ -37,3 +37,314 @@
    .v6-stage-heading #vnViews {display:none!important}
  }
 }
+
+@layer vn-scenes {
+  .room-shell .room-content .people-grid {
+    --vn-plate:url(./diaphragm-night.webp);
+    display:grid!important;grid-template-columns:repeat(calc(2 * var(--vn-cols,1)),minmax(0,1fr))!important;grid-template-rows:repeat(var(--vn-rows,1),minmax(210px,1fr))!important;
+    grid-auto-flow:row!important;grid-auto-rows:minmax(210px,1fr)!important;flex:1 0 0!important;align-content:stretch!important;align-items:stretch!important;justify-items:stretch!important;
+    width:100%!important;max-width:none!important;min-width:0!important;min-height:fit-content!important;height:auto!important;max-height:none!important;gap:12px!important;overflow:visible!important;
+    margin:0!important;padding:12px 20px 20px!important;position:relative!important;inset:auto!important;box-sizing:border-box!important;transform:none!important;background:none!important;border:none!important;
+  }
+  html[data-color-scheme=light] .people-grid {--vn-plate:url(./diaphragm-day.webp)}
+  :root[data-fx=eco] .people-grid {--vn-plate:none}
+  .room-content .people-grid>.person-card {
+    --seat-ink:var(--vn-dye-light,var(--vn-accent));
+    --seat-voice:var(--vn-accent);
+    --seat-line:var(--vn-border);
+    --seat-spot:color-mix(in srgb,var(--seat-ink) 12%,transparent);
+    position:relative!important;display:block!important;inset:auto!important;isolation:isolate!important;box-sizing:border-box!important;contain:layout paint!important;
+    grid-column:var(--vn-col-start,auto) / span 2!important;grid-row:auto!important;order:0!important;
+    container:vn-tile / size!important;align-self:stretch!important;justify-self:stretch!important;opacity:1!important;filter:none!important;
+    min-height:0!important;min-width:0!important;max-height:none!important;max-width:none!important;height:auto!important;width:auto!important;padding:0!important;margin:0!important;
+    border:1px solid var(--seat-line)!important;border-radius:var(--vn-outer)!important;background:var(--vn-panel)!important;
+    box-shadow:var(--vn-low)!important;overflow:hidden!important;backdrop-filter:none!important;animation:none!important;transform:none!important;
+    transition:border-color var(--vn-hover-ms) var(--vn-ease),box-shadow var(--vn-hover-ms) var(--vn-ease)!important;
+  }
+  .room-content .people-grid>.person-card:before {
+    content:""!important;display:block!important;position:absolute!important;inset:0!important;z-index:-1!important;pointer-events:none!important;
+    width:100%!important;height:100%!important;border-radius:inherit!important;opacity:1!important;mask:none!important;filter:none!important;transform:none!important;
+    background:radial-gradient(ellipse 76% 72% at 50% 40%,var(--seat-spot),transparent),
+               linear-gradient(170deg,var(--vn-tint),transparent 70%)!important;animation:none!important;
+  }
+  .room-content .people-grid>.person-card:after {
+    content:""!important;position:absolute!important;display:block!important;z-index:-1!important;pointer-events:none!important;inset:0!important;width:100%!important;height:100%!important;
+    border:0!important;transform:none!important;border-radius:inherit!important;opacity:.6!important;animation:none!important;filter:none!important;
+    background:radial-gradient(circle,var(--vn-edge) .75px,transparent 1px) center/16px 16px!important;
+    mask-image:radial-gradient(ellipse 70% 52% at 50% 44%,black,transparent)!important;
+  }
+  html[data-color-scheme=light] .people-grid>.person-card {
+    --seat-ink:var(--vn-dye-dark,var(--vn-action));--seat-voice:var(--vn-action);
+  }
+  .room-content .people-grid>.person-card:hover {--seat-line:var(--vn-edge)}
+  .room-content .people-grid>.person-card.speaking {
+    --seat-line:color-mix(in srgb,var(--seat-voice) 68%,transparent);
+    box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--seat-voice) 36%,transparent)!important;
+  }
+  .people-grid>.person-card:is(.active-speaker,.hand-raised) {--seat-line:var(--seat-voice)}
+  .people-grid .person-card>.vn-seat-info {
+    display:flex!important;align-items:center!important;justify-content:flex-start!important;position:absolute!important;top:12px!important;left:16px!important;right:12px!important;
+    gap:10px!important;height:34px!important;z-index:3!important;pointer-events:none!important;
+  }
+  .people-grid .person-card .vn-seat-info>* {pointer-events:auto!important}
+  .vn-seat-info .vn-role,.vn-seat-info .peer-badges,.vn-seat-info .route-badge {
+    display:inline-flex!important;align-items:center!important;gap:6px!important;height:auto!important;padding:0!important;margin:0!important;position:static!important;
+    color:var(--vn-detail)!important;font-size:var(--vn-sm)!important;font-weight:490!important;letter-spacing:normal!important;line-height:1.3!important;
+    border:0!important;background:transparent!important;opacity:1!important;box-shadow:none!important;text-transform:none!important;
+  }
+  .vn-seat-info .vn-role svg {color:var(--vn-action)!important;height:16px!important;width:16px!important}
+  .vn-seat-info .peer-badges {flex-direction:row-reverse!important;gap:7px!important}
+  .vn-seat-info .route-badge {font:490 var(--vn-note)/1.3 var(--vn-mono)!important;color:var(--vn-muted)!important}
+  .vn-seat-info .quality-dots {
+    display:inline-flex!important;align-items:end!important;justify-content:center!important;gap:2px!important;width:auto!important;height:auto!important;padding:0!important;border:0!important;
+    background:none!important;box-shadow:none!important;color:var(--vn-muted)!important;
+  }
+  .vn-seat-info .quality-dots.good {color:var(--vn-success)!important}
+  .vn-seat-info .quality-dots.fair {color:var(--vn-caution)!important}
+  .vn-seat-info .quality-dots.poor {color:var(--vn-danger)!important}
+  .vn-seat-info .quality-dots i {display:inline-block!important;width:3px!important;height:6px!important;opacity:1!important;border-radius:2px!important;background:currentColor!important}
+  .vn-seat-info .quality-dots i:nth-child(2) {height:10px!important}
+  .vn-seat-info .quality-dots i:nth-child(3) {height:14px!important}
+  .vn-seat-info .quality-dots.fair i:nth-child(3),.vn-seat-info .quality-dots.poor i:not(:first-child) {opacity:.28!important}
+  .people-grid .person-card :is(.vn-seat-more,.vn-card-profile,[data-peer-mute]) {
+    display:inline-flex!important;justify-content:center!important;align-items:center!important;position:relative!important;gap:6px!important;height:34px!important;min-height:0!important;margin:0!important;padding:0!important;
+    width:34px!important;min-width:0!important;flex:none!important;color:var(--vn-detail)!important;border:0!important;box-shadow:none!important;background:transparent!important;
+    font:520 var(--vn-sm)/1.3 var(--vn-ui)!important;border-radius:var(--vn-inner)!important;opacity:1!important;right:auto!important;top:auto!important;cursor:pointer!important;
+  }
+  .people-grid .person-card .vn-seat-more {margin-left:auto!important}
+  .people-grid .person-card :is(.vn-seat-more,.vn-card-profile,[data-peer-mute]):hover {background:var(--vn-hover)!important;color:var(--vn-ink)!important}
+  .people-grid .person-card :is(.vn-seat-more,.vn-card-profile,[data-peer-mute]) svg {width:18px!important;height:18px!important;pointer-events:none!important}
+  .people-grid .person-card [data-peer-mute][aria-pressed=true] {color:var(--vn-danger)!important}
+  .people-grid .person-card>.person-top {
+    --disc:min(61cqw,45cqh,330px);
+    --face:calc(.61 * var(--disc));
+    position:absolute!important;inset:46px 12px 60px!important;display:flex!important;flex-flow:column nowrap!important;gap:clamp(13px,3.3cqh,36px)!important;
+    align-items:center!important;justify-content:center!important;text-align:center!important;margin:0!important;padding:0!important;min-height:0!important;min-width:0!important;
+    max-width:none!important;max-height:none!important;width:auto!important;height:auto!important;
+  }
+  .people-grid .person-card .avatar-wrap {
+    min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;width:var(--disc)!important;height:var(--disc)!important;flex:none!important;position:relative!important;display:grid!important;place-items:center!important;overflow:visible!important;
+    padding:0!important;margin:0!important;border-radius:50%!important;box-shadow:0 12px 30px -12px color-mix(in srgb,var(--vn-shadow) 64%,transparent)!important;
+    background:var(--vn-plate) center/100% no-repeat!important;
+  }
+  .people-grid .person-card .vn-user-hit {
+    display:block!important;position:absolute!important;inset:0!important;z-index:3!important;width:100%!important;height:100%!important;padding:0!important;margin:0!important;cursor:pointer!important;
+    border-radius:50%!important;border:0!important;box-shadow:none!important;background:none!important;opacity:1!important;transform:none!important;
+  }
+  .people-grid .person-card .avatar-wrap>.avatar-stage {
+    font-size:calc(var(--face) * .395)!important;display:grid!important;place-items:center!important;flex:none!important;position:relative!important;inset:auto!important;height:var(--face)!important;width:var(--face)!important;
+    min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;isolation:isolate!important;
+    padding:0!important;margin:0!important;border:none!important;border-radius:50%!important;background:none!important;overflow:visible!important;pointer-events:none!important;
+    animation:none!important;opacity:1!important;box-shadow:none!important;filter:none!important;transform:none!important;transition:none!important;
+  }
+  .people-grid .person-card .avatar-stage .avatar-media {font-size:inherit!important;
+    display:grid!important;place-items:center!important;position:absolute!important;inset:0!important;overflow:hidden!important;min-width:0!important;min-height:0!important;
+    width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;box-shadow:none!important;opacity:1!important;filter:none!important;
+    border-radius:50%!important;transform:none!important;border:0!important;animation:none!important;
+  }
+  .people-grid .avatar-stage .avatar-media>.avatar-initials {
+    font-size:inherit!important;font-weight:560!important;font-family:var(--vn-ui)!important;letter-spacing:-.04em!important;line-height:1!important;
+    text-align:center!important;width:100%!important;
+  }
+  .people-grid .avatar-stage .avatar-voice {display:none!important}
+  .people-grid .avatar-stage .avatar-ring {
+    display:block!important;position:absolute!important;inset:-1.5%!important;border-width:1px!important;animation:none!important;opacity:.8!important;
+  }
+  .people-grid .avatar-stage .vn-vu {
+    position:absolute!important;inset:50% auto auto 50%!important;pointer-events:none!important;z-index:2!important;max-width:none!important;max-height:none!important;
+    width:132%!important;height:132%!important;overflow:visible!important;transform:translate(-50%,-50%) rotate(135deg)!important;color:var(--seat-voice)!important;
+    stroke:currentColor!important;stroke-width:2.25!important;fill:none!important;
+  }
+  .vn-vu .vn-vu-track {opacity:.35!important;stroke-dasharray:.48 1.02!important}
+  .vn-vu .vn-vu-level {stroke-dasharray:calc(var(--voice-level,0) * 75) 100!important;stroke-linecap:round!important;stroke-width:2.8!important;opacity:0!important}
+  .person-card.speaking .vn-vu-level {opacity:1!important}
+  .people-grid .person-card .mic-state {
+    position:absolute!important;inset:auto 4% 4% auto!important;display:grid!important;place-items:center!important;z-index:4!important;pointer-events:none!important;
+    width:clamp(26px,calc(var(--disc) * .19),44px)!important;height:auto!important;aspect-ratio:1!important;padding:0!important;opacity:1!important;
+    color:var(--vn-detail)!important;background:var(--vn-raised)!important;border:2px solid var(--vn-panel)!important;border-radius:50%!important;box-shadow:var(--vn-low)!important;
+  }
+  .people-grid .person-card .mic-state svg {display:block!important;width:55%!important;height:55%!important}
+  .people-grid .speaking .mic-state {background:var(--vn-accent)!important;color:var(--design-on-accent)!important}
+  .people-grid .mic-state.off {color:var(--vn-danger)!important}
+}
+
+@layer vn-scenes {
+  .people-grid .person-card .person-copy {
+    flex:0 1 auto!important;height:auto!important;min-height:0!important;    display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:5px!important;width:100%!important;max-width:100%!important;
+    min-width:0!important;margin:0!important;padding:0!important;text-align:center!important;overflow:visible!important;
+  }
+  .people-grid .person-card .person-name {
+    display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;height:auto!important;min-width:0!important;max-width:100%!important;
+    width:auto!important;white-space:nowrap!important;text-align:center!important;margin:0!important;overflow:hidden!important;
+  }
+  .people-grid .person-card .vn-user-title {
+    display:block!important;flex:0 1 auto!important;max-width:100%!important;color:var(--vn-ink)!important;font-family:var(--vn-ui)!important;font-weight:590!important;line-height:1.2!important;
+    font-size:clamp(var(--vn-type),min(6cqw,5.7cqh),32px)!important;letter-spacing:-.028em!important;
+    overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+  }
+  .people-grid .person-card .person-name small {
+    display:inline-flex!important;align-items:center!important;flex:none!important;font:480 var(--vn-note)/1.25 var(--vn-ui)!important;padding:2px 5px!important;
+    background:var(--vn-tint)!important;color:var(--vn-detail)!important;letter-spacing:0!important;text-transform:none!important;border:0!important;border-radius:var(--vn-small)!important;
+  }
+  .people-grid .person-card .person-name .quiet-tag {color:var(--vn-danger)!important}
+  .people-grid .person-card .person-state {
+    display:block!important;max-width:100%!important;text-align:inherit!important;overflow:hidden!important;text-overflow:ellipsis!important;
+    white-space:nowrap!important;font:460 var(--vn-sm)/1.4 var(--vn-ui)!important;color:var(--vn-detail)!important;padding:0!important;margin:0!important;opacity:1!important;
+  }
+  .people-grid .person-card.speaking .person-state {color:var(--vn-action)!important}
+  .people-grid .person-card [data-person-game]:empty {display:none!important}
+  .people-grid .person-card [data-person-game] {max-width:100%!important;min-width:0!important;overflow:hidden!important}
+  .people-grid .person-card :is(.volume-row,.vn-my-sound) {
+    display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;margin:0 auto!important;
+    padding:0!important;position:absolute!important;inset:auto 12px 14px!important;width:auto!important;height:36px!important;max-width:390px!important;
+    min-width:0!important;box-shadow:none!important;background:none!important;border:0!important;opacity:1!important;
+  }
+  .people-grid .person-card .vn-card-profile {width:auto!important;white-space:nowrap!important;padding:0 8px!important}
+  .people-grid .person-card :is(#vnSelfMeter,.volume-row input[type=range]) {width:100%!important;flex:1!important;min-width:0!important;margin:0!important;max-width:none!important}
+  .people-grid .person-card #vnSelfMeter {max-width:190px!important}
+  .people-grid .person-card .volume-row>b {
+    width:4.2ch!important;min-width:4.2ch!important;text-align:right!important;white-space:nowrap!important;
+    font:520 var(--vn-note)/1.3 var(--vn-mono)!important;color:var(--vn-detail)!important;padding:0!important;margin:0!important;letter-spacing:-.02em!important;
+  }
+  .room-content>.stage-invite {display:none!important}
+  :root:not([data-room-view=field]) .room-content:has(.people-grid[data-count="1"])>.stage-invite {
+    display:flex!important;flex-wrap:wrap!important;justify-content:center!important;align-items:center!important;text-align:center!important;
+    gap:8px 12px!important;align-self:stretch!important;max-width:none!important;flex:none!important;margin:0!important;padding:0 14px 18px!important;min-height:0!important;
+    border:none!important;box-shadow:none!important;background:none!important;position:static!important;width:auto!important;height:auto!important;
+  }
+  .stage-invite span {color:var(--vn-detail)!important;font-weight:520!important;font-size:var(--vn-sm)!important}
+  .stage-invite p {display:none!important}
+  .stage-invite #stageInvite {margin:0!important;background:var(--vn-accent-bg)!important;color:var(--vn-action)!important;box-shadow:none!important;border-radius:var(--vn-inner)!important;border:1px solid var(--vn-border)!important;font:500 var(--vn-sm)/1.4 var(--vn-ui)!important;padding:6px 12px!important;min-height:34px!important}
+  .stage-invite #stageInvite:hover {background:var(--vn-hover)!important}
+  .room-content .people-grid[data-count="1"]>.person-card>.person-top {--disc:min(58cqw,54cqh,370px)}
+  :root[data-room-view=stage] .room-content .people-grid:not([data-count="1"]) {
+    grid-template-columns:minmax(0,1fr) clamp(220px,27%,310px)!important;
+    grid-template-rows:repeat(var(--vn-side-count),minmax(122px,1fr))!important;grid-auto-rows:122px!important;
+  }
+  :root[data-room-view=stage] .people-grid>.person-card:not(.stage-lead) {grid-column:2!important;grid-row:auto!important}
+  :root[data-room-view=stage] .people-grid>.person-card.stage-lead {
+    grid-column:1!important;grid-row:1/-1!important;position:sticky!important;top:10px!important;max-height:calc(100vh - 260px)!important;
+  }
+  :root[data-room-view=stage] .people-grid>.person-card.stage-lead>.person-top {--disc:min(64cqw,52cqh,420px)}
+  :root[data-room-view=compact] .room-shell .room-content .people-grid {
+    display:flex!important;flex-direction:column!important;gap:6px!important;flex:0 0 auto!important;justify-content:flex-start!important;
+    max-width:1360px!important;align-self:center!important;margin:0 auto!important;
+  }
+  :root[data-room-view=compact] .room-content .people-grid>.person-card {
+    flex:none!important;width:100%!important;height:max(80px,5.35em)!important;border-radius:var(--vn-inner)!important;
+  }
+  @container vn-stage (max-width:682px){
+    :root[data-room-view=stage] .room-content .people-grid:not([data-count="1"]) {
+      grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(282px,1fr)!important;grid-auto-rows:110px!important;
+    }
+    :root[data-room-view=stage] .people-grid>.person-card:not(.stage-lead) {grid-column:1!important;grid-row:auto!important}
+    :root[data-room-view=stage] .people-grid>.person-card.stage-lead {grid-column:1!important;grid-row:1!important;max-height:none!important;position:relative!important;top:0!important}
+    .room-shell .room-content .people-grid {padding:10px!important;gap:9px!important}
+  }
+  @container vn-tile (max-height:369px) {
+    .people-grid .person-card>.person-top {
+      --disc:clamp(62px,min(42cqw,37cqh),128px);
+      inset:29px 10px 42px!important;gap:10px!important;
+    }
+    .people-grid .person-card>.vn-seat-info {inset:4px 6px auto 10px!important}
+    .people-grid .person-card :is(.volume-row,.vn-my-sound) {bottom:6px!important;left:8px!important;right:10px!important;gap:6px!important}
+    .people-grid .avatar-wrap>.mic-state {right:-3px!important;bottom:-3px!important;width:25px!important}
+    .people-grid .person-card .person-copy {gap:2px!important}
+    .people-grid .person-card .person-state {font-size:var(--vn-note)!important}
+  }
+  @container vn-tile (max-width:304px) {
+    .people-grid .person-card .vn-seat-info .vn-role {font-size:var(--vn-note)!important}
+    .people-grid .person-card .vn-seat-info .peer-badges .route-badge,.people-grid .person-card #vnSelfMeter {display:none!important}
+    .people-grid .person-card .person-name small.quiet-tag {max-width:10ch!important;display:block!important;overflow:hidden!important;text-overflow:ellipsis!important}
+  }
+  @container vn-tile (max-height:241px) {
+    .people-grid .person-card .person-copy [data-person-game]:not(:empty)~veynelo-profile-music {display:none!important}
+    .people-grid .person-card .avatar-wrap {background:none!important;box-shadow:none!important}
+    .people-grid .person-card>.person-top {
+      --disc:clamp(48px,26cqh,72px);--face:var(--disc);gap:8px!important;
+    }
+    .people-grid .person-card .avatar-stage .vn-vu {width:110%!important;height:110%!important}
+  }
+  @container vn-tile (max-height:202px) {
+    .people-grid .person-card>.person-top {
+      --disc:clamp(40px,32cqh,56px);--face:var(--disc);
+      flex-direction:row!important;gap:12px!important;margin:auto 0!important;inset:4px 42px 34px 14px!important;
+      align-items:center!important;justify-content:flex-start!important;
+    }
+    .people-grid .person-card:before,.people-grid .person-card:after {display:none!important}
+    .people-grid .person-card .vn-seat-info {left:auto!important;top:10px!important}
+    .people-grid .person-card .vn-seat-info :is(.vn-role,.peer-badges) {display:none!important}
+    .people-grid .person-card .person-copy {text-align:left!important;align-items:flex-start!important;justify-content:center!important}
+    .people-grid .person-card .person-name {justify-content:flex-start!important}
+    .people-grid .person-card .vn-user-title {font-size:var(--vn-type)!important}
+    .people-grid .person-card .avatar-wrap .mic-state {height:20px!important;width:20px!important}
+    .people-grid .person-card .avatar-stage .vn-vu {width:114%!important;height:114%!important}
+    .people-grid .person-card .volume-row,.people-grid .person-card .vn-my-sound {bottom:5px!important}
+  }
+  @container vn-tile (min-width:500px) and (max-height:144px) {
+    .people-grid .person-card>.person-top {
+      --disc:clamp(44px,55cqh,64px);inset:8px max(255px,44cqw) 8px 18px!important;gap:16px!important;
+    }
+    .people-grid .person-card>.vn-seat-info {inset:0 12px 0 auto!important;margin:auto 0!important;gap:8px!important}
+    .people-grid .person-card .volume-row,.people-grid .person-card .vn-my-sound {
+      inset:0 60px 0 auto!important;width:clamp(190px,26cqw,300px)!important;margin:auto 0!important;
+    }
+    .people-grid .person-card .vn-card-profile {display:none!important}
+    .people-grid .person-card #vnSelfMeter {display:flex!important;max-width:none!important}
+  }
+  @container vn-tile (min-width:760px) and (max-height:144px) {
+    .people-grid .person-card .vn-seat-info :is(.vn-role,.peer-badges) {display:flex!important;position:absolute!important;right:calc(26cqw + 64px)!important;white-space:nowrap!important}
+    .people-grid .person-card .vn-seat-info .vn-role:has(+.peer-badges) {display:none!important}
+    .people-grid .person-card .person-top {right:calc(26cqw + 182px)!important}
+  }
+  @container vn-stage (max-width:537px) {
+    :root[data-room-view=compact] .room-content .people-grid>.person-card {height:116px!important}
+    :root[data-room-view=compact] .room-content .people-grid>.person-card[data-local=true] {height:80px!important}
+    :root[data-room-view=compact] .people-grid>.person-card[data-local=true] .person-top {bottom:4px!important}
+    :root[data-room-view=compact] .people-grid>.person-card[data-local=true] .vn-my-sound {display:none!important}
+  }
+}
+
+@layer vn-scenes {
+  .room-content .person-card :is(.avatar-wrap,.person-top,.avatar-stage) {zoom:1!important}
+  .room-content .person-card .volume-row>input[data-volume] {display:block!important;visibility:visible!important;opacity:1!important}
+  .room-content .person-card .volume-row>b {display:block!important}
+  .room-content .person-card .person-copy {flex-shrink:0!important}
+  :root[data-room-view=stage] .people-grid>.person-card.stage-lead {max-height:calc(100vh - 235px)!important}
+  :root[data-room-view=stage] .people-grid>.person-card:not(.stage-lead) :is(.volume-row,.vn-my-sound) {max-width:none!important}
+  @container vn-tile (max-height:370px) {
+    .room-content .people-grid[data-count="1"]>.person-card>.person-top,
+    :root[data-room-view=stage] .people-grid>.person-card.stage-lead>.person-top {--disc:clamp(74px,min(46cqw,41cqh),158px)}
+  }
+}
+
+@layer vn-scenes {
+  @container vn-tile (max-height:202px) {
+    .room-content .people-grid .person-card .person-copy {flex:1 1 auto!important;width:auto!important}
+    .people-grid .person-card .person-state {white-space:nowrap!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important}
+  }
+}
+
+@layer vn-scenes {
+   .room-shell .v6-stage-heading>.event-line {
+     order:1!important;position:static!important;min-width:0!important;max-width:100%!important;margin:0 auto!important;padding:5px 10px!important;
+     flex:0 1 auto!important;transform:none!important;background:var(--vn-panel)!important;color:var(--vn-detail)!important;
+     font:450 var(--vn-sm)/1.4 var(--vn-ui)!important;border:1px solid var(--vn-border)!important;box-shadow:none!important;
+   }
+   .v6-stage-heading>.event-line b {color:var(--vn-ink)!important}
+   .v6-stage-heading>.stage-view-actions {order:2!important}
+   .room-shell .v6-stage-heading>.event-line:not(.is-visible),
+   .room-shell .v6-stage-heading:has(>.event-line.is-visible) #activeSpeakerRibbon {display:none!important}
+}
+@layer vn-responsive {
+  @container vn-call (max-width:1040px) {
+    .room-shell .v6-stage-heading:has(>.event-line.is-visible) #roomUptime {display:none!important}
+  }
+  @container vn-call (max-width:744px) {
+    .room-shell .v6-stage-heading:has(>.event-line.is-visible)>.section-title {display:none!important}
+    .room-shell .v6-stage-heading>.event-line.is-visible {margin-left:0!important}
+  }
+  @container vn-tile (min-height:242px) and (max-height:275px) {
+    .people-grid .person-card>.person-top {--disc:clamp(70px,min(40cqw,35cqh),95px);inset:28px 8px 49px!important;gap:6px!important}
+  }
+}
