@@ -7,19 +7,19 @@
   "automaticGainOn41": false,
   "initial": [
    {
-    "type": "offer",
+    "type": "answer",
     "shared": true,
     "conflict": false,
     "tracks": [
      {
       "role": "voice",
-      "rx": 17,
-      "tx": 17,
+      "rx": 18,
+      "tx": 18,
       "enabled": true,
-      "rxBytes": 1359,
-      "sentEnergy": 0.14571156590010165,
+      "rxBytes": 3739,
+      "sentEnergy": 0.135846593507105,
       "lost": 0,
-      "energy": 0.08316741195166694,
+      "energy": 0.07759404482853398,
       "codec": "audio/opus",
       "ceiling": 80000,
       "dtxOption": false,
@@ -52,21 +52,21 @@
     "video": null
    },
    {
-    "type": "answer",
+    "type": "offer",
     "shared": true,
     "conflict": true,
     "tracks": [
      {
       "role": "voice",
-      "rx": 18,
-      "tx": 18,
+      "rx": 19,
+      "tx": 19,
       "enabled": true,
-      "rxBytes": 3809,
-      "sentEnergy": 0.4000000000000002,
+      "rxBytes": 3954,
+      "sentEnergy": 0.4843212857986476,
       "lost": 0,
-      "energy": 0.034697464162776165,
+      "energy": 0.09177535031697061,
       "codec": "audio/opus",
-      "ceiling": null,
+      "ceiling": 80000,
       "dtxOption": false,
       "fecOffered": true
      },
@@ -80,7 +80,7 @@
       "lost": null,
       "energy": null,
       "codec": null,
-      "ceiling": null,
+      "ceiling": 128000,
       "dtxOption": false,
       "fecOffered": true
      }
@@ -104,7 +104,7 @@
      {
       "paused": false,
       "muted": false,
-      "volume": 77,
+      "volume": 71,
       "source": "remote"
      }
     ],
@@ -122,7 +122,7 @@
      {
       "paused": false,
       "muted": false,
-      "volume": 88,
+      "volume": 84,
       "source": "remote"
      }
     ],
@@ -154,21 +154,43 @@
     ]
    ]
   ],
+  "duringAudio": [
+   {
+    "duration": 8387,
+    "reads": 209,
+    "paused": 0,
+    "muted": 0,
+    "missing": 0,
+    "longestPlayCheckMs": 84,
+    "signal": 204,
+    "rms": 0.0837718
+   },
+   {
+    "duration": 8365,
+    "reads": 192,
+    "paused": 0,
+    "muted": 0,
+    "missing": 0,
+    "longestPlayCheckMs": 105,
+    "signal": 188,
+    "rms": 0.0994373
+   }
+  ],
   "media": [
    {
-    "type": "offer",
+    "type": "answer",
     "shared": true,
     "conflict": false,
     "tracks": [
      {
       "role": "voice",
-      "rx": 642,
-      "tx": 639,
+      "rx": 575,
+      "tx": 576,
       "enabled": true,
-      "rxBytes": 126050,
-      "sentEnergy": 1.0873377077716175,
+      "rxBytes": 115721,
+      "sentEnergy": 0.9796359220148456,
       "lost": 0,
-      "energy": 0.7997853323461053,
+      "energy": 0.7929183673441427,
       "codec": "audio/opus",
       "ceiling": 80000,
       "dtxOption": false,
@@ -177,10 +199,10 @@
      {
       "role": "display",
       "rx": 0,
-      "tx": 480,
+      "tx": 447,
       "enabled": true,
       "rxBytes": null,
-      "sentEnergy": 2.036144544950462,
+      "sentEnergy": 1.9548512548180168,
       "lost": null,
       "energy": null,
       "codec": null,
@@ -201,19 +223,19 @@
     "video": null
    },
    {
-    "type": "answer",
+    "type": "offer",
     "shared": true,
     "conflict": true,
     "tracks": [
      {
       "role": "voice",
-      "rx": 646,
-      "tx": 649,
+      "rx": 576,
+      "tx": 577,
       "enabled": true,
-      "rxBytes": 129893,
-      "sentEnergy": 4.1049673012663614,
+      "rxBytes": 115973,
+      "sentEnergy": 3.734549676089577,
       "lost": 0,
-      "energy": 0.9668788099221953,
+      "energy": 0.9582787882447101,
       "codec": "audio/opus",
       "ceiling": 80000,
       "dtxOption": false,
@@ -221,15 +243,15 @@
      },
      {
       "role": "display",
-      "rx": 486,
+      "rx": 449,
       "tx": 0,
       "enabled": null,
-      "rxBytes": 156102,
+      "rxBytes": 144449,
       "sentEnergy": null,
       "lost": 0,
-      "energy": 1.180710092630166,
+      "energy": 1.1882335153812855,
       "codec": "audio/opus",
-      "ceiling": null,
+      "ceiling": 128000,
       "dtxOption": false,
       "fecOffered": true
      }
@@ -242,7 +264,7 @@
       "source": "remote"
      }
     ],
-    "frames": 199,
+    "frames": 179,
     "video": "video/H264"
    }
   ],
@@ -251,44 +273,66 @@
     "decoded": 0,
     "trackDeltas": [
      {
-      "rx": 416,
+      "rx": 415,
       "tx": 415,
-      "energy": 0.33011738,
-      "sentEnergy": 0.43954992,
-      "rxBytes": 83691
+      "energy": 0.31558993,
+      "sentEnergy": 0.4388838,
+      "rxBytes": 83561
      },
      {
       "rx": 0,
-      "tx": 420,
-      "sentEnergy": 1.71974222
+      "tx": 415,
+      "sentEnergy": 1.8004375
      }
     ]
    },
    {
-    "decoded": 177,
+    "decoded": 165,
     "trackDeltas": [
      {
-      "rx": 420,
-      "tx": 421,
-      "energy": 0.42492184,
-      "sentEnergy": 1.80293821,
-      "rxBytes": 84311
+      "rx": 413,
+      "tx": 414,
+      "energy": 0.42882881,
+      "sentEnergy": 1.70702882,
+      "rxBytes": 83034
      },
      {
-      "rx": 424,
+      "rx": 414,
       "tx": 0,
-      "energy": 1.13395738,
-      "rxBytes": 135914
+      "energy": 1.17709759,
+      "rxBytes": 132894
      }
     ]
    }
   ],
+  "afterAudio": [
+   {
+    "duration": 3133,
+    "reads": 79,
+    "paused": 0,
+    "muted": 0,
+    "missing": 0,
+    "longestPlayCheckMs": 56,
+    "signal": 77,
+    "rms": 0.1039692
+   },
+   {
+    "duration": 3109,
+    "reads": 74,
+    "paused": 0,
+    "muted": 0,
+    "missing": 0,
+    "longestPlayCheckMs": 84,
+    "signal": 70,
+    "rms": 0.1112361
+   }
+  ],
   "voiceAfterStop": {
-   "rx": 172,
-   "tx": 172,
-   "energy": 0.22576964,
-   "sentEnergy": 0.79094993,
-   "rxBytes": 34667
+   "rx": 166,
+   "tx": 166,
+   "energy": 0.2054405,
+   "sentEnergy": 0.62554041,
+   "rxBytes": 33278
   },
   "afterStopPlayers": [
    [
@@ -324,13 +368,13 @@
     "tracks": [
      {
       "role": "voice",
-      "rx": 18,
-      "tx": 17,
+      "rx": 19,
+      "tx": 18,
       "enabled": true,
-      "rxBytes": 3793,
-      "sentEnergy": 0.294722731899689,
+      "rxBytes": 3994,
+      "sentEnergy": 0.3921912734164887,
       "lost": 0,
-      "energy": 0.09665144253735121,
+      "energy": 0.07781816713845673,
       "codec": "audio/opus",
       "ceiling": 80000,
       "dtxOption": false,
@@ -369,13 +413,13 @@
     "tracks": [
      {
       "role": "voice",
-      "rx": 18,
-      "tx": 18,
+      "rx": 19,
+      "tx": 19,
       "enabled": true,
-      "rxBytes": 3804,
-      "sentEnergy": 0.12813762208359628,
+      "rxBytes": 3987,
+      "sentEnergy": 0.12640808930074074,
       "lost": 0,
-      "energy": 0.034289448325518536,
+      "energy": 0.06965657947020194,
       "codec": "audio/opus",
       "ceiling": 80000,
       "dtxOption": false,
@@ -423,7 +467,7 @@
      {
       "paused": false,
       "muted": false,
-      "volume": 71,
+      "volume": 82,
       "source": "remote"
      }
     ]
@@ -441,7 +485,7 @@
      {
       "paused": false,
       "muted": false,
-      "volume": 78,
+      "volume": 86,
       "source": "remote"
      }
     ]
@@ -459,11 +503,33 @@
      {
       "paused": false,
       "muted": false,
-      "volume": 97,
+      "volume": 100,
       "source": "remote"
      }
     ]
    ]
+  ],
+  "duringAudio": [
+   {
+    "duration": 8284,
+    "reads": 200,
+    "paused": 0,
+    "muted": 0,
+    "missing": 0,
+    "longestPlayCheckMs": 104,
+    "signal": 195,
+    "rms": 0.0976578
+   },
+   {
+    "duration": 8279,
+    "reads": 207,
+    "paused": 0,
+    "muted": 0,
+    "missing": 0,
+    "longestPlayCheckMs": 54,
+    "signal": 201,
+    "rms": 0.0870118
+   }
   ],
   "media": [
    {
@@ -473,13 +539,13 @@
     "tracks": [
      {
       "role": "voice",
-      "rx": 568,
-      "tx": 563,
+      "rx": 549,
+      "tx": 549,
       "enabled": true,
-      "rxBytes": 114271,
-      "sentEnergy": 3.691472737580393,
+      "rxBytes": 110356,
+      "sentEnergy": 3.5571834591291758,
       "lost": 0,
-      "energy": 0.9732846482651533,
+      "energy": 0.9637784216449231,
       "codec": "audio/opus",
       "ceiling": 80000,
       "dtxOption": false,
@@ -518,13 +584,13 @@
     "tracks": [
      {
       "role": "voice",
-      "rx": 562,
-      "tx": 566,
+      "rx": 549,
+      "tx": 550,
       "enabled": true,
-      "rxBytes": 113120,
-      "sentEnergy": 0.9933892331955906,
+      "rxBytes": 110524,
+      "sentEnergy": 0.9925856583110259,
       "lost": 0,
-      "energy": 0.7449619308580987,
+      "energy": 0.8026695250322371,
       "codec": "audio/opus",
       "ceiling": 80000,
       "dtxOption": false,
@@ -549,11 +615,11 @@
      {
       "paused": false,
       "muted": false,
-      "volume": 97,
+      "volume": 100,
       "source": "remote"
      }
     ],
-    "frames": 178,
+    "frames": 176,
     "video": "video/H264"
    }
   ],
@@ -562,11 +628,11 @@
     "decoded": 0,
     "trackDeltas": [
      {
-      "rx": 406,
-      "tx": 403,
-      "energy": 0.4375588,
-      "sentEnergy": 1.72277827,
-      "rxBytes": 81596
+      "rx": 412,
+      "tx": 412,
+      "energy": 0.4411272,
+      "sentEnergy": 1.68500529,
+      "rxBytes": 82619
      },
      {
       "rx": 0,
@@ -575,14 +641,14 @@
     ]
    },
    {
-    "decoded": 167,
+    "decoded": 165,
     "trackDeltas": [
      {
-      "rx": 401,
-      "tx": 403,
-      "energy": 0.27741802,
-      "sentEnergy": 0.40625948,
-      "rxBytes": 80559
+      "rx": 412,
+      "tx": 413,
+      "energy": 0.33847726,
+      "sentEnergy": 0.43779774,
+      "rxBytes": 82864
      },
      {
       "rx": 0,
@@ -591,12 +657,34 @@
     ]
    }
   ],
+  "afterAudio": [
+   {
+    "duration": 3118,
+    "reads": 75,
+    "paused": 0,
+    "muted": 0,
+    "missing": 0,
+    "longestPlayCheckMs": 84,
+    "signal": 74,
+    "rms": 0.0928349
+   },
+   {
+    "duration": 3113,
+    "reads": 78,
+    "paused": 0,
+    "muted": 0,
+    "missing": 0,
+    "longestPlayCheckMs": 49,
+    "signal": 74,
+    "rms": 0.1230774
+   }
+  ],
   "voiceAfterStop": {
-   "rx": 169,
-   "tx": 173,
-   "energy": 0.08659152,
-   "sentEnergy": 0.15651629,
-   "rxBytes": 33921
+   "rx": 164,
+   "tx": 164,
+   "energy": 0.05786777,
+   "sentEnergy": 0.15557138,
+   "rxBytes": 32979
   },
   "afterStopPlayers": [
    [

@@ -82,11 +82,13 @@ relay-threads=2
         raise RuntimeError('QA relay unavailable')
     def stop_turn(self):
         terminate(self.turn_process)
+    def advertised_turn_port(self):
+        return self.port_turn
     def start_host(self):
         assert not self.host or self.host.poll() is not None
         settings=dict(HOST='127.0.0.1',PORT=str(self.port),BUILTIN_STUN='0',BUILTIN_TURN='0',
             PUBLIC_DIR=str(self.public),DATA_DIR=str(self.home/'data'),VEYNELO_UPDATES_DIR=str(self.home/'updates'))
-        if self.turn:settings.update(TURN_URLS=f'turn:127.0.0.1:{self.port_turn}?transport=tcp',TURN_SECRET=self.secret)
+        if self.turn:settings.update(TURN_URLS=f'turn:127.0.0.1:{self.advertised_turn_port()}?transport=tcp',TURN_SECRET=self.secret)
         self.host=subprocess.Popen([self.server],env={**self.env,**settings},cwd=self.home,stdout=self.log,stderr=subprocess.STDOUT)
         for _ in range(60):
             if self.host.poll() is not None:break

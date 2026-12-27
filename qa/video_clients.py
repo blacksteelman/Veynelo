@@ -51,7 +51,7 @@ capture = """async direction=>{
 }"""
 # Chromium exposes captureTime only for some RTP senders/receivers. Never derive
 # one-way latency by just halving RTT.
-measure_frames="""()=>{
+measure_frames="""(limit=100)=>{
     const player=document.querySelector('#screenStage video');
     if(!player?.requestVideoFrameCallback)return;
     const timings=window.__sampleFrames=[];
@@ -59,7 +59,7 @@ measure_frames="""()=>{
       if(Number.isFinite(meta.captureTime) && Number.isFinite(meta.presentationTime) && meta.captureTime>0 && meta.presentationTime>=meta.captureTime) {
         timings.push(+(meta.presentationTime-meta.captureTime).toFixed(2));
       }
-      if(timings.length<100 && player.isConnected && !player.paused) player.requestVideoFrameCallback(collect);
+      if(window.__sampleFrames===timings && timings.length<(limit||100) && player.isConnected && !player.paused) player.requestVideoFrameCallback(collect);
     };
     player.requestVideoFrameCallback(collect);
 }"""
