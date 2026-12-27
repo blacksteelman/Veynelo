@@ -4,7 +4,7 @@ import {groupNavigation} from './next/home.js';
 // 12.0: profile card (about, banner, status with expiry, local time), a private note about a person, the block list,
 // group conversations, «друг в сети / зашёл в комнату» notifications, sign-in on a new device by a code.
 import {uploadFile} from './chat-files.js';
-import {bindDialog} from './conversation.js';
+import {bindDialog} from './conversation.js?v=17.0.41';
 import {CALL_RE} from './channels.js?v=17.0.41';
 import {validAvatarSource} from './avatar-storage.js';
 const UNREAD_STORE = 'voxora-dm-unread', WATCH_STORE = 'voxora-friend-watch';

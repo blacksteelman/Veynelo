@@ -61,6 +61,21 @@ function manifestHost(url){
 }
 const percent=value=>Math.round(Math.min(1,Math.max(0,Number(value)||0))*100);
 const preferenceChange = new WeakMap();
+const installingNow = new WeakSet();
+const supportedReady = item=>item?.status==='ready' && typeof item.version==='string' && /^17\.\d{1,8}\.\d{1,8}$/.test(item.version);
+
+// The native host remains responsible for its Ed25519 signature, version and
+// SHA-256 gates. Both buttons and the automatic timer share a single UI gate.
+export async function installWhenIdle(desktop,item,blocked) {
+  if(!desktop?.installUpdate || !supportedReady(item) || blocked() || installingNow.has(desktop))return false;
+  const target=item.version;
+  installingNow.add(desktop);
+  try {
+    const latest=desktop.getUpdateState ? await desktop.getUpdateState() : item;
+    if (!supportedReady(latest) || latest.version!==target || blocked())return false;
+    return (await desktop.installUpdate())!==false;
+  } finally {installingNow.delete(desktop);}
+}
 
 export function installAppUpdateCard({desktop = globalThis.voxoraDesktop, icon = () => '', inRoom = () => false, toast = () => {}, grace = 5000} = {}) {
   if (!desktop?.onUpdateState) return null;
@@ -132,8 +147,9 @@ export function installAppUpdateCard({desktop = globalThis.voxoraDesktop, icon =
     try {
       const version = last?.version;
       if (automatic) await refreshPrefs();
-      if ((!automatic || autoInstall) && !inRoom() && last?.status === 'ready'
-          && version === last.version && dismissedVersion !== version && await desktop.installUpdate()) return;
+      const blocked=()=>inRoom()||saving||(automatic&&!autoInstall)||!supportedReady(last)||
+        last.version!==version||dismissedVersion===version;
+      if (await installWhenIdle(desktop,last,blocked))return;
     } catch (error) {
       toast(error.message || 'Не удалось установить обновление', 'warn');
     }
@@ -176,6 +192,8 @@ export function installAppUpdateCard({desktop = globalThis.voxoraDesktop, icon =
   const watch = () => { if (!timer) timer = setInterval(step, 1000); };
 
   function render(s) {
+    if (s?.status==='ready' && !supportedReady(s))
+      s={status:'error',error:'Получена неподдерживаемая версия обновления.'};
     if (last?.version !== s?.version || last?.status !== 'ready') readySince = 0;
     last = s;
     if (s?.status === 'needs-setup' && /^17\.\d+\.\d+$/.test(s.version)) {
@@ -222,12 +240,21 @@ export function installAppUpdateCard({desktop = globalThis.voxoraDesktop, icon =
     if (s.status === 'downloading') {
       const pct = percent(s.progress);
       const sz = s.size ? ` · ${fmtSize(s.downloaded || 0)} / ${fmtSize(s.size)}` : '';
-      shown = '';
-      return paint(
-        `<span class="app-update-mark">${icon('refresh')}</span><div><b>Скачиваем VEYNELO ${esc(s.version)}</b><small>${pct}%${sz} · можно продолжать разговор</small><i class="app-update-bar"><em style="width:${pct}%"></em></i></div>`,
-        'dl' + pct,
+      const bar=card?.querySelector('.app-update-bar');
+      if(bar && card.dataset.state==='downloading' && card.dataset.version===String(s.version)){
+        bar.firstElementChild.style.width=pct+'%';
+        bar.setAttribute('aria-valuenow',String(pct));
+        const status=card.querySelector('small'),text=`${pct}%${sz} · можно продолжать разговор`;
+        if(status.textContent!==text)status.textContent=text;
+        return;
+      }
+      paint(
+        `<span class="app-update-mark">${icon('refresh')}</span><div><b>Скачиваем VEYNELO ${esc(s.version)}</b><small>${pct}%${sz} · можно продолжать разговор</small><i class="app-update-bar" role="progressbar" aria-label="Загрузка обновления" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><em style="width:${pct}%"></em></i></div>`,
+        'dl' + s.version + pct,
         'downloading'
       );
+      if(card)card.dataset.version=String(s.version);
+      return;
     }
     if (!readySince) readySince = Date.now();
     refreshPrefs();
@@ -235,7 +262,7 @@ export function installAppUpdateCard({desktop = globalThis.voxoraDesktop, icon =
     watch();
   }
 
-  desktop.onUpdateState(render);
+  const unsubscribe=desktop.onUpdateState(render);
   function check() {
     refreshPrefs();
     desktop.getUpdateState?.().then(render).catch(() => {});
@@ -243,8 +270,12 @@ export function installAppUpdateCard({desktop = globalThis.voxoraDesktop, icon =
   }
   desktop.onUpdateNote?.(note => toast(note, 'warn'));
   check();
-  setInterval(check, 15 * 60 * 1000);
-  return {render};
+  const watchTimer=setInterval(check,15*60*1000);
+  return {render,dispose(){
+    clearInterval(timer);clearInterval(watchTimer);card?.remove();
+    if(typeof unsubscribe==='function')unsubscribe();
+    preferenceChange.delete(desktop);
+  }};
 }
 
 export function mountUpdateSettingsPanel(host, {
@@ -345,7 +376,10 @@ export function mountUpdateSettingsPanel(host, {
       if(busy)return;
       busy=true;
       try {
-        if(!desktop.installUpdate||await desktop.installUpdate()===false)toast('Не удалось запустить установку','warn');
+        const target=diag.state.version;
+        if(!await installWhenIdle(desktop,diag.state,()=>inRoom()||disposed||!supportedReady(diag?.state)||diag.state.version!==target)){
+          if(!disposed)toast(inRoom()?'Обновление подождёт завершения разговора':'Не удалось запустить установку','warn');
+        }
       } catch(err){toast(err.message||'Не удалось запустить установку','warn');}
       finally {busy=false;}
     });

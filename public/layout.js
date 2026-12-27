@@ -1,5 +1,5 @@
 import {upgradeAtStartup} from './next/address.js';
-import {readSession} from './room-session.js';
+import {readSession} from './room-session.js?v=17.0.41';
 window.veyneloClient17 = true;
 const version = '17.0.41';
 const versioned = path => path + '?v=' + version;
@@ -86,6 +86,7 @@ if(outcome==='switching') {
     splash.append(note);
   }
 } else {
-  if(outcome==='failed')document.documentElement.dataset.addressPending='true';
+  if (outcome==='failed' || outcome==='unavailable' || outcome==='deferred')
+    document.documentElement.dataset.addressPending=outcome;
   await import(versioned('/app.js'));
 }

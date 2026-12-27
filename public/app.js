@@ -2,7 +2,7 @@ import {updateVoiceRow} from './next/room.js';
 import {speechOf, readSpeech, nextPlayout, stalledSpeech, budgetSpeech, programSpeech} from './next/voice-link.js';
 import {samplePeer,selectedPair} from './next/rtc-stats.js';
 import {ordered, visibleMessage, prepareAttempt, findConfirmation, uncertain, unconfirmed, deliveryUnknown, offlineDraft} from './next/delivery.js';
-import {linkOrigin,serverAddress} from './next/address.js';
+import {linkOrigin,serverAddress,upgradeAtStartup} from './next/address.js';
 import {mountCallHealth, callReport, previewReport, recordCallEvent} from '/call-health.js?v=17.0.41';
 import {mountSupportReport} from '/support-report.js';
 import {createSettingsTransfer} from './settings-transfer.js';
@@ -727,7 +727,22 @@ function versionMismatchBanner() {
   return `<div class="version-banner"><div><span>${icon('spark')}</span><div><b>Доступно обновление интерфейса</b><small>Сервер ${esc(state.serverVersion || 'новее')} · клиент ${CLIENT_VERSION}</small></div></div><button id="refreshClientBuild" type="button">Обновить</button></div>`;
 }
 function updateBlocked() {
-  return state.phase!=='lobby'||Boolean(state.selfId||state.screenStream||currentJoinAttempt);
+  return state.phase!=='lobby'||Boolean(state.selfId || state.screenStream || currentJoinAttempt ||
+    state.previewActive || document.querySelector('[data-pending-send],[data-uploading="true"]'));
+}
+let addressRetry=false;
+async function resumePendingAddress(online=false) {
+  const root=document.documentElement;
+  const pending=root.dataset.addressPending;
+  if(!pending || addressRetry || updateBlocked() || readSession() || !navigator.onLine ||
+    (pending!=='deferred' && !online))return;
+  addressRetry=true;
+  try {
+    const result=await upgradeAtStartup({page:location,desktop:window.voxoraDesktop,busy:()=>updateBlocked()||Boolean(readSession())});
+    if (result==='current' || result==='switching')delete root.dataset.addressPending;
+    else root.dataset.addressPending=result;
+    if(result==='failed')showToast('Адрес не изменён. Не удалось подключиться к veynelo.ru.','warn',{key:'address'});
+  } finally {addressRetry=false;}
 }
 async function refreshClientBuild() {
   if (updateBlocked()) {
@@ -1798,6 +1813,7 @@ function togglePeoplePanel(event) {
   try { localStorage.setItem('voxora-people-open', collapsed ? '0' : '1'); } catch {}
 }
 function renderLobby() {
+  if (document.documentElement.dataset.addressPending==='deferred')queueMicrotask(()=>resumePendingAddress());
   const addressMode = state.lobbyRoomIntent === 'address';
   const creating = state.lobbyRoomIntent === 'create';
   const roomAddress = `<div class="field room-address-field"><label for="room">Адрес комнаты</label><div class="room-field"><input id="room" maxlength="48" value="${esc(state.roomId)}" placeholder="Например, games" autocomplete="off" spellcheck="false" autocapitalize="off"><button type="button" id="newRoom" class="icon-button" title="Сгенерировать другой адрес" aria-label="Сгенерировать другой адрес">${icon('refresh')}</button></div></div>`;
@@ -6531,7 +6547,7 @@ window.addEventListener('online', () => {
     }
     recoverAfterWake('online');
   } else if (state.phase === 'lobby') {
-    void tryRestoreSession();
+    void tryRestoreSession().then(()=>resumePendingAddress(true));
   }
 });
 // 13.0: watching for plugged devices starts with the first look at the device list, not with the app — before that
@@ -6739,18 +6755,20 @@ async function bootstrap() {
   loadHealth();
   const restoration = tryRestoreSession();
   if ('serviceWorker' in navigator && (window.isSecureContext || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-    const hadController = Boolean(navigator.serviceWorker.controller);
+    let hadController = Boolean(navigator.serviceWorker.controller);
     let reloadingForUpdate = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!hadController || reloadingForUpdate) return;
+      if (!hadController) {hadController=true;return;}
+      if (reloadingForUpdate || !navigator.serviceWorker.controller) return;
       reloadingForUpdate = true;
-      showToast('VEYNELO обновлена — применяю новую версию', 'good');
+      showToast(updateBlocked()?'Интерфейс обновится после разговора':'Новая версия интерфейса готова', 'good');
       reloadWhenFree();
-    }, {once:true});
+    });
     navigator.serviceWorker.register('/sw.js', {updateViaCache:'none'}).then(registration => registration.update().catch(() => {})).catch(() => {});
   }
   await restoration;
-  if(document.documentElement.dataset.addressPending==='true'&&state.phase==='lobby'){
+  if(document.documentElement.dataset.addressPending==='deferred')void resumePendingAddress();
+  else if(document.documentElement.dataset.addressPending==='failed'&&state.phase==='lobby'){
     showToast('Подключиться к veynelo.ru не удалось. Адрес сохранён. Повтори попытку в меню «Сервер».','warn');
   }
   void openPushTarget(location.href, true);

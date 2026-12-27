@@ -1,61 +1,254 @@
-const CACHE = 'voxora-v17.0.41-next.1';
+// The build pins every local asset to this worker. This guards against a
+// partial copy or a mixed deployment. Trust still comes from HTTPS and the
+// original native update channel, not from a checksum in a JavaScript file.
+/* generated-shell */
+const CACHE = 'voxora-v17.0.41-next.1-445557bf6b9fd68cce16';
+const FILES_HASH = 'sha256-cF6ryVKR041ewp4LZSNYZY7Q1JyxTkJuerHtvQvxIlg=';
+const HASHES = [
+  "sha256-jgaGcr5ya+AyeweMFLzp5iXxHykLHFwEp7Tr0/Vw8Vg=",
+  "sha256-JXKFm/Zlt54jaqP3C6rC63MQmWmkkoSXlgd+pgoSsXM=",
+  "sha256-kpf5f3IvUt3XWhytYK9S8TmTdrhyon/Y9vgXh3jhe4A=",
+  "sha256-+80fefoxLERhi50Nj2SkBWb9gdj6SnFrdBsY2T/qswk=",
+  "sha256-BTPlh0bJ7S0I426LebcWLcezMMMpY2CRAhavGlPeKbc=",
+  "sha256-QVEn/PX2cYZJkvfVByWdW5aYkI8zPOCrXXF7PKJghtA=",
+  "sha256-ZhEbaDKbi4N3XWqyeaRLWDlevQ5eNOq6d8rSd+POiJY=",
+  "sha256-qfPI+x35cxm+P/eXTITU72Y/SFiwtM3DhjZx1UydHf8=",
+  "sha256-obSeK4ftV5GqScaiNPNbXRvJHxEG4OJwe4mSUY/A/cQ=",
+  "sha256-w1Jd9ltoeA7WeB0htrO/7BYh16cefnUFFn4cEzplMKk=",
+  "sha256-XVOEVPFQ+MS11txNCHfpWT6Zil2avTJFib8Rt/YKP5Y=",
+  "sha256-G2DgfKHByN4m9/Y0WV6WSbqcyQ50T4VyZnF17D9TGao=",
+  "sha256-eJx8TrWC+7+5kr42WOKC7i6kXwDCHpVO1abu13/kdtE=",
+  "sha256-OulsML/svoKeogKpHhbU2LaQk2w03HBhRDJ6YND8dnY=",
+  "sha256-yUt5UqQN2l9+F7s5obvSk1HzuEpFDDOskB/kFdTe/E8=",
+  "sha256-o7yAkgYN8Ei2T883X9fL7wLx9gIhPXwB6AOXnEwDjMU=",
+  "sha256-Fwo4CJ4ROSxal2VgxJ/1QJ8kxsN4S2wDiLJJ/VEE8Ic=",
+  "sha256-Fwo4CJ4ROSxal2VgxJ/1QJ8kxsN4S2wDiLJJ/VEE8Ic=",
+  "sha256-pgALHkxvma45zM3y1RiiwyNtfr5PqqIKU8uwSX4TqQk=",
+  "sha256-GfH0JF4iFiT1oBiC4r4wF1dUJkhjoOvOXZtTzJ/Pzpg=",
+  "sha256-sRpx4d9Ta885afyF6mzRHRzs16oXH2CK/4Uwda7cESY=",
+  "sha256-jtV8tvDtVPxjAzQJMJn3n9GQbcjg3DxXfrtBpERe8Z4=",
+  "sha256-B5TGOEnQ9dDzoYvpNLu+jREeMgQXzqBB9kpAAqtyhJw=",
+  "sha256-RkzssMCqDoz/PHSrVXROU/0mQmT2ReQtfxqCv8k50Ks=",
+  "sha256-4jD7mMN2zObwtFDOqRAs+XO2JuKSqhV4sQdRljg8tco=",
+  "sha256-tpoqXTl1iMhoCThhkiMXGxz6VuBN5KO0CY/UzeOqIAo=",
+  "sha256-oEpwFmoZzIpufjxUQrQ+BmYtxjfzleHZH+LxPfB6788=",
+  "sha256-9pgJcbz3C/Xkz1pNXN9n+fKCu2ExBjkug+8GDaQvWzo=",
+  "sha256-7iDF9z2hr4orDJyJ+f6zS0IvxKZovPzqCyXiFUQTtps=",
+  "sha256-aWa9oFwh295IaRcUaI3P6/dGpSDcSS0Xk5CcSy5bp8Q=",
+  "sha256-hVPQ98l1+yQP1EOcciCSncqGQjdC00bsXiO+FTlg6Xs=",
+  "sha256-HYG8FrsdJKtT08yt53HNIIm4p7OBQPs4PLlC7jzsfY8=",
+  "sha256-CwDrcfnilA+7QU0ACzg1QBfk5nwsKEQ1l1mhdFuKkfg=",
+  "sha256-7tc0qlgPCYFfG6eHh00o/BFqXtnBNL8AA4vgb1GnJIA=",
+  "sha256-ELEjMhG7ENZCA965g/LPubRsYUMvW3G1hSSMcM03Qgo=",
+  "sha256-El2Mb1oELqjsHAbvReK0bbBZqimm5+lRVfpHYu1svow=",
+  "sha256-+CsxujB+h2Ldo1oePXshF5BAcpCe2CoU854hsorYuhE=",
+  "sha256-z8f3ypUvu4ExSGmnQbHESjYj9jYWkY5NIF/eot+aKkI=",
+  "sha256-qA+d8mFs9sBPOH20n1OFMEKc4JyHUgekq9ChC5BgzXg=",
+  "sha256-g94iRR6usXuFWqNpjQoCXMpCCczCjDyuFrH0Vpaof5w=",
+  "sha256-FTsmVZqf24ynKwr40urVbGlAussSeB9i4yJyEVTqBqs=",
+  "sha256-OzJYUkYhNePfYts17wbbb1dEIGFFm+M4onpyWHD4b5k=",
+  "sha256-LKJg9qSczJA8LQyJpw/fNuDdBem4Em4E6faMB7pewBU=",
+  "sha256-sUgpcvUByfHW3pHTetUPSBOSQmKYB/DncKrz+qJ89vE=",
+  "sha256-87i2N2pXlARYQBHcyUJD1SblTen++97d0ZAvEZWzutI=",
+  "sha256-yTbu1dJnKGOJblQMG6UDVG22hUYohA8p51gN5Hx2taE=",
+  "sha256-b998WAUO0l7ERdgbShEfB+OvShHbIXmQmQ3CGNLXL0I=",
+  "sha256-qvdwNOV9P4kU/G1Fr4bBNdsrPtRPEd2hlxaUtXXKwBo=",
+  "sha256-dXccPbpaoy3z2kxK1PDI1g2kShOl034Qga8JTCOpIpo=",
+  "sha256-gfn5rXqWJjESvNPmLtDPeIFqH8qIHMmRInHuWKpKlXM=",
+  "sha256-EsDTB3RQvvbjA3nzsQP3IoGKDxYWiUEsfGxHA/8N2zE=",
+  "sha256-ENpsGG+UK4/sCwacUhE7LYSlsl863nkkyzyjdSRdUc4=",
+  "sha256-cUMNOwevbN9pfGU2QqHgRfYmoG1zNXq2Lp29EKqFi6E=",
+  "sha256-XLsi7OEzJa6Chc4aaGahhbhQiROL01RF7qDRMvHUWMA=",
+  "sha256-Jp8AqTy9UMH0r3oZMygAACQwbe7JgYGFUeYHMrJGIj0=",
+  "sha256-rB9IRr+jwO6VY/gASazvtrAHn6+6EkwvEMgJ16O51Cw=",
+  "sha256-/FoNYFtVizFRpLPXhnXrENNRHUCmVzR/t20X+sJ36lU=",
+  "sha256-yAQ/j0PXZZ5kBvnVP22tHUGdrePkfk3hQMoE8WJWPJc=",
+  "sha256-Te/VFdYOd7DB7fLukygqjdeZUrZ7PXr8HWQmCDlDzgc=",
+  "sha256-vMwV9Uuzpx2bjWilAFibFkpaZq9xN6ty71xaHZ51e9U=",
+  "sha256-C+/dlaU5KNfGl7kkd0a3fdmWg9o598eNpmhFlU6B4nM=",
+  "sha256-8nthUaFH0S1w5xBEKcbXbIHYwovnyx9ViEO/kUeb630=",
+  "sha256-s+zesHrL9oVBZQwJgMaFCPaLuamCgoGAfMJiOxZxaNA=",
+  "sha256-mVLpfw5xlmgzYnfWjadc5n41MJcQRBtHHUeNG9Mt03M=",
+  "sha256-+NNrVg1meArxOolbXl3Tc39KYDQAmAnsfR7waizfzq0=",
+  "sha256-K4iulujt1joIrYuCju5KLs0ZS1NLffquc/JG7iudX2g=",
+  "sha256-uNXUTlHHAAqSGdZcp+P3EZKJdnFJciFL/c7bQOTRN58=",
+  "sha256-2FM/o+dYCnpL745TXcPe1Rgbn02J/kDK/1S6yGoeAcs=",
+  "sha256-N3lEQIclrcQjskf4LKwSMDZoFG/JTO9pvRfW0enh85E=",
+  "sha256-e6n50xlxEzGoVNgTj6OJztgiGhymRAHPSBeI4L0fcdU=",
+  "sha256-MKAS1/EFnfP7YyZ1NLNnBPSJB2EHrHot939I+rg6CFA=",
+  "sha256-n3JSOmz/q+EqtDTEqh5oTUKk7TFo5smarYCoIax2UVE=",
+  "sha256-Ml2QBW1AUi28AAf1XIstR6QskjxB7EhVOuIXG0bvz5M=",
+  "sha256-4irog8Zolmic//dafOh3kSH46iknD9mDGgPZ4va08JU=",
+  "sha256-365fr5U4YT71j9IuORI8UzNuIRviohMeww+qyQJbQJo=",
+  "sha256-izqyvps09MCQXdGXCjTLfsrRFqeGmSixSafGNog4Cdk=",
+  "sha256-bjtNP8elX0DOnWmq+6NWWCsZv0U58Uenyj3AToPtmQA=",
+  "sha256-6U7/w72ZBdLejtGZkNqtsxeD8q63RGFG9kM9BEB85tE=",
+  "sha256-+GmRAjSQ3xct+pqk/oTqsw0Bi/I+n9/RPnTuX3LAPTg=",
+  "sha256-HXlmH7GMWaEx10c5lkZj1jt9CGi+I1kYZDunwH1sgos=",
+  "sha256-pMAf5hXNVpLhMyeINDuuoti1e9bpwCG7vh0QARy+h7U=",
+  "sha256-MAp2eR3SxkGj0RU8SCN3xcb52qvScc1JgzK42GmSTfU=",
+  "sha256-vyMj/LhxIA39mdCpKraFkfBUFPjudZ9NvMrYgQWWhVY=",
+  "sha256-rdsUkdy+/NHGzeact9YUYoZuKTmglBYIsRFMOyHFD/s=",
+  "sha256-52ZR7x8Zty7wZEdZDkPRjksjElF/TIAqcOL7eQw/XiY=",
+  "sha256-qA38GNMc8e7fGHFYydZO1NFmcToksSoqKUt2aWmv/78=",
+  "sha256-CfTwPsqy1v3C8wJSOUls8TFT5l2wTol3DCFn2N+HWNM=",
+  "sha256-9zJBd4vtSRsP8BtQPMVZWkXv+W4weSt2bDlL9XN5jZA=",
+  "sha256-tSjrl8/ub2Cw85WD6YHHZ5AB8xt7wjgIDbywTQ9KwkM=",
+  "sha256-uOxUQTRVYbVoY34gtWteqpAKCqzB8HOf3cVnt8ahmTc=",
+  "sha256-sNAwlhRSHJO6htV3vn3P0Nkabnr5gEe01eK1A1bUZqc=",
+  "sha256-oNWovwNi47c+a8v1/vqMQ0f1AGJSZ6DpDpg2j0WAz14=",
+  "sha256-OUqu5U/wF6WQuockpFNJS7lyi7NpoKlEnbUiNK9p5F8=",
+  "sha256-RwV/BsWQS7vxuXSJ59foA4g/Q3SG/xznMpYFS9OVa6E=",
+  "sha256-8VHTELecCfZ2vbyRbp/tPHapWhE9nthtiqXmHnDSkhg=",
+  "sha256-Z2mm6GFhaaHJ5pv5qYiWoZU9XtBHbdbM0yzfvMKzv5I=",
+  "sha256-3kaBKO8+01kSObfBYfPiXk3yDyBKelTZPTJLH5H0eXs=",
+  "sha256-13K2Vcm0y037wDjxMVKgjEyhAQ5qTLa3xCp0o+GNoc8=",
+  "sha256-T66eCWsPIzBM3tFRZtp5BXngrXXorDh3r1phhIEqXvI=",
+  "sha256-WSD22KSVMjOJ3lixG/xDioxT3x9vCZCR5UY1KXmk7nA=",
+  "sha256-rR5D0950cl3Zi3PURxwJXyXorZyh7a1P/a0vnhdwuVQ=",
+  "sha256-cgoBwQkjQUTyOsqeElU6l6zyrRZ1KmSWeDR/dk42rqc=",
+  "sha256-o4BF71hIw5zaWvzm6sCmNdwnUPq2y4S4+QxUHy8s/wU=",
+  "sha256-LwiCxe/pYpmtXWD0KMigfRJL1KG1FAiets3LhYgSDhY=",
+  "sha256-gtbPmeRo42vv47UFgoJ3A+kfPowGIdbWTE6x7rzwxw8=",
+  "sha256-LjpLatbNTkgYZCUeid9uiyLX8ak3YVatCxGoVB20bcE=",
+  "sha256-Vi7uY0lHgtL87bl3lVROMevs/VD86G+Id0SwOaxORuE=",
+  "sha256-bllbrCc9R2yPOB6Bj4IgaJUneelk7L4dmikOFdWfAI8=",
+  "sha256-0ZRawM4fjweS622uEUzZnrtZx4+SKcXm5JBuzltxxPE=",
+  "sha256-9NP6tQ5QDH37RArt1hepEvfy9HCkAA4r4IJdQe+3FYs=",
+  "sha256-6DTCRF+eYzZQEffDh8EvMvoO47oiF4kagyvvvB3zqMA=",
+  "sha256-u21FseL4Q8KY5y+1rsOzZx10dJ+gWRVV71eFiEInyF4=",
+  "sha256-4mTNMDl7WfFmG0El0YVgZYCURI+kWL04DiRCi5PObh4=",
+  "sha256-mbtNOypv9VJVv+rnGQkTYmibZPG1BX7iZ4lEx79glxc=",
+  "sha256-ssOswTtnOr4uJIOW8hOoaOumM75v2NgTbgdK03nohho=",
+  "sha256-00TViATz+S68zqGg0jPoXSuv39l0nU9Z/NlxVf+9wo0=",
+  "sha256-u/9XzNPH2oe3mczpin6VoBgqhy9K37zRt8KVX9rn6ig=",
+  "sha256-/yKXdHc9Eq2Li0zJd9/e99URKZldXZtdvDMGN0XpFtQ=",
+  "sha256-5kIiCeIPR/TBMXzFIou3tQoUHzI541mntVIHuS0TJXY=",
+  "sha256-cmq73OrUZZaDNss7b/fhs/6tceP9eHgA+7mUqxKvbVk=",
+  "sha256-w7zIrVZQWqUTei/tO/g6pmi+qb+cXZzfM7/rKGfVGqA=",
+  "sha256-7FJTTuYdU4KEYfxru8cAYaaUy8QXatnYTwBsOT98eY4=",
+  "sha256-3nW8EeD1QG4EmeZNCK73EBoyxReTmaBebf4oQbODv+Y=",
+  "sha256-lg0SVGbYi2rfDWOJOt5+qdRi8CFGE/wu//iYa7SqrdM=",
+  "sha256-MJl0mOPAdCrMkeTzODQG3uxbX5YKDeHqfrDBp0KPgLw=",
+  "sha256-hb3ivEXjewnDAE+jl7MiCw6SLzTHfjWhAOKhz+lXOv0=",
+  "sha256-auF0kP7nuDUeqQIVc0B02D49ZYfcwVHOIxzxdR5+kvo=",
+  "sha256-/b+hxdX38YtXE71Y1QOHoAgTPKXoRgZ1eJgiizUhov8=",
+  "sha256-Zka4q1KTCpZ9AewZFYGFWZtFc9CwBQfn2iHfieuvrVM=",
+  "sha256-JO7+illrbIpMmbeUK5oJRRDfJAeXJ4YY+VNPyoGVOew=",
+  "sha256-zL1XdnJVFSpN7z1avFdxkVi9KUdIqdoazBsGQIPRV18=",
+  "sha256-7jW2dxhU1E3tJvIGFtl3ewrt/m93ZK9dGKYh4Tb6B38=",
+  "sha256-7DDxomnQ+tvd8cjhcCAKx76KSTlnUYp5hNFHEgpiAiY=",
+  "sha256-dd6zSZ1a9iN1Y2Ka+QGRF3XE1qYRD8MVEy1WI5udBRU=",
+  "sha256-C1j7n8TC5fG3H9Cnac/MWAmRsKGfcxKTpD3cD1q0taM=",
+  "sha256-YlRp43BmH/0QjRuVSXwlJV+bVXSRU2H8dRbvm24c8ek=",
+  "sha256-YlRp43BmH/0QjRuVSXwlJV+bVXSRU2H8dRbvm24c8ek=",
+  "sha256-Xi6LmoL7w4DAY3kNnPnaEyF7a2LxTfyI5bQ2hKySmaE=",
+  "sha256-vaRjR4vJFb1qglOUZf72EhNe2P1yVqD9pMdPnDrfgqc=",
+  "sha256-mUcllgwpFx/GgnWcd0OZFpfpfIjnExN2kJpELW5Jklc=",
+  "sha256-6oj2buJI2F/SMDaICSifxO0nw4s2b0jWxHWlxkL8vYQ=",
+  "sha256-+wAnp4rbJWcprjBPG+e3/mzU+BMQL50YfbwC6nyjzqE=",
+  "sha256-/8+6EJsoyNdaKp4vgQ7BFvN4oR/is39kglgg2+gz8RM=",
+  "sha256-njjyWd5tfEic1L2rSceghHG3p/1O/tLG711jXy8GObo=",
+  "sha256-AmMz+CI7e1OrgZPVdm37+3W/kVAqGpbZatOQQ+992cY=",
+  "sha256-fHgxcbcZNvp/9/iZnHRFkBaSI6Jmk5n45S5edr+h1JU=",
+  "sha256-v8jqhTIjSiRKcODQ3ehzz2/D5Q0jKStwRttbm1BOGwk=",
+  "sha256-AiwRSkE6QgJCK0HvGCsSYaKLHNxadglDglCGPBYEqBI=",
+  "sha256-4CAoSd1mp2OZRijaJ7gdDFP9SGpEdUbsMy/nuTlbClg=",
+  "sha256-nwTxRCm7ap9BXHpN2QKpGNfoGk91JsQVSW/bBjlU47g=",
+  "sha256-uy1t3r+Hpr+bAjBNzxFLXyEhvirOTME384KoKozYNR8=",
+  "sha256-TXhnrk0KbTlhTLCovgHEvCobTkEWEffDbGJ2rlkW/n4=",
+  "sha256-26lLzp8F0z99USdFWW5fIupYpXP5JmgnAoNV8CIZe+0=",
+  "sha256-mLKFxEkXGZzcRTg1npvQ34p7UDCRRzHhmoqHfdldGk0=",
+  "sha256-7Z7Ob6N4vsFtiHgK8CGjDsrlUJuqoteeE1t1B0n09cA=",
+  "sha256-Q4Wxt2QfWHZSPTC/MTp5vpnj0MgGdVAJiKYD+0nZtHM=",
+  "sha256-b9VFkYv5XWR19P/d0krDBw6I53TqHbrWiEW/8IdYAC8=",
+  "sha256-kbPEfIg9QQVbj6HMFIjm6Ys0aKYwfNV0eLbFUXjZvP4=",
+  "sha256-wnoBhfFCyU84lCnCLLdjLZAP0I65JZ91Vm84iLXVNVE=",
+  "sha256-PZrP52qI06I1x3eVPZCpssrQEQb8yAr0555/W0iVwMw=",
+  "sha256-wTr+U8YpRwObc37G9sFQvKRHd06psFflcH4TJZyXmTI=",
+  "sha256-pCZM/LCAfQ4iP/lRdDIc5OW+vJVYpygfxXID0Im/NLY=",
+  "sha256-W0/tHaqQcIqpxu4RkKvKncIhZKHB3vACA4bka2EDjPs=",
+  "sha256-WrU03GNbzApmMcPQnmlqT2QPL1oJ1mPH8vIVFKO6X9E=",
+  "sha256-jviLktTALrop2MvV9qU7VabLgGKCiVM7pWeaTPikOjg=",
+  "sha256-buhUzQ3DMT74AWWclvJuALLDKJIIISeH1GdWa5itvEM=",
+  "sha256-51jsIn2IlNkv7UVqbKSBvPWn9b0dTwbleCPyH3pK1Eg=",
+  "sha256-HJb9SwtRcXuqAezrMY0Mx3EFgQNAAt6KleAooxBBjy0=",
+  "sha256-4jhvrHW/hVanA4HQn1BmxENvLEEMHu5LKttxRNbMSzo=",
+  "sha256-i2Ciq4j9ri0an5QCSdDrBy8ouo55b3MENHtOB4OciFM=",
+  "sha256-ezZupxBQsbL/5a/yW9I4A2ZQI7JPTzESfw/tcouYcwI=",
+  "sha256-8bac4wtNp1eXvO8FL+GfK/13BH6tpBn5gx/6tV2aLYQ=",
+  "sha256-qT8wQG8ZVPZi0mkS/uWix5RK/BG0jOQFj80teEDsTTw=",
+  "sha256-gckg2a6Pjs2BtX7xoEmD5a7PSfabE9+dxmHwULgcLgc=",
+  "sha256-mby+oaWpEQkmc9mUE2hHnpcoQGT/lXOdQmcpQR74GDk=",
+  "sha256-e/dxpHssipFaiJDcGnjKU53ccVa5pAUJdz601+oo1gU=",
+  "sha256-oSMjmz8BDOKEct/IbqaXWZPECWxlXcGaGkNTmRh6Wig=",
+  "sha256-b6WXxRaA7yYsvFKZSkEkw4aCxaGJVDEdQOBf+dsMLMY=",
+  "sha256-9ECZux6DDhQlYqOpvNd2aESgCKLlqhCGgdUiQZ7g5oY=",
+  "sha256-TyNDos5lkbXFrKsOURUy9D4576C2QwqKyWkkO/UO/7Y=",
+  "sha256-4uqDAtf41R8yhK84ZFQ2f0omBq/uwAdll73GzkThmX0=",
+  "sha256-bDSDgbp9Jxv0uSBP5SxFceqO4Yx9tgkz5CP/2yPsPMA=",
+  "sha256-REoIA3h6Qr2ivvtDkavONF3EQWjidlkIxhw+bPKL0jw=",
+  "sha256-zydy8ZbR9MBP1ayBKmwAPa83cZjghKbapt2fbikDeqM=",
+  "sha256-Cbl8XExLHVL9JtW5dG0pdRjynxvrT8CqoJr5uB56JUg=",
+  "sha256-cXjkcCdN3kV+sBiHqYUBDzfYhrQfsSLN1JEb9Y4LA9U=",
+  "sha256-KdM80hVnyySTiBJNGdMHMg/z2dHV0ssp0zlpILVxdOc=",
+  "sha256-eaaD+ZD2bOQKcPgeKGSkK/LFETyS7a8tpkuNSXSBVQA=",
+  "sha256-18wRF8aLdm/D4gzNT3R1Tk9sEEICY1geeF/p7KQxWNw="
+];
+/* end-shell */
 const documentShell = '/index.html';
 const layoutEntry = '/layout.js?v=17.0.41';
+const options = {cache:'reload',mode:'same-origin',credentials:'omit',redirect:'error'};
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    const result = await fetch('/assets-v17.json', {cache: 'no-store'});
-    if (!result.ok) throw Error('Не удалось получить список файлов');
-    const files = await result.json();
-    for (let i = 0; i < files.length; i += 12) {
-      const batch = files.slice(i, i + 12).map(file =>
-        new Request(new URL(file, self.location.origin), {cache: 'reload'})
-      );
-      await cache.addAll(batch);
+    try {
+      const result = await fetch('/assets-v17.json',{...options,integrity:FILES_HASH});
+      if (!result.ok) throw Error('Не удалось получить список файлов');
+      const files = await result.json();
+      if (!Array.isArray(files)||!files.length||files.length!==HASHES.length)
+        throw Error('Неполный список ресурсов');
+      for (let i=0; i<files.length; i+=10) {
+        const batch = files.slice(i,i+10).map((file,n)=>{
+          const url=new URL(file,self.location.origin);
+          if (url.origin!==location.origin || /^\/(api|updates|i)(\/|$)/.test(url.pathname))
+            throw Error('Запрещённый адрес ресурса');
+          return new Request(url,{...options,integrity:HASHES[i+n]});
+        });
+        await cache.addAll(batch);
+      }
+      const shell=await cache.match(documentShell);
+      if (!shell || !(await shell.text()).includes(layoutEntry))throw Error('Неверная версия интерфейса');
+      await self.skipWaiting();
+    } catch(error) {
+      await caches.delete(CACHE);
+      throw error;
     }
-    const shell = await cache.match(documentShell);
-    if (!shell || !(await shell.text()).includes(layoutEntry)) {
-      throw Error('Версия оболочки отличается от версии файлов интерфейса');
-    }
-    await self.skipWaiting();
   })());
 });
-self.addEventListener('activate', event => {
-  event.waitUntil((async () => {
-    for (const key of await caches.keys()) {
-      if (key.startsWith('voxora-v') && key !== CACHE) await caches.delete(key);
+self.addEventListener('activate',event=>{
+  event.waitUntil((async()=>{
+    for (const key of await caches.keys()){
+      if (/^voxora-v17\.\d+\.\d+[-.]/.test(key) && key!==CACHE)await caches.delete(key);
     }
     await self.clients.claim();
   })());
 });
-self.addEventListener('fetch', event => {
-  const req = event.request, url = new URL(req.url);
-  if (req.method !== 'GET' || url.origin !== location.origin) return;
-  if (req.mode === 'navigate' && (url.pathname === '/' || url.pathname.startsWith('/room/'))) {
-    const cache = caches.open(CACHE);
-    const fresh = fetch(req).then(async response => {
-      if (response.ok && response.headers.get('content-type')?.includes('text/html')) {
-        const copy = response.clone();
-        // Keep the shell and module versions in sync when the server deploys an update.
-        if ((await copy.clone().text()).includes(layoutEntry)) {
-          await (await cache).put(documentShell, copy);
-        } else {
-          return (await (await cache).match(documentShell)) || response;
-        }
-      }
-      return response;
-    });
-    event.waitUntil(fresh.catch(() => {}));
-    // Explicit reloads still request the current server build when it is available.
-    event.respondWith(cache.then(async c => {
-      const saved = await c.match(documentShell);
-      if (saved && req.cache !== 'reload' && req.cache !== 'no-cache') return saved;
-      try {return await fresh;} catch (error) {if (saved) return saved;throw error;}
-    }));
-    return;
-  }
-  if (/^\/(api|updates|i)\//.test(url.pathname) || req.mode === 'navigate') return;
-  event.respondWith(caches.open(CACHE).then(async c => await c.match(req) || fetch(req)));
+self.addEventListener('fetch',event=>{
+  const req=event.request,url=new URL(req.url);
+  if(req.method!=='GET' || url.origin!==location.origin ||
+    /^\/(api|updates|i)(\/|$)/.test(url.pathname)||req.headers.has('range'))return;
+  const navigation=req.mode==='navigate';
+  if(navigation && url.pathname!=='/' && !url.pathname.startsWith('/room/'))return;
+  // Do not mix a document from the network with an older module graph.
+  // A new worker owns the document only after all assets have been verified.
+  event.respondWith((async()=>{
+    try {
+      const cached=await caches.match(navigation?documentShell:req,{cacheName:CACHE});
+      if(cached)return cached;
+    } catch { /* e.g. OS dropped a cache under storage pressure */ }
+    return fetch(req);
+  })());
 });
 self.addEventListener('push', event => {
   let data = {};
