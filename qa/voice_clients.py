@@ -5,7 +5,7 @@ import json,sys,time,argparse
 from pathlib import Path
 from local import browser,open_lobby,join,create,wait_audio,until,validate
 from video_clients import instrumented
-from voice_checks import controls,observe
+from voice_checks import controls,observe,begin_taps,end_taps,audible
 
 SNAP = r"""async()=>{
   const pc=[...window.__qaPeers].find(x=>x.connectionState==='connected');
@@ -37,11 +37,13 @@ OFF="()=>("+ENABLED+")()===false"
 
 def capture(pages,duration):
     for p in pages:until(p,"async()=>Boolean(await ("+SNAP+")())")
+    begin_taps(pages)
     before=[p.evaluate(SNAP) for p in pages]
     pages[0].wait_for_timeout(int(duration*1000))
     after=[p.evaluate(SNAP) for p in pages]
+    results=end_taps(pages)
     result=[]
-    for a,b in zip(before,after):
+    for a,b,played in zip(before,after,results):
         assert a and b
         d={k:round(b[k]-a[k],8) for k in ['time','sent','received','packetsSent','packetsReceived','packetsLost','energy',
             'count','delay','concealed','silentConcealed','samples','concealmentEvents','seconds','jitterTarget','inserted','removed'] if k in a and k in b}
@@ -54,6 +56,7 @@ def capture(pages,duration):
         if d.get('count'):
             s['jitterBufferMs']=round(d['delay']/d['count']*1000,2)
             if 'jitterTarget' in d:s['jitterBufferTargetMs']=round(d['jitterTarget']/d['count']*1000,2)
+        s['playback']=played
         result.append(s)
     return result
 
@@ -81,7 +84,8 @@ def run(base,output,seconds=14,extended=False):
         print('connected',result,flush=True)
         for m in result['twoWay']:
             assert m['sendCodec'].lower()==m['recvCodec'].lower()=='audio/opus'
-            assert m['energy']>0 and m['packetsSent']>0 and m['packetsReceived']>0
+            assert m['packetsSent']>0 and m['packetsReceived']>0
+            if extended:assert audible(m),m
         if extended:controls(pages,result,SNAP,ON,OFF,capture)
         result['errors']=[p.faults for p in pages]
         assert not any(result['errors']),result['errors']

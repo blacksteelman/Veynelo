@@ -2,6 +2,7 @@
 from fixture import Fixture
 from local import browser,open_lobby,create,join,wait_audio,until
 from video_clients import instrumented
+from voice_checks import observe,audible
 from voice_clients import capture,listen,SNAP
 from pathlib import Path
 from time import monotonic
@@ -33,6 +34,7 @@ def counters(p):
 def run(path):
     with Fixture() as f,browser() as app:
         a,b=clients=[instrumented(app),instrumented(app)]
+        for page in clients:page.add_init_script(script=observe)
         open_lobby(a,f.origin)
         create(a,'Возврат в эфир','Мила')
         join(b,a.url,'Семён')
@@ -41,7 +43,7 @@ def run(path):
             listen(p)
             mark(p)
         out={'before':capture(clients,5.7)}
-        assert all(x['energy']>0 and x['route']=='relay' for x in out['before'])
+        assert all(audible(x) and x['route']=='relay' for x in out['before'])
         print('TURN streaming',flush=True)
         f.stop_turn()
         a.wait_for_timeout(800)
@@ -68,7 +70,7 @@ def run(path):
         out['relayRestartToFlowMs']=round((monotonic()-stamp)*1000)
         out['how']=[changed(p) for p in clients]
         out['afterTurnRestart']=capture(clients,6)
-        assert all(x['energy']>0 for x in out['afterTurnRestart'])
+        assert all(audible(x) for x in out['afterTurnRestart'])
         out['iceChanges']=changes
         print('flow',out['relayRestartToFlowMs'],out['how'],flush=True)
         for p in clients:mark(p)
@@ -89,7 +91,7 @@ def run(path):
         assert all(any(y[1]==200 for y in x) for x in responses)
         out['howHost']=[changed(p) for p in clients]
         out['afterServerFlow']=capture(clients,6)
-        assert all(x['energy']>0 for x in out['afterServerFlow'])
+        assert all(audible(x) for x in out['afterServerFlow'])
         out['errors']=[p.faults for p in clients]
         assert not any(out['errors'])
         Path(path).write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n')

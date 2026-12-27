@@ -37,7 +37,7 @@ def browser(speech=True):
             flags[0]+='=fps='+rate
         if speech:
             wav = Path(folder)/'fixture.wav'
-            make_speech(wav)
+            (speech if callable(speech) else make_speech)(wav)
             flags.append('--use-file-for-fake-audio-capture='+str(wav))
         app = pw.chromium.launch(executable_path=CHROMIUM, args=flags)
         try:

@@ -3502,8 +3502,9 @@ function speakingNow(p) { return Boolean(p && !p.muted && (p.speaking || p.meter
 // 12.0 voice: loss protection in the offer/answer, evening out other people's loudness, left/right by the place on
 // the field, «плохая связь».
 const autoLevel = createAutoLevel(), linkWatch = createLinkWatch(), voiceOutApplied = new Map();
-const BIG_ROOM = 7;   // from this many people on, silence is not sent (DTX): 11 outgoing streams of silence would be pure waste
-const voiceSdpOptions = () => ({fec: localStorage.getItem('voxora-fec') !== '0', dtx: state.audioQuality === 'economy' || state.participants.size >= BIG_ROOM, ptime: 20, maxBitrate: audioBitrateTarget()});
+const BIG_ROOM = 7; // Request DTX where supported. Opus may be shared with the screen.
+const requestDtx=()=>state.audioQuality==='economy'||state.participants.size>=BIG_ROOM;
+const voiceSdpOptions=()=>({fec:localStorage.getItem('voxora-fec')!=='0',dtx:requestDtx(),ptime:20,maxBitrate:audioBitrateTarget()});
 const latencyModeLabel = () => state.latencyMode === 'stable' ? 'Стабильная' : state.latencyMode === 'balanced' ? 'Сбалансированная' : 'Минимальная';
 const connectionModeLabelText = () => state.connectionMode === 'relay' ? 'TURN (через сервер)' : state.connectionMode === 'direct-prefer' ? 'Приоритет прямой P2P' : 'Авто (P2P + сервер)';
 const effectiveIcePolicy = link => (state.forceRelay || state.connectionMode === 'relay' || (state.connectionMode === 'auto' && state.turnConfigured && link?.preferRelay)) ? 'relay' : 'all';
@@ -4526,7 +4527,7 @@ async function tuneAudioSender(sender,link,force=false) {
     if (link.speechCeiling === rate) return;
     if (rate > link.speechCeiling && now - link.speechRateAt < 18000) return;
   }
-  if (await programSpeech(sender,rate)) {
+  if (await programSpeech(sender,rate,requestDtx())) {
     if (link.speechCeiling && rate !== link.speechCeiling) recordSessionMetric('bitrateChanges');
     link.speechCeiling = rate;
     link.speechRateAt = now;
@@ -4554,7 +4555,7 @@ function addSpeechTransceiver(pc,track,stream) {
     const opus = c => String(c.mimeType).toLowerCase() === 'audio/opus';
     if (codecs.some(opus)) transceiver.setCodecPreferences?.([...codecs.filter(opus),...codecs.filter(c=>!opus(c))]);
   } catch { /* WebView chooses the first compatible negotiated codec. */ }
-  void programSpeech(transceiver.sender,audioBitrateTarget());
+  void programSpeech(transceiver.sender,audioBitrateTarget(),requestDtx());
 }
 
 async function makeOffer(peerId, iceRestart) {
@@ -4611,7 +4612,6 @@ async function handleSignal(fromPeer, signal, queued) {
       const screenSenders = await bindAnswerMedia(pc, state.localTrack, state.stream, link.presentation);
       if (current()) {
         Object.assign(link,screenSenders);
-        if (screenSenders?.speechSender) await tuneAudioSender(screenSenders.speechSender,link,true);
         await collaborationFeatures.configureScreenSender(link);
       }
     }
@@ -4630,6 +4630,9 @@ async function handleSignal(fromPeer, signal, queued) {
     } else if (desc.type === 'answer' && link) {
       link.restarting = false;
     }
+    // The answerer's sender may have no encodings before setLocalDescription.
+    // Program it only after negotiation and repeat this on an ICE restart.
+    if (current() && pc.signalingState==='stable')void tuneAudioSender(speechOf(pc)?.sender,link,true);
     if (current() && link?.screenSender?.track) await collaborationFeatures.configureScreenSender(link);
   }
   if (signal.candidate && current()) {

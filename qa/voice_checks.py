@@ -45,7 +45,7 @@ def controls(pages,result,SNAP,ON,OFF,capture):
     until(a,OFF)
     a.wait_for_timeout(650)
     quiet=capture([b],1.4)[0]
-    assert quiet['energy']<.00005,quiet
+    assert quiet['energy']<.00005 and quiet['playback']['rms']<.001,quiet
     result['mutedEnergy']=quiet['energy']
     a.click('#mute')
     until(a,ON)
@@ -142,7 +142,7 @@ def controls(pages,result,SNAP,ON,OFF,capture):
     a.click('#closeModal')
     a.wait_for_timeout(450)
     m=capture([b],5.5)[0]
-    assert m['energy']>0
+    assert audible(m),m
     result['afterDeviceSwitch']=m
     note('Decoded speech after device changes')
     events=[]
@@ -160,7 +160,7 @@ def controls(pages,result,SNAP,ON,OFF,capture):
     assert route(a)==active_room
     result['signalingResumeMs']=round((time.monotonic()-stamp)*1000)
     result['afterSignalingRecovery']=capture([b],5.5)[0]
-    assert result['afterSignalingRecovery']['energy']>0
+    assert audible(result['afterSignalingRecovery'])
     note('Context offline/online, resume HTTP 200, decoded speech')
     # Reload the tab: existing session must be resumed without another join form.
     a.click('#mute')
@@ -174,6 +174,66 @@ def controls(pages,result,SNAP,ON,OFF,capture):
     a.click('#mute')
     until(a,ON)
     m=capture([b],6)[0]
-    assert m['energy']>0
+    assert audible(m),m
     result['afterReload']=m
     note('Reload, remain muted, re-enable, decoded speech')
+
+# Chromium can report totalAudioEnergy=0 on the *muted keeper* of a
+# perfectly audible, boosted peer. Measure the signal of the visible path,
+# separately from RTP. The analyser has no output or effect on gain.
+TAP=r"""async()=>{
+  const ctx=new AudioContext();
+  await ctx.resume();
+  const meter=ctx.createAnalyser();
+  meter.fftSize=2048;
+  const buffer=new Float32Array(meter.fftSize);
+  let input,stream,weighted=0,count=0,paused=0,muted=0,missing=0,signal=0;
+  let first=performance.now(),lastPlaying=first,gap=0;
+  const read=()=>{
+    const audio=[...window.__sounds].find(a=>!a.autoplay&&a.srcObject?.getAudioTracks().length);
+    const now=performance.now();
+    count++;
+    if(!audio)missing++;
+    else if(audio.paused)paused++;
+    else if(audio.muted||audio.volume===0)muted++;
+    else {
+      gap=Math.max(gap,now-lastPlaying);
+      lastPlaying=now;
+      if(audio.srcObject!==stream){
+        input?.disconnect();
+        stream=audio.srcObject;
+        input=ctx.createMediaStreamSource(stream);
+        input.connect(meter);
+        return;
+      }
+      meter.getFloatTimeDomainData(buffer);
+      let energy=0;
+      for(const sample of buffer)energy+=sample*sample;
+      energy*=audio.volume**2/buffer.length;
+      weighted+=energy;
+      if(energy>1e-7)signal++;
+    }
+  };
+  read();
+  const timer=setInterval(read,40);
+  window.__endTap=async()=>{
+    clearInterval(timer);
+    const elapsed=performance.now()-first;
+    gap=Math.max(gap,performance.now()-lastPlaying);
+    input?.disconnect();meter.disconnect();await ctx.close();
+    delete window.__endTap;
+    return {duration:Math.round(elapsed),reads:count,paused,muted,missing,
+      longestPlayCheckMs:Math.round(gap),signal,rms:+Math.sqrt(weighted/count).toFixed(7)};
+  };
+}"""
+
+def begin_taps(pages):
+    for p in pages:p.evaluate(TAP)
+
+def end_taps(pages):
+    return [p.evaluate('()=>window.__endTap()') for p in pages]
+
+
+def audible(result):
+    tap=result['playback']
+    return tap['signal']>0 and tap['rms']>.0001 and not tap['muted'] and not tap['paused'] and not tap['missing']

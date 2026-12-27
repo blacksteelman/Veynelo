@@ -121,3 +121,34 @@ test('failed output switch restores previous target, does not save missing devic
     commit:()=>assert.fail('should not save')});
   await assert.rejects(route.select('next'),/denied/);assert.equal(a.sinkId,'current');
 });
+
+const bundleVoice=(pt=111,port=9,flags='')=>[
+  'v=0','a=group:BUNDLE voice camera display',
+  'm=audio 9 UDP/TLS/RTP/SAVPF 111 63','a=mid:voice','a=rtpmap:111 opus/48000/2','a=fmtp:111 minptime=10;useinbandfec=1',
+  'm=video 9 UDP/TLS/RTP/SAVPF 98','a=mid:camera','a=rtpmap:98 VP8/90000',
+  `m=audio ${port} UDP/TLS/RTP/SAVPF ${pt}`,'a=mid:display',`a=rtpmap:${pt} opus/48000/2`,
+  `a=fmtp:${pt} minptime=10;useinbandfec=1`,flags,''
+].filter(Boolean).join('\r\n')+'\r\n';
+test('Opus with an identical PT on two bundled senders is left collision-free, including bundle-only',()=>{
+  for(const original of [bundleVoice(),bundleVoice(111,0,'a=bundle-only'),bundleVoice().replaceAll('\r\n','\n')]){
+    assert.equal(tuneVoiceSdp(original,{fec:false,dtx:true,cbr:true,maxBitrate:40000,ptime:10}),original);
+  }
+});
+test('Separate payload, rejected media and unrelated transports keep voice-only tuning',()=>{
+  for(const original of [bundleVoice(116),bundleVoice(111,0),bundleVoice().replace('camera display','camera\r\na=group:BUNDLE display')]){
+    const tuned=tuneVoiceSdp(original,{dtx:true,maxBitrate:60000,ptime:20});
+    assert.ok(tuned.includes('maxaveragebitrate=60000'));
+    assert.ok(tuned.includes('usedtx=1'));
+    assert.equal(tuned.slice(tuned.indexOf('m=video')),original.slice(original.indexOf('m=video')));
+  }
+});
+test('DTX applies only when the voice encoding supports the option. Rejection still preserves the bitrate budget',async()=>{
+  const attempts=[];
+  const sender={getParameters:()=>({encodings:[{dtx:'disabled'}]}),
+    setParameters:async p=>{attempts.push({...p.encodings[0]});if(p.encodings[0].dtx==='enabled')throw Error('unsupported')}};
+  assert.equal(await programSpeech(sender,40000,true),true);
+  assert.deepEqual(attempts.map(e=>[e.dtx,e.maxBitrate]),[['enabled',40000],['disabled',40000]]);
+  sender.getParameters=()=>({encodings:[{}]});
+  await programSpeech(sender,48000,true);
+  assert.equal('dtx' in attempts.at(-1),false);
+});

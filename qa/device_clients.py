@@ -5,6 +5,7 @@ from local import browser,open_lobby,create,join,wait_audio,until
 from fixture import Fixture
 from stage_clients import save,artwork
 from video_clients import instrumented
+from voice_checks import observe,audible
 from voice_clients import capture,listen,ON,OFF
 
 GEOMETRY="""()=>{
@@ -37,6 +38,7 @@ def run(f,b,where):
     pages=[instrumented(b,prefs={'voxora-avatar-data':art[i],'voxora-room-view':['field','compact'][i],
                                  'voxora-field-hint':'1'}) for i in range(2)]
     p,q=pages
+    for page in pages:page.add_init_script(script=observe)
     open_lobby(p,f.origin);create(p)
     join(q,p.url)
     for page in pages:wait_audio(page,25000);listen(page)
@@ -65,7 +67,7 @@ def run(f,b,where):
     p.mouse.move(1,1)
     result['rtpAfterSwitch']=capture(pages,3.2)
     for stats in result['rtpAfterSwitch']:
-        assert stats['packetsReceived']>0 and stats['packetsSent']>0 and stats['energy']>0,stats
+        assert stats['packetsReceived']>0 and stats['packetsSent']>0 and audible(stats),stats
     p.click('#mute');until(p,OFF)
     p.click('#mute');until(p,ON)
     p.click('#deafen');until(p,OFF)

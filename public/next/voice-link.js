@@ -106,29 +106,40 @@ export function budgetSpeech(link,ceiling,automatic) {
 }
 
 const jobs = new WeakMap();
-export async function programSpeech(sender,bitrate) {
+export async function programSpeech(sender,bitrate,dtx=false) {
   if (!sender?.getParameters || !sender?.setParameters) return false;
   const pending = jobs.get(sender);
   if (pending) {
-    pending.requested = bitrate;
+    pending.requested = {bitrate,dtx};
     return pending.promise;
   }
-  const current = {requested:bitrate};
+  const current = {requested:{bitrate,dtx}};
   jobs.set(sender,current);
   current.promise = (async()=>{
     let ok = false;
     while (current.requested) {
-      const rate = current.requested;
+      const {bitrate:rate,dtx:wantDtx} = current.requested;
       current.requested = 0;
       try {
         const p = sender.getParameters();
         const e = p.encodings?.[0];
         if (!e) return false;
-        if (e.maxBitrate === rate && e.priority === 'high') { ok = true; continue; }
-        e.maxBitrate = rate;
-        e.priority = 'high';
-        if ('networkPriority' in e) e.networkPriority = 'high';
-        await sender.setParameters(p);
+        // DTX on an encoding is optional. Do not claim it or create a JS
+        // expando when a particular WebView does not expose the option.
+        const value=wantDtx?'enabled':'disabled';
+        const changeDtx='dtx' in e && e.dtx!==value;
+        if (e.maxBitrate===rate&&e.priority==='high'&&!changeDtx) {ok=true;continue;}
+        const apply=params=>{
+          const encoding=params.encodings[0];
+          encoding.maxBitrate=rate;
+          encoding.priority='high';
+          if('networkPriority' in encoding)encoding.networkPriority='high';
+          return sender.setParameters(params);
+        };
+        if(changeDtx){
+          try {e.dtx=value;await apply(p);}
+          catch{await apply(sender.getParameters());}
+        } else await apply(p);
         ok = true;
       } catch { ok = false; } // Old WebView2: negotiated Opus defaults remain valid.
     }

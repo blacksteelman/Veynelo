@@ -1,0 +1,174 @@
+[
+ {
+  "versions": [
+   "next",
+   "next"
+  ],
+  "initial": [
+   {
+    "type": "answer",
+    "shared": true,
+    "conflict": true,
+    "tracks": [
+     {
+      "role": "voice",
+      "rx": 17,
+      "tx": 17,
+      "lost": 0,
+      "energy": 0.05323022999160229,
+      "codec": "audio/opus",
+      "ceiling": null,
+      "dtxOption": false,
+      "fecOffered": true
+     },
+     {
+      "role": "display",
+      "rx": 0,
+      "tx": 0,
+      "lost": null,
+      "energy": null,
+      "codec": null,
+      "ceiling": null,
+      "dtxOption": false,
+      "fecOffered": true
+     }
+    ],
+    "frames": 0,
+    "video": null
+   },
+   {
+    "type": "offer",
+    "shared": true,
+    "conflict": true,
+    "tracks": [
+     {
+      "role": "voice",
+      "rx": 17,
+      "tx": 17,
+      "lost": 0,
+      "energy": 0.057370191957363814,
+      "codec": "audio/opus",
+      "ceiling": 80000,
+      "dtxOption": false,
+      "fecOffered": true
+     },
+     {
+      "role": "display",
+      "rx": 0,
+      "tx": 0,
+      "lost": null,
+      "energy": null,
+      "codec": null,
+      "ceiling": null,
+      "dtxOption": false,
+      "fecOffered": true
+     }
+    ],
+    "frames": 0,
+    "video": null
+   }
+  ],
+  "roomChatBothWays": true,
+  "media": [
+   {
+    "type": "answer",
+    "shared": true,
+    "conflict": true,
+    "tracks": [
+     {
+      "role": "voice",
+      "rx": 302,
+      "tx": 303,
+      "lost": 0,
+      "energy": 0.4829321755190607,
+      "codec": "audio/opus",
+      "ceiling": 80000,
+      "dtxOption": false,
+      "fecOffered": true
+     },
+     {
+      "role": "display",
+      "rx": 0,
+      "tx": 195,
+      "lost": null,
+      "energy": null,
+      "codec": null,
+      "ceiling": 128000,
+      "dtxOption": false,
+      "fecOffered": true
+     }
+    ],
+    "frames": 0,
+    "video": null
+   },
+   {
+    "type": "offer",
+    "shared": true,
+    "conflict": true,
+    "tracks": [
+     {
+      "role": "voice",
+      "rx": 303,
+      "tx": 302,
+      "lost": 0,
+      "energy": 0.3732576273555021,
+      "codec": "audio/opus",
+      "ceiling": 80000,
+      "dtxOption": false,
+      "fecOffered": true
+     },
+     {
+      "role": "display",
+      "rx": 195,
+      "tx": 0,
+      "lost": 0,
+      "energy": 0.33809069081528337,
+      "codec": "audio/opus",
+      "ceiling": null,
+      "dtxOption": false,
+      "fecOffered": true
+     }
+    ],
+    "frames": 78,
+    "video": "video/H264"
+   }
+  ],
+  "deltas": [
+   {
+    "decoded": 0,
+    "trackDeltas": [
+     {
+      "rx": 164,
+      "tx": 164,
+      "energy": 0.04864
+     },
+     {
+      "rx": 0,
+      "tx": 164
+     }
+    ]
+   },
+   {
+    "decoded": 66,
+    "trackDeltas": [
+     {
+      "rx": 162,
+      "tx": 163,
+      "energy": 0.06915
+     },
+     {
+      "rx": 163,
+      "tx": 0,
+      "energy": 0.33727
+     }
+    ]
+   }
+  ],
+  "voiceAfterStop": {
+   "rx": 79,
+   "tx": 79,
+   "energy": 0.0336
+  },
+  "errors": 0
+ }
+]

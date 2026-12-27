@@ -5,8 +5,36 @@
 //  • createLinkWatch   — when to say «плохая связь» and about whom;
 //  • linkLine          — one readable line of delay / loss / quality for a person.
 
-// Sets Opus voice parameters on the FIRST audio section (the voice). Screen-share sound and
-// everything else is left as it is. Other fmtp parameters are kept.
+// RFC 9143, section 9.1.1. Reusing a payload type within a BUNDLE group
+// requires the same codec configuration. Chromium often assigns 111 to
+// both microphone and presentation audio. Giving just the first one a
+// custom fmtp / packet time makes the browser report a payload collision.
+function commonAudioPayload(lines,start,end,pt) {
+  const mid=lines.slice(start+1,end).find(s=>s.startsWith('a=mid:'))?.slice(6).trim();
+  if(!mid)return false;
+  const groups=lines.slice(0,start).filter(s=>/^a=group:BUNDLE\s/i.test(s))
+    .map(s=>s.trim().split(/\s+/).slice(1)).filter(g=>g.includes(mid));
+  if(!groups.length)return false;
+  let match=false,other='',bundleOnly=false,rejected=false;
+  const shared=()=>match&&(!rejected||bundleOnly)&&groups.some(g=>g.includes(other));
+  for(let i=end;i<lines.length;i++){
+    const s=lines[i];
+    if(s.startsWith('m=')){
+      if(shared())return true;
+      const [kind,port,,...types]=s.trim().split(/\s+/);
+      match=kind==='m=audio'&&types.includes(pt);
+      rejected=port==='0';bundleOnly=false;other='';
+    } else if(match){
+      if(s.startsWith('a=mid:'))other=s.slice(6).trim();
+      if(s==='a=bundle-only')bundleOnly=true;
+    }
+  }
+  return shared();
+}
+
+// Only tune a dedicated voice payload. On a shared transport keep the
+// native FEC and packetization negotiation, and control the voice budget
+// with RTCRtpSender. Never rewrite the presentation track's profile.
 export function tuneVoiceSdp(sdp, {fec = true, dtx = false, ptime = 0, maxBitrate = 0, cbr = false} = {}) {
   if (typeof sdp !== 'string' || !sdp.includes('m=audio')) return sdp;
   const eol = sdp.includes('\r\n') ? '\r\n' : '\n', lines = sdp.split(/\r?\n/);
@@ -14,7 +42,7 @@ export function tuneVoiceSdp(sdp, {fec = true, dtx = false, ptime = 0, maxBitrat
   let end = lines.findIndex((l, i) => i > start && l.startsWith('m=')); if (end < 0) end = lines.length;
   let map = -1, pt = '';
   for (let i = start; i < end; i++) { const m = /^a=rtpmap:(\d+) opus\/48000/i.exec(lines[i]); if (m) { map = i; pt = m[1]; break; } }
-  if (map < 0) return sdp;
+  if (map < 0 || commonAudioPayload(lines,start,end,pt)) return sdp;
   const at = lines.findIndex((l, i) => i > start && i < end && l.startsWith(`a=fmtp:${pt} `));
   const params = new Map();
   if (at >= 0) for (const part of lines[at].slice(`a=fmtp:${pt} `.length).split(';')) { const [k, ...v] = part.trim().split('='); if (k) params.set(k, v.join('=')); }

@@ -6,6 +6,7 @@ from pathlib import Path
 from local import browser,open_lobby,join,create,wait_audio,until
 from fixture import Fixture,HERE
 from video_clients import instrumented
+from voice_checks import observe,audible
 from voice_clients import capture,listen
 
 inventory=r"""async()=>{
@@ -42,7 +43,8 @@ def execute(path,baseline=None):
             with tarfile.open(fileobj=io.BytesIO(data)) as f:f.extractall(tmp,filter='data')
         with Fixture(public=folder) as f,browser() as app:
             a=instrumented(app,worker=True,prefs={'voxora-level-peers':'0'})
-            b=instrumented(app)
+            b=instrumented(app,prefs={'voxora-level-peers':'0'})
+            for page in (a,b):page.add_init_script(script=observe)
             a.on('console',lambda c:print('console',c.text[:160],flush=True) if c.type=='error' and ('integrity' in c.text or 'cache' in c.text.lower()) else None)
             open_lobby(a,f.origin)
             until(a,'()=>Boolean(navigator.serviceWorker.controller)',timeout=23000)
@@ -85,8 +87,9 @@ def execute(path,baseline=None):
             assert len(report['after'])==1 and not report['after'][0]['privateData']
             assert report['after'][0]['count']==len(json.loads((folder/'assets-v17.json').read_text()))
             flow=capture([a,b],6)
-            assert all(x['energy']>0 for x in flow)
+            assert all(audible(x) for x in flow)
             report['duringCall']={'receivedPackets':[x['packetsReceived'] for x in flow],
+                'manualPeerGain':True,'playback':[x['playback'] for x in flow],
                 'receivedEnergy':[x['energy'] for x in flow]}
             assert a.evaluate("window.__sameWindow===true") and a.locator('#leave').is_visible()
             a.click('#leave')
