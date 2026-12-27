@@ -50,7 +50,9 @@ export async function mount({geometry,poster}){
   function resize(){
     const w=innerWidth,h=innerHeight;
     renderer.setSize(w,h,false);
-    camera.left=-2.48*w/h;camera.right=-camera.left;camera.updateProjectionMatrix();wake();
+    const radius=Math.max(2.48,2.45*h/w);
+    camera.top=radius;camera.bottom=-radius;
+    camera.left=-radius*w/h;camera.right=-camera.left;camera.updateProjectionMatrix();wake();
   }
   scene.add(new AmbientLight(0xb3c1e0,1.9));
   function light(color,strength,...p){

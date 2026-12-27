@@ -1,3 +1,4 @@
+import {uniqueWindows} from './next/capture-review.js';
 import {programVolume,readVolume,readShare} from './next/screen-preferences.js';
 import {createMultiview} from './next/multiview.js';
 import {transportLabel} from './next/glyphs.js';
@@ -306,7 +307,7 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
   }
   const onStageFullscreen=()=>{const slot=document.getElementById('screenStage');const button=slot?.querySelector('[data-screen-fullscreen]');if(button){const active=document.fullscreenElement===slot||slot.classList.contains('screen-expanded');button.textContent=active?'Вернуться в комнату':'На весь экран';button.setAttribute('aria-label',button.textContent);button.setAttribute('aria-pressed',String(active));playerButtons(slot);}};
   const onScreenEscape=event=>{if(event.defaultPrevented)return;const slot=document.getElementById('screenStage');if(event.key==='Escape'&&slot?.classList.contains('screen-expanded')){restoreExpanded();document.dispatchEvent(new Event('fullscreenchange'));}};
-  let sourcePickerClose = null;
+  let sourcePickerClose = null, pendingCapture=null;
   // Last used screen options are remembered on this device (resolution, frame rate, priority, codec).
   const SCREEN_STORE='voxora-screen-options';
   const storedScreen=readShare();
@@ -1145,6 +1146,7 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
     const epoch = ++screenEpoch;
     if (!notify) pendingScreenStop = null;
     sourcePickerClose?.();
+    releaseCapture(pendingCapture);pendingCapture=null;
     screenBusy = false;
     screenMonitor.stop();
     captureAudioMode='none';
@@ -1190,12 +1192,26 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
     if (state.phase !== 'room' || state.selfId !== sessionId || epoch !== screenEpoch || document.querySelector('.screen-options-modal')) return;
     const canSend=new Set((globalThis.RTCRtpSender?.getCapabilities?.('video')?.codecs||[]).map(c=>c.mimeType.split('/')[1].toUpperCase()));
     const content=projectionForm({desktop,capability,heights:SCREEN_HEIGHTS,codecs:SCREEN_CODECS.filter(([id])=>id==='auto'||canSend.has(id))});
-    const view=modal('screen-options-modal','Демонстрация экрана','Выбери профиль или настрой качество вручную. Микрофон работает независимо.',content);
+    const view=modal('screen-options-modal','Демонстрация экрана','Сначала можно проверить изображение у себя. Микрофон работает отдельно.',content);
     // Read the next broadcast's preferences at the moment the dialog opens.
     // A change in settings must not reconfigure any active sender.
     const latest=readShare();
     const codec=SCREEN_CODECS.some(([id])=>id===latest.codec)?latest.codec:'auto';
-    setupProjection({view,profile:screenQualityProfile(latest),codec,calculate:screenQualityProfile,encoders:hardwareEncoders,onStart:startScreen});
+    const valid=()=>state.phase==='room'&&state.selfId===sessionId&&screenEpoch===epoch&&!screenStream&&!screenBusy;
+    const canInspect=!captureScreen&&!desktop?.getScreenSources&&typeof navigator.mediaDevices?.getDisplayMedia==='function';
+    const inspect=async options=>{
+      // Keep this capture local to the dialog. No peer, sender or room
+      // state can see it until the user accepts these exact tracks.
+      const processAudio=Boolean(options.audio&&desktop?.getApplicationAudioWindows);
+      const input=processAudio?{...options,audio:false}:options;
+      const stream=await navigator.mediaDevices.getDisplayMedia(screenCaptureOptions(input));
+      permittedAudio(stream,!input.audio?'none':input.systemAudio?'system':'tab');
+      return stream;
+    };
+    const cleanup=()=>{if(sourcePickerClose===view.close)sourcePickerClose=null;};
+    sourcePickerClose=view.close;
+    setupProjection({view,profile:screenQualityProfile(latest),codec,calculate:screenQualityProfile,encoders:hardwareEncoders,
+      onStart:startScreen,onPreview:canInspect?inspect:null,windows:()=>desktop.getApplicationAudioWindows(),cleanup,valid});
   }
   async function selectProcessAudio(current) {
     const bridge = window.voxoraDesktop;
@@ -1217,12 +1233,13 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
       view.wrap.querySelector('[data-skip-process]').onclick = () => view.close();
     });
   }
-  async function startScreen(options={}) {
-    if(screenStream||screenBusy||state.phase!=='room')return;
-    if(!captureScreen&&!navigator.mediaDevices?.getDisplayMedia){showToast('На этом устройстве можно смотреть трансляции, но запуск захвата экрана недоступен.','warn');return;}
-    if([...state.participants.values()].filter(peer=>peer.screenSharing&&peer.id!==state.selfId).length>=3){showToast('В комнате уже три трансляции. Дождись, пока одна закончится.','warn');return;}
+  async function startScreen(options={},approved=null) {
+    if(screenStream||screenBusy||state.phase!=='room'){releaseCapture(approved);return;}
+    if(!approved&&!captureScreen&&!navigator.mediaDevices?.getDisplayMedia){showToast('На этом устройстве можно смотреть трансляции, но запуск захвата экрана недоступен.','warn');return;}
+    if([...state.participants.values()].filter(peer=>peer.screenSharing&&peer.id!==state.selfId).length>=3){releaseCapture(approved);showToast('В комнате уже три трансляции. Дождись, пока одна закончится.','warn');return;}
     const current = screenOperation();
     const credentials = auth();
+    let candidate=approved,provisionalAudio=null;
     try{
       void probeEncoders();
       screenQuality=screenQualityProfile(options);screenWanted=screenQuality;
@@ -1231,38 +1248,46 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
       try{localStorage.setItem(SCREEN_STORE,JSON.stringify({quality:screenQuality.height,fps:screenQuality.fps,priority:screenQuality.priority,codec:screenCodec}));}catch{}
       const shell=window.voxoraDesktop;
       const processAudio=Boolean(options.audio&&shell?.getApplicationAudioWindows);
-      const stream = captureScreen ? await captureScreen(options) : shell?.getScreenSources ? await pickDesktopScreen(options, current) :
+      const stream=candidate ||= captureScreen ? await captureScreen(options) : shell?.getScreenSources ? await pickDesktopScreen(options, current) :
         await navigator.mediaDevices.getDisplayMedia(screenCaptureOptions(processAudio ? {...options, audio:false} : options));
-      if (!stream) return;
-      if (!current()) { releaseCapture(stream); return; }
+      if (!stream||!current()) return;
+      pendingCapture=stream;
       const track = stream.getVideoTracks()[0];
       if (track?.readyState !== 'live') {
         releaseCapture(stream);
         throw new Error('Источник не передал видеодорожку');
       }
-      screenStream = stream;
       track.contentHint = screenQuality.priority;
-      track.onended = () => sourceEnded(track);
-      refreshScreenStage();
+      track.onended = () => {if(current()&&candidate===stream)sourcePickerClose?.();};
       if (!await applyCaptureLimit(track,screenQuality) && current()) {
         showToast('Захват ограничен возможностями источника. Проверяем размер при передаче.', 'neutral');
       }
       if (!current()) return;
       if (!captureScreen && options.audio && (processAudio || shell?.getScreenSources)) {
         try {
-          const source = processAudio ? await selectProcessAudio(current) : undefined;
-          if (!current()) return;
-          if (!processAudio || source) {
-            const stop = await attachApplicationAudio(stream, shell, source);
-            if (!current()) { stop(); return; }
-            nativeAudioStop = stop;
+          let source;
+          if(processAudio){
+            permittedAudio(stream,'none');
+            if(options.audioWindow){
+              const {id,name}=options.audioWindow;
+              const available=uniqueWindows(await shell.getApplicationAudioWindows());
+              if(available.get(id)!==name)throw new Error('Выбранное окно недоступно. Передаётся только видео.');
+              source=id;
+            }else source=await selectProcessAudio(current);
           }
+          if (!current()||track.readyState!=='live') return;
+          if (!processAudio || source)provisionalAudio=await attachApplicationAudio(stream,shell,source);
         } catch (error) {
           if (current()) showToast(error.message || 'Звук приложения недоступен', 'warn');
         }
       }
       if (!current()) return;
-      if (track.readyState !== 'live') { sourceEnded(track); return; }
+      if (track.readyState !== 'live')return;
+      // Publish only a completely selected source. A new peer can join
+      // while the OS or application-audio picker is still open.
+      screenStream=stream;candidate=null;pendingCapture=null;
+      nativeAudioStop=provisionalAudio;provisionalAudio=null;
+      track.onended=()=>sourceEnded(track);
       const mode = !options.audio ? 'none' : nativeAudioStop || captureScreen ? 'application' : options.systemAudio ? 'system' : 'tab';
       const audioTrack = permittedAudio(stream,mode);
       captureAudioMode=audioTrack ? mode : 'none';
@@ -1287,6 +1312,9 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
       if (screenStream) void stopScreen();
       if (error?.name !== 'NotAllowedError') showToast(error.message || 'Не удалось начать трансляцию', 'warn');
     } finally {
+      provisionalAudio?.();
+      if(pendingCapture===candidate)pendingCapture=null;
+      releaseCapture(candidate);
       if (current()) {
         screenBusy = false;
         refreshScreenStage();

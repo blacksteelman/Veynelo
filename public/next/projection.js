@@ -1,7 +1,9 @@
+import {reviewMarkup,processMarkup,bindCaptureReview} from './capture-review.js';
 import {icon} from './icons.js';
 import {escapeText as esc} from './controls.js';
 
 const modes=[
+  ['screen','Универсальный',1080,60,'detail'],
   ['text','Работа и текст',1080,30,'detail'],
   ['gamepad','Игры',1080,60,'motion'],
   ['speed','Быстрое движение',720,60,'motion'],
@@ -10,7 +12,7 @@ const modes=[
 ];
 const option = ([value,name]) => `<option value="${value}">${esc(name)}</option>`;
 const select = (name,title,entries) => `<label class="feature-field" data-slot="field"><span>${title}</span>
-  <select data-screen-${name}>${entries.map(option).join('')}</select></label>`;
+  <span class="vn-pick-one"><select data-screen-${name}>${entries.map(option).join('')}</select>${icon('chevron')}</span></label>`;
 function toggle(label,description,attr,disabled=false) {
   return `<label class="toggle-row" data-slot="field" ${attr==='system-audio'?'data-system-row hidden':''}>
     <div><b>${label}</b><span>${description}</span></div>
@@ -18,14 +20,15 @@ function toggle(label,description,attr,disabled=false) {
   </label>`;
 }
 export function projectionForm({desktop,capability,codecs,heights}) {
+  const selectable=Boolean(capability?.applicationAudio&&desktop?.getApplicationAudioWindows);
   const audio=desktop
     ? toggle('Звук приложения',capability?.applicationAudio ? (desktop.getApplicationAudioWindows?
-        'После выбора видео укажи отдельное окно для звука.' : 'Передаётся звук выбранного окна.') :
+        'Выбери окно для звука отдельно от источника видео.' : 'Передаётся звук выбранного окна.') :
         'Захват звука доступен с Windows 11 или Windows Server 20348.','share-audio',!capability?.applicationAudio)
     : toggle('Передавать звук','Разреши звук выбранной вкладки в окне браузера.','share-audio')+
       toggle('Разрешить звук системы или окна','Если браузер поддерживает этот режим, зрители могут услышать звонок и уведомления.','system-audio');
   return `<div class="feature-body vn-projection">
-    <fieldset class="vn-profiles"><legend>Профиль передачи</legend>
+    <fieldset class="vn-profiles"><legend>Профиль передачи <span data-vn-manual hidden>Вручную</span></legend>
       <div class="screen-presets" data-slot="toggle-group">
         ${modes.map(([glyph,label,h,fps,hint])=>`<button type="button" data-screen-preset="${h},${fps},${hint}" aria-pressed="false">
            <span data-icon="inline-start">${icon(glyph)}</span><span><b>${label}</b><small>${h}p · ${fps} кадр/с</small></span>${icon('check')}
@@ -43,16 +46,21 @@ export function projectionForm({desktop,capability,codecs,heights}) {
         </div>
         <p class="vn-codec-note"></p>
       </fieldset>
-      <fieldset data-slot="field-group" class="vn-display-audio"><legend>Аудио</legend>${audio}</fieldset>
+      <fieldset data-slot="field-group" class="vn-display-audio"><legend>Аудио</legend>${audio}${selectable?processMarkup():''}</fieldset>
     </div>
   </div>
+  ${reviewMarkup()}
   <footer class="screen-setup-actions">
     <output aria-live="polite" data-vn-cap></output>
-    <button type="button" data-screen-start class="vn-button" data-tone="primary">Выбрать источник ${icon('arrow')}</button>
+    <span class="vn-private-review">${icon('lock')} Только у тебя</span>
+    <div class="vn-capture-actions">
+      <button type="button" data-screen-review class="vn-button" hidden>Предпросмотр</button>
+      <button type="button" data-screen-start class="vn-button" data-tone="primary">Выбрать и показать ${icon('arrow')}</button>
+    </div>
   </footer>`;
 }
 
-export function setupProjection({view,profile,codec,calculate,encoders,onStart}) {
+export function setupProjection({view,profile,codec,calculate,encoders,onStart,onPreview,windows,cleanup,valid}) {
   const root=view.wrap;
   const pick=name=>root.querySelector(`[data-screen-${name}]`);
   const audio=root.querySelector('[data-share-audio]');
@@ -80,6 +88,7 @@ export function setupProjection({view,profile,codec,calculate,encoders,onStart})
       const match=[opts.quality,opts.fps,opts.priority].join(',')===b.dataset.screenPreset;
       b.setAttribute('aria-pressed',String(match));
     }
+    root.querySelector('[data-vn-manual]').hidden=presets.some(b=>b.getAttribute('aria-pressed')==='true');
     const rate=+(out.bitrate/1e6).toFixed(1);
     const note=root.querySelector('.vn-codec-note');
     note.textContent=opts.codec==='auto'?
@@ -97,11 +106,7 @@ export function setupProjection({view,profile,codec,calculate,encoders,onStart})
     show();
   });
   for (const key of Object.keys(fields)) pick(key).addEventListener('change',show);
-  pick('start').onclick=()=>{
-    const options=read();
-    view.close();
-    onStart(options);
-  };
+  bindCaptureReview({view,read,onPreview,onStart,windows,cleanup,valid});
   show();
 }
 

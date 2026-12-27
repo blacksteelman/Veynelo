@@ -168,3 +168,98 @@
     #screenStage .screen-collapsed-copy {flex-direction:column!important;align-items:stretch!important}
   }
 }
+
+/* Local consent review, guarded by the system display picker */
+@layer vn-responsive {
+  .screen-options-modal:has(.vn-projection) :is(.vn-screen-check,.vn-projection,.vn-pick-audio,[data-vn-cap],[data-screen-review],.vn-capture-frame output)[hidden] {display:none!important}
+  .screen-options-modal:has(.vn-projection)>header p.is-error {color:var(--vn-danger)!important}
+  .screen-options-modal.is-reviewing .screen-setup-actions {justify-content:flex-end!important}
+  .screen-options-modal .screen-setup-actions .vn-capture-actions {
+    display:flex!important;align-items:center!important;justify-content:flex-end!important;min-width:0!important;gap:9px!important
+  }
+  .screen-options-modal .screen-setup-actions .vn-capture-actions .vn-button {
+    flex:0 1 auto!important;min-width:0!important;gap:8px!important;padding:0 16px!important;font-size:var(--vn-sm)!important;line-height:1.15!important;white-space:normal!important;cursor:pointer!important;
+    transition:background var(--vn-hover-ms) var(--vn-ease),color var(--vn-hover-ms) var(--vn-ease)!important
+  }
+  .screen-options-modal .vn-capture-actions .vn-button svg {flex:none!important}
+  .screen-options-modal .screen-setup-actions .vn-capture-actions [data-screen-review] {background:var(--vn-hover)!important;color:var(--vn-ink)!important}
+  .screen-options-modal .screen-setup-actions .vn-capture-actions [data-screen-review]:hover {background:var(--vn-press)!important}
+  .screen-options-modal .screen-setup-actions .vn-capture-actions [data-screen-start]:hover {background:color-mix(in srgb,var(--vn-accent) 90%,var(--vn-ink))!important}
+  .screen-options-modal .screen-setup-actions .vn-capture-actions button:disabled {cursor:default!important;opacity:.52!important}
+  .screen-options-modal .screen-setup-actions .vn-capture-actions button:focus-visible {outline:var(--vn-ring)!important;outline-offset:3px!important}
+  .vn-screen-check {
+    display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(86px,1fr) auto!important;
+    justify-items:stretch!important;align-items:stretch!important;min-width:0!important;min-height:0!important;box-sizing:border-box!important;
+    max-height:min(506px,calc(100dvh - 246px))!important;padding:0 24px 16px!important;gap:15px!important;overflow:auto!important;margin:0!important
+  }
+  .vn-screen-check .vn-capture-frame {
+    position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;isolation:isolate!important;min-height:0!important;
+    width:100%!important;max-height:100%!important;overflow:hidden!important;aspect-ratio:var(--monitor-aspect,1.778)!important;border-radius:var(--vn-inner)!important;background:var(--vn-field)!important
+  }
+  .vn-screen-check .vn-capture-frame video {
+    position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:block!important;max-width:100%!important;max-height:100%!important;
+    border:0!important;object-fit:contain!important;background:var(--vn-field)!important;pointer-events:none!important
+  }
+  .vn-screen-check .vn-capture-frame output {position:relative!important;background:transparent!important;color:var(--vn-detail)!important;font:480 var(--vn-sm)/1.35 var(--vn-ui)!important}
+  .vn-screen-check .vn-capture-readout {display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;min-width:0!important;flex-wrap:wrap!important}
+  .vn-screen-check .vn-capture-readout>div {display:flex!important;align-items:center!important;gap:9px!important;color:var(--vn-detail)!important;font:500 var(--vn-sm)/1.36 var(--vn-ui)!important;font-variant-numeric:tabular-nums!important;min-width:0!important}
+  .vn-screen-check .vn-capture-readout>div:first-child {flex:none!important}
+  .vn-screen-check .vn-capture-readout svg {width:18px!important;height:18px!important;flex:none!important;color:var(--vn-muted)!important}
+  .vn-screen-check .vn-capture-readout span {white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important;max-width:100%!important}
+  .vn-projection .vn-pick-audio {min-width:0!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:7px!important;margin:9px 0 0!important;padding:0!important}
+  .vn-projection .vn-pick-audio label,.vn-projection .vn-pick-audio small {
+    grid-column:1/-1!important;display:block!important;font:480 var(--vn-sm)/1.36 var(--vn-ui)!important;color:var(--vn-detail)!important;margin:0!important
+  }
+  .vn-projection .vn-pick-audio small {font-size:var(--vn-note)!important;color:var(--vn-muted)!important}
+  .vn-projection .vn-pick-audio :is(select,button) {
+    background:var(--vn-field)!important;color:var(--vn-ink)!important;border:1px solid var(--vn-border)!important;border-radius:var(--vn-small)!important;
+    min-width:0!important;height:var(--vn-control)!important;padding:0 10px!important;font:530 var(--vn-sm)/1.3 var(--vn-ui)!important;margin:0!important
+  }
+  .vn-projection .vn-pick-audio button {display:grid!important;place-items:center!important;cursor:pointer!important;color:var(--vn-detail)!important}
+  .vn-projection .vn-pick-audio button:hover {color:var(--vn-ink)!important;background:var(--vn-hover)!important}
+  .vn-projection .vn-pick-audio button svg {width:17px!important;height:17px!important}
+  @media(max-width:675px) {
+    .screen-options-modal .screen-setup-actions {display:grid!important;grid-template-columns:minmax(0,1fr)!important;justify-items:stretch!important;gap:9px!important}
+    .screen-options-modal .screen-setup-actions [data-vn-cap] {display:flex!important;gap:4px 10px!important;align-items:center!important;justify-content:space-between!important;flex-wrap:wrap!important}
+    .screen-options-modal .screen-setup-actions .vn-capture-actions {flex-wrap:nowrap!important;gap:6px!important}
+    .screen-options-modal .screen-setup-actions .vn-capture-actions .vn-button {flex:1 1 0%!important;padding:0 8px!important}
+    .vn-screen-check {padding-inline:16px!important;gap:11px!important}
+    .vn-screen-check .vn-capture-readout {gap:6px!important}
+  }
+  @media(max-width:442px) {
+    .screen-options-modal .screen-setup-actions .vn-capture-actions .vn-button svg {display:none!important}
+    .screen-options-modal .screen-setup-actions .vn-capture-actions .vn-button {font-size:13px!important;min-height:42px!important;height:auto!important;padding:8px 5px!important}
+    .screen-options-modal .screen-setup-actions [data-vn-cap] {display:none!important}
+    .vn-screen-check .vn-capture-readout>div {font-size:var(--vn-note)!important}
+  }
+  @media(max-height:480px) {
+    .screen-options-modal:has(.vn-projection)>header {padding:10px 15px 8px!important}
+    .screen-options-modal:has(.vn-projection)>header p {font-size:var(--vn-note)!important;line-height:1.26!important}
+    .screen-options-modal:has(.vn-projection)>header h3 {font-size:var(--vn-type)!important}
+    .screen-options-modal .screen-setup-actions [data-vn-cap] {display:none!important}
+    .screen-options-modal .screen-setup-actions {padding:7px 15px!important}
+    .screen-options-modal .screen-setup-actions .vn-capture-actions .vn-button {height:36px!important;min-height:36px!important}
+    .vn-screen-check {padding-bottom:6px!important;gap:7px!important;max-height:calc(100dvh - 169px)!important}
+  }
+}
+
+@layer vn-responsive {
+  .vn-projection .vn-profiles legend [data-vn-manual]:not([hidden]) {display:inline-flex!important;color:var(--vn-action)!important;font:600 var(--vn-note)/1.35 var(--vn-ui)!important;margin-left:4px!important}
+  .vn-projection .vn-profiles legend [data-vn-manual][hidden] {display:none!important}
+  @media(min-width:676px) {
+    .vn-projection .vn-profiles legend {padding-inline:5px!important}
+    .vn-projection .vn-profiles .screen-presets button {padding-block:9px!important;min-height:55px!important}
+  }
+}
+
+@layer vn-responsive {
+  .vn-projection .vn-pick-one {position:relative!important;display:grid!important;width:100%!important;grid-template-columns:minmax(0,1fr)!important;align-items:center!important}
+  .vn-projection .screen-config-grid .vn-pick-one select {appearance:none!important;background-image:none!important;padding-right:31px!important;overflow:hidden!important;text-overflow:ellipsis!important;cursor:pointer!important}
+  .vn-projection .vn-pick-one svg {position:absolute!important;right:10px!important;top:50%!important;transform:translateY(-50%)!important;pointer-events:none!important;width:15px!important;height:15px!important;color:var(--vn-muted)!important}
+  .screen-options-modal .vn-private-review {display:none!important}
+  @media(min-width:676px) {
+    .screen-options-modal.is-reviewing .screen-setup-actions {justify-content:space-between!important}
+    .screen-options-modal.is-reviewing .vn-private-review {display:flex!important;align-items:center!important;gap:8px!important;font:550 var(--vn-sm)/1.4 var(--vn-ui)!important;color:var(--vn-detail)!important}
+    .screen-options-modal.is-reviewing .vn-private-review svg {color:var(--vn-action)!important;width:17px!important;height:17px!important}
+  }
+}

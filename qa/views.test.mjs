@@ -64,3 +64,21 @@ test('grid bounds the frame to real landscape and portrait inputs',()=>{
   assert.deepEqual(contactSize(1042,812,2,1,[9/16,9/16]),{width:452,height:800});
   assert.deepEqual(contactSize(1042,812,2,1,[NaN,Infinity]),{width:512,height:290});
 });
+
+import {uniqueWindows,describeSource} from '../public/next/capture-review.js';
+
+test('review identifies only reported kinds of capture surface',()=>{
+  assert.equal(describeSource({displaySurface:'browser'}),'Вкладка');
+  assert.equal(describeSource({displaySurface:'monitor'}),'Экран');
+  assert.equal(describeSource({displaySurface:'window'}),'Окно');
+  assert.equal(describeSource({displaySurface:'__proto__'}),'Источник');
+  assert.equal(describeSource(null),'Источник');
+});
+
+test('sound window choice excludes ambiguous or malformed IPC entries',()=>{
+  const choices=uniqueWindows([null,{}, {name:'No ID'}, {id:'',name:'Anonymous'}, {id:8,name:'  '},
+      {id:1,name:'First title'}, {id:'1',name:'Duplicate title'},
+      {id:2,name:'  Редактор звука  '}, {id:'window:3',name:'<b>Test</b>'}]);
+  assert.deepEqual([...choices],[['2','Редактор звука'],['window:3','<b>Test</b>']]);
+  assert.equal(uniqueWindows({}).size,0);
+});
