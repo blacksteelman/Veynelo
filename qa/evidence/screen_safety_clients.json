@@ -1,0 +1,43 @@
+{
+  "source": "2 Chromium WebRTC clients, virtual display audio and WAV microphone.",
+  "silentPresenterSkippedRouting": true,
+  "viewerOutputWhenProgramPresent": true,
+  "before": {
+    "video": true,
+    "microphone": true,
+    "program": true,
+    "viaSender": true,
+    "playing": true,
+    "routable": false,
+    "route": false
+  },
+  "afterLostPauseAck": {
+    "video": false,
+    "microphone": true,
+    "program": false,
+    "viaSender": true,
+    "playing": true,
+    "routable": false,
+    "route": false
+  },
+  "afterRejectedResume": {
+    "video": false,
+    "microphone": true,
+    "program": false,
+    "viaSender": true,
+    "playing": true,
+    "routable": false,
+    "route": false
+  },
+  "resumed": {
+    "video": true,
+    "microphone": true,
+    "program": true,
+    "viaSender": true,
+    "playing": true,
+    "routable": false,
+    "route": false
+  },
+  "explicitAudioMuteSurvivesPause": true,
+  "errors": []
+}

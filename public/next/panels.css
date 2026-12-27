@@ -48,8 +48,9 @@
  .feature-modal .toggle-row[hidden] {display:none!important}
  .feature-modal .toggle-row>span {display:grid!important;gap:4px!important;min-width:0!important}
  .feature-modal .toggle-row>span b {font:550 var(--vn-type)/1.38 var(--vn-ui)!important;color:var(--vn-ink)!important}
+ /* Keep the native label hit target and any inline actions unobscured. */
  .feature-modal .toggle-row input[type=checkbox] {
-   position:absolute!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;opacity:0!important;z-index:1!important;pointer-events:auto!important;cursor:pointer!important
+   position:absolute!important;inset:0 0 0 auto!important;width:40px!important;height:100%!important;margin:0!important;opacity:0!important;z-index:1!important;pointer-events:auto!important;cursor:pointer!important
  }
  .feature-modal .toggle-row i {
    display:block!important;position:relative!important;width:36px!important;height:21px!important;margin:0!important;background:var(--vn-edge)!important;border-radius:20px!important;

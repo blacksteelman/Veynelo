@@ -114,3 +114,43 @@ test('PCM stereo worklet keeps the tail and yields silence on underrun',async()=
     delete globalThis.AudioWorkletProcessor;
   }
 });
+
+import {createShareGate,hasProgramAudio} from '../public/next/screen-safety.js';
+const source=(enabled=true)=>{
+  const v={enabled:true,readyState:'live'},a={enabled,readyState:'live'};
+  const stream={getTracks:()=>[v,a],getAudioTracks:()=>[a],getVideoTracks:()=>[v]};
+  return {v,a,stream};
+};
+const local=()=>{};
+test('programme audio and picture stop synchronously and fail closed on a lost pause or resume',async()=>{
+  const gate=createShareGate(),{v,a,stream}=source();
+  const announce=async()=>{assert.ok(!a.enabled&&!v.enabled);throw new Error('offline');};
+  await assert.rejects(gate.transition(stream,true,{local,announce}));
+  assert.ok(!gate.pending()&&!a.enabled&&!v.enabled);
+  await assert.rejects(gate.transition(stream,false,{local,announce}));
+  assert.ok(!a.enabled&&!v.enabled);
+  await gate.transition(stream,false,{local,announce:async(paused,audio)=>assert.ok(!paused&&audio)});
+  assert.ok(a.enabled&&v.enabled);
+});
+test('a stop during the request never restarts either track. Muted programme stays muted on resume',async()=>{
+  for(const mute of [false,true]){
+    const gate=createShareGate(),{v,a,stream}=source(!mute);
+    await gate.transition(stream,true,{local,announce:async()=>{}});
+    let release;
+    const done=gate.transition(stream,false,{local,announce:()=>new Promise(ok=>{release=ok;})});
+    assert.ok(gate.pending()&&!v.enabled&&!a.enabled);
+    if(!mute)gate.stop();
+    release();
+    await done;
+    assert.equal(v.enabled,mute);
+    assert.ok(!a.enabled&&!gate.pending());
+  }
+});
+test('no routing on local, hidden, ended or silent previews',()=>{
+  const {a,stream}=source();
+  const view={stream,self:false,watching:true,audio:true};
+  assert.equal(hasProgramAudio(view),true);
+  for(const patch of [{self:true},{audio:false},{stream:null},{watching:false}])assert.equal(hasProgramAudio({...view,...patch}),false);
+  a.readyState='ended';
+  assert.equal(hasProgramAudio(view),false);
+});

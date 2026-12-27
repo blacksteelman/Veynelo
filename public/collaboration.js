@@ -1,3 +1,4 @@
+import {createShareGate,hasProgramAudio} from './next/screen-safety.js';
 import {filterRoomDirectory,inlineEntry,catalogue,catalogueRow,patchCatalogue,bindCatalogue} from './next/directory.js';
 import {cropSource} from './next/crop.js';
 import {projectionForm,setupProjection,playerButtons} from './next/projection.js';
@@ -223,6 +224,10 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
   let directory = [], directoryError = '', directoryBusy = false, directoryLoaded = false, micClose = null, screenEpoch = 0;
   let screenStream = null, screenBusy = false;
   const screenUpdates = new Map();
+  const gate=createShareGate();
+  const failedRoutes=new WeakMap();
+  let changingAudio=null;
+  let needsPauseNotice=false;
   let pendingScreenStop = null;
 
   function publishScreen(credentials, update) {
@@ -246,6 +251,13 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
   }
 
   function retryScreenStop() {
+    if(needsPauseNotice&&screenPaused&&screenStream&&!gate.pending()){
+      const stream=screenStream;
+      const own=state.participants.get(state.selfId);
+      needsPauseNotice=false;
+      void publishScreen(auth(),{active:true,paused:true,audio:false,marks:own?.screenMarks!==false})
+        .catch(()=>{if(screenStream===stream&&screenPaused)needsPauseNotice=true;});
+    }
     const stop = pendingScreenStop;
     if (!stop || stop.sending || screenStream || screenBusy || state.phase !== 'room') return;
     const {peerId, token} = auth();
@@ -286,6 +298,7 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
     if(document.pictureInPictureElement===video)document.exitPictureInPicture?.().catch(()=>{});
     if(document.fullscreenElement===slot)document.exitFullscreen?.().catch(()=>{});
     cancelFrame(video);
+    delete video.dataset.programAudio;failedRoutes.delete(video);
     video.pause();video.muted=true;video.srcObject=null;
   }
   const onStageFullscreen=()=>{const slot=document.getElementById('screenStage');const button=slot?.querySelector('[data-screen-fullscreen]');if(button){const active=document.fullscreenElement===slot||slot.classList.contains('screen-expanded');button.textContent=active?'Вернуться в комнату':'На весь экран';button.setAttribute('aria-label',button.textContent);button.setAttribute('aria-pressed',String(active));playerButtons(slot);}};
@@ -1014,11 +1027,11 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
   function setViewerPreference(peerId,value){const link=state.peers.get(peerId);if(!link)return;link.screenPrefer=value==='low'?'low':'';if(screenStream)configureScreenSender(link).catch(()=>{});}
 
   async function changeScreenSource() {
-    if (!screenStream || screenBusy || state.phase !== 'room') return false;
+    if (!screenStream || screenBusy || changingAudio || gate.pending() || state.phase !== 'room') return false;
     const current = screenOperation();
     const active=screenStream, old=active.getVideoTracks()[0];
     const oldAudio=active.getAudioTracks()[0];
-    const mode=oldAudio?.enabled ? captureAudioMode : 'none';
+    const mode=oldAudio?.enabled || gate.resumeSound(oldAudio) ? captureAudioMode : 'none';
     const browserSound=['system','tab'].includes(mode);
     const options={quality:screenWanted?.height||screenQuality.height,fps:screenWanted?.fps||screenQuality.fps,
       priority:screenQuality.priority,codec:screenCodec,audio:browserSound,systemAudio:mode==='system'};
@@ -1061,16 +1074,17 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
       next.onended=()=>sourceEnded(next);
       active.addTrack(next);
       for (const track of candidate.getVideoTracks()) if (track!==next) track.stop();
+      if(screenPaused)gate.replacePausedSound(sound);
       if (sound) { active.addTrack(sound); watchAudio(active,sound); }
       captureAudioMode=sound?mode:'none';
       adopted=true;
       watchCapture(next);
       screenMonitor.start();
       const own=state.participants.get(state.selfId);
-      if (own) own.screenAudio=Boolean(sound);
+      if (own) own.screenAudio=Boolean(sound?.enabled);
       await Promise.allSettled([...state.peers.values()].map(configureScreenSender));
       if (!current()) return false;
-      void publishScreen(auth(),{active:true,audio:Boolean(sound),paused:screenPaused,marks:own?.screenMarks!==false})
+      void publishScreen(auth(),{active:true,audio:Boolean(sound?.enabled),paused:screenPaused,marks:own?.screenMarks!==false})
         .catch(()=>showToast('Не удалось обновить статус звука трансляции','warn'));
       const lost=mode!=='none' && !sound;
       showToast(lost?'Источник изменён. Для нового окна заново выбери звук.':'Источник трансляции изменён',lost?'warn':'good',{key:'screen-source'});
@@ -1128,6 +1142,9 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
     stopRegion(false);
     if (rawTrack) { rawTrack.onended = null; rawTrack.stop(); rawTrack = null; }
     screenRegion = null;
+    gate.stop();
+    changingAudio=null;
+    needsPauseNotice=false;
     screenPaused = regionPick = false;
     const previous = screenStream;
     screenStream = null;
@@ -1272,23 +1289,27 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
     refreshScreenStage();
   }
   async function toggleBroadcastAudio() {
-    const stream = screenStream;
-    const track = stream?.getAudioTracks()[0];
-    if (!track || track.readyState !== 'live' || screenBusy) return;
-    const current = () => stream === screenStream && stream.getTracks().includes(track);
-    const previous = track.enabled;
-    track.enabled = !previous;
-    try {
-      await publishScreen(auth(), {active:true, audio:track.enabled, paused:screenPaused, marks:state.participants.get(state.selfId)?.screenMarks!==false});
-      if (!current()) return;
-      const self = state.participants.get(state.selfId);
-      if (self) self.screenAudio = track.enabled;
-    } catch (error) {
-      if (!current()) return;
-      track.enabled = previous;
-      showToast(error.message, 'warn');
+    const stream=screenStream,track=stream?.getAudioTracks()[0];
+    if(!track||track.readyState!=='live'||screenBusy||changingAudio||gate.pending()||screenPaused)return;
+    const wanted=!track.enabled;
+    const current=()=>stream===screenStream&&stream.getAudioTracks().includes(track)&&track.readyState==='live';
+    changingAudio=track;
+    if(!wanted)track.enabled=false;
+    try{
+      await publishScreen(auth(),{active:true,audio:wanted,paused:false,marks:state.participants.get(state.selfId)?.screenMarks!==false});
+      if(current())track.enabled=wanted;
+    }catch{
+      // A failed unmute must not open the sound path. A failed mute must not
+      // restore audio until the presenter explicitly enables it again.
+      if(current())showToast('Передача звука выключена. Не удалось обновить статус на сервере.','warn');
+    }finally{
+      if(changingAudio===track)changingAudio=null;
+      if(current()){
+        const self=state.participants.get(state.selfId);
+        if(self)self.screenAudio=track.enabled;
+        refreshScreenStage();
+      }
     }
-    refreshScreenStage();
   }
   // ---- 12.0: several shares at once, marks over the picture, pause, region, snapshot, own window ----
   let stageOwner='',sideBySide=false,drawMode=false,screenPaused=false,rawTrack=null,cropHandle=null,screenRegion=null,regionPick=false,popout=null,marksFrame=0;
@@ -1336,28 +1357,30 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
     canvas.onpointerup=end;canvas.onpointercancel=end;
   }
   async function togglePause() {
-    const stream = screenStream;
-    if (!stream || screenBusy) return;
-    const next = !screenPaused;
-    const track = stream.getVideoTracks()[0];
-    const self = state.participants.get(state.selfId);
-    if (!next && track) track.enabled = true;
-    try {
-      await publishScreen(auth(), {active:true, audio:Boolean(self?.screenAudio), marks:self?.screenMarks!==false, paused:next});
-      if (stream !== screenStream) return;
-      screenPaused = next;
-      const own = state.participants.get(state.selfId);
-      if (own) own.screenPaused = next;
-      if (next) setTimeout(() => {
-        const current = stream.getVideoTracks()[0];
-        if (stream === screenStream && screenPaused && current) current.enabled = false;
-      }, 400);
-    } catch (error) {
-      if (stream !== screenStream) return;
-      if (screenPaused && track) track.enabled = false;
-      showToast(error.message, 'warn');
+    const stream=screenStream;
+    if(!stream||screenBusy||changingAudio||gate.pending())return;
+    const next=!screenPaused;
+    try{
+      const change=gate.transition(stream,next,{
+        local(paused,audio){
+          screenPaused=paused;
+          const self=state.participants.get(state.selfId);
+          if(self){self.screenPaused=paused;self.screenAudio=audio;}
+        },
+        announce:(paused,audio)=>publishScreen(auth(),{active:true,paused,audio,
+          marks:state.participants.get(state.selfId)?.screenMarks!==false})
+      });
+      refreshScreenStage();
+      await change;
+      if(stream===screenStream)needsPauseNotice=false;
+    }catch{
+      if(stream!==screenStream)return;
+      needsPauseNotice=true;
+      showToast(next?'Показ приостановлен на устройстве. Сервер не подтвердил паузу.':
+        'Не удалось возобновить показ. Экран и звук остаются на паузе.','warn',{key:'screen-pause'});
+    }finally{
+      if(stream===screenStream)refreshScreenStage();
     }
-    refreshScreenStage();
   }
 
   async function toggleMarksAllowed() {
@@ -1580,10 +1603,13 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
     pipButton.textContent=pip?'Вернуть из PiP':'Картинка в картинке';pipButton.disabled=!pipSupported||!view.watching||video.readyState<1;pipButton.title=pipSupported?'Отдельное окно поверх других приложений':'Браузер не поддерживает PiP; используй мини-плеер';
     slot.querySelector('[data-screen-fullscreen]').disabled=!view.watching;onStageFullscreen();
     const selectedOutput = state.selectedOutput === 'default' ? '' : state.selectedOutput || '';
-    const needsOutput = (video.sinkId === 'default' ? '' : video.sinkId || '') !== selectedOutput;
-    video.muted = isSelf || Boolean(state.deafened) || screenListenMuted || !owner.screenAudio || needsOutput;
+    const hasAudio=hasProgramAudio({self:isSelf,watching:view.watching,audio:owner.screenAudio&&!owner.screenPaused,stream});
+    if(hasAudio)video.dataset.programAudio='1';else delete video.dataset.programAudio;
+    const needsOutput = hasAudio&&(video.sinkId === 'default' ? '' : video.sinkId || '') !== selectedOutput;
+    video.muted = !hasAudio || Boolean(state.deafened) || screenListenMuted || needsOutput;
+    if(!needsOutput)failedRoutes.delete(video);
     video.volume = screenVolume / 100;
-    if (needsOutput && !routingVideo.has(video) && (routeOutput || typeof video.setSinkId === 'function')) {
+    if (needsOutput && failedRoutes.get(video)!==selectedOutput && !routingVideo.has(video) && (routeOutput || typeof video.setSinkId === 'function')) {
       routingVideo.add(video);
       const route = routeOutput ? routeOutput(video) : video.setSinkId(selectedOutput);
       route.then(() => {
@@ -1591,12 +1617,16 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
         if (video.isConnected) refreshScreenStage();
       }, () => {
         routingVideo.delete(video);
-        if (video.isConnected) showToast('Не удалось выбрать аудиовыход трансляции','warn',{key:'audio-output'});
+        if(video.isConnected&&video.dataset.programAudio){
+          failedRoutes.set(video,selectedOutput);
+          showToast('Не удалось выбрать выход трансляции. Проверь устройство в настройках звука.','warn',{key:'audio-output'});
+        }
       });
     }
     const sound=slot.querySelector('[data-screen-sound]');sound.textContent=isSelf?(owner.screenAudio?'Выключить передачу звука':'Включить передачу звука'):(screenListenMuted?'Слушать трансляцию':'Заглушить трансляцию');
     sound.disabled=isSelf?!stream?.getAudioTracks().some(track=>track.readyState==='live'):!owner.screenAudio;
     sound.hidden=sound.disabled;
+    if(isSelf&&(screenPaused||changingAudio||gate.pending()))sound.disabled=true;
     sound.setAttribute('aria-pressed',String(isSelf?Boolean(owner.screenAudio):!screenListenMuted));
     slot.querySelector('[data-screen-volume]').closest('label').hidden=isSelf||!owner.screenAudio;
     const capture=stream?.getVideoTracks()[0]?.getSettings?.()||{};
@@ -1626,7 +1656,7 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
       canvas.classList.toggle('is-drawing',drawMode);slot.classList.toggle('screen-drawing',drawMode);
       const allow=slot.querySelector('[data-screen-marks-allow]');allow.hidden=!isSelf;allow.textContent=owner.screenMarks===false?'Разрешить метки зрителей':'Запретить метки зрителей';allow.setAttribute('aria-pressed',String(owner.screenMarks!==false));
       // Pause: the presenter's button; viewers keep the last frame under a note.
-      const pause=slot.querySelector('[data-screen-pause]');pause.hidden=!isSelf;pause.textContent=screenPaused?'Продолжить показ':'Пауза';pause.setAttribute('aria-pressed',String(screenPaused));
+      const pause=slot.querySelector('[data-screen-pause]');pause.hidden=!isSelf;pause.disabled=Boolean(changingAudio||gate.pending()||screenBusy);pause.textContent=screenPaused?'Продолжить показ':'Пауза';pause.setAttribute('aria-pressed',String(screenPaused));
       const freeze=slot.querySelector('[data-screen-freeze]'),note=slot.querySelector('.screen-paused-note'),paused=Boolean(owner.screenPaused);
       if(paused&&freeze.hidden&&!isSelf&&video.videoWidth){freeze.width=video.videoWidth;freeze.height=video.videoHeight;freeze.getContext('2d').drawImage(video,0,0);}
       freeze.hidden=!paused||isSelf||!freeze.width;note.hidden=!paused;note.textContent=isSelf?'Пауза — зрители видят последний кадр':'Пауза — ведущий остановил показ';
@@ -1671,5 +1701,5 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
     if(state.phase==='lobby'||document.querySelector('.room-directory-modal')||state.phase==='room'&&document.getElementById('inlineServerRooms')?.getClientRects().length)refreshDirectory();
   },15000);
   setInterval(syncAutomaticActivity,5000);
-  return {screenStats:screenMonitor.inspect,adaptStep:screenAdaptStep,prepareScreenTransceiver:(transceiver,_preset,options={})=>preferScreenCodecs(transceiver,options.order),tuneScreenSdp:sdp=>tuneVideoSdp(sdp,screenStartBitrate(screenQuality)),adaptNext:screenAdaptNext,rooms:()=>directory.slice(),directoryStatus:()=>({error:directoryError,loaded:directoryLoaded}),openRoom:id=>selectRoom(id),setViewerPreference,changeScreenSource,receiveMark,startRegion,stopRegion,togglePause,hardwareEncoders:()=>({...hardwareEncoders}),mountLobby,mountRoom,mountSettings,openMicCheck,openDirectory,openActivity,openMusic,currentMusic:music.current,syncMusic:()=>music.sync(true),activityMarkup,configureScreenSender,attachScreenTrack,refreshScreenStage,toggleScreen,startScreen,stopScreen,retryScreenStop,closePeer,cleanup,refreshDirectory,outputTargets:()=>[...micOutputs,document.querySelector('#screenStage video')]};
+  return {screenStats:screenMonitor.inspect,adaptStep:screenAdaptStep,prepareScreenTransceiver:(transceiver,_preset,options={})=>preferScreenCodecs(transceiver,options.order),tuneScreenSdp:sdp=>tuneVideoSdp(sdp,screenStartBitrate(screenQuality)),adaptNext:screenAdaptNext,rooms:()=>directory.slice(),directoryStatus:()=>({error:directoryError,loaded:directoryLoaded}),openRoom:id=>selectRoom(id),setViewerPreference,changeScreenSource,receiveMark,startRegion,stopRegion,togglePause,hardwareEncoders:()=>({...hardwareEncoders}),mountLobby,mountRoom,mountSettings,openMicCheck,openDirectory,openActivity,openMusic,currentMusic:music.current,syncMusic:()=>music.sync(true),activityMarkup,configureScreenSender,attachScreenTrack,refreshScreenStage,toggleScreen,startScreen,stopScreen,retryScreenStop,closePeer,cleanup,refreshDirectory,outputTargets:()=>[...micOutputs,document.querySelector('#screenStage video[data-program-audio]')]};
 }
