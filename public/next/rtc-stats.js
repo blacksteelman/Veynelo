@@ -69,6 +69,7 @@ export function readVideo(report, outgoing, previous) {
     jitterMs:milliseconds(outgoing ? remote?.jitter : rtp.jitter),
     bufferMs:perFrame(diff('buffer'),diff('emitted')), codecMs:perFrame(diff('codecTime'),frames),
     dropped:diff('dropped'), totalDropped:numeric(now.dropped),
+    freezes:numeric(rtp.freezeCount),frozenMs:milliseconds(rtp.totalFreezesDuration),
     targetKbps:Number.isFinite(rtp.targetBitrate) ? Math.round(rtp.targetBitrate/1000) : null,
     availableKbps:Number.isFinite(pair?.availableOutgoingBitrate) ? Math.round(pair.availableOutgoingBitrate/1000) : null,
     codec:report.get(rtp.codecId)?.mimeType?.split('/').at(-1) || '',
@@ -87,7 +88,8 @@ const pendingFrame = new WeakMap();
 export function playerDelay(video) {
   if (!video?.requestVideoFrameCallback || video.paused) return null;
   const old = pendingFrame.get(video);
-  if (old?.waiting) return null;
+  if (old?.waiting && old.stream===video.srcObject) return null;
+  if (old?.waiting) cancelFrame(video);
   const stream = video.srcObject;
   const current = {waiting:true,stream,ms:null};
   pendingFrame.set(video,current);

@@ -2,6 +2,10 @@ import {samplePeer,readVideo,playerDelay,cancelFrame} from './rtc-stats.js';
 import {createBudget,updateBudget,videoCeilings} from './video-budget.js';
 import {escapeText as esc} from './controls.js';
 import {icon} from './icons.js';
+import {trackVideo} from './video-history.js';
+import {videoInspector} from './video-inspector.js';
+
+const panels=new WeakMap();
 
 const fmt = (number,unit = '',precision = 0) => Number.isFinite(number)
   ? number.toFixed(precision).replace('.',',') + unit : '—';
@@ -30,15 +34,18 @@ export function bindVideoReport(slot) {
   report.tabIndex=-1;
   report.hidden=true;
   report.innerHTML = `<header><b>Поток видео</b><button type="button" aria-label="Закрыть статистику">${icon('close')}</button></header>
-    <div data-vn-stats-body></div><small>По данным WebRTC. Прочерк означает, что показатель недоступен.</small>`;
+    <div data-vn-stats-body></div><small>Данные WebRTC. Прочерк означает «нет данных».</small>`;
   slot.append(report);
+  const inspector=videoInspector(report,reportHtml);
+  panels.set(report,inspector);
   function toggle(show) {
     button.setAttribute('aria-expanded',String(show));
     report.hidden=!show;
     if (show) {
+      report.scrollTop=0;
       report.focus({preventScroll:true});
       slot.dispatchEvent(new Event('vn-report'));
-    } else button.focus({preventScroll:true});
+    } else {inspector.clear();button.focus({preventScroll:true});}
   }
   button.onclick = () => toggle(report.hidden);
   report.querySelector('button').onclick=()=>toggle(false);
@@ -47,7 +54,7 @@ export function bindVideoReport(slot) {
   });
 }
 
-function reportHtml(label,s) {
+function reportHtml(s) {
   const sending = s.direction === 'send';
   const rows = [
     ['Размер',dimensions(s)],['Частота',fmt(s.fps,' кадр/с',1)],['Битрейт',rate(s)],
@@ -56,10 +63,14 @@ function reportHtml(label,s) {
   ];
   if (sending) rows.push(['Лимит сети',fmt(s.availableKbps,' кбит/с')],['Вход',fmt(s.inputFps,' кадр/с',1)]);
   else rows.push(['Буфер',fmt(s.bufferMs,' мс',1)],['Пропуски декодера',fmt(s.totalDropped)],
-    ['Пропуски плеера',fmt(s.playerDropped)],['Захват → показ',fmt(s.latencyMs,' мс')]);
-  const info=[codecName(s),s.implementation,limitation(s)].filter(Boolean).join(' · ');
-  return `<section><b>${esc(label)}</b><small>${esc(info)}</small>
-    <dl>${rows.map(([title,value])=>`<div><dt>${title}</dt><dd>${value}</dd></div>`).join('')}</dl></section>`;
+    ['Пропуски плеера',fmt(s.playerDropped)],['Захват → показ',fmt(s.latencyMs,' мс')],
+    ['Замирания',[
+      fmt(s.freezes),Number.isFinite(s.frozenMs)?fmt(s.frozenMs/1000,' с',2):''
+    ].filter(Boolean).join(' · ')]);
+  const efficient=s.powerEfficient===true?'Энергоэффективный режим':'';
+  const info=[codecName(s),s.implementation,efficient,limitation(s)].filter(Boolean).join(' · ');
+  return `<small data-report-codec>${esc(info)}</small>
+    <dl>${rows.map(([title,value])=>`<div><dt>${title}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
 }
 
 export function createVideoMonitor({state,stream,profile,paused,onBudget,onCpu}) {
@@ -121,10 +132,10 @@ export function createVideoMonitor({state,stream,profile,paused,onBudget,onCpu})
     text(live,parts.length?' · '+parts.join(' · '):'');
     const report=slot.querySelector('#vnVideoReport');
     if (report && !report.hidden) {
-      const container=report.querySelector('[data-vn-stats-body]');
-      const html=selected.map(([id,entry])=>reportHtml(state.participants.get(id)?.name || (isSelf?'Передача':'Просмотр'),entry.stats)).join('') ||
-        `<p>${isSelf && !state.peers.size ? 'Нет подключённых участников' : 'Ожидаем данные потока…'}</p>`;
-      if (container.innerHTML !== html) container.innerHTML=html;
+      const views=selected.map(([id,entry])=>({id,history:entry.history,stats:entry.stats,
+        name:state.participants.get(id)?.name||(isSelf?'Передача':'Просмотр')}));
+      panels.get(report)?.render(views,isSelf,isSelf&&!state.peers.size
+        ?'Нет подключённых участников':'Ожидаем данные по видео…');
     }
   }
   async function sample() {
@@ -155,7 +166,7 @@ export function createVideoMonitor({state,stream,profile,paused,onBudget,onCpu})
             if (updateBudget(budget,s,ceiling)) pending.push(link);
             s.adapted=budget.reason;
             s.economy=link.screenPrefer==='low';
-            uplink.set(id,result);
+            uplink.set(id,trackVideo(old,result));
             if (s.seconds && s.seconds<6) {
               // Only react to explicit encoder pressure. Few frames on a still
               // document or paused source are expected and must not trigger fallback.
@@ -170,7 +181,7 @@ export function createVideoMonitor({state,stream,profile,paused,onBudget,onCpu})
           const video=player.slot.querySelector('video');
           result.stats.latencyMs=playerDelay(video);
           result.stats.playerDropped=video?.getVideoPlaybackQuality?.()?.droppedVideoFrames ?? null;
-          downlink.set(id,result);
+          downlink.set(id,trackVideo(downlink.get(id),result));
         }
       }));
       if (generation !== epoch) return;
@@ -196,6 +207,8 @@ export function createVideoMonitor({state,stream,profile,paused,onBudget,onCpu})
   function setPlayer(slot,id,isSelf,watch) {
     const changed=player?.slot !== slot || id !== player?.id || player?.watch !== watch;
     if (changed && player) {
+      const inactive=player.slot?.querySelector('#vnVideoReport');
+      if(inactive)panels.get(inactive)?.clear();
       cancelFrame(player.slot?.querySelector('video'));
       player.slot.removeEventListener('vn-report',present);
       if (id !== player.id || !watch) downlink.clear();

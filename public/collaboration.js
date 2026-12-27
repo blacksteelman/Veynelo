@@ -1,3 +1,4 @@
+import {createEncoderGuide,encoderOrder} from './next/encoder-guide.js';
 import {uniqueWindows} from './next/capture-review.js';
 import {programVolume,readVolume,readShare} from './next/screen-preferences.js';
 import {createMultiview} from './next/multiview.js';
@@ -117,12 +118,12 @@ export function screenAdaptNext(current,wanted,{cpuSeconds=0,stalledSeconds=0,cl
 // Why this codec is on the air — shown under the player and used in tests.
 export function screenCodecReason(actual,chosen,priority,hardware={}) {
   const A=String(actual||'').toUpperCase(),nice=n=>n==='H265'?'HEVC':n==='H264'?'H.264':n;if(!A)return '';
-  if(chosen&&chosen!=='auto')return A===String(chosen).toUpperCase()?'выбран вручную':`у зрителя нет ${nice(String(chosen).toUpperCase())}`;
+  if(chosen&&chosen!=='auto')return A===String(chosen).toUpperCase()?'выбран вручную':`выбран ${nice(String(chosen).toUpperCase())}, согласован другой кодек`;
   const first=autoScreenCodecs(priority,hardware)[0];
-  if(A===first)return hardware[A]===true?'авто, видеокарта':'авто';
+  if(A===first)return hardware[A]===true?'авто, заявлена энергоэффективность':'авто';
   const skipped=['H265','AV1'].filter(n=>hardware[n]===false);
-  if(A==='H264'&&skipped.length===2)return 'авто: нет аппаратного HEVC и AV1';
-  return `авто: у зрителя нет ${nice(first)}`;
+  if(A==='H264'&&skipped.length===2)return 'авто, аппаратный режим HEVC и AV1 не подтверждён';
+  return 'авто, по результату согласования';
 }
 export function screenAdaptStep(profile,{cpuSeconds=0,stalledSeconds=0,codec=''}={}) {
   if(stalledSeconds>=4&&codec&&codec.toUpperCase()!=='H264')return {quality:profile.height,fps:profile.fps,priority:profile.priority,codec:'H264',reason:'codec'};
@@ -312,15 +313,15 @@ export function createCollaborationFeatures({state, onLocalShare=()=>{},esc, ico
   const SCREEN_STORE='voxora-screen-options';
   const storedScreen=readShare();
   let screenCodec=SCREEN_CODECS.some(([id])=>id===storedScreen.codec)?storedScreen.codec:'auto';
-  // Which codecs this computer encodes on the graphics card (asked once; unknown until answered).
-  const hardwareEncoders={};
-  let encodersChecked;
-  const probeEncoders=()=>encodersChecked ||= Promise.allSettled(['H265','AV1','H264','VP9','VP8'].map(async name=>{
-    const info=await navigator.mediaCapabilities?.encodingInfo?.({type:'webrtc',video:{
-      contentType:'video/'+name,width:1920,height:1080,bitrate:8_000_000,framerate:60
-    }});
-    if (info) hardwareEncoders[name]=Boolean(info.supported && info.powerEfficient);
-  }));
+  // Probe only when the user opens sharing. Keep a stable preference
+  // order throughout each share, including when a slower peer joins later.
+  const encoders=createEncoderGuide();
+  let activeCodecs=encoderOrder('detail');
+  const hardwareEncoders=()=>{
+    const guide=encoders.peek(screenWanted||screenQuality)||{};
+    return Object.fromEntries(Object.entries(guide).filter(([,x])=>typeof x.efficient==='boolean')
+      .map(([codec,x])=>[codec,x.supported&&x.efficient]));
+  };
   let screenWanted=null,warnedSoftware='';
   let screenQuality=screenQualityProfile({quality:storedScreen.quality||1080,fps:storedScreen.fps||60,priority:storedScreen.priority||'detail'}),screenVolume=readVolume(),screenListenMuted=false,nativeAudioStop=null,activitySyncBusy=false,activityPublishError='';
 
@@ -1131,7 +1132,7 @@ export function createCollaborationFeatures({state, onLocalShare=()=>{},esc, ico
       const budget=link.videoBudget ||= createBudget();
       const params=sender.getParameters();
       const caps=videoCeilings(screenQuality,budget,link.screenPrefer==='low',video.getSettings());
-      const codec=chooseVideoCodec(params,screenCodec,autoScreenCodecs(screenQuality.priority,hardwareEncoders),budget.codecOverride);
+      const codec=chooseVideoCodec(params,screenCodec,activeCodecs,budget.codecOverride);
       try {
         const result=await commitSender(sender,caps,codec);
         if (result==='bitrate') showToast('Устройство приняло только лимит битрейта. Разрешение выбирает WebRTC.','neutral',{key:'screen-quality'});
@@ -1188,7 +1189,6 @@ export function createCollaborationFeatures({state, onLocalShare=()=>{},esc, ico
     if(state.phase !== 'room' || document.querySelector('.screen-options-modal'))return;
     const sessionId = state.selfId, epoch = screenEpoch;
     const desktop=window.voxoraDesktop;
-    void probeEncoders();
     const capability=desktop?await desktop.getMediaCapabilities?.().catch(()=>null):null;
     if (state.phase !== 'room' || state.selfId !== sessionId || epoch !== screenEpoch || document.querySelector('.screen-options-modal')) return;
     const canSend=new Set((globalThis.RTCRtpSender?.getCapabilities?.('video')?.codecs||[]).map(c=>c.mimeType.split('/')[1].toUpperCase()));
@@ -1211,7 +1211,7 @@ export function createCollaborationFeatures({state, onLocalShare=()=>{},esc, ico
     };
     const cleanup=()=>{if(sourcePickerClose===view.close)sourcePickerClose=null;};
     sourcePickerClose=view.close;
-    setupProjection({view,profile:screenQualityProfile(latest),codec,calculate:screenQualityProfile,encoders:hardwareEncoders,
+    setupProjection({view,profile:screenQualityProfile(latest),codec,calculate:screenQualityProfile,encoders,
       onStart:startScreen,onPreview:canInspect?inspect:null,windows:()=>desktop.getApplicationAudioWindows(),cleanup,valid});
   }
   async function selectProcessAudio(current) {
@@ -1242,9 +1242,9 @@ export function createCollaborationFeatures({state, onLocalShare=()=>{},esc, ico
     const credentials = auth();
     let candidate=approved,provisionalAudio=null;
     try{
-      void probeEncoders();
       screenQuality=screenQualityProfile(options);screenWanted=screenQuality;
-      if(['H265','AV1'].includes(options.codec)&&hardwareEncoders[options.codec]===false&&warnedSoftware!==options.codec){warnedSoftware=options.codec;showToast(`У этого компьютера нет аппаратного кодировщика ${options.codec==='H265'?'HEVC':'AV1'}: кодировать будет процессор. Если картинка пойдёт рывками — выбери «Авто» или H.264.`,'warn',{key:'screen-codec'});}
+      // Do not await capabilities before getDisplayMedia: keep user activation.
+      void encoders.check(screenQuality);
       if(SCREEN_CODECS.some(([id])=>id===options.codec))screenCodec=options.codec;
       try{localStorage.setItem(SCREEN_STORE,JSON.stringify({quality:screenQuality.height,fps:screenQuality.fps,priority:screenQuality.priority,codec:screenCodec}));}catch{}
       const shell=window.voxoraDesktop;
@@ -1287,6 +1287,13 @@ export function createCollaborationFeatures({state, onLocalShare=()=>{},esc, ico
       // Publish only a completely selected source. A new peer can join
       // while the OS or application-audio picker is still open.
       // Redact new UI and IPC notification previews before attaching any sender.
+      const capabilities=encoders.peek(screenWanted);
+      activeCodecs=encoderOrder(screenWanted.priority,capabilities);
+      const selected=capabilities?.[screenCodec];
+      if(['H265','AV1'].includes(screenCodec)&&selected?.efficient===false&&warnedSoftware!==screenCodec){
+        warnedSoftware=screenCodec;
+        showToast('Выбранный кодек может увеличить нагрузку на процессор. Следи за частотой кадров в статистике.','neutral',{key:'encoder-hint'});
+      }
       onLocalShare(true);
       screenStream=stream;candidate=null;pendingCapture=null;
       nativeAudioStop=provisionalAudio;provisionalAudio=null;
@@ -1792,5 +1799,5 @@ export function createCollaborationFeatures({state, onLocalShare=()=>{},esc, ico
     if(state.phase==='lobby'||document.querySelector('.room-directory-modal')||state.phase==='room'&&document.getElementById('inlineServerRooms')?.getClientRects().length)refreshDirectory();
   },15000);
   setInterval(syncAutomaticActivity,5000);
-  return {setProgramVolume,screenStats:screenMonitor.inspect,adaptStep:screenAdaptStep,prepareScreenTransceiver:(transceiver,_preset,options={})=>preferScreenCodecs(transceiver,options.order),tuneScreenSdp:sdp=>tuneVideoSdp(sdp,screenStartBitrate(screenQuality)),adaptNext:screenAdaptNext,rooms:()=>directory.slice(),directoryStatus:()=>({error:directoryError,loaded:directoryLoaded}),openRoom:id=>selectRoom(id),setViewerPreference,changeScreenSource,receiveMark,startRegion,stopRegion,togglePause,hardwareEncoders:()=>({...hardwareEncoders}),mountLobby,mountRoom,mountSettings,openMicCheck,openDirectory,openActivity,openMusic,currentMusic:music.current,syncMusic:()=>music.sync(true),activityMarkup,configureScreenSender,attachScreenTrack,refreshScreenStage,toggleScreen,startScreen,stopScreen,retryScreenStop,closePeer,cleanup,refreshDirectory,outputTargets:()=>[...micOutputs,document.querySelector('#screenStage video[data-program-audio]')]};
+  return {setProgramVolume,screenStats:screenMonitor.inspect,adaptStep:screenAdaptStep,prepareScreenTransceiver:(transceiver,_preset,options={})=>preferScreenCodecs(transceiver,options.order),tuneScreenSdp:sdp=>tuneVideoSdp(sdp,screenStartBitrate(screenQuality)),adaptNext:screenAdaptNext,rooms:()=>directory.slice(),directoryStatus:()=>({error:directoryError,loaded:directoryLoaded}),openRoom:id=>selectRoom(id),setViewerPreference,changeScreenSource,receiveMark,startRegion,stopRegion,togglePause,hardwareEncoders,mountLobby,mountRoom,mountSettings,openMicCheck,openDirectory,openActivity,openMusic,currentMusic:music.current,syncMusic:()=>music.sync(true),activityMarkup,configureScreenSender,attachScreenTrack,refreshScreenStage,toggleScreen,startScreen,stopScreen,retryScreenStop,closePeer,cleanup,refreshDirectory,outputTargets:()=>[...micOutputs,document.querySelector('#screenStage video[data-program-audio]')]};
 }

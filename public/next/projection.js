@@ -1,3 +1,4 @@
+import {encoderNote} from './encoder-guide.js';
 import {reviewMarkup,processMarkup,bindCaptureReview} from './capture-review.js';
 import {icon} from './icons.js';
 import {escapeText as esc} from './controls.js';
@@ -81,6 +82,7 @@ export function setupProjection({view,profile,codec,calculate,encoders,onStart,o
     audio:audio.checked,systemAudio:audio.checked && Boolean(system?.checked)
   });
   const presets=[...root.querySelectorAll('[data-screen-preset]')];
+  let query=0;
   function show() {
     if (!root.isConnected) return;
     const opts=read(),out=calculate(opts);
@@ -91,10 +93,11 @@ export function setupProjection({view,profile,codec,calculate,encoders,onStart,o
     root.querySelector('[data-vn-manual]').hidden=presets.some(b=>b.getAttribute('aria-pressed')==='true');
     const rate=+(out.bitrate/1e6).toFixed(1);
     const note=root.querySelector('.vn-codec-note');
-    note.textContent=opts.codec==='auto'?
-      'WebRTC выберет совместимый кодек. Частота и размер зависят от нагрузки и источника.' :
-      encoders[opts.codec]===false ? 'Возможно программное кодирование. При перегрузке снизим частоту кадров.' :
-      'Кодек должен поддерживаться у зрителя. Фактический режим виден в статистике.';
+    const current=++query;
+    note.textContent=encoderNote(out,opts.codec,encoders.peek(out));
+    void encoders.check(out).then(info=>{
+      if(root.isConnected&&current===query)note.textContent=encoderNote(out,opts.codec,info);
+    });
     root.querySelector('[data-vn-cap]').innerHTML=`<b>${out.width} × ${out.height} · ${out.fps} кадр/с</b>
       <small>До ${String(rate).replace('.',',')} Мбит/с на участника</small>`;
   }
