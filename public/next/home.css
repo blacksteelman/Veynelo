@@ -333,6 +333,7 @@
   }
   .classic-lobby .directory-entry .directory-entry-avatars {display:flex!important;align-items:center!important;flex-direction:row!important;gap:0!important}
   .classic-lobby .directory-entry .directory-entry-avatars i {
+    position:relative!important;overflow:hidden!important;isolation:isolate!important;flex:none!important;
     height:32px!important;width:32px!important;margin-left:-7px!important;border:2px solid var(--vn-panel)!important;
     display:grid!important;place-items:center!important;font:600 var(--vn-note)/1 var(--vn-ui)!important;
     color:var(--vn-ink)!important;background:color-mix(in srgb,hsl(var(--av-h,0) 60% 55%) 30%,var(--vn-panel))!important;
@@ -634,5 +635,22 @@
   @container (max-width:200px) {
     .vn-nav-scroll .vn-folding .schedule-empty b {white-space:normal!important}
     .classic-lobby .vn-nav-scroll .v55-sidebar-links>button {padding-inline:7px!important;font-size:var(--vn-sm)!important}
+  }
+}
+
+/* The splitters and room navigation switch at 900. Older skins switch at
+   980. Keep their invisible drawer out of the desktop grid in between. */
+@layer vn-responsive {
+  #app>.classic-lobby {
+    display:flex!important;flex-direction:column!important;position:relative!important;
+    padding:0!important;margin:0!important;gap:0!important;min-height:0!important;height:100dvh!important;max-height:100%!important;overflow:clip!important;
+  }
+  @media(min-width:901px) {
+    .classic-lobby #classicNavToggle {display:none!important}
+    #app>.classic-lobby .v55-sidebar {position:relative!important;inset:auto!important;transform:none!important;translate:none!important;visibility:visible!important;pointer-events:auto!important}
+  }
+  @media(max-width:900px) {
+    .classic-lobby .v55-workspace {position:static!important}
+    :root.vx-classic-nav-open #app>.classic-lobby .v55-sidebar {pointer-events:auto!important;visibility:visible!important;transform:none!important;translate:none!important}
   }
 }

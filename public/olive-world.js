@@ -1,9 +1,10 @@
+import {reveal} from './next/move.js';
 // «Олива» world: the look of an old desktop game's main menu, made from scratch (no art, sound or mark of any game).
 //  • ONE backdrop under the whole window (canvas.olive-backdrop): a long dark hall seen in depth — ribs and pillars
 //    coming slowly towards the viewer, a warm light at the far end with VEYNELO's own ring and «V», a shaft of light
 //    with dust in it. Panels of the app are translucent, so the same scene is seen behind the lobby, the room and
 //    the windows;
-//  • the lobby actions are a vertical menu list with a short explanation next to each line;
+//  • the lobby actions form a row of keyboard-accessible commands below the heading;
 //  • a short power-up sequence when the theme is chosen by hand, a "deny" buzz on an error toast and a confirm
 //    beep on a good one (synthesized in theme-sounds.js).
 // Drawing stops while the window is hidden or out of focus, with animations switched off, with «движение фона»
@@ -99,13 +100,24 @@ function grunge(doc, w, h, k) {
   mx.globalCompositeOperation = 'destination-out';
   for (let i = 0; i < 520; i++) { const an = rnd() * TAU, d = R * (.1 + rnd() * 1.15), px = ex + Math.cos(an) * d, py = ey + Math.sin(an) * d, dark = at(px, py) < 30; mx.globalAlpha = dark ? .75 : .3; mx.beginPath(); mx.arc(px, py, (1 + rnd() * rnd() * (dark ? 15 : 7)) * k, 0, TAU); mx.fill(); }
   x.globalAlpha = .34; x.drawImage(m, 0, 0); x.globalAlpha = 1;
-  // lines of small print, upper left: made-up call telemetry, fading to the right
-  const words = ['bitrate', 'jitter', 'peers', 'opus', 'relay', 'direct', 'latency', 'packet', 'room', 'signal', 'level', 'gate', 'voice', 'stream', 'frame', 'buffer', 'unknown', 'breakdown', 'thermal', 'route'];
-  x.font = Math.round(13 * k) + 'px Consolas, "Lucida Console", monospace'; x.textBaseline = 'top';
-  for (let r = 0; r < 7; r++) { let line = ''; while (line.length < 86) { const wd = words[Math.floor(rnd() * words.length)], roll = rnd(); line += roll < .3 ? wd + '=' + (rnd() * (rnd() < .5 ? 1 : 4000)).toFixed(rnd() < .5 ? 3 : 0) + '; ' : roll < .5 ? '1'.repeat(3 + Math.floor(rnd() * 9)) + ' ' : wd + (rnd() < .4 ? '3333 ' : ' '); }
-    const y = h * (.035 + r * .042), g = x.createLinearGradient(0, 0, w * .62, 0), a0 = .16 + rnd() * .2; g.addColorStop(0, 'rgba(200,200,196,' + a0.toFixed(2) + ')'); g.addColorStop(.7, 'rgba(200,200,196,' + (a0 * .6).toFixed(2) + ')'); g.addColorStop(1, 'rgba(200,200,196,0)');
-    x.fillStyle = g; x.fillText(line, w * (.01 + rnd() * .05), y); }
-  // stains over the print and the mark again, lightly, so both sit *in* the wall; then the shadowed edges
+  // Registration marks. A purely graphic etching, never a simulated packet log.
+  x.save();
+  const wash=x.createLinearGradient(0,0,w*.71,0);
+  wash.addColorStop(0,'rgba(200,200,196,.18)');
+  wash.addColorStop(1,'rgba(200,200,196,0)');
+  x.strokeStyle=wash;
+  x.lineWidth=Math.max(1,k);
+  x.beginPath();
+  for(let i=0;i<7;i++){
+    const y=h*(.035+i*.042);
+    x.moveTo(w*.02,y);x.lineTo(w*.69,y);
+    for(let p=0;p<42;p++){
+      const px=w*(.02+p*.016);
+      x.moveTo(px,y);x.lineTo(px,y+(p%6===0?8:3)*k);
+    }
+  }
+  x.stroke();x.restore();
+  // Subtle stains over the etching.
   x.globalCompositeOperation = 'multiply'; x.globalAlpha = .3; x.drawImage(cloud, 0, 0);
   x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
   const v = x.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .45, w / 2, h / 2, Math.max(w, h) * .8); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.6)'); x.fillStyle = v; x.fillRect(0, 0, w, h);
@@ -263,9 +275,10 @@ const MENU = [
 export function installOliveWorld({doc = document, tone = () => {}} = {}) {
   const root = doc.documentElement, on = () => root.dataset.design === 'olive';
   const reduced = () => Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-  const still = () => { try { return localStorage.getItem(OLIVE_MOTION_KEY) === '0'; } catch { return false; } };
+  const still = () => { try { return localStorage.getItem(OLIVE_MOTION_KEY) !== '1'; } catch { return true; } };
+  const hidden = () => doc.hidden || root.dataset.background === '1';
   let blurred = false;
-  const fps = () => oliveFps({motion: root.dataset.motion, fx: root.dataset.fx || root.dataset.performance || '', hidden: doc.hidden, reduced: reduced(), blurred: blurred || globalThis.__voxoraPace?.focused?.() === false, still: still()});
+  const fps = () => oliveFps({motion: root.dataset.motion, fx: root.dataset.fx || root.dataset.performance || '', hidden: hidden(), reduced: reduced(), blurred: blurred || globalThis.__voxoraPace?.focused?.() === false, still: still()});
   let raf = 0, last = 0, pending = 0, started = performance.now(), drawn = 0;
   const backdrop = () => doc.querySelector('body > canvas.olive-backdrop');
   function fit(canvas) {
@@ -277,7 +290,7 @@ export function installOliveWorld({doc = document, tone = () => {}} = {}) {
   }
   function frame(now) {
     raf = 0; const rate = fps(), canvas = backdrop();
-    if (!on() || !canvas) return;
+    if (!on() || !canvas || hidden()) return;
     if (rate && now - last < 1000 / rate - 2) { raf = requestAnimationFrame(frame); return; }
     last = now; if (rate) drawn = (now - started) / 1000;
     fit(canvas); draw(canvas, drawn || 42); canvas.dataset.t = String(Math.round((drawn || 42) * 10) / 10);
@@ -286,33 +299,55 @@ export function installOliveWorld({doc = document, tone = () => {}} = {}) {
     if (rate) { const cap = Math.min(rate, canvas.dataset.scene === 'menu' ? 12 : 24); wake = setTimeout(() => { wake = 0; raf = requestAnimationFrame(frame); }, Math.max(0, 1000 / cap - 4)); }
   }
   let wake = 0;
-  const kick = () => { last = 0; if (!raf && !wake && on()) raf = requestAnimationFrame(frame); };
+  const stop = () => { clearTimeout(wake); wake=0; cancelAnimationFrame(raf); raf=0; };
+  const kick = () => {
+    if (!on() || hidden()) { stop(); return; }
+    last = 0;
+    if (!raf && !wake) raf = requestAnimationFrame(frame);
+  };
   function menu() {
-    const list = doc.querySelector('.lobby-primary-actions'); if (!list) return;
+    const hero = doc.querySelector('.lobby-header-main');
+    const list = hero?.closest('.v55-connect-copy');
+    if (!list) return;
+    let menu=list.querySelector('.vn-olive-keys');
+    if (!menu) {
+      menu=doc.createElement('nav'); menu.className='vn-olive-keys';
+      menu.setAttribute('aria-label','Команды главного меню');
+      hero.after(menu);
+    }
     for (const item of MENU) {
       if (item.own) { const b = list.querySelector(item.own); if (b && !b.dataset.hint) { b.dataset.hint = item.hint; b.style.order = item.order;
       } continue; }
       if (!doc.querySelector(item.proxy) || list.querySelector(`[data-olive-proxy="${item.proxy}"]`)) continue;
       const b = doc.createElement('button'); b.type = 'button'; b.className = 'olive-menu-line'; b.dataset.oliveProxy = item.proxy; b.dataset.hint = item.hint; b.style.order = item.order; b.textContent = item.label;
-      list.append(b);
+      b.title = item.hint; menu.append(b);
     }
   }
   function sync() {
     pending = 0;
     doc.querySelectorAll('canvas.olive-sky').forEach(c => c.remove());   // the old per-panel pictures
-    if (!on()) { backdrop()?.remove(); doc.querySelectorAll('.olive-menu-line').forEach(b => b.remove()); return; }
+    if (!on()) { stop(); backdrop()?.remove(); doc.querySelector('.vn-olive-keys')?.remove(); return; }
     if (!backdrop()) { const c = doc.createElement('canvas'); c.className = 'olive-backdrop'; c.setAttribute('aria-hidden', 'true'); doc.body.prepend(c); }
-    menu(); kick();
+    menu();
   }
   const schedule = () => { if (!pending) pending = requestAnimationFrame(sync); };
-  new MutationObserver(schedule).observe(doc.getElementById('app') || doc.body, {childList: true, subtree: true});
+  const menuObserver = new MutationObserver(records=>{
+    // No work when counters or voice labels change elsewhere on the page.
+    if (records.some(r=>Array.from(r.addedNodes).some(n=>n.nodeType===1 &&
+      (n.matches('.lobby-header-main') || n.querySelector('.lobby-header-main'))))) schedule();
+  });
+  function observeMenu(){
+    menuObserver.disconnect();
+    if(on()) menuObserver.observe(doc.getElementById('app') || doc.body,{childList:true,subtree:true});
+  }
+  observeMenu();
   // The list is walked with the arrow keys, like a game menu; Enter presses the line (the button does that itself).
   doc.addEventListener('keydown', e => {
     if (!on() || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key) || e.ctrlKey || e.altKey || e.metaKey) return;
-    const list = doc.querySelector('.lobby-primary-actions'); if (!list || doc.querySelector('.modal-bg,.channel-sheet,.command-palette')) return;
+    const list = doc.querySelector('.v55-connect-copy'); if (!list || doc.querySelector('.modal-bg,.channel-sheet,.command-palette')) return;
     const inList = list.contains(doc.activeElement), idle = !doc.activeElement || doc.activeElement === doc.body;
-    if (!inList && !idle) return;
-    const lines = [...list.querySelectorAll(':scope > button')].filter(b => b.getClientRects().length && !b.disabled).sort((a, b) => (Number(a.style.order) || 5) - (Number(b.style.order) || 5)); if (!lines.length) return;
+    if (!inList && !idle || e.defaultPrevented) return;
+    const lines = [...list.querySelectorAll('.lobby-primary-group button,.vn-olive-keys button,.lobby-return')].filter(b => b.getClientRects().length && !b.disabled); if (!lines.length) return;
     const at = lines.indexOf(doc.activeElement), next = e.key === 'Home' ? 0 : e.key === 'End' ? lines.length - 1 : at < 0 ? (e.key === 'ArrowUp' ? lines.length - 1 : 0) : (at + (e.key === 'ArrowDown' ? 1 : -1) + lines.length) % lines.length;
     e.preventDefault(); lines[next].focus(); tone('theme-hover');
   });
@@ -323,10 +358,17 @@ export function installOliveWorld({doc = document, tone = () => {}} = {}) {
   // Chosen by hand (not on start-up): the power-up sequence, once per switch.
   let shown = root.dataset.design;
   new MutationObserver(() => {
-    schedule(); kick();
-    const now = root.dataset.design; if (now === shown) return; shown = now;
-    if (now === 'olive' && root.dataset.motion !== 'off') { tone('theme-boot'); root.classList.add('olive-boot'); setTimeout(() => root.classList.remove('olive-boot'), 1600); }
-  }).observe(root, {attributes: true, attributeFilter: ['data-design', 'data-color-scheme', 'data-motion', 'data-fx']});
+    const now=root.dataset.design;
+    if (now === shown) { if (on()) kick(); return; }
+    const wasOlive=shown==='olive'; shown=now;
+    if (!wasOlive && !on()) return;
+    observeMenu(); sync(); kick();
+    if (on() && !hidden() && root.dataset.motion !== 'off') {
+      tone('theme-boot');
+      const heading=doc.querySelector('.lobby-header-main');
+      if(heading) reveal(heading);
+    }
+  }).observe(root, {attributes: true, attributeFilter: ['data-design', 'data-color-scheme', 'data-motion', 'data-fx','data-background']});
   doc.addEventListener('visibilitychange', kick);
   addEventListener('blur', () => { blurred = true; }); addEventListener('focus', () => { blurred = false; started = performance.now() - drawn * 1000; kick(); });
   addEventListener('resize', kick); addEventListener('storage', kick); addEventListener('voxora-olive-motion', kick); addEventListener('voxora-pace', kick);
@@ -339,6 +381,6 @@ export function installOliveWorld({doc = document, tone = () => {}} = {}) {
       return;
     }
   }).observe(doc.body, {childList: true, subtree: true});
-  schedule();
+  if(on()){sync();kick();}
   return {sync, fps, draw: (canvas, t) => draw(canvas, t)};
 }

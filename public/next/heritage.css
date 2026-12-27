@@ -1,0 +1,214 @@
+/* VEYNELO device skins. Keep case controls, original lamps and scene art.
+   Legacy themes also set WebKit text fill and override shape on every node. */
+@layer vn-responsive {
+  :is([data-design=zone],[data-design=olive],[data-design=terminal]) #app :is(
+    .v55-connect-copy,.lobby-discovery-panel,.vn-mixer,.v55-sidebar,.v55-topbar,
+    .vn-sign,.room-title-wrap,.vn-voice-person,.field-caption,.control-dock,.vn-seated,.vn-presentation,
+    .vox-chat-panel,.vn-chat-pane,.vn-catalogue,.vn-field-info,.vn-people,.vn-bay
+  ) :is(button,span,small,b,p,label,h1,h2,h3,h4,input,textarea,select,kbd,output,time) {
+    -webkit-text-fill-color:currentColor!important;
+  }
+  :is([data-design=zone],[data-design=olive],[data-design=terminal]) .classic-lobby .lobby-intro .lobby-status-line {display:block!important}
+  :is([data-design=zone],[data-design=olive],[data-design=terminal]) .classic-lobby #vnHeadset span {background:var(--vn-panel)!important;color:var(--vn-ink)!important}
+  :is([data-design=zone],[data-design=olive],[data-design=terminal]) .classic-lobby #vnHeadset:is(:hover,:focus-visible) span {background:var(--vn-accent)!important;color:var(--design-on-accent)!important}
+  :is([data-design=zone],[data-design=olive],[data-design=terminal]) #app :is(.vn-knob-grip,.vn-knob-edge,.vn-knob-body .vn-pointer,.vn-dial,.vn-dial-face,.vn-dial-rim,.vn-needle,.vn-grid-print) {
+    border-radius:50%!important;
+  }
+  :is([data-design=zone],[data-design=olive],[data-design=terminal]) #app .vn-knob-grip::after {border-radius:50%!important}
+  :is([data-design=zone],[data-design=olive],[data-design=terminal]) #app :is(.vn-knob-body output,.vn-knob-title,.vn-mixer .vn-console-options span,.vn-mixer h3) {color:var(--vn-ink)!important;text-shadow:none!important}
+  :is([data-design=zone],[data-design=olive],[data-design=terminal]) #vnMix .vn-dial {box-shadow:var(--vn-low)!important;border:1px solid var(--vn-edge)!important;color:var(--vn-action)!important}
+  :is([data-design=zone],[data-design=olive],[data-design=terminal]) #vnMix .vn-dial>svg {position:relative!important;z-index:2!important}
+  :is([data-design=zone],[data-design=olive],[data-design=terminal]) #app :is(.vn-switch>i) {border-radius:20px!important}
+  :is([data-design=zone],[data-design=olive],[data-design=terminal]) #app .vn-switch>i::before {border-radius:50%!important}
+  :is([data-design=zone],[data-design=olive],[data-design=terminal]) #app .vn-switch>i::after {border-radius:50%!important}
+  :is([data-design=zone],[data-design=olive],[data-design=terminal]) #app .classic-lobby :is(.lobby-header-main,.directory-entry) button {text-shadow:none!important}
+  :is([data-design=zone],[data-design=olive],[data-design=terminal]) #app :is(.field-avatar,.field-avatar .avatar-media,.field-avatar .avatar-media img,.field-avatar .avatar-media canvas,.field-avatar .avatar-stage,.vn-orbit-level,.vn-orbit-rail) {border-radius:50%!important}
+  :is([data-design=zone],[data-design=olive],[data-design=terminal]) #app .field-person .field-avatar {
+    background:none!important;border:0!important;outline-offset:8px!important;box-shadow:none!important;
+  }
+  :is([data-design=zone],[data-design=olive],[data-design=terminal]) #app .field-person .field-caption {background:var(--vn-canvas)!important;border-radius:var(--vn-small)!important}
+  :is([data-design=terminal],[data-design=zone]) .vn-horizon-print img {filter:grayscale(.65) sepia(.2) drop-shadow(0 6px 9px var(--vn-shadow))!important}
+  [data-design=terminal] .classic-lobby .vn-horizon-print img {visibility:hidden!important}
+  [data-design=terminal] .classic-lobby .lobby-header-main .vx-mascot.is-hero {
+    display:flex!important;position:absolute!important;bottom:0!important;right:10%!important;width:21%!important;height:94%!important;max-width:224px!important;
+    pointer-events:none!important;align-items:flex-end!important;justify-content:center!important;transform:none!important;z-index:0!important;
+  }
+  [data-design=terminal] .classic-lobby .lobby-header-main .vx-mascot .vx-mascot-art {
+    display:block!important;height:100%!important;width:100%!important;max-width:none!important;transform:none!important;filter:none!important;
+  }
+  [data-design=terminal] .classic-lobby .lobby-header-main .vx-mascot .vx-mascot-say {
+    right:88%!important;bottom:auto!important;top:24%!important;font:500 var(--vn-note)/1.4 var(--vn-mono)!important;border-color:var(--vn-focus)!important;
+    background:var(--vn-panel)!important;color:var(--vn-ink)!important;text-shadow:none!important;
+  }
+  [data-design=terminal] .classic-lobby .lobby-header-main #vnHeadset {right:1%!important;width:27%!important}
+  [data-design=terminal] .classic-lobby .lobby-header-main #vnHeadset span {border-color:var(--vn-focus)!important}
+  [data-design=terminal] .classic-lobby .lobby-header-main .lobby-intro :is(h1,.lobby-greet) {font-family:var(--vn-mono)!important;font-size:clamp(21px,3.5cqw,39px)!important;letter-spacing:-.055em!important}
+  @container vn-browser (max-width:1080px) {
+    [data-design=terminal] .classic-lobby .lobby-header-main .vx-mascot .vx-mascot-say {display:none!important}
+  }
+  @container vn-browser (max-width:690px) {
+    [data-design=terminal] .classic-lobby .lobby-header-main .vx-mascot.is-hero {right:5%!important;top:6%!important;bottom:auto!important;height:80%!important}
+  }
+  @container vn-browser (max-width:578px) {
+    [data-design=terminal] .classic-lobby .lobby-header-main .vx-mascot.is-hero {right:10%!important;top:4%!important;height:46%!important}
+    [data-design=terminal] .classic-lobby .lobby-header-main .lobby-intro :is(h1,.lobby-greet) {font-size:clamp(18px,5cqw,22px)!important}
+  }
+  [data-design=olive] {--vn-ol-plate:var(--vn-panel);--vn-ol-engrave:var(--vn-ink);--vn-ol-secondary:var(--vn-detail)}
+  [data-design=olive][data-color-scheme=light] {
+    /* Original light canvas uses the sand-coloured paper from olive-world. */
+    --vn-ol-plate:#e9e2d0;--vn-ol-engrave:#2a261c;--vn-ol-secondary:#494538;
+  }
+  [data-design=olive] #app .classic-lobby .lobby-header-main {
+    background:linear-gradient(99deg,var(--vn-ol-plate) 33%,color-mix(in srgb,var(--vn-ol-plate) 84%,var(--vn-canvas)))!important;
+    gap:17px!important;
+  }
+  [data-design=olive] #app .classic-lobby .lobby-header-main .lobby-primary-actions {align-self:flex-start!important}
+  [data-design=olive][data-color-scheme=light] .vn-horizon-print {
+    --vn-panel:var(--vn-ol-plate);--vn-canvas:color-mix(in srgb,var(--vn-ol-plate) 74%,var(--vn-ol-secondary));
+    --vn-accent:var(--vn-ol-secondary);--vn-ink:var(--vn-ol-engrave);
+    --vn-signal-end:var(--vn-ol-secondary);--vn-signal-echo:var(--vn-ol-secondary);
+  }
+  [data-design=olive] #app .classic-lobby .lobby-intro::before {
+    display:block!important;font:610 12px/1.1 'Departure Mono',var(--vn-mono)!important;text-shadow:none!important;filter:none!important;
+    letter-spacing:.48em!important;background:none!important;padding:0!important;color:var(--vn-ol-secondary)!important;
+    -webkit-text-fill-color:currentColor!important;animation:none!important;
+  }
+  [data-design=olive] #app .lobby-intro :is(h1,.lobby-greet) {color:var(--vn-ol-engrave)!important;margin:0!important;animation:none!important}
+  [data-design=olive] #app .lobby-intro .lobby-status-line {color:var(--vn-ol-secondary)!important}
+  [data-design=olive] #app .classic-lobby .vn-horizon-print img {filter:sepia(.48) saturate(.72)!important}
+  [data-design=olive] #app .classic-lobby #lobbyJoinByAddress {
+    color:var(--vn-ol-engrave)!important;background:color-mix(in srgb,var(--vn-ol-engrave) 7%,var(--vn-ol-plate))!important;
+    border-color:color-mix(in srgb,var(--vn-ol-engrave) 27%,var(--vn-ol-plate))!important;
+  }
+  [data-design=olive] #app .classic-lobby #lobbyJoinByAddress:hover {background:var(--vn-ol-plate)!important}
+  [data-design=olive] #app .classic-lobby .vn-olive-keys {
+    width:100%!important;display:flex!important;flex-flow:row wrap!important;align-items:center!important;padding:4px!important;gap:4px!important;
+    background:var(--vn-panel)!important;border:1px solid!important;border-color:var(--ol-hi) var(--ol-lo) var(--ol-lo) var(--ol-hi)!important;border-radius:var(--vn-small)!important;
+  }
+  [data-design=olive] #app .classic-lobby .vn-olive-keys button {
+    position:relative!important;display:flex!important;align-items:center!important;gap:8px!important;justify-content:center!important;flex:1 1 auto!important;
+    width:auto!important;min-width:0!important;height:auto!important;min-height:32px!important;max-width:none!important;white-space:normal!important;
+    padding:6px 10px!important;background:none!important;box-shadow:none!important;border:none!important;font:570 var(--vn-sm)/1.28 var(--vn-ui)!important;
+    color:var(--vn-ink)!important;-webkit-text-fill-color:currentColor!important;text-align:center!important;text-shadow:none!important;
+  }
+  [data-design=olive] #app .classic-lobby .vn-olive-keys button:is(:hover,:focus-visible) {background:var(--vn-canvas)!important;color:var(--vn-action)!important}
+  [data-design=olive] #app .classic-lobby .vn-olive-keys button:active {background:var(--vn-accent)!important;color:var(--design-on-accent)!important}
+  [data-design=olive] #app .classic-lobby .product-directory-tools,[data-design=olive] #app .classic-lobby .directory-group {
+    padding:10px!important;background:var(--vn-canvas)!important;box-shadow:var(--vn-low)!important;border:1px solid var(--vn-edge)!important;border-radius:var(--vn-r)!important;
+  }
+  [data-design=olive] #app .classic-lobby .directory-group h4 {color:var(--vn-detail)!important}
+  [data-design=olive] #app .classic-lobby .directory-group .directory-entry {background:var(--vn-panel)!important}
+  [data-design=olive] #app .classic-lobby .product-directory-search input::placeholder {color:var(--vn-detail)!important;opacity:1!important}
+  [data-design=olive] #app .classic-lobby .lobby-return {background:var(--vn-panel)!important}
+  [data-design=olive] #app .classic-lobby .lobby-return:is(:hover,:focus-visible) {color:var(--vn-ink)!important}
+  @container vn-browser (max-width:570px){
+    [data-design=olive] #app .classic-lobby .lobby-header-main .lobby-primary-actions {align-self:flex-start!important}
+  [data-design=olive][data-color-scheme=light] .vn-horizon-print {
+    --vn-panel:var(--vn-ol-plate);--vn-canvas:color-mix(in srgb,var(--vn-ol-plate) 74%,var(--vn-ol-secondary));
+    --vn-accent:var(--vn-ol-secondary);--vn-ink:var(--vn-ol-engrave);
+    --vn-signal-end:var(--vn-ol-secondary);--vn-signal-echo:var(--vn-ol-secondary);
+  }
+  [data-design=olive] #app .classic-lobby .lobby-intro::before {display:none!important}
+    [data-design=olive] #app .classic-lobby .product-directory-tools,[data-design=olive] #app .classic-lobby .directory-group {padding:6px!important}
+    [data-design=olive] #app .classic-lobby .vn-olive-keys button {padding:6px 8px!important}
+  }
+}
+
+@layer vn-responsive {
+  :is([data-design=zone],[data-design=terminal]) #app>.room-shell.product-v7 {
+    height:100dvh!important;max-height:100%!important;min-height:0!important;
+  }
+  :is([data-design=zone],[data-design=terminal]) #app:has(>.room-shell) {overflow:clip!important}
+  [data-design=zone] #app .live-field .field-person .field-name::before {content:none!important;display:none!important}
+  :is([data-design=zone],[data-design=olive],[data-design=terminal]) #app .live-field .field-person .field-name>span {font:inherit!important;letter-spacing:inherit!important;text-transform:none!important}
+  :is([data-design=zone],[data-design=olive],[data-design=terminal]) #app .live-field .field-person .field-name {text-transform:none!important;letter-spacing:normal!important}
+  :is([data-design=zone],[data-design=olive],[data-design=terminal]) #app .live-field .field-person :is(.avatar-ring,.avatar-voice,.avatar-media>img,.avatar-stage:before,.avatar-stage:after,.field-voice,.vn-orbit-frame) {border-radius:50%!important}
+  :is([data-design=zone],[data-design=olive],[data-design=terminal]) #app .live-field .field-person :is(.field-avatar,.avatar-stage,.avatar-media)::before,
+  :is([data-design=zone],[data-design=olive],[data-design=terminal]) #app .live-field .field-person :is(.field-avatar,.avatar-stage,.avatar-media)::after {border-radius:50%!important}
+  :is([data-design=zone],[data-design=olive],[data-design=terminal]) #app .room-shell .room-content .live-field :is(.avatar-stage,.avatar-media) {outline:0!important;box-shadow:none!important}
+  :is([data-design=zone],[data-design=terminal]) #app .room-shell .live-field .vx-pipbar {
+    max-width:calc(100% - 24px)!important;min-width:min(670px,100% - 24px)!important;top:6px!important;
+  }
+  :is([data-design=zone],[data-design=terminal]) #app .live-field .vx-pip-status {
+    min-width:0!important;align-items:center!important;flex-wrap:nowrap!important;overflow:hidden!important;gap:12px!important;font:510 var(--vn-note)/1.35 var(--vn-ui)!important;letter-spacing:normal!important;
+  }
+  :is([data-design=zone],[data-design=terminal]) #app .live-field .vx-pip-status span {
+    min-width:0!important;max-width:100%!important;overflow:hidden!important;white-space:nowrap!important;text-overflow:ellipsis!important;
+  }
+  :is([data-design=zone],[data-design=terminal]) #app .vx-pip-status span:not(:first-child) {flex:none!important}
+  :is([data-design=zone],[data-design=terminal]) #app .live-field .vx-pip-status span:first-child {
+    overflow:hidden!important;white-space:nowrap!important;text-overflow:ellipsis!important;flex:1 1 auto!important;
+  }
+  [data-design=terminal] #app .live-field .vx-pip-status span {color:var(--vn-muted)!important}
+  [data-design=terminal] #app .live-field .vx-pip-status span b {color:var(--vn-ink)!important}
+  :is([data-design=zone],[data-design=terminal]) #app .live-field .vx-pip-status .vx-readout {font:520 var(--vn-note)/1.32 var(--vn-mono)!important}
+  :is([data-design=zone],[data-design=terminal]) #app .live-field .vx-pip-status .vx-route {text-transform:uppercase!important;letter-spacing:.02em!important;color:var(--vn-success)!important}
+  :is([data-design=zone],[data-design=terminal]) #app .live-field .vx-pip-status .vx-route[data-level=weak] {color:var(--vn-danger)!important}
+  :is([data-design=zone],[data-design=terminal]) #app .live-field .vx-pip-status .vx-route:not([data-level=good],[data-level=weak]) {color:var(--vn-caution)!important}
+  :is([data-design=zone],[data-design=terminal]) #app .live-field .vx-pipbar .vx-pip-tabs button {min-width:0!important;width:auto!important;min-height:28px!important;flex:1 1 auto!important}
+  :is([data-design=zone],[data-design=terminal]) #app .live-field .vx-pipbar .vx-pip-tabs {width:100%!important}
+}
+
+@layer vn-responsive {
+  [data-design=terminal] #app {animation:none!important}
+  #app .lobby-header-main .vx-boot-term {
+    position:absolute!important;inset:8px 3% auto auto!important;width:auto!important;height:auto!important;pointer-events:none!important;
+    max-width:40%!important;overflow:hidden!important;z-index:3!important;box-shadow:var(--vn-mid)!important;
+    padding:7px 12px!important;display:block!important;background:var(--vn-panel)!important;color:var(--vn-action)!important;
+    text-shadow:none!important;filter:none!important;border-radius:var(--vn-small)!important;border:1px solid var(--vn-focus)!important;
+  }
+  #app .lobby-header-main .vx-boot-term pre {
+    margin:0!important;padding:0!important;font:550 var(--vn-note)/1.36 var(--vn-mono)!important;background:none!important;color:var(--vn-action)!important;text-align:end!important;white-space:pre-wrap!important;
+  }
+  [data-design=terminal] body>.vx-door {background:none!important;opacity:.86!important;animation-duration:.38s!important}
+  [data-design=terminal] body>.vx-door>svg {width:clamp(86px,14vmin,156px)!important;animation-duration:.38s!important}
+  [data-design=terminal] body>.vx-door .vx-door-wheel {animation-duration:.38s!important}
+  [data-design=terminal] body>.vx-door span {display:none!important}
+  [data-design=zone] body>.vx-zone-enter {animation-duration:.63s!important;font-family:var(--vn-ui)!important;max-width:min(60%,480px)!important}
+  [data-design=zone] body>.vx-zone-enter b {font-size:var(--vn-type)!important;max-width:100%!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+  :is([data-design=zone],[data-design=terminal]) #app .live-field .vx-pip-status .vx-route {
+    max-width:34%!important;overflow:hidden!important;white-space:nowrap!important;text-overflow:ellipsis!important;
+  }
+  @container vn-stage (max-width:642px){
+    :is([data-design=zone],[data-design=terminal]) #app .live-field .vx-pip-status :is(.vx-pip-rad,.vx-readout) {display:none!important}
+    :is([data-design=zone],[data-design=terminal]) #app .live-field .vx-pip-status {gap:8px!important}
+    [data-design=terminal] #app .live-field .vx-pip-tabs button {font-size:var(--vn-note)!important;letter-spacing:0!important;padding:0 2px!important}
+  }
+  @container vn-stage (max-width:485px){
+    :is([data-design=zone],[data-design=terminal]) #app .live-field .vx-pip-status {display:none!important}
+    [data-design=zone] #app .live-field .vx-pipbar {display:none!important}
+    [data-design=terminal] #app .live-field.is-alone .vx-mascot {display:none!important}
+  }
+  @container vn-stage (max-width:365px){
+    :is([data-design=zone],[data-design=terminal]) #app .live-field .vx-pipbar {display:none!important}
+  }
+}
+
+@layer vn-responsive {
+  [data-design=olive] #app .classic-lobby :is(.vn-quiet,.directory-empty,.server-notice) {
+    background:var(--vn-panel)!important;color:var(--vn-detail)!important;border:1px solid var(--vn-edge)!important;border-radius:var(--vn-small)!important
+  }
+  [data-design=olive] #app .classic-lobby .vn-quiet h2 {color:var(--vn-ink)!important}
+  [data-design=olive] #app .classic-lobby .vn-quiet p {color:var(--vn-detail)!important}
+  [data-design=olive] #app .classic-lobby .vn-quiet button {
+    color:var(--vn-ink)!important;background:var(--vn-canvas)!important;border:1px solid var(--vn-edge)!important
+  }
+  [data-design=olive] #app .classic-lobby .vn-quiet button:hover {background:var(--vn-accent)!important;color:var(--design-on-accent)!important}
+  [data-design=olive] #app .classic-lobby.connect-open .vn-olive-keys {display:none!important}
+}
+
+@layer vn-responsive {
+  [data-design=zone].vx-pda-strip #app {min-height:0!important;height:calc(100dvh - 104px)!important}
+  @media(max-width:999px),(max-height:559px) {
+    html[data-design=zone]::before,html[data-design=zone]::after,
+    html[data-design=zone] body::before,html[data-design=zone] body::after,
+    html[data-design=zone] :is(#vxPdaLeds,#vxPdaKeys) {display:none!important}
+    html[data-design=zone] #app {box-shadow:none!important;border-radius:0!important}
+    html[data-design=zone].vx-pda-strip #app {height:calc(100dvh - 40px)!important}
+    [data-design=zone] #vxPdaStrip {inset:auto 0 0!important;width:100%!important;max-width:100%!important;border-radius:0!important}
+  }
+  @media(max-height:429px) {
+    [data-design=zone] #vxPdaStrip {display:none!important}
+    html[data-design=zone].vx-pda-strip #app {height:100dvh!important}
+  }
+}

@@ -11,7 +11,7 @@ const HOSTS = '.r15-av,.h15-av,.field-person,.person-card,.avatar-stage,.avatar-
 export function installAvatarStill({doc = document, inCall = () => false} = {}) {
   const images = new WeakMap(), observed = new WeakSet();
   const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
-  const paused = () => doc.hidden || reducedMotion?.matches ||
+  const paused = () => doc.hidden || doc.documentElement.dataset.background === '1' || reducedMotion?.matches ||
     doc.documentElement.dataset.motion === 'off' || /^(eco|off)$/.test(doc.documentElement.dataset.fx || '');
   const applyHost = host => {
     if (!host) return;
@@ -23,7 +23,7 @@ export function installAvatarStill({doc = document, inCall = () => false} = {}) 
     const src = img.getAttribute('src') || '';
     const previous = images.get(img);
     if (previous?.src === src) return;
-    previous?.still?.remove();
+    if (previous?.still) { previous.still.remove(); previous.still.width=0; previous.still.height=0; }
     delete img.dataset.animated;
     const image = {src, still:null};
     images.set(img, image);
@@ -42,9 +42,11 @@ export function installAvatarStill({doc = document, inCall = () => false} = {}) 
     };
     if (img.complete && img.naturalWidth) paint(); else img.addEventListener('load', paint, {once: true});
   }
+  // Only the owner panel and music card create shadow roots. Avoid walking
+  // every descendant in a long message or a rebuilt participant list.
   const scan = root => { if (![1,11].includes(root.nodeType)) return; if (root.tagName === 'IMG') freeze(root); else root.querySelectorAll?.('img').forEach(freeze);
     if(root.shadowRoot){observe(root.shadowRoot);scan(root.shadowRoot);}
-    for(const node of root.querySelectorAll?.('*')||[])if(node.shadowRoot){observe(node.shadowRoot);scan(node.shadowRoot);}
+    for(const node of root.querySelectorAll?.('.o15-shell,veynelo-music-card')||[])if(node.shadowRoot){observe(node.shadowRoot);scan(node.shadowRoot);}
     root.querySelectorAll?.('[data-has-animated]').forEach(applyHost);
   };
   function observe(root) {
@@ -66,5 +68,5 @@ export function installAvatarStill({doc = document, inCall = () => false} = {}) 
   };
   globalThis.addEventListener('focus',sync);globalThis.addEventListener('blur',sync);doc.addEventListener('visibilitychange',sync);
   reducedMotion?.addEventListener('change',sync);
-  new MutationObserver(sync).observe(doc.documentElement,{attributes:true,attributeFilter:['data-fx','data-motion','data-activity','data-voice-call']});
+  new MutationObserver(sync).observe(doc.documentElement,{attributes:true,attributeFilter:['data-fx','data-motion','data-activity','data-voice-call','data-background']});
 }

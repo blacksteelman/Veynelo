@@ -1,3 +1,4 @@
+import {move,modeFor} from './next/move.js';
 // "Терминал" world: everything that makes the green palette feel like a retro-future wasteland
 // wrist computer, not just a colour. Only active while html[data-design=terminal] (dark or light).
 //  • boot screen: a VEYCO TERMLINK power-on log, once per session (skippable);
@@ -27,21 +28,12 @@ export const MASCOT_SVG = `<svg class="vx-mascot-art" viewBox="0 0 220 260" role
   <path d="M176 196h28M174 208h30M176 220h24"/>
 </svg>`;
 
-const BOOT_LINES = [
-  'VEYCO INDUSTRIES (TM) TERMLINK PROTOCOL',
-  'ВЕРСИЯ ЯДРА 7.10 · ЛОКАЛЬНОЕ УБЕЖИЩЕ',
-  '',
-  '> ИНИЦИАЛИЗАЦИЯ ГОЛОСОВОЙ СЕТИ ............ ОК',
-  '> ПРОВЕРКА МИКРОФОННОЙ МАТРИЦЫ ............ ОК',
-  '> СИНХРОНИЗАЦИЯ ЖИТЕЛЕЙ УБЕЖИЩА ........... ОК',
-  '> ЗАГРУЗКА ИНТЕРФЕЙСА НАРУЧНОГО КОМПЬЮТЕРА  ОК',
-  '',
-  'ДОБРО ПОЖАЛОВАТЬ, ЖИТЕЛЬ.'
-];
+// A skin greeting never claims that permission or a connection succeeded.
+const BOOT_LINES = ['VEYCO · TERMLINK','ДОБРО ПОЖАЛОВАТЬ, ЖИТЕЛЬ'];
 
 // «Зона» (field PDA) — its own wording, original art; nothing taken from any game.
 const ZONE = {
-  boot: ['КПК «ПОЛЕВОЙ» · ВЕРСИЯ ПРОШИВКИ 8', 'ЛОКАЛЬНАЯ СЕТЬ СТАЛКЕРОВ', '', '> ПОИСК СЕТИ .................. ОК', '> СИНХРОНИЗАЦИЯ КАРТЫ ЗОНЫ .... ОК', '> ДОЗИМЕТР ......... КАЛИБРОВКА ОК', '> СПИСОК КОНТАКТОВ ....... ЗАГРУЖЕН', '', 'УДАЧНОЙ ОХОТЫ, СТАЛКЕР.'],
+  boot: ['КПК «ПОЛЕВОЙ»','УДАЧНОЙ ОХОТЫ, СТАЛКЕР'],
   tabs: [['map', 'Карта', 'Комнаты сервера', '#roomDirectory'], ['contacts', 'Контакты', 'Люди сервера', '#mobileMembersToggle'], ['msg', 'Сообщения', 'Чат комнаты', '#chatRail,#chatToggle'], ['inv', 'Инвентарь', 'Саундборд', '#soundboard'], ['radio', 'Радио', 'Звук и устройства', '#settings']],
   label: 'КПК',
 };
@@ -60,50 +52,55 @@ export function installTerminalWorld({doc = document, storage = globalThis.sessi
   const on = () => theme() === 'terminal' || zone();
   let barTheme = '', lastPip = '';
   const dark = () => root.dataset.colorScheme !== 'light';
-  const motion = () => root.dataset.motion !== 'off' && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  let clock = 0, booted = false, pending = 0, cancelBoot = null;
+  const hidden = () => doc.hidden || root.dataset.background === '1';
+  const motion = () => !hidden() && ['full','balanced'].includes(modeFor(root));
+  let clock = 0, pending = 0, cancelBoot = null;
 
   function boot() {
-    // A draft should neither consume the one-time intro nor cover the editor.
-    if (booted || !on() || !dark() || doc.querySelector('.profile-studio-bg')) return;
-    booted = true;
+    // A brief, non-blocking overlay in the illustration. Never covers the studio or controls.
+    const host=doc.querySelector('.classic-lobby:not(.connect-open) .lobby-header-main');
+    if (!host || !on() || !dark() || doc.querySelector('.profile-studio-bg') || host.clientWidth < 680 || !motion()) return;
     const key = zone() ? 'voxora-pda-boot' : 'voxora-termlink-boot', lines = zone() ? ZONE.boot : BOOT_LINES;
+    if(host.dataset.booted===theme())return;
+    host.dataset.booted=theme();
     try { if (storage?.getItem(key)) return; storage?.setItem(key, '1'); } catch {}
     tone('theme-boot');
-    const el = doc.createElement('div'); el.className = 'vx-boot-term' + (zone() ? ' is-zone' : ''); el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = '<pre></pre><small>нажми любую клавишу</small>';
-    doc.body.append(el);
-    const pre = el.querySelector('pre'); let line = 0, ch = 0, timer = 0;
-    const initial = theme();
-    const finish = immediate => {
-      clearTimeout(timer);
-      doc.removeEventListener('keydown', done, true);
-      doc.removeEventListener('pointerdown', done, true);
-      if (immediate) { el.remove(); cancelBoot = null; return; }
-      el.classList.add('is-done');
-      timer = setTimeout(() => { el.remove(); cancelBoot = null; }, 420);
+    const el = doc.createElement('div');
+    el.className = 'vx-boot-term' + (zone() ? ' is-zone' : '');
+    el.setAttribute('aria-hidden', 'true');
+    const pre = doc.createElement('pre');
+    pre.textContent = lines.join('\n');
+    el.append(pre);
+    host.append(el);
+    const initial=theme();
+    const done=()=>{
+      doc.removeEventListener('pointerdown',end,true);doc.removeEventListener('keydown',end,true);
+      el.remove();
+      if(cancelBoot===cancel)cancelBoot=null;
     };
-    const done = () => finish(false);
-    cancelBoot = force => { if (force || theme() !== initial || !dark()) finish(true); };
-    doc.addEventListener('keydown', done, true); doc.addEventListener('pointerdown', done, true);
-    if (!motion()) { pre.textContent = lines.join('\n'); timer = setTimeout(done, 700); return; }
-    const type = () => {
-      if (line >= lines.length) { timer = setTimeout(done, 650); return; }
-      const text = lines[line]; ch = Math.min(text.length, ch + 3);
-      pre.textContent = lines.slice(0, line).join('\n') + (line ? '\n' : '') + text.slice(0, ch) + '█';
-      if (ch >= text.length) { line++; ch = 0; timer = setTimeout(type, text ? 90 : 40); } else timer = setTimeout(type, 12);
-    };
-    type();
+    const cancel=force=>{if(force||theme()!==initial||!dark()||!motion()||!host.isConnected){animation?.cancel();done();}};
+    const end=()=>cancel(true);
+    doc.addEventListener('pointerdown',end,true);doc.addEventListener('keydown',end,true);
+    cancelBoot=cancel;
+    const animation=move(el,'device-welcome',[
+      {opacity:0,translate:'0 -4px'},{opacity:1,translate:'0 0',offset:.15},
+      {opacity:1,offset:.72},{opacity:0,translate:'0 3px'}
+    ],{duration:920,curve:'linear',done});
   }
 
   const pad = n => String(n).padStart(2, '0');
   function statusLine() {
     const room = doc.querySelector('.room-title-wrap h2,.room-heading-line h2')?.textContent?.trim() || '—';
-    const people = doc.querySelectorAll('.field-person:not(.is-leaving)').length || Number(doc.querySelector('#mainVoiceChannel small')?.textContent) || 1;
-    const muted = doc.querySelector('#mute')?.getAttribute('aria-pressed') === 'true';
+    const people = doc.querySelectorAll('.field-person:not(.is-leaving)').length || Number(doc.querySelector('#mainVoiceChannel small')?.textContent);
+    const mic = doc.querySelector('#mute');
+    const muted = mic?.getAttribute('aria-pressed') === 'true';
     const d = new Date();
-    if (zone()) return `<span>Локация: <b>${escapeText(room.toUpperCase())}</b></span><span>Сталкеров: <b>${people}</b></span><span>Микрофон: <b>${muted ? 'выкл' : 'вкл'}</b></span><span class="vx-pip-rad" title="Дозиметр: громкость голосов">Рад. <i><em></em></i></span><span>Выброс: <b>не ожидается</b></span><span>${pad(d.getHours())}:${pad(d.getMinutes())}</span>`;
-    return `<span>УБЕЖИЩЕ <b>${escapeText(room.toUpperCase())}</b></span><span>ЖИТЕЛИ <b>${people}</b></span><span>МИКР <b>${muted ? 'ВЫКЛ' : 'ВКЛ'}</b></span><span class="vx-pip-rad" title="Счётчик Гейгера: громкость голосов в комнате">РАД <i><em></em></i></span><span class="vx-pip-signal" title="Связь">СИГНАЛ <i></i><i></i><i></i><i></i></span><span>${pad(d.getDate())}.${pad(d.getMonth() + 1)}.2287 · ${pad(d.getHours())}:${pad(d.getMinutes())}</span>`;
+    const route=doc.querySelector('#roomConnectionCopy');
+    const level=route?.dataset.link || '';
+    const signal=route?.textContent?.trim().replace(/^Связь · (через )?/,'') || '';
+    const count=people>0 ? people : '—';
+    const ready=muted ? 'Выкл' : mic?.classList.contains('ptt-active') ? 'PTT' : 'Вкл';
+    return `<span title="${escapeText(room)}">${zone()?'Локация':'Убежище'} <b>${escapeText(room)}</b></span><span>${zone()?'Сталкеров':'Жителей'} <b>${count}</b></span><span>Микр. <b>${mic ? ready : '—'}</b></span><span class="vx-pip-rad" title="Громкость голосов в комнате">Уровень <i><em></em></i></span>${signal?`<span class="vx-route" data-level="${escapeText(level)}">${escapeText(signal)}</span>`:''}<span class="vx-readout">${pad(d.getHours())}:${pad(d.getMinutes())}</span>`;
   }
   const escapeText = s => s.replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 
@@ -136,12 +133,13 @@ export function installTerminalWorld({doc = document, storage = globalThis.sessi
       if (!open && Date.now() - Number(bar.dataset.litAt || 0) > 700) lit.classList.remove('is-active');
     }
     const status = bar.querySelector('.vx-pip-status'), html = statusLine();
-    if (status.innerHTML !== html) status.innerHTML = html;
+    // Serialized HTML differs for entities, causing a DOM mutation loop.
+    if (status.dataset.last !== html) { status.dataset.last = html; status.innerHTML = html; }
   }
 
   function mascots() {
     if (zone()) { doc.querySelectorAll('.vx-mascot').forEach(el => el.remove()); return; }
-    const hero = doc.querySelector('.lobby-v55 .v55-connect-copy');
+    const hero = doc.querySelector('.lobby-v55 .lobby-header-main');
     if (hero && !hero.querySelector('.vx-mascot')) hero.insertAdjacentHTML('beforeend', `<div class="vx-mascot is-hero" aria-hidden="true">${MASCOT_SVG}<span class="vx-mascot-say">Хорошего эфира, житель!</span></div>`);
     const field = doc.querySelector('.live-field');
     const alone = field?.classList.contains('is-alone');
@@ -174,7 +172,7 @@ export function installTerminalWorld({doc = document, storage = globalThis.sessi
     if (action === 'ok') doc.querySelector('#vxPdaStrip [data-strip].is-active')?.click();
   }
   function pdaKeys() {
-    if (!zone()) { doc.getElementById('vxPdaLeds')?.remove(); return; }
+    if (!zone()) { doc.getElementById('vxPdaLeds')?.remove(); doc.getElementById('vxPdaKeys')?.remove(); return; }
     if (!doc.getElementById('vxPdaKeys')) {
       const phone = color => `<svg viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>`;
       const el = doc.createElement('div'); el.id = 'vxPdaKeys'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Кнопки КПК');
@@ -299,7 +297,7 @@ export function installTerminalWorld({doc = document, storage = globalThis.sessi
   // clock box on the right. Tabs are real shortcuts; only the ones that exist on the current screen are shown.
   const STRIP = {
     lobby: [['Комнаты', '.lobby-discovery-panel'], ['Каналы', '[data-channel-open]'], ['Друзья', '[data-friends-nav]'], ['Сервер', '#lobbyServerRail'], ['Настройки', '#lobbySettings'], ['Справка', '#lobbyHow']],
-    room: [['Круг', '.live-field'], ['Чат', '#chatToggle'], ['Контакты', '#mobileMembersToggle'], ['Звуки', '#soundboard'], ['Настройки', '#settings']]
+    room: [['Круг', '#vnViews [data-option=field]'], ['Чат', '#chatToggle'], ['Контакты', '#mobileMembersToggle'], ['Звуки', '#soundboard'], ['Настройки', '#settings']]
   };
   let stripActive = '';
   // Unread counters shown on the strip (and used by the wrist «ЧАТ» key): chat of the room, channels, friends.
@@ -317,7 +315,7 @@ export function installTerminalWorld({doc = document, storage = globalThis.sessi
   }
   function pdaStrip() {
     // Below 981 px the room switches to the phone layout with its own bottom bar: no strip there.
-    const want = zone() && innerWidth > 980; let el = doc.getElementById('vxPdaStrip');
+    const want = zone() && innerWidth > 980 && innerHeight >= 430; let el = doc.getElementById('vxPdaStrip');
     root.classList.toggle('vx-pda-strip', want);
     if (!want) { el?.remove(); return; }
     const where = doc.querySelector('#leave') ? 'room' : 'lobby';
@@ -339,7 +337,11 @@ export function installTerminalWorld({doc = document, storage = globalThis.sessi
     const fresh = new Set();
     for (const [name] of tabs) { const n = unreadOf(name), before = seenUnread.get(name) || 0; if (n > before) fresh.add(name); seenUnread.set(name, n); }
     const html = `<div class="vx-strip-tabs">${tabs.map(([name, sel], i) => { const n = seenUnread.get(name) || 0; return `${i ? '<span class="sep">//</span>' : ''}<button type="button" data-strip="${name}" data-target="${sel}" class="${name === stripActive ? 'is-active' : ''}${n ? ' has-unread' : ''}"><i></i>${name}${n ? `<em class="vx-strip-count" aria-label="Новых: ${n}">${Math.min(99, n)}</em>` : ''}</button>`; }).join('')}</div><div class="vx-strip-clock">${clockText}</div>`;
-    if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
+    if (el.dataset.html !== html) {
+      const focused = el.contains(doc.activeElement) ? doc.activeElement.dataset.strip : '';
+      el.dataset.html = html; el.innerHTML = html;
+      if(focused) Array.from(el.querySelectorAll('[data-strip]')).find(b=>b.dataset.strip===focused)?.focus({preventScroll:true});
+    }
     for (const name of fresh) { el.querySelector(`[data-strip="${name}"]`)?.classList.add('is-new'); incoming(name); }
   }
   function cleanup() { doc.querySelectorAll('.vx-pipbar,.vx-mascot').forEach(el => el.remove()); }
@@ -352,31 +354,31 @@ export function installTerminalWorld({doc = document, storage = globalThis.sessi
       const room = doc.querySelector('.room-title-wrap h2,.room-heading-line h2')?.textContent?.trim() || '';
       const el = doc.createElement('div'); el.className = 'vx-zone-enter'; el.setAttribute('aria-hidden', 'true');
       el.innerHTML = `<small>ВХОД В ЛОКАЦИЮ</small><b>${escapeText(room.toUpperCase())}</b>`;
-      doc.body.append(el); setTimeout(() => el.remove(), 2400); tone('theme-geiger');
+      doc.body.append(el); setTimeout(() => el.remove(), 650); tone('theme-geiger');
     } else if (now && !inRoom && !zone() && dark() && motion()) {
       tone('theme-door');
       const el = doc.createElement('div'); el.className = 'vx-door'; el.setAttribute('aria-hidden', 'true');
       const teeth = Array.from({length: 18}, (_, i) => `<rect x="96" y="2" width="8" height="16" rx="2" transform="rotate(${i * 20} 100 100)"/>`).join('');
       el.innerHTML = `<svg viewBox="0 0 200 200"><g class="vx-door-wheel">${teeth}<circle cx="100" cy="100" r="84"/><circle cx="100" cy="100" r="62" class="ring"/><circle cx="100" cy="100" r="18" class="hub"/>${[0, 60, 120].map(a => `<rect x="94" y="30" width="12" height="140" rx="4" class="bolt" transform="rotate(${a} 100 100)"/>`).join('')}<text x="100" y="152" text-anchor="middle">VOX-01</text></g></svg><span>ШЛЮЗ ОТКРЫТ</span>`;
-      doc.body.append(el); setTimeout(() => el.remove(), 1500);
+      doc.body.append(el); setTimeout(() => el.remove(), 400);
     }
     inRoom = now;
   }
-  // Dialog titles type themselves out, like a terminal answering.
+  // Keep the complete title accessible. Clip the paint only, with no relayout.
   function typeTitles(node) {
     if (!on() || !motion()) return;
     node.querySelectorAll?.(':is(.modal,.profile-studio) :is(h2,h3)').forEach(h => {
-      if (h.dataset.typed || h.children.length) return;
-      const text = h.textContent; h.dataset.typed = '1'; h.textContent = ''; let i = 0;
-      const step = () => { if (!h.isConnected) return; h.textContent = text.slice(0, ++i) + (i < text.length ? '█' : ''); if (i < text.length) setTimeout(step, 18); };
-      step();
+      if (h.dataset.typed || h.children.length || !h.textContent.trim()) return;
+      h.dataset.typed = '1';
+      move(h,'device-title',[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)'}],
+           {kind:'menu',curve:'steps('+Math.min(h.textContent.length,18)+', end)'});
     });
   }
   // Quiet key clicks while typing (terminal only; off with interface sounds or "animations off").
   let clickCtx = null;
   doc.addEventListener('keydown', e => {
     if (!on() || !motion() || e.repeat || e.ctrlKey || e.metaKey || e.key.length !== 1 && e.key !== 'Backspace' && e.key !== 'Enter') return;
-    if (!['INPUT', 'TEXTAREA'].includes(e.target?.tagName)) return;
+    if (!['INPUT', 'TEXTAREA'].includes(e.target?.tagName) || e.target?.type==='password') return;
     try { if (localStorage.getItem('voxora-term-clicks') === 'off') return; } catch {}
     try {
       clickCtx ||= new AudioContext(); const t = clickCtx.currentTime, o = clickCtx.createOscillator(), g = clickCtx.createGain();
@@ -404,16 +406,21 @@ export function installTerminalWorld({doc = document, storage = globalThis.sessi
     }
   }).observe(doc.body, {childList: true});
 
+  function silence(){
+    if(clickCtx){clickCtx.close().catch(()=>{});clickCtx=null;}
+    doc.querySelectorAll('.vx-zone-enter,.vx-door,.vx-pda-noise,.vx-case-hint').forEach(el=>el.remove());
+  }
   function sync() {
     pending = 0;
     cancelBoot?.(false);
     wrist(); pdaStrip();
-    if (!on()) { cleanup(); inRoom = Boolean(doc.querySelector('#leave')); return; }
+    if (!on()) { cleanup();pdaKeys();silence();inRoom = Boolean(doc.querySelector('#leave'));return; }
+    if (!motion() && clickCtx)silence();
     boot(); pipBar(); mascots(); shelterDoor(); pdaKeys();
   }
-  const schedule = () => { if (!pending) pending = requestAnimationFrame(sync); };
-  new MutationObserver(schedule).observe(doc.getElementById('app') || doc.body, {childList: true, subtree: true});
-  new MutationObserver(records => {
+  const schedule = () => { if (on() && !hidden() && !pending) pending = requestAnimationFrame(sync); };
+  const appObserver = new MutationObserver(schedule);
+  const modalObserver = new MutationObserver(records => {
     for (const r of records) {
       r.addedNodes.forEach(typeTitles);
       if ([...r.removedNodes].some(el => el.classList?.contains('profile-studio-bg'))) {
@@ -421,7 +428,7 @@ export function installTerminalWorld({doc = document, storage = globalThis.sessi
         caseHint();
       }
     }
-  }).observe(doc.body, {childList: true});
+  });
   // First time someone switches to a device theme: one short note about the case controls (not shown on a plain
   // start-up, only when the theme is chosen by hand; remembered per theme).
   const CASE_HINTS = {
@@ -443,10 +450,42 @@ export function installTerminalWorld({doc = document, storage = globalThis.sessi
     const close = () => el.remove(); el.querySelector('button').onclick = close; setTimeout(close, 14000);
     doc.body.append(el);
   }
-  new MutationObserver(() => { schedule(); caseHint(); }).observe(root, {attributes: true, attributeFilter: ['data-design', 'data-color-scheme']});
-  clock = setInterval(() => { if (on()) { pipBar(); pdaStrip(); } }, 15000);
-  const wristClock = setInterval(() => { if (zone()) pdaStrip(); else if (wristOn()) wrist(); }, 1200);
-addEventListener('resize', schedule);
-  schedule();
-  return {sync, stop() { clearInterval(clock); clearInterval(wristClock); cancelBoot?.(true); cleanup(); }};
+  let active=false;
+  function updateDevice(){
+    clearInterval(clock);clock=0;
+    const prev=active;
+    active=on()&&!hidden();
+    appObserver.disconnect();modalObserver.disconnect();
+    if(pending){cancelAnimationFrame(pending);pending=0;}
+    if(!active){
+      if(!prev&&!doc.getElementById('vxPdaStrip')&&!doc.getElementById('vxWrist'))return;
+      cancelBoot?.(true);silence();
+      if(!on())sync();
+      return;
+    }
+    if(!prev)inRoom=Boolean(doc.querySelector('#leave'));
+    appObserver.observe(doc.getElementById('app')||doc.body,{childList:true,subtree:true,attributes:true,
+      attributeFilter:['aria-expanded','aria-pressed','data-link','data-state','hidden']});
+    modalObserver.observe(doc.body,{childList:true});
+    schedule();caseHint();
+    clock=setInterval(schedule,15000);
+  }
+  let lastState='';
+  const refresh=()=>{
+    const key=[theme(),dark(),hidden(),root.dataset.motion,root.dataset.fx].join('/');
+    if(key===lastState)return;
+    lastState=key;
+    if(on()||active||doc.getElementById('vxPdaStrip')||doc.getElementById('vxWrist'))updateDevice();
+    if(!on())shownTheme=theme();
+  };
+  const skinObserver = new MutationObserver(refresh);
+  skinObserver.observe(root, {attributes: true, attributeFilter: ['data-design','data-color-scheme','data-background','data-motion','data-fx']});
+  doc.addEventListener('visibilitychange',refresh);
+  addEventListener('resize',schedule);
+  refresh();
+  return {sync, stop() {
+    clearInterval(clock);cancelAnimationFrame(pending);cancelBoot?.(true);silence();cleanup();
+    appObserver.disconnect();modalObserver.disconnect();skinObserver.disconnect();
+    doc.removeEventListener('visibilitychange',refresh);removeEventListener('resize',schedule);
+  }};
 }

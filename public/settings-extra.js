@@ -76,7 +76,7 @@ export function applyTextScale() {
   if (window.voxoraDesktop?.setZoom) window.voxoraDesktop.setZoom(zoom); else document.documentElement.style.zoom = zoom === 1 ? '' : String(zoom);
   return zoom;
 }
-export const SWITCH_DEFAULTS = {echoToggle: true, noiseToggle: true, gainToggle: true, clickGuardToggle: false, levelPeersToggle: true, autoSensitivityToggle: true, overlayToggle: false, viewLowToggle: false, autojoinToggle: false, hintsToggle: true, themeSoundsToggle: true, startSoundToggle: true, quietHoursToggle: false, enterSendToggle: true, oliveMotionToggle: true};
+export const SWITCH_DEFAULTS = {echoToggle: true, noiseToggle: true, gainToggle: true, clickGuardToggle: false, levelPeersToggle: true, autoSensitivityToggle: true, overlayToggle: false, viewLowToggle: false, autojoinToggle: false, hintsToggle: true, themeSoundsToggle: true, startSoundToggle: true, quietHoursToggle: false, enterSendToggle: true, oliveMotionToggle: false};
 export const VALUE_DEFAULTS = {noiseGateMode: 'balanced', lookPerformance: 'auto', textScale: '1', oliveScene: 'menu', shareQualityDefault: '1080', shareFpsDefault: '60', sharePriorityDefault: 'detail', shareCodecDefault: 'auto', shareVolumeDefault: String(volumeDefault)};
 export function markChanged(wrap) {
   for (const [id, def] of Object.entries(VALUE_DEFAULTS)) {
@@ -173,7 +173,7 @@ export function restructureSettings({wrap, setProgramVolume, content, signal, ic
      ${toggle('enterSendToggle', 'Отправлять сообщение по Enter', 'Включено: Enter отправляет, Shift+Enter — новая строка. Выключено: Enter — новая строка, отправка по Ctrl+Enter.', get('voxora-enter-send') !== 'ctrl')}
      ${toggle('themeSoundsToggle', 'Звуки темы', 'Щелчки меню, открытие окон и запуск темы в «Терминале», «Зоне» и «Оливе». Сигналы о людях и сообщениях это не трогает.', get('voxora-theme-sounds') !== '0')}
       ${toggle('startSoundToggle', 'Звук запуска', 'Короткий звук, когда приложение открылось. В «Терминале», «Зоне» и «Оливе» — звук запуска темы.', get('voxora-start-sound') !== '0')}
-    ${toggle('oliveMotionToggle', 'Движение фона', 'Фон «Оливы» медленно движется. Выключи — останется неподвижная картинка.', get('voxora-olive-motion') !== '0')}
+    ${toggle('oliveMotionToggle', 'Движение фона', 'Медленное движение фона в теме «Олива». В экономичном режиме фон статичен.', get('voxora-olive-motion') === '1')}
     <p class="settings-note settings-usage" data-usage hidden></p>
     <label class="setting-label" for="oliveScene">Фон «Оливы»</label><select id="oliveScene">${[['menu', 'Меню — чёрный фон, серый знак, как в старой игре'], ['hall', 'Зал — колонны идут навстречу'], ['skyline', 'Горизонт — силуэты на закате'], ['haze', 'Дымка — тёплый туман и искры']].map(([v, t]) => opt(v, t, get('voxora-olive-scene') || 'menu')).join('')}</select>
     <div class="settings-actions"><button type="button" class="secondary-button" id="settingsOpenLook">Тема, фон, аватар и рамка…</button></div>`);
