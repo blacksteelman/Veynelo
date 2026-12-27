@@ -88,18 +88,36 @@ export function captionPlan(seats,width,height,{inset=0,avoid=[]}={}){
     const edge=y<inset+(height-inset)/2?'up':'down';
     const dirs=(compact||seats.length>=7)&&!s.self?[side,edge,'down','up',reverse]:['down',side,'up',reverse];
     let choice;
-    const wanted=clamp(Math.ceil(s.label),38,Math.min(208,Math.max(114,width*.44)));
-    const widths=[...new Set([wanted,Math.min(wanted,160),Math.min(wanted,110),Math.min(wanted,78),Math.min(wanted,56),38])];
+    // Long names need the same space as the actual scaled font. On narrow
+    // windows slide a label along a side, keeping its own seat above/below it.
+    const wanted=clamp(Math.ceil(s.label),32,Math.min(312,Math.max(128,width*.5)));
+    const widths=[...new Set([wanted,...[190,145,108,90,74,63,55,47,40,34].filter(v=>v<wanted)])];
     const distance=r+(compact?9:11);
     for(const details of [true,false]){
       const h=details?s.height:s.line;
       for(const w of widths){
         for(const dir of new Set(dirs)){
+          const side=dir==='left'||dir==='right';
           const left=dir==='left'?x-distance-w:dir==='right'?x+distance:x-w*.5;
           const top=dir==='down'?y+distance:dir==='up'?y-distance-h:y-h*.5;
-          const box={left,top,right:left+w,bottom:top+h};
-          if(left<2||top<inset+2||box.right>width-2||box.bottom>height-2||taken.some(t=>intersects(box,t)))continue;
-          choice={dir,w,box,details};break;
+          const low=side?inset+2-top:2-left,high=side?height-2-top-h:width-2-left-w;
+          const span=side?Math.min(h*.48,r*.75):w*.5-4;
+          if(low>span||high< -span||high<low)continue;
+          const offset=clamp(0,low,high);
+          // A touching edge is the nearest available gap after a collision.
+          // Check it in both directions before falling back to an ellipsis.
+          const variants=[offset];
+          for(let i=0;i<variants.length;i++){
+            const delta=variants[i],dx=side?0:delta,dy=side?delta:0;
+            const box={left:left+dx,top:top+dy,right:left+dx+w,bottom:top+dy+h};
+            if(box.left<1.9||box.top<inset+1.9||box.right>width-1.9||box.bottom>height-1.9)continue;
+            const hit=taken.find(t=>intersects(box,t));
+            if(!hit){choice={dir,w,box,details,dx,dy};break;}
+            if(i===0)for(const next of (side?[hit.top-top-h-2,hit.bottom-top+2]:[hit.left-left-w-2,hit.right-left+2])){
+              if(Math.abs(next)<=span&&next>=low&&next<=high)variants.push(next);
+            }
+          }
+          if(choice)break;
         }
         if(choice)break;
       }
@@ -117,3 +135,24 @@ export const ringMarkup=`<span class="vn-orbit-halo" aria-hidden="true"></span><
   <circle class="vn-orbit-rail" pathLength="100" cx="50" cy="50" r="46"/>
   <circle class="vn-orbit-level" pathLength="100" cx="50" cy="50" r="46"/>
 </svg>`;
+
+// Floating UI gives the preferred coordinates and applies viewport clipping.
+// Place the tip in the closest empty gap if a neighbour would be obscured.
+// Only a currently focused or hovered truncated name needs this calculation.
+export function clearCaptionTip(x,y,w,h,width,height,blocked){
+  const margin=6;
+  const inside=(x,y)=>x>=margin&&y>=margin&&x+w<=width-margin&&y+h<=height-margin;
+  const free=(x,y)=>inside(x,y)&&!blocked.some(rect=>intersects(rect,{left:x,top:y,right:x+w,bottom:y+h}));
+  if(free(x,y))return {x,y};
+  const xs=new Set([x,margin,width-margin-w]),ys=new Set([y,margin,height-margin-h]);
+  for(const r of blocked){
+    xs.add(r.left-margin-w);xs.add(r.right+margin);
+    ys.add(r.top-margin-h);ys.add(r.bottom+margin);
+  }
+  let best={x,y},distance=Infinity;
+  for(const a of xs)for(const b of ys){
+    const d=(a-x)**2+(b-y)**2;
+    if(d<distance&&free(a,b)){best={x:a,y:b};distance=d;}
+  }
+  return best;
+}

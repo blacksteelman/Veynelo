@@ -107,3 +107,12 @@ test('repeated samples do not rewrite the same path and hidden contours retain n
   assert.equal(commands,'');
   assert.equal(node.samples.last,-1);
 });
+
+import {clearCaptionTip} from '../public/next/orbit.js';
+test('a focused full name can move out of a neighbour’s seat without crossing the room edge',()=>{
+  const covered={left:120,top:120,right:157,bottom:157};
+  const free=clearCaptionTip(26,128,220,34,320,500,[covered]);
+  assert.ok(free.x>=6&&free.x+220<=314&&free.y+34<=494);
+  assert.ok(!intersects({left:free.x,top:free.y,right:free.x+220,bottom:free.y+34},covered));
+  assert.deepEqual(clearCaptionTip(20,25,120,34,320,280,[covered]),{x:20,y:25});
+});

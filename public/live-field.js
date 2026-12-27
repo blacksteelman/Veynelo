@@ -1,6 +1,6 @@
 import {move} from './next/move.js';
 import {connectBeam,showContour,clearContour,engrave,backingScale,fieldColors} from './next/field.js';
-import {volumeFromRadius,radiusFromVolume,fieldGeometry,orbitMetrics,distributeAngles,nearAngle,captionPlan,touches,ringMarkup} from './next/orbit.js';
+import {volumeFromRadius,radiusFromVolume,fieldGeometry,orbitMetrics,distributeAngles,nearAngle,captionPlan,clearCaptionTip,touches,ringMarkup} from './next/orbit.js';
 export {volumeFromRadius,radiusFromVolume,fieldGeometry};
 import {paintSlider} from './next/controls.js';
 import {emojiArt} from './next/emoji.js';
@@ -37,7 +37,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
   const onsets=createOnsetTracker();
   const sparks=[];const fullFx=()=>document.documentElement.dataset.fx==='full'&&(!document.documentElement.dataset.motionMode||document.documentElement.dataset.motionMode==='full');
   const nodes=new Map(),emit=new Map();let popFor='',popCleanup=null,focusId='',focusSaved=new Map(),focusBar=null;const flights=[];
-  let surfaceKey='',fontSize=14,finishFit=0;
+  let surfaceKey='',fontSize=14,finishFit=0,captionTip=null;
   const roomKey=()=>encodeURIComponent(String(state.roomId||'').toLowerCase());
   const angleKey=p=>`voxora-field-angle:${roomKey()}:${encodeURIComponent(String(p.name||'').trim().toLocaleLowerCase('ru-RU'))}`;
   const readAngle=p=>{try{const v=Number(storage?.getItem(angleKey(p)));return Number.isFinite(v)&&storage.getItem(angleKey(p))!==null?v:null;}catch{return null;}};
@@ -155,6 +155,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     for(const [id,node] of nodes)if(!wanted.has(id)){
       // Leaving: the person dims out where they sat; the field keeps no gap.
       if(ready&&motionAllowed()){node.el.inert=true;node.el.classList.add('is-leaving');node.el.setAttribute('aria-hidden','true');setTimeout(()=>node.el.remove(),165);}else node.el.remove();
+      hideCaption(id);
       node.beam?.remove();node.trace?.remove();nodes.delete(id);emit.delete(id);onsets.forget(id);labelsDirty();if(popFor===id)closePop();
     }
     root.classList.toggle('is-packed',people.length>8);
@@ -164,7 +165,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
       if(!node){const el=document.createElement('div');el.className='field-person';el.setAttribute('role','listitem');el.dataset.fieldPeer=p.id;node={el,angle:null,sig:'',lv:0,arriving:ready};nodes.set(p.id,node);peopleEl.append(el);bindPerson(p.id,el);}
       if(node.angle==null&&p.id!==state.selfId){node.angle=geo?separated(p.id,angleOf(p),radiusFromVolume(volumeOf(p),geo)):angleOf(p);labelsDirty();}
       // Re-render around the greet chip without detaching it: a node removed mid-press loses its click.
-      const sig=signature(p);if(sig!==node.sig){const focused=document.activeElement===node.el.querySelector('.field-avatar');node.sig=sig;node.accessibleVolume=volumeOf(p);for(const child of [...node.el.children])if(!child.classList.contains('field-wave'))child.remove();node.el.insertAdjacentHTML('afterbegin',personMarkup(p));node.el.classList.toggle('is-self',p.id===state.selfId);
+      const sig=signature(p);if(sig!==node.sig){hideCaption(p.id);const focused=document.activeElement===node.el.querySelector('.field-avatar');node.sig=sig;node.accessibleVolume=volumeOf(p);for(const child of [...node.el.children])if(!child.classList.contains('field-wave'))child.remove();node.el.insertAdjacentHTML('afterbegin',personMarkup(p));node.el.classList.toggle('is-self',p.id===state.selfId);
         node.avatar=node.el.querySelector('.avatar-stage');node.link=null;
         node.levelArc=node.el.querySelector('.vn-orbit-level');
         node.halo=node.el.querySelector('.vn-orbit-halo');
@@ -194,19 +195,21 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
   // Fit a caption to a free side of its portrait, without changing gain or
   // reading layout during animation. On short screens use the free horizontal space.
   function arrangeCaptions(people){
-    if(!W||!H||!geo)return;
+    if(!W||!H||!geo||!people.length)return;
     const compact=H-inset<440||W<520;
-    const size=compact?Math.min(14,fontSize):fontSize;
+    const first=nodes.get(people[0].id).el.querySelector('.field-name');
+    const style=getComputedStyle(first),size=parseFloat(style.fontSize)||fontSize;
+    const line=Math.ceil(parseFloat(style.lineHeight)||size*1.35)+Math.ceil(parseFloat(style.paddingTop)+parseFloat(style.paddingBottom))+1;
+    const padding=Math.ceil(parseFloat(style.paddingLeft)+parseFloat(style.paddingRight))+3;
     const crowded=people.length>4;
     const measure=layer.getContext('2d');
-    measure.font=`600 ${size}px 'Golos Text Variable','Segoe UI',sans-serif`;
+    measure.font=`${style.fontWeight} ${size}px ${style.fontFamily}`;
     const seats=people.map(p=>{
       const node=nodes.get(p.id),[x,y]=positionOf(p),self=p.id===state.selfId;
       const music=!!p.music?.title;
       const gain=!self&&(!crowded&&!compact||volumeOf(p)!==100||node.dragRadius!=null);
-      const line=Math.ceil(size*1.35)+6;
-      const label=Math.max(music?124:gain?58:40,measure.measureText(self?'Ты':p.name).width+22);
-      return {x,y,r:node.radius,node,self,line,label,height:line+(music?22:0)+(gain?21:0)};
+      const label=Math.max(music?124:gain?58:32,measure.measureText(self?'Ты':p.name).width+padding);
+      return {x,y,r:node.radius,node,self,line,label,height:line+(music?Math.max(line,22):0)+(gain?Math.max(line,21):0)};
     });
     const avoid=[];
     if(hint&&people.length>1&&!crowded&&!compact)avoid.push({left:W/2-280,right:W/2+280,top:H-72,bottom:H});
@@ -215,10 +218,18 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     for(const [i,seat] of seats.entries()){
       const {node}=seat,{dir,w,details,focusOnly=false}=plan[i];
       if(node.el.dataset.caption!==dir)node.el.dataset.caption=dir;
+      const offset=`${plan[i].dx||0}px ${plan[i].dy||0}px`;
+      if(node.offset!==offset){
+        node.el.style.setProperty('--field-dx',(plan[i].dx||0)+'px');
+        node.el.style.setProperty('--field-dy',(plan[i].dy||0)+'px');
+        node.offset=offset;
+      }
       if(node.labelLimit!==w){
         node.el.style.setProperty('--field-name-limit',w+'px');
         node.labelLimit=w;
       }
+      node.condensed=focusOnly||w<seat.label;
+      if(!node.condensed&&captionTip?.node===node)hideCaption();
       node.el.classList.toggle('vn-label-on-focus',focusOnly);
       node.el.classList.toggle('vn-name-only',!details);
     }
@@ -256,10 +267,56 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     const node=nodes.get(id),now=state.participants.get(id)||p;if(node&&node.dragRadius==null&&node.angle!=null&&geo){const next=separated(id,node.angle,radiusFromVolume(volumeOf(now),geo));if(next!==node.angle){node.angle=next;saveAngle(now,next);labelsDirty();arrangeCaptions(list());}}
     place(now);if(adjusting)restart();else arrangeCaptions(list());if(popFor===id)syncPop();
   }
+  // Show a full name only when its caption had to yield to another seat.
+  // The accessible name always contains the unabridged participant name.
+  function hideCaption(id){
+    const tip=captionTip;
+    if(!tip||(id!=null&&id!==tip.id))return;
+    captionTip=null;
+    tip.disconnect?.();
+    tip.el.remove();
+    if(tip.title)tip.anchor.title=tip.title;
+  }
+  function showCaption(id){
+    const node=nodes.get(id);
+    if(!node?.condensed||popFor||adjusting||asleep()||id===captionTip?.id)return;
+    const name=state.participants.get(id)?.name,anchor=node.el.querySelector('.field-avatar');
+    if(!name||!anchor)return;
+    hideCaption();
+    const el=document.createElement('div');
+    const tip=captionTip={el,id,node,anchor,title:anchor.title};
+    anchor.removeAttribute('title');
+    el.setAttribute('aria-hidden','true');
+    el.className='vn-orbit-name';
+    el.textContent=name;
+    root.append(el);
+    tip.disconnect=autoUpdate(anchor,el,()=>{
+      if(tip!==captionTip)return;
+      const limits={boundary:root,padding:6};
+      computePosition(anchor,el,{strategy:'absolute',placement:'top',
+        middleware:[offset(12),flip(limits),shift(limits)]}).then(({x,y})=>{
+          if(tip!==captionTip)return;
+          const base=root.getBoundingClientRect(),avoid=[];
+          for(const part of root.querySelectorAll('.field-avatar,.field-caption,.field-hint,.field-wave,.vx-pipbar')){
+            const box=part.getBoundingClientRect();
+            if(box.width&&box.height)avoid.push({left:box.left-base.left-2,right:box.right-base.left+2,
+              top:box.top-base.top-2,bottom:box.bottom-base.top+2});
+          }
+          const at=clearCaptionTip(x,y,el.offsetWidth,el.offsetHeight,W,H,avoid);
+          el.style.transform=`translate(${Math.round(at.x)}px,${Math.round(at.y)}px)`;
+          el.style.visibility='visible';
+      }).catch(()=>{if(captionTip===tip)hideCaption();});
+    });
+  }
   function bindPerson(id,el){
     let drag=null,pending=0;
+    el.addEventListener('pointerenter',event=>{if(event.pointerType!=='touch')showCaption(id);});
+    el.addEventListener('pointerleave',()=>{if(!el.matches(':focus-within'))hideCaption(id);});
+    el.addEventListener('focusin',event=>{if(event.target.matches('.field-avatar:focus-visible'))showCaption(id);});
+    el.addEventListener('focusout',()=>hideCaption(id));
     el.addEventListener('pointerdown',event=>{
       if(!event.target.closest('.field-avatar')||event.button>0)return;
+      hideCaption();
       if(id===state.selfId){drag={x:event.clientX,y:event.clientY,moved:false,self:true,offX:0,offY:0};return;}
       const rect=root.getBoundingClientRect(),p=state.participants.get(id),[nx,ny]=p?positionOf(p):[geo.cx,geo.cy];
       drag={x:event.clientX,y:event.clientY,moved:false,offX:event.clientX-rect.left-nx,offY:event.clientY-rect.top-ny,okAngle:nodes.get(id)?.angle,okRadius:p?radiusFromVolume(volumeOf(p),geo):null};try{el.setPointerCapture?.(event.pointerId);}catch{}
@@ -333,6 +390,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
   };
   const menuIcon=name=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LUCIDE[name]||menuPaths[name]}</svg>`;
   function togglePop(id){
+    hideCaption();
     if(popFor===id)return closePop();
     if(!pop||!state.participants.has(id))return;
     if(popFor)closePop(false);
@@ -745,6 +803,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
   function restart(){if(!frame&&!idle&&root?.isConnected&&!asleep()){last=0;frame=requestAnimationFrame(tick);}}
   const onVisible=()=>{
     if(!asleep())return restart();
+    hideCaption();
     cancelAnimationFrame(frame);clearTimeout(idle);frame=idle=last=0;
     rings=[];sparks.length=flights.length=0;
     for(const node of nodes.values())clearContour(node);
@@ -752,7 +811,11 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     deferred.clear();
     if(lit){canvas.hidden=true;canvas.width=1;canvas.height=1;lit=false;}
   };
-  const onKey=event=>{if(event.key==='Escape'&&popFor){event.stopPropagation();closePop();}};
+  const onKey=event=>{
+    if(event.key!=='Escape')return;
+    if(popFor){event.stopPropagation();closePop();}
+    else if(captionTip){event.stopPropagation();hideCaption();}
+  };
   const onDown=event=>{if(popFor&&!event.target.closest('.field-pop,.field-person,.emoji-picker'))closePop(false);};
   return {
     // −1 … 1: how far to the left or right of you this person stands (null when the field is not on screen).
@@ -804,6 +867,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     highlight(id,ms=2400){const n=nodes.get(id);if(!n)return false;n.el.classList.remove('is-mentioned');void n.el.offsetWidth;n.el.classList.add('is-mentioned');setTimeout(()=>n.el.classList.remove('is-mentioned'),ms);return true;},
     active(){return Boolean(root?.isConnected);},
     destroy(){
+      hideCaption();
       cancelAnimationFrame(finishFit);finishFit=0;
       if(frame)cancelAnimationFrame(frame);frame=0;if(idle)clearTimeout(idle);idle=0;resizeObserver?.disconnect();themeObserver?.disconnect();barObserver?.disconnect();resizeObserver=themeObserver=barObserver=null;
       window.removeEventListener('veynelo-background',onVisible);

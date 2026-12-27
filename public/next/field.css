@@ -62,6 +62,8 @@
     background:color-mix(in srgb,var(--vn-canvas) 85%,transparent)!important;
     color:var(--vn-ink)!important;text-shadow:none!important;backdrop-filter:none!important;
   }
+  .live-field .field-person :is(.field-name,.field-name>span) {font-family:var(--vn-ui)!important}
+  [data-design=terminal] .live-field .field-person :is(.field-name,.field-name>span) {font-family:var(--vn-mono)!important}
   .live-field .field-person .field-name>span {min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
   .live-field .field-person .field-name::after {display:none!important}
   .live-field .field-person.is-self .field-name {color:var(--vn-action)!important}
@@ -159,6 +161,7 @@
   .live-field .field-person.is-muted .vn-orbit-rail {stroke:var(--vn-muted)!important}
   .live-field .field-person .field-caption {
     position:absolute!important;display:flex!important;align-items:center!important;gap:0!important;isolation:isolate!important;max-width:var(--field-name-limit,132px)!important;
+    margin:0!important;transform:translate(var(--field-dx,0px),var(--field-dy,0px))!important;
     color:var(--vn-detail)!important;
   }
   .live-field .field-person .field-name,.live-field .field-person .field-volume {background:none!important}
@@ -228,3 +231,13 @@
   }
   .live-field .field-person.is-talking .field-caption {box-shadow:inset 0 0 0 1px var(--vn-rim),var(--vn-low)!important}
 }
+@layer vn-scenes {
+  .live-field .vn-orbit-name {
+    position:absolute!important;top:0!important;left:0!important;z-index:10!important;display:block!important;box-sizing:border-box!important;
+    width:max-content!important;max-width:calc(100% - 18px)!important;white-space:normal!important;overflow-wrap:anywhere!important;
+    pointer-events:none!important;margin:0!important;padding:6px 12px!important;border-radius:var(--vn-inner)!important;
+    font:620 var(--vn-type)/1.32 var(--vn-ui)!important;text-align:center!important;color:var(--vn-ink)!important;
+    background:var(--vn-raised)!important;box-shadow:0 0 0 1px var(--vn-edge),var(--vn-mid)!important
+  }
+}
+.live-field .vn-orbit-name {visibility:hidden}
