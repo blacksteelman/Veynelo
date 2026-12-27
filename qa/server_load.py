@@ -124,6 +124,17 @@ def scenario(count, guarded):
             actor.leave()
         cleanup.close()
         checked(client.get("/api/health")["peers"] == 0, "stale room peers")
+        # Allow one extra descriptor per side for a concurrent readiness probe.
+        deadline = time.monotonic() + 2
+        while time.monotonic() < deadline:
+            current = {"server": resources(host), "supervisor": resources(wrapper)}
+            if all(current[k]["fileDescriptors"] <= result["before"][k]["fileDescriptors"] + 1
+                   for k in current):
+                result["afterDisconnect"] = current
+                break
+            time.sleep(0.05)
+        else:
+            raise AssertionError("SSE sockets still open after disconnect")
         samples = [call for actor in participants for call in actor.calls]
         result.update({
             "durationSeconds": round(time.monotonic() - start, 2),
@@ -134,7 +145,8 @@ def scenario(count, guarded):
             "peersAfterLeave": 0,
         })
         lab.stop_host()
-        result["cleanShutdown"] = True
+        result["cleanShutdown"] = lab.host.returncode == 0 and lab.events()[-1].get("clean", False)
+        checked(result["cleanShutdown"], "load fixture stopped unexpectedly")
         return result
 
 

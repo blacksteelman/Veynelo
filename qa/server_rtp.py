@@ -85,7 +85,8 @@ def run(report):
         for page in clients:
             page.context.close()
         lab.stop_host()
-        out["cleanShutdown"] = True
+        out["cleanShutdown"] = lab.host.returncode == 0 and lab.events()[-1].get("clean", False)
+        checked(out["cleanShutdown"], "RTP fixture stopped unexpectedly")
         report.write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n")
         print("Signal sessions rejoined. Both directions still carry audio.", flush=True)
 

@@ -209,6 +209,16 @@ def delivery():
         }
 
 
+def inherited_lock(lab):
+    for fd in (Path("/proc") / str(lab.child) / "fd").iterdir():
+        try:
+            if fd.samefile(lab.profile / ".veynelo-lab"):
+                return True
+        except FileNotFoundError:
+            continue
+    return False
+
+
 def files_and_shutdown():
     with Lab() as lab:
         actor = Client(lab.origin, "Хранение")
@@ -217,9 +227,15 @@ def files_and_shutdown():
         restored = lab.home / "restored"
         lab.offline("snapshot", "--profile", original, "--out", snapshot, error="profile_busy")
         lab.offline(*lab.command[1:], error="profile_busy")
+        lab.offline(*lab.command[1:], "--turn-port", str(lab.port_turn), error="turn_secret_required")
+        checked(inherited_lock(lab), "child did not retain profile lock")
         checked(not snapshot.exists(), "live snapshot")
         raw(lab, "GET", "/api/ready", headers={"Host": "other.invalid"}, status=403)
         raw(lab, "GET", "/api/ready", headers={"Origin": "https://other.invalid"}, status=403)
+        raw(lab, "POST", GENERAL + "/send", b" " * ((6 << 20) + 1),
+            {**operation(), "Content-Type": "application/json"}, status=413)
+        raw(lab, "POST", GENERAL + "/send", b"{}",
+            {**operation(), "Content-Type": "text/plain"}, status=415)
         payload = secrets.token_bytes(3 * 1024 * 1024 + 47)
         chunks = (payload[i:i + 32768] for i in range(0, len(payload), 32768))
         blob, _ = raw(lab, "POST", "/api/files/upload", chunks, {
@@ -266,6 +282,8 @@ def files_and_shutdown():
         lab.stop_host()
         return {
             "invalidHost": 403, "invalidOrigin": 403,
+            "oversizedOperation": 413, "nonJsonOperation": 415,
+            "turnWithoutSecretRefused": True, "childInheritedLock": True,
             "chunkedUploadBytes": len(payload), "downloadVerified": True,
             "liveSnapshotRefused": True, "concurrentServeRefused": True,
             "sigtermWithOpenSseAndPendingSendMs": stopped_ms, "pendingWritePreserved": True,
