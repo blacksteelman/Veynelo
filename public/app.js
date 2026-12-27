@@ -1,5 +1,5 @@
 import {showReaction} from './next/reaction-motion.js';
-import {continuesRun,dayHeading,dayKey,timeLabel,watchReading,enterRow} from './next/reading.js';
+import {continuesRun,dayHeading,dayKey,timeLabel,updateTailButton,watchReading,enterRow} from './next/reading.js';
 import {settingsFinder} from './next/settings-search.js';
 import {showQuick} from './next/quick.js';
 import {quickItems} from './next/quick-items.js';
@@ -2647,14 +2647,6 @@ function chatTypingCopy() {
   if (active.length === 1) return `${active[0]} печатает…`;
   return `${active.slice(0,2).join(' и ')} печатают…`;
 }
-function chatNewBelowLabel() {
-  const count = Math.max(0, Math.min(99,state.chatNewBelow));
-  if (!count) return 'К последнему';
-  if (count === 1) return 'Новое сообщение';
-  const last = count % 10, lastTwo = count % 100;
-  const word = last === 1 && lastTwo !== 11 ? 'новое сообщение' : last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? 'новых сообщения' : 'новых сообщений';
-  return `${count} ${word}`;
-}
 function chatComposerContextMarkup() {
   if (state.chatEditingId) {
     const message = state.chatMessages.find(item => item.id === state.chatEditingId);
@@ -2666,12 +2658,12 @@ function chatComposerContextMarkup() {
 function chatPanelMarkup() {
   return `<aside id="workspaceChat" class="vox-chat-panel" aria-label="Текстовый канал">
     <div id="chatResizeHandle" class="chat-resize-handle" role="separator" tabindex="0" aria-label="Ширина чата" aria-orientation="vertical" aria-controls="workspaceChat" title="Ширина чата: перетащи или используй ← →. Двойной щелчок — сброс."></div>
-    <header><div><span>${icon('chat')}</span><div><b id="roomChatHeading" tabindex="-1">Чат комнаты</b><small title="${esc(state.roomTitle || state.roomId)}">${esc(state.roomTitle || state.roomId)}</small></div></div><div class="chat-header-actions"><button id="chatSearchToggle" type="button" aria-label="Найти сообщение" title="Поиск · Ctrl+F" aria-expanded="${chatSearch.opened}">${icon('search')}</button><button id="closeChatPanel" type="button" aria-label="Вернуться к звонку" title="Вернуться к звонку"><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d="M13 8H3m5-5L3 8l5 5"></path></svg><span>К звонку</span></button></div></header>
+    <header><div><span>${icon('chat')}</span><div><b id="roomChatHeading" tabindex="-1">Чат комнаты</b><small title="${esc(state.roomTitle || state.roomId)}">${esc(state.roomTitle || state.roomId)}</small></div></div><div class="chat-header-actions"><button id="chatJumpLatest" class="vn-latest" type="button" hidden><span></span>${icon('arrow')}</button><button id="chatSearchToggle" type="button" aria-label="Найти сообщение" title="Поиск · Ctrl+F" aria-expanded="${chatSearch.opened}">${icon('search')}</button><button id="closeChatPanel" type="button" aria-label="Вернуться к звонку" title="Вернуться к звонку"><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d="M13 8H3m5-5L3 8l5 5"></path></svg><span>К звонку</span></button></div></header>
     ${chatSearch.markup()}
     <div id="chatPinnedBar"></div>
     <div class="vn-room-reading">
     <div id="voxChatList" class="vox-chat-list" role="log" aria-label="История комнаты" aria-live="polite" aria-relevant="additions" tabindex="0">${!state.chatOpen?'':state.chatMessages.length?state.chatMessages.map(chatMessageMarkup).join(''):`<div class="vox-chat-empty"><span>${icon('chat')}</span><b>Нет сообщений</b><p>Напиши первое сообщение в комнате.</p></div>`}</div>
-    <button id="chatJumpLatest" class="vox-chat-jump" type="button" ${state.chatNewBelow?'':'hidden'}>${esc(chatNewBelowLabel())} <span><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M8,3v10M4,9l4,4l4,-4></path></svg></span></button></div><div id="chatTyping" class="vox-chat-typing">${esc(chatTypingCopy())}</div>
+    </div><div id="chatTyping" class="vox-chat-typing">${esc(chatTypingCopy())}</div>
     <div id="chatAttachments" class="room-attachments" hidden></div><form id="chatForm" class="vox-chat-composer has-tools"><div id="chatComposeContext" class="vox-chat-compose-context" ${state.chatReplyTo||state.chatEditingId?'':'hidden'}>${chatComposerContextMarkup()}</div><textarea id="chatComposer" maxlength="1000" rows="1" placeholder="${state.chatEditingId?'Измени сообщение':'Написать в чат…'}" aria-label="Сообщение в чат" aria-describedby="chatSendStatus">${esc(state.chatDraft)}</textarea><button type="button" class="chat-emoji-button" data-chat-attach aria-label="Прикрепить файлы" title="Файлы и картинки — можно несколько, можно перетащить или вставить (Ctrl+V)">${icon('image')}</button><input type="file" multiple data-chat-file hidden><button type="button" class="chat-emoji-button" data-chat-roulette aria-label="Рулетка" title="Рулетка — случайный выбор для всех">${icon('dice')}</button><button type="button" class="chat-emoji-button" data-chat-poll aria-label="Создать опрос" title="Опрос">${icon('chart')}</button><button type="button" class="chat-emoji-button" data-chat-emoji aria-label="Эмодзи" title="Эмодзи">${icon('smile')}</button><button type="submit" aria-label="${state.chatEditingId?'Сохранить изменения':'Отправить сообщение'}" aria-disabled="${Boolean(state.chatSending)}">${state.chatEditingId?icon('edit'):icon('send')}</button><div id="chatSendStatus" class="chat-send-status" role="status"></div><small><span id="chatCounter">${state.chatDraft.length}</span>/1000 · Enter отправляет, Shift+Enter — новая строка</small></form></aside>`;
 }
 function refreshChatBadge() {
@@ -2920,10 +2912,7 @@ function refreshChatJump(remaining) {
     remaining=list?list.scrollHeight-list.clientHeight-list.scrollTop:0;
   }
   const hidden=remaining<90&&!state.chatNewBelow;
-  if(button.hidden!==hidden)button.hidden=hidden;
-  if(hidden||button.dataset.count===String(state.chatNewBelow))return;
-  button.dataset.count=String(state.chatNewBelow);
-  button.innerHTML=`<span>${esc(chatNewBelowLabel())}</span>${icon('arrow')}`;
+  updateTailButton(button,hidden,state.chatNewBelow);
 }
 function refreshChatMessages(scrollToEnd = false) {
   if (!roomChatVisible()) return;

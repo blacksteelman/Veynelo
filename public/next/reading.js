@@ -32,9 +32,25 @@ export function enterRow(node){
     {kind:'menu'});
 }
 
+// A single navigation button in the header leaves every line selectable.
+// Keep the focused element and the accessible text stable on scroll.
+export function updateTailButton(button,hidden,total=0){
+  if(!button)return;
+  if(button.hidden!==hidden)button.hidden=hidden;
+  const n=Math.max(0,Math.floor(total||0));
+  if(hidden||button.dataset.count===String(n))return;
+  const short=n>99?'99+':String(n);
+  const hint=n?'Новых сообщений · '+n+'. Перейти к последнему':'К последнему сообщению';
+  button.dataset.count=String(n);
+  button.dataset.new=n?'1':'0';
+  button.querySelector('span').textContent=n?short:'К последнему';
+  button.title=hint;
+  button.setAttribute('aria-label',hint);
+}
+
 export function watchReading(list,{status,clear,allowMotion}){
   let frame=0,follow=true;
-  const button=list.parentElement.querySelector('#chatJumpLatest');
+  const button=list.closest('#workspaceChat').querySelector('#chatJumpLatest');
   const events=new AbortController();
   function changed(){
     frame=0;

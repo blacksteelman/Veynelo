@@ -1,7 +1,7 @@
 import {bindDialog} from './conversation.js?v=17.0.41';
 import {showReaction} from './next/reaction-motion.js';
 import {appendQuote,mountPen,refreshPen,commitText} from './next/composer.js';
-import {continuesRun,excerpt} from './next/reading.js';
+import {continuesRun,excerpt,updateTailButton} from './next/reading.js';
 import {messageActions} from './next/menus.js';
 import {createAuthors} from './next/authors.js';
 import {dockConversation} from './next/chat-pane.js';
@@ -492,15 +492,9 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
   function updateJump() {
     if (!sheet || !timeline) return;
     const jump = sheet.querySelector('[data-latest]');
-    jump.hidden = timeline.atEnd();
-    if (jump.hidden) newBelow = 0;
-    jump.dataset.new=newBelow?'1':'0';
-    const label = newBelow ? 'Новых сообщений · ' + newBelow : 'К последнему';
-    if(jump.title!==label){
-      jump.querySelector('span').textContent=label;
-      jump.title=label;
-      jump.setAttribute('aria-label',newBelow?label+'. Перейти к последнему':'Перейти к последнему сообщению');
-    }
+    const atEnd=timeline.atEnd();
+    if (atEnd) newBelow = 0;
+    updateTailButton(jump,atEnd,newBelow);
   }
 
   function readVisible() {
@@ -787,6 +781,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
   function buildSheet() {
     sheet = document.createElement('section'); sheet.className = 'channel-sheet'; sheet.setAttribute('aria-label', 'Переписка');
     sheet.innerHTML = `<header class="channel-top"><div class="channel-title"><b></b><small></small></div><span data-live-state hidden role="status"></span>
+        <button type="button" class="vn-latest" data-latest hidden><span></span>${icon('arrow')}</button>
         <button type="button" data-call hidden title="Позвонить" aria-label="Позвонить">${icon('mic')}</button>
         <button type="button" data-group-info hidden title="Участники и настройки беседы" aria-label="Участники и настройки беседы">${icon('users')}</button>
         <button type="button" class="channel-remove" hidden title="Удалить канал" aria-label="Удалить канал">${icon('trash')}</button>
@@ -797,7 +792,6 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
       <div data-history-state hidden role="status"><span></span><button type="button" data-history-retry hidden>Сверить снова</button></div>
       <div class="vn-scroll-chat">
         <div class="channel-list" role="region" aria-label="История сообщений" tabindex="0"></div>
-        <button type="button" data-latest hidden><span></span>${icon('arrow')}</button>
         <span class="vn-sr" aria-live="polite" data-chat-announcer></span>
       </div>
       <div data-send-state hidden role="status"><span></span><button type="button" data-send-again>Повторить</button></div>
