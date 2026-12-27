@@ -40,3 +40,21 @@ test('unverifiable history never silently resubmits an uncertain poll',async()=>
   await assert.rejects(send('poll'));
   assert.equal(n,1);
 });
+
+import {animationAsset} from '../public/next/emoji.js';
+import {newReaction} from '../public/next/reaction-motion.js';
+test('no retroactive playback for history, duplicate, vote removal or an unrelated row',async()=>{
+  const row=(n,id='one')=>({id,reactions:[{emoji:'🔥',peers:Array(n).fill({id:'peer'})}]});
+  for(const [before,after] of [[null,row(1)],[row(2),row(2)],[row(2),row(1)],[row(0),row(1,'two')]])
+    assert.equal(newReaction(before,after),null);
+  assert.equal(newReaction(row(1),row(2)),'🔥');
+  assert.equal(animationAsset('../foo'),null);
+  let total=0;
+  for(const emoji of ['👍','❤️','😂','🔥','👀','🎉','👏','👋']){
+    const strip=await readFile('public'+animationAsset(emoji));
+    assert.equal(strip.toString('ascii',8,12),'WEBP');
+    assert.ok(!strip.includes('ANIM'));
+    total+=strip.byteLength;
+  }
+  assert.ok(total<300*1024);
+});

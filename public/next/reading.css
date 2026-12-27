@@ -239,3 +239,30 @@
    display:-webkit-box!important;white-space:normal!important;overflow-wrap:anywhere!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;
  }
 }
+
+@layer vn-scenes {
+  :is(#voxChatList,.channel-list) .chat-reactions {
+    display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:5px!important;margin:5px 0 0!important
+  }
+  :is(#voxChatList,.channel-list) button.chat-reaction {
+    display:inline-flex!important;align-items:center!important;gap:5px!important;height:28px!important;min-width:46px!important;justify-content:center!important;
+    padding:0 8px!important;overflow:visible!important;border-radius:var(--vn-small)!important;color:var(--vn-detail)!important
+  }
+  :is(#voxChatList,.channel-list) button.chat-reaction b {
+    font:580 var(--vn-note)/1 var(--vn-ui)!important;font-variant-numeric:tabular-nums!important;color:inherit!important
+  }
+  :is(#voxChatList,.channel-list) button.chat-reaction:hover {background:var(--vn-hover)!important;color:var(--vn-ink)!important}
+  :is(#voxChatList,.channel-list) button.chat-reaction.is-mine {color:var(--vn-action)!important;background:var(--vn-accent-bg)!important}
+  :is(#voxChatList,.channel-list) button.chat-reaction>span {
+    display:inline-flex!important;position:relative!important;align-items:center!important;justify-content:center!important;font-size:16px!important;line-height:1!important
+  }
+  :is(#voxChatList,.channel-list) button.chat-reaction>span:has(>.vn-film)>.vn-fluent {visibility:hidden!important}
+  :is(#voxChatList,.channel-list) button.chat-reaction .vn-film {
+    display:block!important;position:absolute!important;left:50%!important;top:50%!important;translate:-50% -50%!important;
+    width:28px!important;height:28px!important;overflow:hidden!important;pointer-events:none!important
+  }
+  :is(#voxChatList,.channel-list) button.chat-reaction .vn-film>img {
+    display:block!important;width:28px!important;height:560px!important;max-width:none!important;max-height:none!important;object-fit:fill!important;
+    box-shadow:none!important;margin:0!important;padding:0!important;border:none!important;border-radius:0!important;pointer-events:none!important
+  }
+}

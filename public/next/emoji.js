@@ -5,3 +5,10 @@ export function emojiArt(emoji,escape) {
   const file=local.get(emoji);
   return file?`<img class="vn-fluent" src="/vendor/fluent/${file}.svg" alt="${emoji}" decoding="async" draggable="false">`:escape(emoji);
 }
+
+
+// Only these checked-in assets can be addressed by message content.
+export function animationAsset(emoji){
+  const file=local.get(emoji);
+  return file?'/vendor/fluent/once/'+file+'.webp':null;
+}

@@ -1,3 +1,4 @@
+import {showReaction} from './next/reaction-motion.js';
 import {appendQuote,mountPen,refreshPen,commitText} from './next/composer.js';
 import {continuesRun,excerpt} from './next/reading.js';
 import {messageActions} from './next/menus.js';
@@ -294,8 +295,10 @@ export function createChannels({getName, getLocalFace=()=>"", icon, toast = () =
     if (historyChanges) historyChanges.set(message.id, {message, insert: historyChanges.get(message.id)?.insert});
     const index = messages.findIndex(m => m.id === message.id);
     if (index < 0) return;
+    const previous=messages[index];
     messages[index] = message;
     renderList();
+    showReaction(sheet?.querySelector('.channel-list'),previous,message);
     if (panel === 'pins') showPins();
   }
   function remove(id) {

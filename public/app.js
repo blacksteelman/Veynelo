@@ -1,3 +1,4 @@
+import {showReaction} from './next/reaction-motion.js';
 import {continuesRun,dayHeading,dayKey,timeLabel,watchReading,enterRow} from './next/reading.js';
 import {settingsFinder} from './next/settings-search.js';
 import {mountPreferences} from './next/preferences.js';
@@ -2777,7 +2778,10 @@ async function toggleChatReaction(messageId, emoji) {
     if (self === state.selfId && index >= 0 && response.message?.id === messageId) {
       state.chatMessages[index] = {...original,reactions:normalizeReactions(response.message.reactions)};
     }
-    if (self === state.selfId) refreshChatMessages();
+    if (self === state.selfId) {
+      refreshChatMessages();
+      if(index>=0&&roomChatVisible())showReaction(document.getElementById('voxChatList'),original,state.chatMessages[index]);
+    }
   }
   catch (error) { showToast(error.message || 'Реакция не дошла', 'warn'); refreshChatMessages(false); }
 }
@@ -4210,8 +4214,10 @@ function openEvents() {
     const message = normalizeChatMessage(data.message);
     const index = state.chatMessages.findIndex(item => item.id === message.id);
     if (index < 0) return;
-    state.chatMessages[index] = {...state.chatMessages[index], reactions:message.reactions};
+    const previous=state.chatMessages[index];
+    state.chatMessages[index] = {...previous, reactions:message.reactions};
     refreshChatMessages(false);
+    if(roomChatVisible())showReaction(document.getElementById('voxChatList'),previous,state.chatMessages[index]);
     // Someone reacted to *your* message: it flies to you on the field, with a soft cue.
     if (data.added && message.peerId === state.selfId && data.peerId !== state.selfId && !(parsePoll(message.text) && POLL_KEYS.includes(String(data.emoji)))) { liveField.reaction(String(data.peerId), state.selfId, String(data.emoji)); playUiTone('reaction'); }
   });
