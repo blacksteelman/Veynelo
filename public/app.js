@@ -16,6 +16,7 @@ import {ordered, visibleMessage, prepareAttempt, postHeaders, findConfirmation, 
 import {optionWriter} from './next/room-admin.js';
 import {inviteSheet} from './next/invite.js';
 import {linkOrigin,upgradeAtStartup} from './next/address.js';
+import {addressRecovery} from './next/address-recovery.js';
 import {mountCallHealth, callReport, previewReport, recordCallEvent} from '/call-health.js?v=17.0.41';
 import {mountSupportReport} from '/support-report.js';
 import {createSettingsTransfer} from './settings-transfer.js';
@@ -573,11 +574,15 @@ function applyMasterLevel(direction,value) {
   studio.refresh();
 }
 function roomRoute(inCall) {
-  if(!inCall)return {
-    title:state.healthOk?'Сервер доступен':state.healthChecked?'Нет ответа':'Проверка связи',
-    detail:state.healthOk&&Number.isFinite(state.healthLatencyMs)?'Запрос к серверу · '+state.healthLatencyMs+' мс':'Диагностика подключения',
-    link:state.healthOk?'good':state.healthChecked?'weak':'busy'
-  };
+  if(!inCall){
+    const retry=document.documentElement.dataset.addressPending==='failed';
+    const online=retry?(isLocalAddress()?'Локальное ядро доступно':'Прежний сервер доступен'):'Сервер доступен';
+    return {
+      title:state.healthOk?online:state.healthChecked?'Нет ответа':'Проверка связи',
+      detail:state.healthOk&&Number.isFinite(state.healthLatencyMs)?'Запрос к серверу · '+state.healthLatencyMs+' мс':'Диагностика подключения',
+      link:state.healthOk?'good':state.healthChecked?'weak':'busy'
+    };
+  }
   const summary=connectionSummary();
   const status=callHeaderStatus(summary,Math.max(0,state.participants.size-1));
   const times=[...state.peers.values()].filter(l=>l.pc?.connectionState==='connected'&&Number.isFinite(l.rttMs)).map(l=>l.rttMs);
@@ -799,20 +804,12 @@ function updateBlocked() {
   return state.phase!=='lobby'||Boolean(state.selfId || state.screenStream || currentJoinAttempt ||
     state.previewActive || document.querySelector('[data-pending-send],[data-uploading="true"]'));
 }
-let addressRetry=false;
-async function resumePendingAddress(online=false) {
-  const root=document.documentElement;
-  const pending=root.dataset.addressPending;
-  if(!pending || addressRetry || updateBlocked() || readSession() || !navigator.onLine ||
-    (pending!=='deferred' && !online))return;
-  addressRetry=true;
-  try {
-    const result=await upgradeAtStartup({page:location,desktop:window.voxoraDesktop,busy:()=>updateBlocked()||Boolean(readSession())});
-    if (result==='current' || result==='switching')delete root.dataset.addressPending;
-    else root.dataset.addressPending=result;
-    if(result==='failed')showToast('Адрес не изменён. Не удалось подключиться к veynelo.ru.','warn',{key:'address'});
-  } finally {addressRetry=false;}
-}
+const addressBlocked=()=>Boolean(afkMoving||updateBlocked()||readSession()||state.lobbyConnectOpen||
+  document.querySelector('.modal-bg,.channel-sheet:not([hidden])'));
+const pendingAddress=addressRecovery({
+  blocked:addressBlocked,toast:showToast,
+  attempt:()=>upgradeAtStartup({page:location,desktop:window.voxoraDesktop,busy:addressBlocked})
+});
 async function refreshClientBuild() {
   if (updateBlocked()) {
     showToast('Интерфейс обновится после разговора','neutral');
@@ -1913,7 +1910,7 @@ function togglePeoplePanel(event) {
 }
 function renderLobby() {
   workspaceLayoutCleanup?.();workspaceLayoutCleanup=null;
-  if (document.documentElement.dataset.addressPending==='deferred')queueMicrotask(()=>resumePendingAddress());
+  if (document.documentElement.dataset.addressPending==='deferred')queueMicrotask(()=>pendingAddress.retry());
   const addressMode = state.lobbyRoomIntent === 'address';
   const creating = state.lobbyRoomIntent === 'create';
   const roomAddress = `<div class="field room-address-field"><label for="room">Адрес комнаты</label><div class="room-field"><input id="room" maxlength="48" value="${esc(state.roomId)}" placeholder="Например, games" autocomplete="off" spellcheck="false" autocapitalize="off"><button type="button" id="newRoom" class="icon-button" title="Сгенерировать другой адрес" aria-label="Сгенерировать другой адрес">${icon('refresh')}</button></div></div>`;
@@ -1988,6 +1985,7 @@ function renderLobby() {
   const room = document.getElementById('room');
   const password = document.getElementById('password');
   const card = document.getElementById('lobbyConnectCard');
+  if(document.documentElement.dataset.addressPending)pendingAddress.paint();
   const access = password.closest('details');
   function updatePasswordHint(required) {
     if (creating) return;
@@ -4008,6 +4006,7 @@ function enterJoinedRoom(joined) {
 
 async function joinRoom() {
   if (state.phase === 'joining') return;
+  if(pendingAddress.waiting())return showToast('Проверяем адрес подключения. Попробуй войти через несколько секунд.','neutral');
   if (state.eventSounds) ensureUiAudio();
   const cleanName = state.name.trim().slice(0,28);
   const requestedRoomTitle = String(state.roomTitle || state.roomId || '').normalize('NFKC').replace(/\s+/g,' ').trim().slice(0,48);
@@ -6335,6 +6334,9 @@ async function leaveRoom() {
   void releaseJoinSession(state.selfId, state.token);
   clearStoredSession();
   state.roomPassword=state.inviteToken=state.linkInvite=state.linkDraft='';
+  // A voluntary exit returns to the directory. Do not keep an invisible
+  // join form or a previous room's transient invitation alive on reload.
+  state.lobbyConnectOpen=false;state.lobbyRoomIntent='join';state.lobbySelectedRoom=null;state.joinNotice='';
   cleanupAll(); history.pushState({}, '', '/'); document.title = 'VEYNELO';
   state.phase='lobby'; state.error=''; state.roomJoinedAt=0; state.selfId=''; state.token=''; state.eventToken=''; state.roomOwnerId=''; state.roomClosed=false; state.roomSoundboardPolicy='everyone'; state.roomProtected=false; state.signalingOnline=false; state.signalingHadError=false; state.chatMessages=[]; state.chatOpen=false; state.chatUnread=0; state.chatNewBelow=0; state.chatDraft=''; state.chatReplyTo=null; state.chatEditingId=''; state.chatDraftBeforeEdit=''; state.chatTypers.clear(); state.participants.clear(); clearSignalingRecovery(); renderLobby();
 }
@@ -6484,6 +6486,7 @@ function startLifecycleWatchdog() {
 async function handleVisibilityLifecycle() {
   const hidden = document.hidden;
   setBackgroundVisualState(hidden);
+  if(!hidden&&state.phase==='lobby'&&document.documentElement.dataset.addressPending)pendingAddress.paint();
   if (state.phase !== 'room') return;
   social.visibility(hidden);
   if (hidden) {
@@ -6675,7 +6678,7 @@ window.addEventListener('online', () => {
     }
     recoverAfterWake('online');
   } else if (state.phase === 'lobby') {
-    void tryRestoreSession().then(()=>resumePendingAddress(true));
+    void tryRestoreSession().then(()=>pendingAddress.retry('online'));
   }
 });
 // 13.0: watching for plugged devices starts with the first look at the device list, not with the app — before that
@@ -6896,10 +6899,8 @@ async function bootstrap() {
     navigator.serviceWorker.register('/sw.js', {updateViaCache:'none'}).then(registration => registration.update().catch(() => {})).catch(() => {});
   }
   await restoration;
-  if(document.documentElement.dataset.addressPending==='deferred')void resumePendingAddress();
-  else if(document.documentElement.dataset.addressPending==='failed'&&state.phase==='lobby'){
-    showToast('Подключиться к veynelo.ru не удалось. Адрес сохранён. Повтори попытку в меню «Сервер».','warn');
-  }
+  if(document.documentElement.dataset.addressPending==='deferred')void pendingAddress.retry();
+  if(document.documentElement.dataset.addressPending==='failed')pendingAddress.paint();
   void openPushTarget(location.href, true);
 }
 window.voxoraDesktop?.onTrayAction?.(handleDesktopTrayAction);

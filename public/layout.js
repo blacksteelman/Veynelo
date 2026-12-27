@@ -46,7 +46,10 @@ if (window.veyneloNative?.chooseServer) {
 // the update watch or requesting the microphone. A resumable call goes first.
 const outcome=await upgradeAtStartup({
   page:location,desktop:window.voxoraDesktop,
-  busy:()=>Boolean(document.querySelector('.room-shell')||readSession())
+  // A plain HTTP page on a public IP cannot resume the microphone.
+  // Keep that session intact while switching to the secure origin.
+  busy:()=>Boolean(document.querySelector('.room-shell')||
+    ((window.isSecureContext||window.voxoraDesktop?.desktop)&&readSession()))
 });
 if(outcome==='switching') {
   const status=document.getElementById('vnBootState');

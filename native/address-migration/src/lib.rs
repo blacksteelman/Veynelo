@@ -161,6 +161,30 @@ pub fn check(dir: &Path) -> Result<usize> {
 pub fn migrate(dir: &Path) -> Result<usize> {
     transaction(dir, false, verify_domain)
 }
+/// One readiness proof per installer run, only if at least one address
+/// qualifies. Each root retains its own transaction and original files.
+pub fn migrate_profiles<'a>(dirs: impl IntoIterator<Item = &'a Path>) -> Result<usize> {
+    startup_batch(dirs, verify_domain)
+}
+
+fn startup_batch<'a>(
+    dirs: impl IntoIterator<Item = &'a Path>,
+    verify: impl Fn() -> Result<String>,
+) -> Result<usize> {
+    let proof = std::cell::OnceCell::new();
+    let mut total = 0;
+    let mut failure = None;
+    for dir in dirs {
+        match transaction(dir, false, || proof.get_or_init(&verify).clone()) {
+            Ok(applied) => total += applied,
+            Err(e) => {
+                failure.get_or_insert(e);
+            }
+        }
+    }
+    failure.map_or(Ok(total), Err)
+}
+
 pub fn restore(dir: &Path) -> Result<usize> {
     transaction(dir, true, verify_domain)
 }

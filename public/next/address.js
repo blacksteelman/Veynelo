@@ -73,7 +73,8 @@ function invitationSuffix(page) {
   try {
     const room=decodeURIComponent(page.pathname.split('/')[2]);
     if(!/^[\p{L}\p{N}_-]{1,48}$/u.test(room))return '';
-    const token=new URLSearchParams(page.search).get('invite');
+    const tokens=new URLSearchParams(page.search).getAll('invite');
+    const token=tokens.length===1?tokens[0]:'';
     return '/room/'+encodeURIComponent(room)+(/^[a-f0-9]{24}$/.test(token||'')?'?invite='+token:'');
   }catch{return '';}
 }
@@ -83,14 +84,16 @@ function invitationSuffix(page) {
 export async function upgradeAtStartup({page,desktop,busy=()=>false}) {
   const current=page.origin;
   const old=officialRoot(current);
-  if(busy())return 'deferred';
   if(!old&&(!desktop?.desktop||!/^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(?::[0-9]+)?$/i.test(current)))return 'current';
+  if(busy())return 'deferred';
+  let recognized=old;
   try{
     if(desktop?.desktop) {
       if(!desktop.getConnection||!desktop.connectToServer)return old?'failed':'current';
       const info=await timeout(desktop.getConnection(),2200);
       const target=startupTarget(current,info);
       if(!target)return 'current';
+      recognized=true;
       if(busy())return 'deferred';
       const result=await timeout(desktop.connectToServer(target+(old?invitationSuffix(page):'')),12000);
       return result?.ok?'switching':'failed';
@@ -100,5 +103,5 @@ export async function upgradeAtStartup({page,desktop,busy=()=>false}) {
     // navigation. Never forward arbitrary query strings, tokens or fragments.
     page.replace(OFFICIAL+(invitationSuffix(page)||'/'));
     return 'switching';
-  }catch{return old?'failed':'unavailable';}
+  }catch{return recognized?'failed':'unavailable';}
 }

@@ -654,3 +654,31 @@
     :root.vx-classic-nav-open #app>.classic-lobby .v55-sidebar {pointer-events:auto!important;visibility:visible!important;transform:none!important;translate:none!important}
   }
 }
+/* The old connection stays available when a desktop TLS / ready check fails. */
+@layer vn-scenes {
+  .classic-lobby .vn-address-retry {
+    display:grid!important;position:relative!important;grid-template-columns:24px minmax(0,1fr) auto!important;align-items:center!important;
+    box-sizing:border-box!important;min-width:0!important;width:100%!important;max-width:var(--vn-width)!important;flex:none!important;gap:15px!important;
+    padding:13px 15px!important;background:var(--vn-panel)!important;border:1px solid var(--vn-edge)!important;border-radius:var(--vn-r)!important;
+    color:var(--vn-ink)!important;font:470 var(--vn-sm)/1.4 var(--vn-ui)!important;text-align:left!important;
+  }
+  .vn-address-retry>svg {width:22px!important;height:22px!important;stroke:var(--vn-caution)!important;fill:none!important}
+  .vn-address-retry strong {display:block!important;margin:0 0 3px!important;font-weight:620!important;line-height:1.35!important}
+  .vn-address-retry span {display:block!important;font-size:var(--vn-note)!important;color:var(--vn-detail)!important}
+  .vn-address-retry .vn-retry-actions {display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:6px!important;min-width:0!important}
+  .vn-address-retry .vn-retry-actions button {
+    display:inline-flex!important;width:auto!important;box-sizing:border-box!important;align-items:center!important;justify-content:center!important;gap:7px!important;
+    background:transparent!important;border:0!important;box-shadow:none!important;color:var(--vn-detail)!important;border-radius:var(--vn-small)!important;
+    padding:7px 11px!important;min-height:36px!important;font:550 var(--vn-sm)/1.3 var(--vn-ui)!important;cursor:pointer!important;
+  }
+  .vn-address-retry .vn-retry-actions [hidden] {display:none!important}
+  .vn-address-retry .vn-retry-actions button svg {width:16px!important;height:16px!important;stroke:currentColor!important;fill:none!important}
+  .vn-address-retry .vn-retry-actions [data-retry-address] {color:var(--vn-action)!important;background:var(--vn-accent-bg)!important}
+  .vn-address-retry .vn-retry-actions button:hover {background-color:var(--vn-hover)!important;color:var(--vn-ink)!important}
+  .vn-address-retry .vn-retry-actions button:disabled {opacity:.66!important;cursor:progress!important}
+  @container vn-browser (max-width:655px) {
+    .classic-lobby .vn-address-retry {grid-template-columns:19px minmax(0,1fr)!important;gap:9px!important;padding:12px!important}
+    .vn-address-retry .vn-retry-actions {grid-area:2/1/3/3!important}
+    .vn-address-retry>svg {width:18px!important;height:18px!important}
+  }
+}

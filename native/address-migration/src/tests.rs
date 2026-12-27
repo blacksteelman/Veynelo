@@ -201,3 +201,74 @@ fn carry_forward_read_positions_and_custom_server_names() {
         Ok(None)
     );
 }
+
+#[test]
+fn reject_ambiguous_profiles_or_readiness() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("server-connection.json");
+    let duplicate = br#"{"url":"5.16.20.122","audio":[{"key":"one","\u006bey":"two"}]}"#;
+    fs::write(&path, duplicate).unwrap();
+    assert_eq!(
+        transaction(dir.path(), false, || panic!(
+            "no HTTP before the plan is valid"
+        )),
+        Err(Error::Malformed)
+    );
+    assert_eq!(fs::read(&path).unwrap(), duplicate);
+    assert!(!dir.path().join(BACKUP).exists());
+    assert_eq!(verify::ready(br#"{"ready":false,"ready":true,"preferredOrigin":"https://veynelo.ru","version":"17.0.41"}"#),Err(Error::Incompatible));
+    let ok =
+        br#"{"url":"5.16.20.122","a:b":"in \"quotes:\":\\","layout":[{},{"path":"d:\\data:1"}]}"#;
+    assert!(address::updated("connection.json", ok).unwrap().is_some());
+}
+
+#[test]
+fn seen_accepts_root_slash_without_losing_unfamiliar_values() {
+    let old=br#"{"serverSeen":{"https://5.16.20.122/":49,"http://5.16.20.122":130,"https://veynelo.ru":50,"5.16.20.122/a":57}}"#;
+    let changed = address::updated("desktop-settings.json", old)
+        .unwrap()
+        .unwrap();
+    let seen: Value = serde_json::from_slice(&changed).unwrap();
+    assert_eq!(
+        seen["serverSeen"],
+        json!({"https://veynelo.ru":130,"5.16.20.122/a":57})
+    );
+    let unknown =
+        br#"{"serverSeen":{"https://5.16.20.122":130,"https://veynelo.ru":{"mark":"uncertain"}}}"#;
+    assert_eq!(address::updated("desktop-settings.json", unknown), Ok(None));
+}
+
+#[test]
+fn one_verification_per_startup_with_no_implicit_retries() {
+    use std::cell::Cell;
+    let a = tempdir().unwrap();
+    let b = tempdir().unwrap();
+    let both = [a.path(), b.path()];
+    for dir in both {
+        fs::write(
+            dir.join("server-connection.json"),
+            br#"{"url":"5.16.20.122"}"#,
+        )
+        .unwrap();
+    }
+    let calls = Cell::new(0);
+    let probe = |result| {
+        calls.set(calls.get() + 1);
+        result
+    };
+    assert_eq!(
+        startup_batch(both, || probe(Err(Error::Unverified))),
+        Err(Error::Unverified)
+    );
+    for dir in both {
+        assert_eq!(check(dir), Ok(1));
+        assert!(!dir.join(BACKUP).exists());
+    }
+    assert_eq!(calls.get(), 1);
+    assert_eq!(startup_batch(both, || probe(good())), Ok(2));
+    assert_eq!(calls.get(), 2);
+    assert_eq!(startup_batch(both, || panic!("no changes")), Ok(0));
+    for dir in both {
+        assert_eq!(restore(dir), Ok(1));
+    }
+}

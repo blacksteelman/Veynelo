@@ -9,6 +9,9 @@ use ureq::{
 
 pub(crate) fn ready(bytes: &[u8]) -> Result<String> {
     let answer: Value = serde_json::from_slice(bytes).map_err(|_| Error::Incompatible)?;
+    if !crate::address::preserves_members(bytes, &answer) {
+        return Err(Error::Incompatible);
+    }
     let version = answer["version"].as_str().ok_or(Error::Incompatible)?;
     let parts = version.split('.').collect::<Vec<_>>();
     let official = answer["preferredOrigin"]

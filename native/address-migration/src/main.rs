@@ -1,5 +1,5 @@
 use std::{env, path::PathBuf, process::ExitCode};
-use veynelo_address::{Result, check, migrate, restore, verify_domain};
+use veynelo_address::{Result, check, migrate, migrate_profiles, restore, verify_domain};
 
 /// The installer runs in user context. Only known, existing application roots
 /// are eligible. An explicit portable profile takes precedence over all others.
@@ -20,13 +20,12 @@ fn startup() -> Result<usize> {
             }
         }
     }
-    let mut total = 0;
-    for dir in profiles {
-        if dir.is_absolute() && dir.is_dir() {
-            total += migrate(&dir)?;
-        }
-    }
-    Ok(total)
+    migrate_profiles(
+        profiles
+            .iter()
+            .filter(|dir| dir.is_absolute() && dir.is_dir())
+            .map(PathBuf::as_path),
+    )
 }
 
 fn run(mode: &str, dir: Option<PathBuf>) -> Result<usize> {

@@ -28,6 +28,12 @@
  ["wss://5.16.20.122:80/stream",null],
  ["https://5.16.20.122./",null],
  ["",null],
+ ["://5.16.20.122",null],
+ ["\u00855.16.20.122",null],
+ ["5.16.20.122/path\ufeffother",null],
+ ["\ufeffhttps://5.16.20.122/\t","https://veynelo.ru/"],
+ ["5.16.20.122:80/api?url=http://example.test:78","https://veynelo.ru/api?url=http://example.test:78"],
+ ["WSS://5.16.20.122:443/events","wss://veynelo.ru/events"],
  ["5.16.20.122/a b",null],
  ["http://5.16.20.122:80.example",null],
  ["http://5.16.20.122/room/%D0%BC%D0%B8%D1%80","https://veynelo.ru/room/%D0%BC%D0%B8%D1%80"]

@@ -9,15 +9,19 @@ pub const LEGACY: &str = "5.16.20.122";
 /// Replace only the authority, retaining relative endpoints and escaped room
 /// names verbatim. In particular, leave private ports and userinfo untouched.
 pub fn migrate_endpoint(value: &str) -> Option<String> {
-    let raw = value.trim();
+    // Match the JS WhiteSpace / LineTerminator set, including BOM but not NEL.
+    let space = |c: char| c == '\u{feff}' || (c != '\u{85}' && c.is_whitespace());
+    let raw = value.trim_matches(space);
     if raw
         .chars()
-        .any(|ch| ch.is_whitespace() || ch.is_control() || ch == '\\')
+        .any(|ch| space(ch) || ch.is_control() || ch == '\\')
     {
         return None;
     }
     let (scheme, rest) = match raw.split_once("://") {
-        Some((proto, tail)) if proto.chars().all(|ch| ch.is_ascii_alphabetic()) => {
+        Some((proto, tail))
+            if !proto.is_empty() && proto.chars().all(|ch| ch.is_ascii_alphabetic()) =>
+        {
             (proto.to_ascii_lowercase(), tail)
         }
         _ => (String::new(), raw),
@@ -56,14 +60,21 @@ fn rewrite_fields(item: &mut Value, base: bool) -> usize {
             "serverSeen" => {
                 // The Electron 16 format indexes the most recent read time by origin.
                 if let Some(times) = value.as_object_mut() {
-                    let mut best = times.get(OFFICIAL).and_then(|x| x.as_u64());
+                    let mut best = match times.get(OFFICIAL) {
+                        None => 0,
+                        Some(old) => match old.as_u64() {
+                            Some(value) => value,
+                            None => continue, // a different schema must not be overwritten
+                        },
+                    };
                     let mut remove = Vec::new();
                     for (key, time) in times.iter() {
-                        if migrate_endpoint(key).as_deref() == Some(OFFICIAL)
+                        if let Some(url) = migrate_endpoint(key)
+                            && url.strip_suffix('/').unwrap_or(&url) == OFFICIAL
                             && let Some(last) = time.as_u64()
                         {
                             remove.push(key.to_string());
-                            best = Some(last.max(best.unwrap_or(0)));
+                            best = last.max(best);
                         }
                     }
                     if !remove.is_empty() {
@@ -111,6 +122,33 @@ fn rewrite_server(entry: &mut Value) -> usize {
     }
     count
 }
+/// `Value` collapses repeated object names, even when a key is written using
+/// a different escape. Only run on JSON that has *already* passed the parser.
+/// Each ':' outside a quoted string denotes exactly one object member. Compare
+/// that count to the parsed document before writing any part of a profile.
+pub(crate) fn preserves_members(bytes: &[u8], parsed: &Value) -> bool {
+    fn members(value: &Value) -> usize {
+        match value {
+            Value::Object(m) => m.len() + m.values().map(members).sum::<usize>(),
+            Value::Array(a) => a.iter().map(members).sum(),
+            _ => 0,
+        }
+    }
+    let mut quoted = false;
+    let mut escaped = false;
+    let mut count = 0;
+    for &byte in bytes {
+        match byte {
+            _ if escaped => escaped = false,
+            b'\\' if quoted => escaped = true,
+            b'"' => quoted = !quoted,
+            b':' if !quoted => count += 1,
+            _ => {}
+        }
+    }
+    count == members(parsed)
+}
+
 pub(crate) fn updated(file: &str, original: &[u8]) -> Result<Option<Vec<u8>>> {
     let bytes = original.strip_prefix(b"\xef\xbb\xbf").unwrap_or(original);
     let base = matches!(
@@ -122,6 +160,7 @@ pub(crate) fn updated(file: &str, original: &[u8]) -> Result<Option<Vec<u8>>> {
         Err(_) if !bytes.windows(LEGACY.len()).any(|w| w == LEGACY.as_bytes()) => return Ok(None),
         Err(_) => return Err(Error::Malformed),
     };
+    let intact = preserves_members(bytes, &object);
     let count = match &mut object {
         Value::String(_) if base => update_scalar(&mut object),
         Value::Array(array) if file == "servers.json" => array
@@ -139,6 +178,9 @@ pub(crate) fn updated(file: &str, original: &[u8]) -> Result<Option<Vec<u8>>> {
     };
     if count == 0 {
         return Ok(None);
+    }
+    if !intact {
+        return Err(Error::Malformed);
     }
     let mut result = Vec::with_capacity(original.len());
     if bytes.len() != original.len() {

@@ -84,3 +84,36 @@ test('saved roots with a trailing slash migrate once, service subpaths stay unto
   assert.equal(await upgradeAtStartup({desktop,page:{origin:'http://localhost:8123'}}),'current');
   assert.deepEqual(actions,[OFFICIAL,OFFICIAL]);
 });
+
+test('migration discards ambiguous invites and defers only matching saved origins',async()=>{
+ const root={origin:prev,pathname:'/room/Лофт',search:'?invite='+'b'.repeat(24)+'&invite='+'a'.repeat(24)};
+ let destination;
+ const page={...root,replace:v=>{destination=v;}};
+ assert.equal(await upgradeAtStartup({page}),'switching');
+ assert.equal(destination,OFFICIAL+'/room/'+encodeURIComponent('Лофт'));
+ assert.equal(await upgradeAtStartup({page:{origin:OFFICIAL},busy:()=>true}),'current');
+ let called=false;
+ const desktop={desktop:true,getConnection:async()=>({mode:'local',error:'failed',preferredUrl:prev}),
+  connectToServer:async target=>{assert.equal(target,OFFICIAL);called=true;throw Error('unreachable');}};
+ assert.equal(await upgradeAtStartup({page:{origin:'http://127.0.0.1:7788'},desktop}),'failed');
+ assert.ok(called);
+});
+test('a call starting while the saved address loads wins over navigation',async()=>{
+ let active=false;
+ const desktop={desktop:true,getConnection:async()=>{active=true;return {mode:'remote',url:prev};},
+  connectToServer(){assert.fail('must not interrupt another action');}};
+ assert.equal(await upgradeAtStartup({page:{origin:prev},desktop,busy:()=>active}),'deferred');
+});
+test('ambiguous or unsupported desktop addresses cannot trigger a migration',async()=>{
+ const bridge={desktop:true,connectToServer(){assert.fail('unexpected connection');}};
+ for(const info of [
+  {mode:'local',preferredUrl:prev},
+  {mode:'remote',preferredUrl:prev,error:'offline'},
+  {mode:'local',preferredUrl:prev+':8787',error:'offline'},
+  {mode:'local',error:'unreachable',preferredUrl:other},
+  {mode:'local',error:'unreachable',preferredOrigin:prev}
+ ]){
+   assert.equal(await upgradeAtStartup({desktop:{...bridge,getConnection:async()=>info},
+      page:{origin:'http://localhost:44391'}}),'current');
+ }
+});
