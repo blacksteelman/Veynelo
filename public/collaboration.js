@@ -1,3 +1,4 @@
+import {filterRoomDirectory,catalogue,catalogueRow,patchCatalogue,bindCatalogue} from './next/directory.js';
 import {cropSource} from './next/crop.js';
 import {projectionForm,setupProjection,playerButtons} from './next/projection.js';
 import {createVideoMonitor,bindVideoReport} from './next/video-report.js';
@@ -16,17 +17,7 @@ import {roomTile,roomTileStyle} from './brand.js';
 import {LUCIDE} from './vendor/icons/lucide.js';
 import {computePosition, autoUpdate, offset, flip, shift} from './vendor/floating-ui/floating-ui.dom.browser.min.mjs';
 const emptyMark=name=>`<span class="directory-empty-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LUCIDE[name]||''}</svg></span>`;
-// Glass cards: a stack of initials and a "N говорят" pill (other palettes hide this row).
-const talkWord=n=>n%10===1&&n%100!==11?'говорит':'говорят';
-function directoryFoot(room,people){
-  const escFoot=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-  const hue=name=>[...String(name)].reduce((h,ch)=>(h*31+ch.codePointAt(0))%360,7);
-  const shown=people.slice(0,4).map(p=>`<i class="${p.speaking?'is-speaking':''}" style="--av-h:${hue(p.name)}" title="${escFoot(p.name)}${p.speaking?' — говорит':''}">${escFoot([...String(p.name||'?').trim()][0]?.toUpperCase()||'?')}</i>`).join('');
-  const more=room.participants>Math.min(4,people.length)&&people.length?`<i class="is-more">+${room.participants-Math.min(4,people.length)}</i>`:'';
-  const flags=(room.sharing?'<span class="directory-flag is-share" title="Идёт трансляция экрана">Экран</span>':'')+(room.protected?'<span class="directory-flag is-lock" title="Вход по паролю">Пароль</span>':'');
-  const pill=flags+(room.participants?`<span class="directory-talk-pill ${room.speaking?'is-speaking':''}"><em></em>${room.speaking?(room.speaking===1&&people.find(p=>p.speaking)?escFoot(people.find(p=>p.speaking).name)+' говорит':'Говорят: '+room.speaking):room.participants+' '+talkWord(room.participants)}</span>`:`<span class="directory-talk-pill is-quiet">${room.closed?'Закрыта':'Пока тихо'}</span>`);
-  return `<span class="directory-glass-foot" aria-hidden="true"><span class="directory-stack">${shown}${more}</span>${pill}</span>`;
-}
+export {filterRoomDirectory};
 export function volumePreference(stored) {
   if(stored===null||String(stored).trim()==='')return 100;
   const value=Number(stored);
@@ -227,12 +218,8 @@ export async function createMicrophoneMonitor({stream, addSpeechTransceiver, bit
   } catch (error) { stop(); throw error; }
 }
 
-export function filterRoomDirectory(rooms, query = '', filter = 'all') {
-  const needle=String(query).normalize('NFKC').trim().toLocaleLowerCase('ru-RU');
-  return rooms.filter(room=>(filter==='active'?room.active:filter==='empty'?!room.active:true) && (!needle || `${room.title} ${room.id} ${(room.people||[]).map(person=>`${person.name} ${person.activity?.name||''}`).join(' ')}`.normalize('NFKC').toLocaleLowerCase('ru-RU').includes(needle)));
-}
 function counted(value,one,few,many){const n=Math.abs(value),last=n%10;return `${value} ${n%100>=11&&n%100<=14?many:last===1?one:last>=2&&last<=4?few:many}`;}
-export function createCollaborationFeatures({state, esc, icon, api, auth, memberKey, showToast, openMicrophone, addSpeechTransceiver, audioBitrateTarget, renderLobby, switchRoomSession, handleRoomDeleted, refreshParticipantGrid, captureScreen = null,routeOutput,sendSignal=null,shareImage=null}) {
+export function createCollaborationFeatures({state, esc, icon, api, auth, changeRoom, memberKey, showToast, openMicrophone, addSpeechTransceiver, audioBitrateTarget, renderLobby, switchRoomSession, handleRoomDeleted, refreshParticipantGrid, captureScreen = null,routeOutput,sendSignal=null,shareImage=null}) {
   let directory = [], directoryError = '', directoryBusy = false, directoryLoaded = false, micClose = null, screenEpoch = 0;
   let screenStream = null, screenBusy = false;
   const screenUpdates = new Map();
@@ -338,6 +325,10 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
     };
     const onKey = event => {
       if (event.key === 'Escape') {
+        if(event.target.matches?.('[data-directory-search]')&&event.target.value){
+          event.preventDefault();event.stopImmediatePropagation();
+          event.target.value='';event.target.dispatchEvent(new Event('input'));return;
+        }
         event.preventDefault();
         event.stopImmediatePropagation();
         close();
@@ -442,7 +433,7 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
   function directoryMarkup(compact = false) {
     if (!directoryLoaded && !directoryError) return `<div class="directory-empty directory-loading" role="status"><b>Загружаем комнаты</b><span>Получаем список с этого сервера.</span><div class="directory-skeleton" aria-hidden="true"><i></i><i></i><i></i></div></div>`;
     if (directoryError) return `<div class="directory-empty is-error" role="status">${emptyMark('refresh-cw')}<b>Каталог недоступен</b><span>${esc(directoryError)}</span><button type="button" data-directory-retry>Повторить</button></div>`;
-    const rooms = filterRoomDirectory(directory,compact?lobbyDirectoryQuery:directoryQuery,compact?lobbyDirectoryFilter:directoryFilter);
+    const rooms = filterRoomDirectory(directory,compact?lobbyDirectoryQuery:directoryQuery,compact?lobbyDirectoryFilter:directoryFilter,favourites);
     if (compact && !directory.length) return `<section class="vn-quiet" aria-labelledby="vnStart">
       <div class="vn-quiet-icon">${icon('headphones')}</div>
       <div><h2 id="vnStart">Здесь пока тихо</h2><p>Открой первую комнату или войди по приглашению. А пока можно проверить, как тебя слышно.</p></div>
@@ -454,7 +445,7 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
     const roomCard=room=>{
         const current=state.phase==='room'&&state.roomId===room.id,full=room.participants>=room.maxParticipants;
         const status=current?'Ты здесь':room.closed?'Вход закрыт':full?'Заполнена':room.protected?'Нужен пароль':room.active?'Присоединиться':'Войти';
-        const people = Array.isArray(room.people) ? room.people : [];
+        const people = !room.protected&&Array.isArray(room.people) ? room.people : [];
         if (compact) {
           const favourite = favourites.has(room.id);
           const folder = folderOf(room.id);
@@ -487,7 +478,7 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
             </div>
           </article>`;
         }
-        return `<button type="button" draggable="${compact?'true':'false'}" data-directory-room="${esc(room.id)}" style="${roomTileStyle(room)}" class="directory-room ${room.active?'is-active':''} ${current?'is-current':''} ${state.lobbySelectedRoom?.id===room.id?'is-selected':''}" ${state.phase==='joining'||!current&&(room.closed||full)?'disabled':''}><span class="directory-emblem is-tile">${roomTile(room,{size:'m',active:room.active,lock:room.protected})}</span><span class="directory-room-info"><b>${esc(room.title)}</b>${room.topic?`<em class="directory-topic" title="${esc(room.topic)}">${esc(room.topic)}</em>`:''}<span class="directory-fav ${favourites.has(room.id)?'is-on':''}" role="button" tabindex="0" data-directory-fav="${esc(room.id)}" aria-pressed="${favourites.has(room.id)}" aria-label="${favourites.has(room.id)?'Убрать из избранного':'В избранное'}" title="${favourites.has(room.id)?'Убрать из избранного':'В избранное — комната будет первой в списке'}">${favourites.has(room.id)?'★':'☆'}</span>${compact?`<span class="directory-fav directory-folder-pick ${folderOf(room.id)?'is-on':''}" role="button" tabindex="0" data-directory-folder="${esc(room.id)}" aria-haspopup="menu" aria-label="Папка комнаты" title="${folderOf(room.id)?'В папке «'+esc(folderOf(room.id).name)+'» — изменить':'Положить в папку'}">${icon('folder')}</span>`:''}<small># ${esc(room.id)}</small>${people.length?`<span class="directory-people">${people.map(person=>`<span class="${person.speaking?'is-speaking':''}" title="${esc(person.speaking?'Говорит':person.activity?.name||'В голосовой комнате')}"><i></i>${esc(person.name)}${person.activity?.enabled?` <em>${esc(person.activity.name)}</em>`:''}</span>`).join('')}</span>`:room.protected&&room.active?'<span class="directory-private">Участники скрыты до входа по паролю</span>':''}</span><span class="directory-room-meta"><b>${room.participants}<small> / ${room.maxParticipants}</small></b><small>${status}</small></span>${directoryFoot(room,people)}</button>`;
+        return catalogueRow(room,{current,status,full,favourite:favourites.has(room.id),joining:state.phase==='joining'});
     };
     // Folders (lobby only, and not while searching): a folder is a header that folds, its rooms leave the common groups.
     const useFolders=compact&&folders.length&&!String(lobbyDirectoryQuery).trim();
@@ -518,9 +509,11 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
     const view = modal('room-switch-modal', 'Перейти в другую комнату?', 'Текущий звонок продолжается до успешного входа.',
       `<form class="feature-body" data-switch-form>
         <div class="room-switch-route">
-          <div><small>Сейчас</small><strong>${esc(state.roomTitle || sourceId)}</strong></div>
+          <div>${roomTile({id:sourceId,title:state.roomTitle,emblem:state.roomEmblem},{size:'m',lock:state.roomProtected})}
+            <span><small>Сейчас</small><strong>${esc(state.roomTitle || sourceId)}</strong><span>${esc(sourceId)}</span></span></div>
           <span aria-hidden="true">${icon('arrow-right')}</span>
-          <div><small>Перейти в</small><strong>${esc(room.title)}</strong><span># ${esc(room.id)}</span></div>
+          <div>${roomTile(room,{size:'m',lock:room.protected})}
+            <span><small>Перейти в</small><strong>${esc(room.title)}</strong><span>${esc(room.id)}</span></span></div>
         </div>
         ${sharing ? '<p class="room-switch-note">При переходе твоя демонстрация завершится.</p>' : ''}
         <label class="feature-field" data-switch-password-field ${room.protected ? '' : 'hidden'}>Пароль новой комнаты
@@ -557,6 +550,9 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
       password.required = true;
       password.focus();
     }
+    password.setAttribute('aria-describedby','vnSwitchStatus');
+    status.id='vnSwitchStatus';
+    password.addEventListener('input',()=>{if(!attempt){password.removeAttribute('aria-invalid');status.textContent='';}});
     function finish(controller) {
       if (attempt !== controller) return;
       attempt = null;
@@ -572,6 +568,7 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
       const current = () => attempt === controller && sameSession() && !controller.signal.aborted;
       button.disabled = true;
       button.textContent = 'Подключаемся…';
+      password.removeAttribute('aria-invalid');
       status.textContent = 'Проверяем вход в новую комнату.';
       const timer = setTimeout(() => {
         if (!current()) return;
@@ -598,7 +595,7 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
         if (!current()) return;
         if (error.status === 403 && /парол/i.test(error.message)) {
           askPassword();
-          password.select();
+          password.setAttribute('aria-invalid','true');password.select();
         }
         status.textContent = error.message || 'Не удалось подключиться к новой комнате.';
       } finally {
@@ -631,14 +628,20 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
       zone.ondragleave=event=>{if(!zone.contains(event.relatedTarget))zone.classList.remove('is-drop-target');};
       zone.ondrop=event=>{const roomId=event.dataTransfer.getData('text/voxora-room');if(!roomId)return;event.preventDefault();moveToFolder(roomId,zone.dataset.folder||'');};
     });
-    root.querySelectorAll('[data-directory-fav]').forEach(star=>{const flip=event=>{event.preventDefault();event.stopPropagation();const id=star.dataset.directoryFav;const focus=document.activeElement===star;toggleFavourite(id);if(focus)[...document.querySelectorAll('[data-directory-fav]')].find(button=>button.dataset.directoryFav===id)?.focus({preventScroll:true});};star.onclick=flip;if(star.tagName!=='BUTTON')star.onkeydown=event=>{if(event.key==='Enter'||event.key===' ')flip(event);};});
+    root.querySelectorAll('[data-directory-fav]').forEach(star=>{const flip=event=>{event.preventDefault();event.stopPropagation();const id=star.dataset.directoryFav;const focus=document.activeElement===star;toggleFavourite(id);if(focus)[...root.querySelectorAll('[data-directory-fav]')].find(button=>button.dataset.directoryFav===id)?.focus({preventScroll:true});};star.onclick=flip;if(star.tagName!=='BUTTON')star.onkeydown=event=>{if(event.key==='Enter'||event.key===' ')flip(event);};});
     root.querySelectorAll('[data-directory-create]').forEach(button=>button.onclick=()=>{close?.();document.getElementById('newRoomRail')?.click();setTimeout(()=>{document.scrollingElement?.scrollTo({top:0,left:0});document.getElementById('name')?.focus({preventScroll:true});},0);});
     root.querySelectorAll('[data-directory-reset]').forEach(button=>button.onclick=()=>{if(root.closest('.lobby-discovery-panel')){lobbyDirectoryQuery='';lobbyDirectoryFilter='all';const search=document.querySelector('[data-lobby-directory-search]');if(search)search.value='';paintLobbyDirectory();return;}directoryQuery='';directoryFilter='all';const search=root.closest('.room-directory-modal')?.querySelector('[data-directory-search]');if(search)search.value='';paintDirectory();});
     root.querySelectorAll('[data-directory-retry]').forEach(button=>button.onclick=async()=>{button.disabled=true;try{await refreshDirectory();}finally{if(button.isConnected)button.disabled=false;}});
   }
   function paintInlineDirectory(){
     const inline=document.getElementById('inlineServerRooms');
-    if(inline){const markup=directoryError?'<p>Нет связи с каталогом</p>':directory.map(room=>`<button type="button" data-directory-room="${esc(room.id)}" ${room.closed||room.participants>=room.maxParticipants?'disabled':''} class="${room.id===state.roomId?'current':''}"><span class="inline-room-tile">${roomTile(room,{size:'s',active:room.participants>0,lock:room.protected})}</span><span><b>${esc(room.title)}</b><small>${room.id===state.roomId&&state.phase==='room'?`${state.participants.size} в разговоре`:room.participants?`${room.participants} в разговоре`:'Пока пусто'}</small></span></button>`).join('');if(inline.innerHTML!==markup){inline.innerHTML=markup;bindDirectory(inline);}}
+    if(inline){const markup=directoryError?'<p>Нет связи с каталогом</p>':directory.map(room=>`<button type="button" data-directory-room="${esc(room.id)}" ${room.closed||room.participants>=room.maxParticipants?'disabled':''} class="${room.id===state.roomId?'current':''}"><span class="inline-room-tile">${roomTile(room,{size:'s',active:room.participants>0,lock:room.protected})}</span><span><b>${esc(room.title)}</b><small>${room.id===state.roomId&&state.phase==='room'?`${state.participants.size} в разговоре`:room.participants?`${room.participants} в разговоре`:'Пока пусто'}</small></span></button>`).join('');if(directoryMarkupByList.get(inline)!==markup){
+        const active=document.activeElement;
+        const focused=inline.contains(active)&&active.dataset.directoryRoom;
+        directoryMarkupByList.set(inline,markup);
+        inline.innerHTML=markup;bindDirectory(inline);
+        if(focused)[...inline.querySelectorAll('[data-directory-room]')].find(el=>el.dataset.directoryRoom===focused)?.focus({preventScroll:true});
+      }}
   }
   // Compare the markup we produced. Browser serialization and tooltip attributes differ.
   const directoryMarkupByList = new WeakMap();
@@ -687,28 +690,45 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
   function paintDirectory(){
     const wrap=document.querySelector('.room-directory-modal');if(!wrap)return;
     const list=wrap.querySelector('[data-directory-list]');
-    // Keep focused room buttons during unchanged background refreshes.
-    const markup=directoryMarkup();if(list.innerHTML!==markup){const focused=document.activeElement?.dataset?.directoryRoom;list.innerHTML=markup;bindDirectory(list,()=>wrap.querySelector('[data-feature-close]').click());if(focused)[...list.querySelectorAll('[data-directory-room]')].find(button=>button.dataset.directoryRoom===focused)?.focus();}
-    wrap.querySelector('[data-directory-count]').textContent=`${counted(directory.length,'комната','комнаты','комнат')} · ${counted(directory.reduce((sum,room)=>sum+room.participants,0),'участник','участника','участников')}`;
-    wrap.querySelectorAll('[data-directory-filter]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.directoryFilter===directoryFilter)));
+    // Derive height from the whole collection. Typing and switching filters
+    // must not move the search box under the pointer.
+    const height=Math.min(756,Math.max(444,330+directory.length*90));
+    if(wrap.style.getPropertyValue('--catalogue-h')!==height+'px')wrap.style.setProperty('--catalogue-h',height+'px');
+    patchCatalogue(list,directoryMarkup(),()=>bindDirectory(list,()=>wrap.querySelector('[data-feature-close]').click()));
+    const results=filterRoomDirectory(directory,directoryQuery,'all',favourites);
+    const shown=directoryFilter==='all'?results:filterRoomDirectory(results,'',directoryFilter,favourites);
+    const count=wrap.querySelector('[data-directory-count]');
+    const total=shown.reduce((sum,room)=>sum+room.participants,0);
+    const status=directoryError?'Нет связи с каталогом':!directoryLoaded?'Проверяем комнаты…':
+      `${counted(shown.length,'комната','комнаты','комнат')} · ${counted(total,'участник','участника','участников')}`;
+    if(count.textContent!==status)count.textContent=status;
+    for(const button of wrap.querySelectorAll('[data-directory-filter]')){
+      const filter=button.dataset.directoryFilter;
+      const pressed=String(filter===directoryFilter);
+      if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);
+      const value=button.querySelector('span');
+      const n=directoryError||!directoryLoaded?'':String(filterRoomDirectory(results,'',filter,favourites).length);
+      if(value.textContent!==n)value.textContent=n;
+    }
   }
   function openDirectory(preserveFilters=false) {
     if(document.querySelector('.room-directory-modal'))return;
     if(preserveFilters!==true){directoryQuery='';directoryFilter='all';}
     const owner=state.phase==='room'&&state.selfId===state.roomOwnerId;
-    const view=modal('room-directory-modal','Каталог комнат','Все открытые для каталога комнаты этого сервера.',`<div class="feature-body"><div class="directory-toolbar"><label class="directory-search">${icon('search')}<input class="vn-bare" data-directory-search type="search" placeholder="Комната, участник или игра" aria-label="Поиск комнат" autocomplete="off"></label><button data-directory-refresh class="secondary-button" aria-label="Обновить комнаты">${icon('refresh')}</button></div><div class="directory-filters" role="group" aria-label="Показать комнаты"><button data-directory-filter="all" aria-pressed="true">Все</button><button data-directory-filter="active" aria-pressed="false">Активные</button><button data-directory-filter="empty" aria-pressed="false">Пустые</button></div><p class="directory-count" data-directory-count role="status"></p><div data-directory-list>${directoryMarkup()}</div><footer class="directory-footer"><span>Обновляется каждые 15 секунд.<br>Скрытые комнаты доступны по ссылке.</span>${owner?'<button data-delete-current-room class="room-delete-link">Удалить текущую комнату</button>':'<span>Удаление — в настройках комнаты,<br>только для её хозяина.</span>'}</footer></div>`);
-    view.wrap.querySelector('[data-directory-search]').value=directoryQuery;
-    paintDirectory();bindDirectory(view.wrap,view.close);
-    view.wrap.querySelector('[data-directory-search]').oninput=event=>{directoryQuery=event.target.value;paintDirectory();};
-    view.wrap.querySelectorAll('[data-directory-filter]').forEach(button=>button.onclick=()=>{directoryFilter=button.dataset.directoryFilter;paintDirectory();});
+    const view=modal('room-directory-modal','Комнаты сервера','Скрытые комнаты доступны по ссылке. Обновление каждые 15 с.',catalogue(owner));
+    paintDirectory();
+    bindCatalogue(view.wrap,{
+      query:directoryQuery,refresh:refreshDirectory,
+      search:value=>{directoryQuery=value;paintDirectory();},
+      filter:value=>{directoryFilter=value;paintDirectory();}
+    });
     view.wrap.querySelector('[data-delete-current-room]')?.addEventListener('click',()=>{view.close();openDeleteRoom();});
-    view.wrap.querySelector('[data-directory-refresh]').onclick=async event=>{const button=event.currentTarget;button.disabled=true;try{await refreshDirectory();}finally{button.disabled=false;}};
-    const interval=setInterval(()=>{if(!document.hidden)refreshDirectory();},15000); view.setCleanup(()=>clearInterval(interval)); refreshDirectory();
+    refreshDirectory();
   }
   function openDeleteRoom(){
     if(state.phase!=='room'||state.selfId!==state.roomOwnerId)return showToast('Удалить комнату может только хозяин','warn');
     const roomId=state.roomId,session=state.selfId;
-    const view=modal('room-delete-modal','Удалить комнату?',state.roomTitle||roomId,`<form class="feature-body" data-delete-form><div class="delete-room-warning">${icon('trash')}<div><b>Все участники будут отключены</b><p>Комната исчезнет из каталога. Чат и трансляции завершатся. Настройки и загруженные звуки останутся в архиве администратора сервера.</p></div></div><label class="feature-field">Введи адрес для подтверждения: <strong>${esc(roomId)}</strong><input data-delete-confirm autocomplete="off" spellcheck="false" aria-label="Адрес удаляемой комнаты" placeholder="${esc(roomId)}"></label><p data-delete-error role="alert"></p><div class="delete-room-actions"><button type="button" data-delete-cancel class="secondary-button">Оставить комнату</button><button type="submit" data-delete-submit class="danger-button" disabled>Удалить комнату</button></div></form>`);
+    const view=modal('room-delete-modal','Удалить комнату?',state.roomTitle||roomId,`<form class="feature-body" data-delete-form><div class="delete-room-warning">${icon('trash')}<div><b>Все участники будут отключены</b><p>Комната исчезнет из каталога. Разговор и демонстрация экрана завершатся.</p></div></div><label class="feature-field">Для подтверждения введи код комнаты <strong>${esc(roomId)}</strong><input data-delete-confirm autocomplete="off" spellcheck="false" aria-label="Адрес удаляемой комнаты" placeholder="${esc(roomId)}"></label><p data-delete-error role="alert"></p><div class="delete-room-actions"><button type="button" data-delete-cancel class="secondary-button">Оставить комнату</button><button type="submit" data-delete-submit class="danger-button" disabled>Удалить комнату</button></div></form>`);
     const input=view.wrap.querySelector('[data-delete-confirm]'),button=view.wrap.querySelector('[data-delete-submit]');
     let busy=false;
     input.oninput=()=>{button.disabled=busy||input.value!==roomId;};
@@ -717,7 +737,12 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
       event.preventDefault();if(busy||input.value!==roomId)return;
       if(state.selfId!==session||state.roomId!==roomId){view.close();return;}
       busy=true;button.disabled=true;button.textContent='Удаляем…';
-      try{await api('/api/room/delete',{...auth(),confirmRoomId:input.value});view.close();handleRoomDeleted?.({roomId});await refreshDirectory();}
+      try{
+        await api('/api/room/delete',{...auth(),confirmRoomId:input.value},{signal:AbortSignal.timeout(10000)});
+        view.close();
+        if(state.selfId===session&&state.roomId===roomId)handleRoomDeleted?.({roomId});
+        await refreshDirectory();
+      }
       catch(error){if(view.wrap.isConnected){view.wrap.querySelector('[data-delete-error]').textContent=error.message;busy=false;button.disabled=input.value!==roomId;button.textContent='Удалить комнату';}}
     };
     input.focus();
@@ -777,10 +802,10 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
     room?.insertAdjacentHTML('beforeend',`<div class="room-danger-zone"><div><b>Удаление комнаты</b><span>Отключает всех участников и убирает комнату с сервера.</span></div><button data-delete-room class="room-delete-link">Удалить комнату…</button></div>`);
     wrap.querySelector('[data-delete-room]')?.addEventListener('click',()=>{wrap.querySelector('#closeModal')?.click();openDeleteRoom();});
     room?.insertAdjacentHTML('beforeend',`<label class="toggle-row"><div><b>Комната в каталоге</b><span>Название и число участников видны на сервере. В комнате без пароля также видны имена и включённая игровая активность. Пароль сохраняется и у пустой комнаты.</span></div><input id="roomListed" type="checkbox" ${state.roomListed?'checked':''}><i></i></label>`);
-    wrap.querySelector('#roomListed')?.addEventListener('change',async event=>{
-      const toggle=event.target;toggle.disabled=true;
-      try{const data=await api('/api/room/options',{...auth(),listed:toggle.checked});state.roomListed=data.room.listed;showToast(state.roomListed?'Комната видна в каталоге':'Комната скрыта из каталога','good');}
-      catch(error){toggle.checked=state.roomListed;showToast(error.message,'warn');}finally{toggle.disabled=false;}
+    wrap.querySelector('#roomListed')?.addEventListener('change',event=>{
+      const button=event.currentTarget;
+      changeRoom({listed:button.checked},button.checked?'Комната видна в каталоге':'Комната скрыта из каталога',
+        {button,rollback:()=>{button.checked=state.roomListed;},success:()=>{void refreshDirectory();}});
     });
   }
   const music = createMusic({api,state,auth,toast:showToast,memberKey});
@@ -1639,7 +1664,10 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
   }
   function closePeer(peerId){screenMonitor.unlink(peerId);const stream=remoteScreens.get(peerId);stream?.getTracks().forEach(track=>{track.onmute=null;track.onunmute=null;track.onended=null;});remoteScreens.delete(peerId);refreshScreenStage();}
   function cleanup(){music.leave();screenMonitor.setPlayer(null);roomSwitchClose?.(false);releasePlayer(document.getElementById('screenStage'));screenViews.clear();document.removeEventListener('fullscreenchange',onStageFullscreen);document.removeEventListener('keydown',onScreenEscape);stageListener=false;micClose?.();stopScreen(false);for(const id of remoteScreens.keys())closePeer(id);document.querySelectorAll('.game-activity-modal [data-feature-close],.room-directory-modal [data-feature-close],.screen-options-modal [data-feature-close]').forEach(button=>button.click());}
-  setInterval(()=>{if(state.phase==='lobby'&&!document.hidden)refreshDirectory();},15000);
+  setInterval(()=>{
+    if(document.hidden||!navigator.onLine)return;
+    if(state.phase==='lobby'||document.querySelector('.room-directory-modal')||state.phase==='room'&&document.getElementById('inlineServerRooms')?.getClientRects().length)refreshDirectory();
+  },15000);
   setInterval(syncAutomaticActivity,5000);
   return {screenStats:screenMonitor.inspect,adaptStep:screenAdaptStep,prepareScreenTransceiver:(transceiver,_preset,options={})=>preferScreenCodecs(transceiver,options.order),tuneScreenSdp:sdp=>tuneVideoSdp(sdp,screenStartBitrate(screenQuality)),adaptNext:screenAdaptNext,rooms:()=>directory.slice(),directoryStatus:()=>({error:directoryError,loaded:directoryLoaded}),openRoom:id=>selectRoom(id),setViewerPreference,changeScreenSource,receiveMark,startRegion,stopRegion,togglePause,hardwareEncoders:()=>({...hardwareEncoders}),mountLobby,mountRoom,mountSettings,openMicCheck,openDirectory,openActivity,openMusic,currentMusic:music.current,syncMusic:()=>music.sync(true),activityMarkup,configureScreenSender,attachScreenTrack,refreshScreenStage,toggleScreen,startScreen,stopScreen,retryScreenStop,closePeer,cleanup,refreshDirectory,outputTargets:()=>[...micOutputs,document.querySelector('#screenStage video')]};
 }

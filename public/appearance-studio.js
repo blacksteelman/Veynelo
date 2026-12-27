@@ -19,9 +19,10 @@ const SURFACE_NAMES={glass:'Стекло',midnight:'Полночь',oled:'OLED',
 const STYLE_DEFAULTS={accent:'violet',frame:'line',motion:'reactive',performance:'auto',focus:true};
 
 export function openAppearanceStudio(ctx,focus=''){
-  const {state,esc,icon,avatarMarkup,avatarFileToData,pushProfile,avatarStorage,api,auth,applyRoomMeta,applyAppearance,saveAppearancePrefs,renderRoom,renderLobby,showToast,resolvedPerformanceMode,PROFILE_ACCENTS,ROOM_EMBLEMS}=ctx;
+  const {state,esc,icon,avatarMarkup,avatarFileToData,pushProfile,avatarStorage,changeRoom,applyAppearance,saveAppearancePrefs,renderRoom,renderLobby,showToast,resolvedPerformanceMode,PROFILE_ACCENTS,ROOM_EMBLEMS}=ctx;
   const existing=document.querySelector('.profile-studio-bg');
   if(existing){existing.querySelector('#applyAppearanceButton')?.focus();return;}
+  const ownerSession=state.selfId;
   const canStyleRoom=state.phase==='room'&&state.selfId===state.roomOwnerId;
   const original={name:state.name,accent:state.uiAccent,frame:state.avatarFrame,motion:state.avatarMotion,avatarData:state.avatarData,performance:state.performanceMode,focus:state.focusSpeaker,roomMood:state.roomMood,roomEmblem:state.roomEmblem,design:{...state.design},roomDesign:{...state.roomDesign}};
   const draft={...original,design:{...original.design},roomDesign:{...original.roomDesign},tab:focus==='avatar'||focus==='profile'?'profile':focus==='room'&&canStyleRoom?'room':'interface',sampleVoice:false};
@@ -318,8 +319,10 @@ export function openAppearanceStudio(ctx,focus=''){
       const signal=AbortSignal.timeout(20000);
       try {
         if (canStyleRoom && (draft.roomEmblem !== original.roomEmblem || JSON.stringify(draft.roomDesign)!==JSON.stringify(original.roomDesign))) {
-          const result = await api('/api/room/options', {...auth(), mood:draft.roomMood, emblem:draft.roomEmblem,design:draft.roomDesign}, {signal});
-          applyRoomMeta(result.room); roomUpdated = true;
+          if(ownerSession!==state.selfId)throw Error('Комната сменилась. Открой оформление заново.');
+          const saved=await changeRoom({mood:draft.roomMood,emblem:draft.roomEmblem,design:draft.roomDesign});
+          if(!saved)throw Error('Настройки комнаты не подтверждены. Проверь подключение и права.');
+          roomUpdated=true;
         }
         const changed=['name','avatarData','frame','motion','accent'].some(k=>draft[k]!==original[k]);
         state.name=changed ? String(draft.name||'').trim().slice(0,28)||original.name||(state.phase==='room'?'Гость':'') : original.name; state.uiAccent=draft.accent; state.avatarFrame=draft.frame; state.avatarMotion=draft.motion; state.avatarData=draft.avatarData; state.performanceMode=draft.performance; state.focusSpeaker=draft.focus;

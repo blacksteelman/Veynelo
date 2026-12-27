@@ -8,6 +8,8 @@ import {updateVoiceRow} from './next/room.js';
 import {speechOf, readSpeech, nextPlayout, stalledSpeech, budgetSpeech, programSpeech} from './next/voice-link.js';
 import {samplePeer,selectedPair} from './next/rtc-stats.js';
 import {ordered, visibleMessage, prepareAttempt, findConfirmation, uncertain, unconfirmed, deliveryUnknown, offlineDraft} from './next/delivery.js';
+import {optionWriter} from './next/room-admin.js';
+import {inviteSheet} from './next/invite.js';
 import {linkOrigin,upgradeAtStartup} from './next/address.js';
 import {mountCallHealth, callReport, previewReport, recordCallEvent} from '/call-health.js?v=17.0.41';
 import {mountSupportReport} from '/support-report.js';
@@ -282,7 +284,8 @@ registerProfileMusic((peerId, compact) => {
   const track = peerId ? (state.phase === 'room' && state.participants.get(peerId)?.music) : collaborationFeatures.currentMusic();
   return musicMarkup(track, esc, !compact);
 });
-const collaborationFeatures = createCollaborationFeatures({state, esc, icon, api, auth, memberKey:()=>channelsUi.memberKey(), showToast, sendSignal: (peerId, payload) => sendSignal(peerId, payload), shareImage: file => sendChatImage(file), openMicrophone, addSpeechTransceiver, audioBitrateTarget, renderLobby, switchRoomSession, handleRoomDeleted, refreshParticipantGrid,routeOutput:target=>outputRouter.apply(target)});
+const changeRoom=optionWriter({state,auth,api,apply:applyRoomMeta,notify:showToast});
+const collaborationFeatures = createCollaborationFeatures({state, esc, icon, api, auth, changeRoom, memberKey:()=>channelsUi.memberKey(), showToast, sendSignal: (peerId, payload) => sendSignal(peerId, payload), shareImage: file => sendChatImage(file), openMicrophone, addSpeechTransceiver, audioBitrateTarget, renderLobby, switchRoomSession, handleRoomDeleted, refreshParticipantGrid,routeOutput:target=>outputRouter.apply(target)});
 const outputRouter=createOutputRouter({
   getTargets:()=>[...state.audios.values(),state.uiAudioContext,state.startSoundContext,state.outputTestAudio,state.comparisonAudio,...collaborationFeatures.outputTargets()],
   getSelected:()=>state.selectedOutput,createProbe:()=>new Audio(),
@@ -408,7 +411,7 @@ const voiceDisplay = createVoiceDisplay({state,paintField:()=>liveField.levels()
 const eventLine = createEventLine({esc});
 const liveField = createLiveField({state, esc, avatarMarkup, speakingNow, setVolume, toggleMute: toggleRemoteMute, inspect: (id, anchor) => participantInspector.open(id, anchor), activityMarkup: peer => collaborationFeatures.activityMarkup(peer), onDetent: kind => { playUiTone('detent-' + kind); navigator.vibrate?.(8); }, react: sendReaction, greet: sendGreeting, linkState: fieldLinkState, linkStats: id => linkLine(state.peers.get(id)),
   moderation: {openProfile: id => { const p = participant(id); if (!p?.member) return showToast(`${p?.name || 'Участник'} зашёл без ключа устройства — профиля нет`, 'neutral'); friendsUi.openCard({member: p.member, name: p.name}); },
-    canGiveWord: () => state.selfId === state.roomOwnerId && state.roomListenOnly, giveWord: (id, allow) => api('/api/room/speak', {...auth(), targetId: id, allow}).then(() => showToast(allow ? 'Слово дано' : 'Слово забрано', 'good', {key: 'listen-only'})).catch(error => showToast(error.message || 'Не получилось', 'warn')),
+    canGiveWord: () => state.selfId === state.roomOwnerId && state.roomListenOnly, giveWord: setSpeakPermission,
     canLowerHands: () => state.selfId === state.roomOwnerId, lowerHand: id => { sendSignal(id, {lowerHand: true}).catch(() => showToast('Не получилось — нет связи с сервером', 'warn')); const p = participant(id); if (p?.social) { p.social = {...p.social, hand:false}; liveField.refresh(); refreshSocialCard(); serverPresence.repaint?.(); } }},
   selfActions: {cheer: emoji => sendCheer(emoji), mine: () => social.mine(), muted: () => state.muted, toggleMute: () => setMuted(!state.muted), toggleHand: () => toggleMyHand(), setStatus: status => social.setStatus(status), openProfile: focus => openAppearance(focus)}});
 // Hand, status and greetings travel through the per-peer signalling relay (see room-social.js).
@@ -494,7 +497,7 @@ function presenceSocial(row) {
   const status = STATUSES[p.social.status];
   return `${p.social.hand ? ' <span class="presence-social" title="Хочет сказать">✋</span>' : ''}${status?.icon ? ` <span class="presence-social" title="${esc(status.label)}">${status.icon}</span>` : ''}`;
 }
-const participantInspector=createParticipantInspector({state,avatarMarkup,syncLevels:voiceDisplay.sync,openProfile:member=>friendsUi.openCard({member}),activityMarkup:peer=>collaborationFeatures.activityMarkup(peer)+musicMarkup(peer.music,esc,true),setVolume,toggleMute:toggleRemoteMute,toggleSolo:toggleVoiceSolo,kick:openKickConfirm});
+const participantInspector=createParticipantInspector({state,avatarMarkup,syncLevels:voiceDisplay.sync,openProfile:member=>friendsUi.openCard({member}),activityMarkup:peer=>collaborationFeatures.activityMarkup(peer)+musicMarkup(peer.music,esc,true),setVolume,toggleMute:toggleRemoteMute,toggleSolo:toggleVoiceSolo,kick:openKickConfirm,grant:setSpeakPermission});
 installContextMenus({
   state,profile:()=>openAppearance('avatar'),peer:participantInspector.open,
   volume:setVolume,mute:toggleRemoteMute,solo:toggleVoiceSolo,copy:copyText,roomUrl,toast:showToast
@@ -3557,6 +3560,16 @@ function audioConstraints(deviceId = state.selectedMic) {
   };
 }
 
+async function setSpeakPermission(id,allow){
+  const session=state.selfId;
+  if(!session||session!==state.roomOwnerId||!state.roomListenOnly||id===session||!participant(id))return;
+  try{
+    const answer=await api('/api/room/speak',{...auth(),targetId:id,allow},{signal:AbortSignal.timeout(8500)});
+    if(state.selfId!==session)return;
+    if(!answer.ok)throw Error('Сервер не подтвердил изменение прав.');
+    showToast(allow?'Участник может включить микрофон':'Участник снова слушает','good',{key:'listen-only'});
+  }catch(error){if(state.selfId===session)showToast(error.message||'Не удалось изменить права на микрофон','warn');}
+}
 // May I unmute? Not in a «только слушать» room until the owner gives the word.
 const canSpeakNow = () => state.selfId === state.roomOwnerId || participant(state.selfId)?.canSpeak !== false;
 function applyLocalSpeakPermission(allow) {
@@ -3576,8 +3589,8 @@ function refreshRoomTopicUi() {
 function applyRoomMeta(room) {
   if(room?.createdAt)state.roomCreatedAt=Number(room.createdAt);
   if (!room || typeof room !== 'object') return;
-  state.roomOwnerId = String(room.ownerPeerId || '');
-  state.roomClosed = Boolean(room.closed);
+  if('ownerPeerId' in room)state.roomOwnerId = String(room.ownerPeerId || '');
+  if('closed' in room)state.roomClosed = Boolean(room.closed);
   if ('listed' in room) state.roomListed = room.listed !== false;
   if ('soundboardPolicy' in room) state.roomSoundboardPolicy = room.soundboardPolicy === 'owner' ? 'owner' : 'everyone';
   if (room.title) state.roomTitle = String(room.title).slice(0, 48);
@@ -3588,12 +3601,18 @@ function applyRoomMeta(room) {
   refreshRoomTopicUi();
   state.roomMood = safeChoice(room.mood, ROOM_MOODS, state.roomMood || 'aurora');
   state.roomEmblem = normalizeRoomMark(room.emblem ?? state.roomEmblem);
-  state.roomDesign=normalizeRoomDesign(room.design);
-  applyDesign(state.design,state.roomDesign,state.phase==='room');
+  if('design' in room) {
+    const design=normalizeRoomDesign(room.design);
+    if(Object.keys(design).some(key=>design[key]!==state.roomDesign?.[key])){
+      state.roomDesign=design;
+      applyDesign(state.design,design,state.phase==='room');
+    }
+  }
   document.documentElement.dataset.roomMood = state.roomMood;
   if (state.phase === 'room') document.documentElement.dataset.scene = state.roomMood;
   for (const [id, peer] of state.participants) {
-    state.participants.set(id, {...peer, role: id === state.roomOwnerId ? 'owner' : 'member'});
+    const role=id===state.roomOwnerId?'owner':'member';
+    if(peer.role!==role)state.participants.set(id,{...peer,role});
   }
 }
 
@@ -3938,7 +3957,14 @@ function openEvents() {
   }
   // An HTTP 200 without a ready event is not a valid signaling session.
   // Keep the handshake timeout running until the server acknowledges the peer.
-  es.addEventListener('ready', event => {
+  // A queued DOM event can outlive EventSource.close(). No event from a
+  // previous room may close a new call, change its permissions or display chat.
+  const sourcePeer=state.selfId,sourceRoom=state.roomId;
+  const listen=(type,handler)=>es.addEventListener(type,event=>{
+    if(state.eventSource!==es||state.selfId!==sourcePeer||state.roomId!==sourceRoom||state.phase!=='room')return;
+    return handler(event);
+  });
+  listen('ready', event => {
     if (state.eventSource !== es) return;
     applyLocalSpeakPermission(JSON.parse(event.data || '{}').selfCanSpeak);
     if (!connected()) return;
@@ -3946,13 +3972,13 @@ function openEvents() {
     collaborationFeatures.retryScreenStop();
     void postState();
   });
-  es.addEventListener('heartbeat', () => {
+  listen('heartbeat', () => {
     if (state.eventSource !== es) return;
     touchSignalingHeartbeat();
     collaborationFeatures.retryScreenStop();
     rememberSession(state);
   });
-  es.addEventListener('room-state', async e => {
+  listen('room-state', async e => {
     if (state.eventSource !== es) return;
     touchSignalingHeartbeat();
     const data = JSON.parse(e.data);
@@ -3963,7 +3989,7 @@ function openEvents() {
     if ('watch' in data) watchTogether.sync(data.watch || null);
     await syncRoomState(data.peers || []);
   });
-  es.addEventListener('room-meta', e => {
+  listen('room-meta', e => {
     if (state.eventSource !== es) return;
     const data = JSON.parse(e.data);
     const previousClosed = state.roomClosed;
@@ -3975,6 +4001,7 @@ function openEvents() {
     applyRoomMeta(data.room);
     if (previousOwner !== state.roomOwnerId) renderRoom();
     else {
+      participantInspector.refresh();
       if (previousClosed !== state.roomClosed) refreshRoomAccessUi();
       if (previousTitle !== state.roomTitle || previousMood !== state.roomMood || previousEmblem !== state.roomEmblem) {
         refreshRoomIdentityUi();
@@ -3988,19 +4015,19 @@ function openEvents() {
       }
     }
   });
-  es.addEventListener('owner-changed', e => {
+  listen('owner-changed', e => {
     const data = JSON.parse(e.data);
     state.roomOwnerId = String(data.ownerPeerId || state.roomOwnerId);
     applyRoomMeta({ownerPeerId: state.roomOwnerId, closed: state.roomClosed});
     addRoomEvent('room','Сменился хозяин',state.roomOwnerId===state.selfId?'Теперь хозяин — ты':String(data.ownerName||'Другой участник'),'♛');
     renderRoom();
   });
-  es.addEventListener('kicked', e => {
+  listen('kicked', e => {
     const data = JSON.parse(e.data || '{}');
     handleKicked(data.message || 'Хозяин комнаты отключил тебя');
   });
-  es.addEventListener('room-deleted', e => handleRoomDeleted(JSON.parse(e.data || '{}')));
-  es.addEventListener('peer-joined', async e => {
+  listen('room-deleted', e => handleRoomDeleted(JSON.parse(e.data || '{}')));
+  listen('peer-joined', async e => {
     if (state.eventSource !== es || state.phase !== 'room') return;
     const {peer} = JSON.parse(e.data);
     state.participants.set(peer.id, withLocalPrefs({...peer}));
@@ -4013,12 +4040,12 @@ function openEvents() {
     liveField.offerGreeting(peer.id);
     try { await ensurePeer(peer); await refreshAudioBitrate(); refreshConnectionUi(); } catch (err) { console.error('peer setup failed', err); }
   });
-  es.addEventListener('peer-left', e => {
+  listen('peer-left', e => {
     if (state.eventSource !== es || state.phase !== 'room') return;
     void serverPresence.refresh();void collaborationFeatures.refreshDirectory();
     const {peerId} = JSON.parse(e.data); signalQueues.discard(peerId); state.peerRebuilds.delete(peerId); const leaving = participant(peerId); closePeer(peerId); state.peerHardRecovery.delete(peerId); state.participants.delete(peerId); refreshAudioBitrate(); playUiTone('leave'); if (leaving?.name) { eventLine.announce({kind:'leave',name:leaving.name});callDesktop('notify',{title:'Участник вышел из комнаты',body:`${leaving.name} · ${state.roomTitle||state.roomId}`,silent:true}); addRoomEvent('leave',`${leaving.name} — выход из комнаты`,'','−'); } refreshParticipantGrid();
   });
-  es.addEventListener('peer-state', e => {
+  listen('peer-state', e => {
     if (state.eventSource !== es) return;
     const data = JSON.parse(e.data); const p = participant(data.peerId);
     if (!p) return;
@@ -4034,7 +4061,7 @@ function openEvents() {
     if (mutedChanged && data.muted) updateAvatarVoiceLevel(data.peerId,0);
     if (mutedChanged || (speakingChanged && !p.meterSpeaking)) refreshSpeakingUi(data.peerId);
   });
-  es.addEventListener('peer-music', e => {
+  listen('peer-music', e => {
     if (state.eventSource !== es) return;
     const data = JSON.parse(e.data), peer = participant(data.peerId);
     if (!peer) return;
@@ -4045,11 +4072,11 @@ function openEvents() {
     participantInspector.refresh();
     if(state.roomView==='field')liveField.refresh();
   });
-  es.addEventListener('peer-activity', e => {
+  listen('peer-activity', e => {
     const data=JSON.parse(e.data), peer=participant(data.peerId); if(!peer)return;
     state.participants.set(data.peerId,{...peer,activity:data.activity}); refreshParticipantGrid();
   });
-  es.addEventListener('peer-speak', e => {
+  listen('peer-speak', e => {
     if (state.eventSource !== es) return;
     const data = JSON.parse(e.data), peer = participant(data.peerId); if (!peer) return;
     state.participants.set(data.peerId, {...peer, canSpeak: data.allow !== false, ...(data.allow === false ? {muted: true, speaking: false, voiceLevel:0} : {})}); refreshVoiceOutputs(true);   /* 13.0: the word given or taken is heard at once */
@@ -4060,7 +4087,7 @@ function openEvents() {
     }
     liveField.refresh(); refreshParticipantGrid?.();
   });
-  es.addEventListener('peer-screen', e => {
+  listen('peer-screen', e => {
     const data=JSON.parse(e.data), peer=participant(data.peerId); if(!peer||data.peerId===state.selfId)return;
     const started=data.active&&!peer.screenSharing;
     if(started)addRoomEvent('screen', `${peer.name} показывает экран`,'','🖥️');
@@ -4068,7 +4095,7 @@ function openEvents() {
     if(started)playUiTone('status');
     if(started)liveField.soundEvent(data.peerId,'🖥️','Показывает экран');
   });
-  es.addEventListener('peer-profile', e => {
+  listen('peer-profile', e => {
     if (state.eventSource !== es) return;
     const data = JSON.parse(e.data); const p = participant(data.peerId);
     if (!p) return;
@@ -4078,26 +4105,26 @@ function openEvents() {
     if (data.peerId === state.selfId) state.name = nextName;
     if (nameChanged) renderRoom(); else refreshPeerProfileUi(data.peerId);
   });
-  es.addEventListener('sound-library', e => {
+  listen('sound-library', e => {
     const data = JSON.parse(e.data || '{}');
     state.customSounds = Array.isArray(data.sounds) ? data.sounds : state.customSounds;
     state.customSoundsLoaded = true;
     refreshQuickSoundDock();
     refreshSoundboardLibrary?.();
   });
-  es.addEventListener('soundboard', e => {
+  listen('soundboard', e => {
     const data = JSON.parse(e.data || '{}');
     const effect=String(data.effect||'');
     if (SOUNDBOARD_IDS.has(effect)) { const item=soundboardEffect(effect); liveField.soundEvent(String(data.peerId||''), item?.emoji||'♫', `${String(data.name||'Участник')} · ${item?.name||'звук'}`); if (!social.dnd()) playSoundboardEffect(effect, String(data.name || 'Участник')); addRoomEvent('sound',`${String(data.name||'Участник')} · звук`,item?`${item.emoji} ${item.name}`:'Саундборд','♫'); }
     else if (effect.startsWith('custom:')) { const id=effect.slice(7); const item=(state.customSounds||[]).find(x=>String(x.id)===id); liveField.soundEvent(String(data.peerId||''), '♫', `${String(data.name||'Участник')} · ${item?.name||String(data.soundName||'свой звук')}`); if (!social.dnd()) playCustomSound(id, String(data.name || 'Участник')); addRoomEvent('sound',`${String(data.name||'Участник')} · свой звук`,item?.name||String(data.soundName||'Свой звук'),'♫'); }
   });
-  es.addEventListener('chat-message', e => {
+  listen('chat-message', e => {
     if (state.eventSource === es) receiveRoomMessage(normalizeChatMessage(JSON.parse(e.data || '{}').message));
   });
-  es.addEventListener('chat-edited', e => {
+  listen('chat-edited', e => {
     if (state.eventSource === es) editRoomMessage(normalizeChatMessage(JSON.parse(e.data || '{}').message));
   });
-  es.addEventListener('chat-reacted', e => {
+  listen('chat-reacted', e => {
     if (state.eventSource !== es) return;
     const data = JSON.parse(e.data || '{}');
     const message = normalizeChatMessage(data.message);
@@ -4108,14 +4135,14 @@ function openEvents() {
     // Someone reacted to *your* message: it flies to you on the field, with a soft cue.
     if (data.added && message.peerId === state.selfId && data.peerId !== state.selfId && !(parsePoll(message.text) && POLL_KEYS.includes(String(data.emoji)))) { liveField.reaction(String(data.peerId), state.selfId, String(data.emoji)); playUiTone('reaction'); }
   });
-  es.addEventListener('chat-pin', e => {
+  listen('chat-pin', e => {
     const data = JSON.parse(e.data || '{}');
     state.chatPinnedId = String(data.messageId || '');
     if (state.chatPinnedId) { playUiTone('status'); eventLine.announce({kind:'status', title:`${data.byName || 'Хозяин'} закрепил(а) сообщение`, detail:'📌 в чате'}); }
     refreshChatMessages(false);
     document.querySelectorAll('[data-chat-pin]').forEach(b => { const on = b.dataset.chatPin === state.chatPinnedId; b.title = on ? 'Открепить' : 'Закрепить'; });
   });
-  es.addEventListener('watch', e => {
+  listen('watch', e => {
     if(state.eventSource!==es)return;
     const data = JSON.parse(e.data || '{}');
     const was = watchTogether.active();
@@ -4123,10 +4150,10 @@ function openEvents() {
     if (!was && data.watch) playUiTone('status'), eventLine.announce({kind:'status', title:`${data.byName || 'Участник'} включил(а) видео`, detail:'📺 смотрим вместе'});
     if (was && !data.watch) eventLine.announce({kind:'status', title:'Совместный просмотр закончен', detail:''});
   });
-  es.addEventListener('chat-deleted', e => {
+  listen('chat-deleted', e => {
     if (state.eventSource === es) deleteRoomMessage(String(JSON.parse(e.data || '{}').messageId || ''));
   });
-  es.addEventListener('chat-typing', e => {
+  listen('chat-typing', e => {
     const data = JSON.parse(e.data || '{}');
     const peerId = String(data.peerId || ''); if (!peerId || peerId === state.selfId) return;
     if (data.active) {
@@ -4135,7 +4162,7 @@ function openEvents() {
     } else state.chatTypers.delete(peerId);
     const typing = document.getElementById('chatTyping'); if (typing) typing.textContent = chatTypingCopy();
   });
-  es.addEventListener('signal', e => {
+  listen('signal', e => {
     if (state.eventSource !== es || state.phase !== 'room') return;
     const {fromPeer, signal} = JSON.parse(e.data);
     if (!state.participants.has(fromPeer.id)) state.participants.set(fromPeer.id, withLocalPrefs(fromPeer));
@@ -4147,7 +4174,7 @@ function openEvents() {
       console.error('signal error', err);
     });
   });
-  es.addEventListener('server-stopping', () => disconnected(true));
+  listen('server-stopping', () => disconnected(true));
   es.onerror = () => disconnected();
 }
 
@@ -5205,7 +5232,7 @@ function roomViewName(value) {
 }
 
 function openAppearance(focus = '') {
-  openAppearanceStudio({state, esc, icon, syncLevels:voiceDisplay.sync, avatarMarkup, avatarFileToData, pushProfile, avatarStorage, api, auth, applyRoomMeta, applyAppearance, saveAppearancePrefs, renderRoom, renderLobby, showToast, resolvedPerformanceMode, PROFILE_ACCENTS, ROOM_EMBLEMS}, typeof focus === 'string' ? focus : '');
+  openAppearanceStudio({state, esc, icon, syncLevels:voiceDisplay.sync, avatarMarkup, avatarFileToData, pushProfile, avatarStorage, changeRoom, applyAppearance, saveAppearancePrefs, renderRoom, renderLobby, showToast, resolvedPerformanceMode, PROFILE_ACCENTS, ROOM_EMBLEMS}, typeof focus === 'string' ? focus : '');
 }
 
 // Palette rows use the same icon set as the rest of the app (glyphs stay as a fallback).
@@ -5638,11 +5665,23 @@ function openSettings(initialSection) {
   wrap.querySelectorAll('[data-room-emblem-pick]').forEach(el => el.addEventListener('click', e => saveRoomStyle({emblem:e.currentTarget.dataset.roomEmblemPick}, wrap)));
   wrap.querySelector('[data-open-room-studio]')?.addEventListener('click', () => { wrap.querySelector('#closeModal')?.click(); openAppearance('room'); });
   wrap.querySelector('#roomSoundboardPolicy')?.addEventListener('change', e => saveRoomSoundboardPolicy(e.currentTarget.value));
-  const saveRoomOption = async (payload, done) => { try { const result = await api('/api/room/options', {...auth(), ...payload}); applyRoomMeta(result.room); showToast(done, 'good'); } catch (error) { showToast(error.message || 'Не удалось сохранить', 'warn'); } };
-  wrap.querySelector('#saveRoomTopic')?.addEventListener('click', () => saveRoomOption({topic: wrap.querySelector('#roomTopicInput').value}, 'Тема комнаты обновлена'));
-  wrap.querySelector('#roomTopicInput')?.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); wrap.querySelector('#saveRoomTopic').click(); } });
-  wrap.querySelector('#roomLimitSelect')?.addEventListener('change', e => saveRoomOption({limit: Number(e.currentTarget.value)}, `В комнату помещается ${e.currentTarget.value}`));
-  wrap.querySelector('#roomListenOnly')?.addEventListener('change', e => saveRoomOption({listenOnly: e.currentTarget.checked}, e.currentTarget.checked ? 'Новые участники будут сначала слушать' : 'Все могут говорить сразу'));
+  const topic=wrap.querySelector('#roomTopicInput');
+  wrap.querySelector('#saveRoomTopic')?.addEventListener('click',e=>{
+    const text=topic.value.trim();
+    changeRoom({topic:text},'Тема комнаты обновлена',{button:e.currentTarget,
+      success:room=>{if(topic.value.trim()===text)topic.value=room.topic;}});
+  });
+  topic?.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); wrap.querySelector('#saveRoomTopic').click(); } });
+  wrap.querySelector('#roomLimitSelect')?.addEventListener('change', e =>{
+    const button=e.currentTarget;
+    changeRoom({limit:Number(button.value)}, `Лимит участников · ${button.value}`,
+      {button,rollback:()=>{button.value=String(state.roomLimit);}});
+  });
+  wrap.querySelector('#roomListenOnly')?.addEventListener('change', e =>{
+    const button=e.currentTarget;
+    changeRoom({listenOnly:button.checked},button.checked?'Новые участники будут сначала слушать':'Все могут говорить сразу',
+      {button,rollback:()=>{button.checked=state.roomListenOnly;}});
+  });
   wrap.querySelector('#copyDiagnostics')?.addEventListener('click', e => openCallReport(e.currentTarget));
   wrap.querySelector('#runNetworkTest')?.addEventListener('click', e => runNetworkTest(e.currentTarget, wrap.querySelector('#networkTestResult')));
   wrap.querySelector('#repairConnections')?.addEventListener('click', e => repairConnections(e.currentTarget));
@@ -5893,62 +5932,10 @@ async function shareInvite() {
   showToast('Ссылка скопирована', 'good'); return true;
 }
 function copyInvite() {
-  const existing = document.querySelector('.invite-modal-bg');
-  if (existing) { existing.querySelector('#inviteUrl')?.focus(); return; }
-  const opener = document.activeElement;
-  const url = roomUrl();
-  const wrap = document.createElement('div'); wrap.className = 'modal-bg invite-modal-bg';
-  wrap.innerHTML = `<section class="modal invite-modal" role="dialog" aria-modal="true" aria-labelledby="inviteTitle">
-    <header><div><h3 id="inviteTitle">Пригласить в комнату</h3></div><button id="closeInvite" aria-label="Закрыть"><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M3,3l10,10M13,3L3,13></path></svg></button></header>
-    <div class="invite-room-card">
-      <div class="invite-room-icon">${roomTile({id:state.roomId,title:state.roomTitle,emblem:state.roomEmblem},{size:'m',lock:state.roomProtected})}</div>
-      <div><b>${esc(state.roomTitle || state.roomId)}</b><small>${state.roomProtected ? 'Для обычной ссылки нужен пароль' : 'Можно открыть в браузере'}</small></div>
-    </div>
-    <label class="invite-link-field"><span>Ссылка-приглашение</span><div><input id="inviteUrl" readonly value="${esc(url)}"><button id="copyInviteLink">Копировать</button></div></label>
-    ${state.selfId===state.roomOwnerId?`<details class="invite-expiring"><summary>${icon('clock')}<span>Ссылка со сроком действия</span></summary><div class="invite-expiring-body"><div class="invite-choice" role="group" aria-label="Срок"><button type="button" data-inv-hours="1">1 час</button><button type="button" data-inv-hours="24" aria-pressed="true">1 день</button><button type="button" data-inv-hours="168">7 дней</button></div><div class="invite-choice" role="group" aria-label="Сколько раз"><button type="button" data-inv-uses="1">1 вход</button><button type="button" data-inv-uses="10">10 входов</button><button type="button" data-inv-uses="0" aria-pressed="true">без лимита</button></div><button type="button" class="secondary-button" id="makeExpiringInvite">Создать ссылку</button><small>${state.roomProtected ? 'По такой ссылке войдут без пароля — пока она действует.' : 'Когда срок выйдет, ссылка перестанет открывать комнату.'}</small><label class="invite-link-field" hidden><div><input id="expiringInviteUrl" aria-label="Временная ссылка" readonly><button type="button" id="copyExpiringInvite">Копировать</button></div></label></div></details>`:''}
-    ${state.roomProtected ? `<div class="invite-password-note">${icon('shield')}<div><b>Пароль не вставлен в ссылку</b><span>Отправь пароль другу отдельно. Так безопаснее.</span></div></div>` : ''}
-    <div class="invite-actions"><button id="shareInvite" ${navigator.share?'':'hidden'} class="primary invite-share">${icon('share')}<span>${navigator.share ? 'Поделиться' : 'Скопировать ссылку'}</span></button><button id="doneInvite" class="secondary-button">Готово</button></div>
-    <div id="inviteResult" role="status"></div>
-  </section>`;
-  document.body.appendChild(wrap);
-  let onKey = null;
-  const close = () => { if (onKey) document.removeEventListener('keydown', onKey); wrap.remove(); opener?.focus({preventScroll:true}); };
-  const result = wrap.querySelector('#inviteResult');
-  const copyField = async field => {
-    const ok=await copyText(field.value);
-    result.textContent = ok ? 'Ссылка скопирована' : 'Буфер обмена недоступен. Скопируй ссылку вручную.';
-    if (!ok) { field.focus(); field.select(); }
-    return ok;
-  };
-  wrap.addEventListener('mousedown', e => { if (e.target === wrap) close(); });
-  wrap.querySelector('#closeInvite')?.addEventListener('click', close);
-  wrap.querySelector('#doneInvite')?.addEventListener('click', close);
-  wrap.querySelector('#inviteUrl')?.addEventListener('click', e => e.currentTarget.select());
-  wrap.querySelector('#copyInviteLink')?.addEventListener('click', async e => {
-    const button = e.currentTarget;
-    if (!await copyField(wrap.querySelector('#inviteUrl'))) return;
-    button.textContent='Скопировано';
-    setTimeout(()=>{ if(button.isConnected) button.textContent='Копировать'; }, 1300);
+  return inviteSheet({
+    state,auth,api,copyText,shareInvite,bindDialog,restoreFocus,
+    url:roomUrl(),base:linkOrigin(location.origin,preferredOrigin)
   });
-  wrap.querySelector('#shareInvite')?.addEventListener('click', shareInvite);
-  // Expiring link: 1 hour / 1 day / 7 days, 1 / 10 / unlimited uses (server.mjs /api/invite/create).
-  wrap.querySelectorAll('.invite-choice').forEach(group => group.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; group.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }));
-  wrap.querySelector('#makeExpiringInvite')?.addEventListener('click', async e => {
-    const hours = Number(wrap.querySelector('[data-inv-hours][aria-pressed=true]')?.dataset.invHours || 24), uses = Number(wrap.querySelector('[data-inv-uses][aria-pressed=true]')?.dataset.invUses || 0);
-    const submit=e.currentTarget;
-    submit.disabled=true; result.textContent='Создаём ссылку…';
-    try {
-      const made = await api('/api/invite/create', {...auth(), hours, uses});
-      const link = new URL(made.path, linkOrigin(location.origin,preferredOrigin)).href, field = wrap.querySelector('#expiringInviteUrl');
-      if(!wrap.isConnected)return;
-      field.value = link; field.closest('label').hidden = false;
-      if(!await copyField(field))return;
-      result.textContent=`Ссылка скопирована · действует до ${new Date(made.expiresAt).toLocaleString('ru-RU', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'})}`;
-    } catch (error) { result.textContent = error.message || 'Не удалось создать приглашение. Попробуй ещё раз.'; } finally { submit.disabled = false; }
-  });
-  wrap.querySelector('#copyExpiringInvite')?.addEventListener('click', () => copyField(wrap.querySelector('#expiringInviteUrl')));
-  onKey = e => { if (e.key === 'Escape') close(); };
-  document.addEventListener('keydown', onKey);
 }
 function handleRecoveryNeedsPassword() {
   cleanupAll();
@@ -6009,15 +5996,10 @@ async function saveRoomTitle(input, button) {
   if (state.selfId !== state.roomOwnerId) return;
   const title = String(input?.value || '').normalize('NFKC').replace(/[<>\u0000-\u001F]/g,'').replace(/\s+/g,' ').trim().slice(0,48);
   if (!title) { showToast('Название не может быть пустым', 'warn'); return; }
-  if (button) button.disabled = true;
-  try {
-    const result = await api('/api/room/options', {...auth(), title});
-    applyRoomMeta(result.room);
+  return changeRoom({title},'Название комнаты обновлено',{button,success:room=>{
+    if(input)input.value=room.title;
     refreshRoomIdentityUi();
-    showToast('Название комнаты обновлено', 'good');
-  } catch (error) {
-    showToast(error.message || 'Не удалось переименовать комнату', 'warn');
-  } finally { if (button) button.disabled = false; }
+  }});
 }
 function refreshRoomIdentityUi() {
   const title = document.querySelector('.room-title-wrap h2');
@@ -6047,52 +6029,45 @@ function refreshRoomStyleControls(root = document) {
 }
 async function saveRoomStyle(patch, root = document) {
   if (state.selfId !== state.roomOwnerId) return;
-  const payload = {...auth()};
+  const payload = {};
   if (patch.emblem) payload.emblem = normalizeRoomMark(patch.emblem);
   if (patch.mood) payload.mood = safeChoice(patch.mood, ROOM_MOODS, state.roomMood || 'aurora');
-  try {
-    const result = await api('/api/room/options', payload);
-    applyRoomMeta(result.room);
-    refreshRoomIdentityUi();
-    refreshRoomStyleControls(root);
-    showToast('Образ комнаты обновлён', 'good');
-  } catch (error) { showToast(error.message || 'Не удалось изменить оформление комнаты', 'warn'); }
+  return changeRoom(payload,'Образ комнаты обновлён',{success:()=>{
+    refreshRoomIdentityUi();refreshRoomStyleControls(root);
+  }});
 }
-
-async function saveRoomSoundboardPolicy(value) {
-  if (state.selfId !== state.roomOwnerId) return;
-  const policy = value === 'owner' ? 'owner' : 'everyone';
-  try {
-    const result = await api('/api/room/options', {...auth(), soundboardPolicy: policy});
-    applyRoomMeta(result.room); refreshQuickSoundDock(); showToast(policy==='owner'?'Саундборд оставлен хозяину':'Саундборд открыт для всех','good');
-  } catch (error) { showToast(error.message || 'Не удалось изменить правила саундборда','warn'); }
+function saveRoomSoundboardPolicy(value) {
+  const policy=value==='owner'?'owner':'everyone';
+  const button=document.getElementById('roomSoundboardPolicy');
+  return changeRoom({soundboardPolicy:policy},policy==='owner'?'Звуки доступны только хозяину':'Звуки доступны всем',
+    {button,success:refreshQuickSoundDock,rollback:()=>{if(button)button.value=state.roomSoundboardPolicy;}});
 }
-
-async function toggleRoomAccess() {
-  if (state.selfId !== state.roomOwnerId) return;
-  const desired = !state.roomClosed;
-  try {
-    const result = await api('/api/room/options', {...auth(), closed: desired});
-    applyRoomMeta(result.room);
-    refreshRoomAccessUi();
-    showToast(desired ? 'Вход в комнату закрыт' : 'Вход в комнату открыт', desired ? 'warn' : 'good', {key:'room-access',duration:2600});
-  } catch (error) {
-    showToast(error.message || 'Не удалось изменить доступ', 'warn');
-  }
+function toggleRoomAccess() {
+  const desired=!state.roomClosed;
+  return changeRoom({closed:desired},desired?'Вход в комнату закрыт':'Вход в комнату открыт',{
+    button:document.getElementById('roomAccess'),tone:desired?'warn':'good',notice:{key:'room-access',duration:2600},
+    success:refreshRoomAccessUi
+  });
 }
 
 function openKickConfirm(peerId) {
   if (state.selfId !== state.roomOwnerId) return;
   const peer = participant(peerId);
   if (!peer || peerId === state.selfId) return;
-  const existing = document.querySelector('.kick-modal-bg');
-  if (existing) existing.remove();
+  document.querySelector('.kick-modal-bg')?.remove();
+  const session=state.selfId;
   const wrap = document.createElement('div');
   wrap.className = 'modal-bg kick-modal-bg';
-  wrap.innerHTML = `<section class="modal kick-modal" role="dialog" aria-modal="true" aria-label="Удаление участника из комнаты">
-    <header><div><span>УПРАВЛЕНИЕ КОМНАТОЙ</span><h3>Убрать ${esc(peer.name)}?</h3><p>Соединение этого участника будет закрыто. Позже он сможет войти снова, если комната открыта и знает пароль.</p></div><button id="closeKick" aria-label="Закрыть"><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M3,3l10,10M13,3L3,13></path></svg></button></header>
-    <div class="kick-person">${avatarMarkup(peer, 'kick-avatar')}<div><b>${esc(peer.name)}</b><span>Участник комнаты</span></div></div>
-    <div class="kick-actions"><button id="cancelKick" class="secondary-button">Отмена</button><button id="confirmKick" class="danger-action">${icon('userx')}<span>Убрать из комнаты</span></button></div>
+  wrap.innerHTML = `<section class="modal kick-modal feature-modal" role="alertdialog" aria-modal="true" aria-labelledby="vnKickTitle" aria-describedby="vnKickNotice">
+    <header><div><h3 id="vnKickTitle">Отключить участника?</h3></div>
+      <button id="closeKick" data-feature-close type="button" aria-label="Закрыть">${icon('close')}</button></header>
+    <div class="vn-kick-person">${avatarMarkup(peer, 'kick-avatar')}<div>
+      <b dir="auto">${esc(peer.name)}</b><span>${esc(state.roomTitle||state.roomId)}</span>
+    </div></div>
+    <p id="vnKickNotice">Участник покинет голосовой канал. Сможет вернуться, если вход в комнату открыт${state.roomProtected?' и у него есть пароль или приглашение':''}.</p>
+    <p role="alert" data-kick-failure hidden></p>
+    <div class="vn-kick-actions"><button type="button" id="cancelKick">Отмена</button>
+      <button type="button" id="confirmKick">${icon('userx')}<span>Отключить</span></button></div>
   </section>`;
   document.body.appendChild(wrap);
   const previousFocus=document.activeElement;
@@ -6100,18 +6075,25 @@ function openKickConfirm(peerId) {
   bindDialog(wrap,close,wrap.querySelector('#cancelKick'));
   wrap.querySelector('#closeKick')?.addEventListener('click', close);
   wrap.querySelector('#cancelKick')?.addEventListener('click', close);
-  wrap.querySelector('#confirmKick')?.addEventListener('click', async e => {
-    const button = e.currentTarget;
-    button.disabled = true;
-    try {
-      await api('/api/admin/kick', {...auth(), targetId: peerId});
-      showToast(`${peer.name} отключён от комнаты`, 'neutral');
-      close();
-    } catch (error) {
-      button.disabled = false;
-      showToast(error.message || 'Не удалось убрать участника', 'warn');
+  wrap.querySelector('#confirmKick').onclick=async event=>{
+    const button=event.currentTarget;
+    if(button.disabled||session!==state.selfId||session!==state.roomOwnerId||!participant(peerId))return close();
+    const failure=wrap.querySelector('[data-kick-failure]');
+    failure.hidden=true;
+    button.disabled=true;
+    button.setAttribute('aria-busy','true');
+    try{
+      await api('/api/admin/kick', {...auth(),targetId:peerId},{signal:AbortSignal.timeout(8500)});
+      if(state.selfId!==session)return;
+      showToast(`${peer.name} отключён от комнаты`,'neutral');
+      if(wrap.isConnected)close();
+    }catch(error){
+      button.disabled=false;button.removeAttribute('aria-busy');
+      if(!wrap.isConnected||session!==state.selfId)return;
+      failure.textContent=error.message||'Не удалось отключить участника.';
+      failure.hidden=false;
     }
-  });
+  };
 }
 
 function handleRoomDeleted(data) {
@@ -6125,6 +6107,7 @@ function handleRoomDeleted(data) {
 }
 function handleKicked(message) {
   cleanupAll();
+  state.roomPassword=state.inviteToken=state.linkInvite=state.linkDraft='';
   clearStoredSession();
   history.pushState({}, '', '/');
   document.title = 'VEYNELO';
@@ -6198,6 +6181,7 @@ async function leaveRoom() {
   playUiTone('disconnected');
   void releaseJoinSession(state.selfId, state.token);
   clearStoredSession();
+  state.roomPassword=state.inviteToken=state.linkInvite=state.linkDraft='';
   cleanupAll(); history.pushState({}, '', '/'); document.title = 'VEYNELO';
   state.phase='lobby'; state.error=''; state.roomJoinedAt=0; state.selfId=''; state.token=''; state.eventToken=''; state.roomOwnerId=''; state.roomClosed=false; state.roomSoundboardPolicy='everyone'; state.roomProtected=false; state.signalingOnline=false; state.signalingHadError=false; state.chatMessages=[]; state.chatOpen=false; state.chatUnread=0; state.chatNewBelow=0; state.chatDraft=''; state.chatReplyTo=null; state.chatEditingId=''; state.chatDraftBeforeEdit=''; state.chatTypers.clear(); state.participants.clear(); clearSignalingRecovery(); renderLobby();
 }
@@ -6217,6 +6201,8 @@ function cleanupMedia({keepMicrophone = false} = {}) {
   state.stream?.getTracks().forEach(t => t.stop()); state.stream = null;
 }
 function cleanupAll({keepMicrophone = false} = {}) {
+  document.querySelector('#closeInvite')?.click();
+  document.querySelector('#cancelKick')?.click();
   spunRoulettes.clear();
   resetHolds();
   state.voiceSoloId = '';

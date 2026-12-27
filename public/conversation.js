@@ -201,7 +201,7 @@ export function bindDialog(wrap, close, initial) {
 }
 
 export function createParticipantInspector({
-  state,avatarMarkup,activityMarkup,setVolume,toggleMute,toggleSolo,kick,openProfile,syncLevels
+  state,avatarMarkup,activityMarkup,setVolume,toggleMute,toggleSolo,kick,grant,openProfile,syncLevels
 }) {
   let wrap=null,peerId='',trigger=null,view=null,previous=null;
   function close(restore=true) {
@@ -270,6 +270,8 @@ export function createParticipantInspector({
     const solo=state.voiceSoloId===peerId;
     flag(view.solo,solo,solo?'Слушать всех':'Только этот голос');
     view.kick.hidden=state.selfId!==state.roomOwnerId;
+    view.grant.hidden=view.kick.hidden||!grant||!state.roomListenOnly;
+    if(!view.grant.hidden)text(view.grant.querySelector('span'),peer.canSpeak===false?'Дать слово':'Вернуть в слушатели');
     view.profile.hidden=!peer.member||!openProfile;
     update(peerId);
   }
@@ -305,13 +307,14 @@ export function createParticipantInspector({
           <div><dt>Потери</dt><dd data-loss></dd></div>
         </dl>
       </section>
+      <button data-inspector-grant type="button" hidden>${symbol('mic')}<span></span></button>
       <button data-inspector-kick type="button" hidden>${symbol('userx')}Убрать из комнаты</button>
     </section>`;
     const $=s=>wrap.querySelector(s),part=s=>$('[data-inspector-'+s+']');
     view={
       role:$('[data-role]'),photo:part('avatar'),name:part('name'),activity:part('activity'),profile:part('profile'),
       status:part('status'),range:$('#participantVolume'),value:$('output'),mute:part('mute'),reset:part('reset'),
-      solo:part('solo'),kick:part('kick'),route:$('[data-route]'),rtt:$('[data-rtt]'),jitter:$('[data-jitter]'),loss:$('[data-loss]')
+      solo:part('solo'),kick:part('kick'),grant:part('grant'),route:$('[data-route]'),rtt:$('[data-rtt]'),jitter:$('[data-jitter]'),loss:$('[data-loss]')
     };
     document.body.append(wrap);
     $('.inspector-close').onclick=()=>close();
@@ -319,6 +322,11 @@ export function createParticipantInspector({
     view.range.ondblclick=view.reset.onclick=()=>setVolume(peerId,100);
     view.solo.onclick=()=>toggleSolo(peerId);
     view.mute.onclick=()=>toggleMute(peerId);
+    view.grant.onclick=async event=>{
+      const el=event.currentTarget;el.disabled=true;
+      try{await grant(peerId,state.participants.get(peerId)?.canSpeak===false);}
+      finally{el.disabled=false;}
+    };
     view.kick.onclick=()=>{const id=peerId;close();kick(id);};
     view.profile.onclick=()=>{
       const member=state.participants.get(peerId)?.member;
