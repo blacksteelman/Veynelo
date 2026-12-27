@@ -15,7 +15,9 @@ import {groupNavigation} from './next/home.js';
 import {linkifyHtml, formatChatHtml, plainChatText, youtubeCardMarkup} from './chat-links.js';
 import {sendsNow, storedEnterMode} from './enter-send.js';
 import {reactionsMarkup, mentionedIds, highlightMentions, attachMentionPicker, attachSwipeReply} from './chat-extras.js';
-import {openEmojiPicker} from './emoji-picker.js';
+import {POLL_KEYS,parsePoll,pollMarkup,openPollComposer} from './chat-polls.js';
+import {actionSender} from './next/action-message.js';
+import {openEmojiPicker,insertEmoji} from './emoji-picker.js';
 import {richChatHtml, worthPreview, bindCodeCopy, copyText} from './chat-rich.js';
 import {createAttachTray, filesMarkup, bindGallery, previewSlot, fillPreviews, fileLimits} from './chat-files.js?v=17.0.41';
 
@@ -39,7 +41,7 @@ async function memberIdOf(key) {
 const dayLabel=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric'});
 const timeOf = at => { const d = new Date(at), now = new Date(); const t = d.toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'}); return d.toDateString() === now.toDateString() ? t : `${d.toLocaleDateString('ru-RU', {day: 'numeric', month: 'short'})} ${t}`; };
 
-export function createChannels({getName, icon, toast = () => {}, tone = () => {}, joinRoom = () => {}, notify = () => {}}) {
+export function createChannels({getName, getLocalFace=()=>"", icon, toast = () => {}, tone = () => {}, joinRoom = () => {}, notify = () => {}}) {
   const key = memberKey(); let me = '';
   memberIdOf(key).then(id => { me = id; paint(); if (sheet) renderList(); }).catch(() => {});
   // conv: {kind:'channel'|'dm', id, title, subtitle}
@@ -328,11 +330,13 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
   const inline = escaped => formatChatHtml(linkifyHtml(highlightMentions(escaped, [...people(), {id: me, name: getName()}], me, escHtml)));
   function messageMarkup(m, prev, replies = 0, lastOwnRead = '', format = inline) {
     const sender=m.accountId;
-    const face=portrait(m.name,photos.get(sender)||'', '',32);
+    const face=portrait(m.name,photos.get(sender)||(!sender&&m.peerId===me?getLocalFace():''), '',32);
     const author=accountId&&(sender||m.peerId)?`<button type="button" data-act="profile" aria-label="Профиль ${escHtml(m.name)}">${face}</button>`:face;
     const own = mine(m), cont = prev && prev.accountId===m.accountId && prev.peerId === m.peerId && m.at - prev.at < 300000 && !m.replyTo && !m.forwardFrom;
     const callRoom = CALL_RE.exec(m.text || '')?.[1];
+    const poll=parsePoll(m.text);
     const text = callRoom ? `<div class="channel-call"><span>📞</span><div><b>${own ? 'Ты позвал(а)' : 'Звонок'}</b><small>Комната ${escHtml(callRoom)}</small></div><button type="button" data-call-room="${escHtml(callRoom)}">Присоединиться</button></div>`
+      : poll?pollMarkup(m,poll,me,escHtml,false)
       : m.text ? `<div class="chat-rich">${richChatHtml(m.text, format)}</div>${youtubeCardMarkup(m.text, escHtml)}${previewSlot(m.text)}` : '';
     const url = safeImageUrl(m.image?.url);
     const img = url ? `<a class="channel-image" href="${escHtml(url)}" target="_blank" rel="noopener noreferrer" style="--ratio:${(m.image.w / m.image.h).toFixed(3)}"><img src="${escHtml(url)}" alt="" loading="lazy" decoding="async"></a>` : '';
@@ -343,7 +347,7 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
         <button type="button" data-act="reply" aria-label="Ответить" title="Ответить">${icon('reply')}</button><button type="button" data-act="react" aria-label="Реакция" title="Реакция">${icon('smile')}</button>
         ${own ? `${callRoom ? '' : `<button type="button" data-act="edit" aria-label="Изменить" title="Изменить">${icon('edit')}</button>`}<button type="button" data-act="delete" aria-label="Удалить" title="Удалить">${icon('trash')}</button>` : ''}
         ${callRoom ? '' : `<button type="button" data-act="more" aria-label="Ещё: переслать, закрепить, сохранить, ссылка" title="Ещё" aria-haspopup="menu">${icon('more')}</button>`}</span></header>
-        ${thread ? '' : reply}${forwarded}${text}${img}${filesMarkup(m.files, icon)}${reactionsMarkup(m, me, escHtml)}${replies && !thread ? `<button type="button" class="channel-thread-link" data-thread="${escHtml(m.id)}">${icon('reply')}${replies} ${plural(replies)}</button>` : ''}${lastOwnRead === m.id ? '<small class="chat-read-mark">Прочитано</small>' : ''}</div></article>`;
+        ${thread ? '' : reply}${forwarded}${text}${img}${filesMarkup(m.files, icon)}${reactionsMarkup(poll?{...m,reactions:(m.reactions||[]).filter(r=>!POLL_KEYS.includes(r.emoji))}:m, me, escHtml)}${replies && !thread ? `<button type="button" class="channel-thread-link" data-thread="${escHtml(m.id)}">${icon('reply')}${replies} ${plural(replies)}</button>` : ''}${lastOwnRead === m.id ? '<small class="chat-read-mark">Прочитано</small>' : ''}</div></article>`;
   }
   function renderList({stick = false, keepTop = false} = {}) {
     const box = sheet?.querySelector('.channel-list'); if (!box) return;
@@ -546,7 +550,7 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
     const sending = isSending();
     sheet.querySelector('textarea').disabled = sending;
     sheet.querySelector('.channel-send').disabled = sending;
-    sheet.querySelectorAll('[data-attach],[data-emoji]').forEach(b => b.disabled = sending);
+    sheet.querySelectorAll('.channel-tools [data-attach],.channel-tools [data-emoji],.channel-tools [data-channel-poll]').forEach(b => b.disabled = sending);
     const failure = failures.get(convKey(conv));
     const status = sheet.querySelector('[data-send-state]');
     status.hidden = !sending && !failure;
@@ -621,7 +625,7 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
       <div class="channel-preview" hidden></div>
       <div class="channel-attachments" hidden></div>
       <form class="channel-composer"><textarea rows="1" maxlength="1000" aria-label="Текст сообщения" placeholder="Сообщение в канал"></textarea>
-        <div class="channel-tools"><button type="button" data-attach aria-label="Прикрепить файлы" title="Прикрепить файлы — можно несколько, можно перетащить в окно">${icon('image')}</button><button type="button" data-emoji aria-label="Эмодзи">${icon('smile')}</button><button type="button" data-preview hidden aria-pressed="false" title="Посмотреть, как сообщение будет выглядеть">Предпросмотр</button><input type="file" multiple hidden>
+        <div class="channel-tools"><button type="button" data-attach aria-label="Прикрепить файлы" title="Прикрепить файлы — можно несколько, можно перетащить в окно">${icon('image')}</button><button type="button" data-channel-poll aria-label="Создать опрос" title="Опрос">${icon('chart')}</button><button type="button" data-emoji aria-label="Эмодзи">${icon('smile')}</button><button type="button" data-preview hidden aria-pressed="false" title="Посмотреть, как сообщение будет выглядеть">Предпросмотр</button><input type="file" multiple hidden>
         <button type="submit" class="channel-send" aria-label="Отправить">${icon('send')}</button></div></form>
       <div class="channel-drop" hidden><b>Отпусти, чтобы прикрепить</b></div>`;
     document.body.append(sheet);
@@ -761,12 +765,23 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
     sheet.addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
     sheet.addEventListener('dragleave', e => { if (!hasFiles(e)) return; depth = Math.max(0, depth - 1); if (!depth) drop.hidden = true; });
     sheet.addEventListener('drop', e => { if (!hasFiles(e)) return; e.preventDefault(); e.stopPropagation(); depth = 0; drop.hidden = true; tray.add([...e.dataTransfer.files]); input.focus(); });
-    const emoji = sheet.querySelector('[data-emoji]');
-    emoji.onclick = () => openEmojiPicker(emoji, {title: 'Эмодзи в сообщение', keepOpen: true, avoid: form, onPick: em => {
-      if (isSending() || !input.isConnected) return;
-      const s = input.selectionStart ?? input.value.length, en = input.selectionEnd ?? s; input.value = (input.value.slice(0, s) + em + input.value.slice(en)).slice(0, 1000);
-      const pos = s + em.length; input.setSelectionRange(pos, pos); autosize(input); saveDraft();
-    }});
+    const emoji=form.querySelector('[data-emoji]');
+    emoji.onclick=()=>openEmojiPicker(emoji,{title:'Эмодзи в сообщение',keepOpen:true,avoid:form,
+      onPick:em=>insertEmoji(input,em)});
+    const poll=form.querySelector('[data-channel-poll]');
+    poll.onclick=()=>{
+      if(!conv||isSending())return;
+      const current=conv,target=pathOf(current),topic=thread||'';
+      openPollComposer(poll,actionSender({
+        current:()=>current===conv && (thread||'')===topic,
+        owner:m=>m.peerId===me,
+        history:()=>messages,
+        snapshot:()=>getJson(target+'/messages',{signal:AbortSignal.timeout(6000)}),
+        replyToId:topic,
+        send:(body,signal)=>call(target+'/send',body,{signal}),
+        commit:ack=>arrive(ack,true)
+      }));
+    };
     box.addEventListener('scroll', () => {
       const wasBelow = newBelow;
       updateJump();

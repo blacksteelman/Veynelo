@@ -28,7 +28,8 @@ import {registerProfileMusic} from './profile-music.js';
 import {createVoiceActivityDetector,visibleVoiceState} from './voice-activity.js';
 import {animateArrival,motionAllowed,installExitMotion} from './motion.js';
 import {installShortcutHints,bindDropZone,installDialogKeys} from './ui-hints.js';
-import {openEmojiPicker,isEmoji} from './emoji-picker.js';
+import {actionSender} from './next/action-message.js';
+import {openEmojiPicker,isEmoji,insertEmoji} from './emoji-picker.js';
 import {POLL_KEYS,parsePoll,pollMarkup,openPollComposer} from './chat-polls.js';
 import {prepareChatImage,chatImageMarkup,openImageViewer} from './chat-media.js';
 import {createWatchTogether} from './watch-together.js';
@@ -42,7 +43,7 @@ import {createSchedule} from './schedule.js';
 import {loadKeymap,actionForKey,keyLabel,openKeymapDialog,mountKeymapEditor,KEY_ACTIONS} from './keymap.js';
 import {createNotifyCenter} from './notify-center.js';
 import {maybeShowWhatsNew, showWhatsNew} from './whats-new.js';
-import {parseRoulette,rouletteMarkup,spinRoulette,openRouletteComposer,chatCommand} from './chat-roulette.js';
+import {rouletteText,parseRoulette,rouletteMarkup,spinRoulette,openRouletteComposer,chatCommand} from './chat-roulette.js';
 import {icon} from './next/icons.js';
 import {welcomeStep} from './next/welcome.js';
 import {homeHeader,homeNav,homeIntro,serverLabel,placeUtilities} from './next/home.js';
@@ -339,7 +340,7 @@ if (window.voxoraDesktop?.ownFrame) {
   setTimeout(syncFrame, 300);
 }
 document.documentElement.style.setProperty('--vx-version', JSON.stringify(`VEYNELO ${CLIENT_VERSION}`)); // printed in a corner by themes that show a build number («Олива»)
-const channelsUi = createChannels({getName: () => state.name.trim(), icon, toast: (message, kind) => showToast(message, kind), tone: kind => playUiTone(kind), joinRoom: (roomId, title, options) => joinRoomById(roomId, title, options), notify: payload => callDesktop('notify', payload)});
+const channelsUi = createChannels({getName: () => state.name.trim(),getLocalFace:()=>localProfile().avatarData, icon, toast: (message, kind) => showToast(message, kind), tone: kind => playUiTone(kind), joinRoom: (roomId, title, options) => joinRoomById(roomId, title, options), notify: payload => callDesktop('notify', payload)});
 // The room chat is one more place for «переслать», the search over everything and links to messages.
 channelsUi.setRoom({get id() { return state.roomId; }, get title() { return state.roomTitle || state.roomId; }, active: () => state.phase === 'room' && Boolean(state.roomId), messages: () => state.chatMessages,
   send: payload => api('/api/chat/send', {...auth(), ...payload}),
@@ -966,6 +967,9 @@ async function pushProfile({signal} = {}) {
 }
 function refreshPeerProfileUi(peerId) {
   if (state.phase !== 'room') return;
+  for(const button of document.querySelectorAll('[data-chat-person]')){
+    if(button.dataset.chatPerson===peerId)updateMessageFace(button);
+  }
   const p = participant(peerId);
   if (!p) return;
   const safe = CSS.escape(String(peerId || ''));
@@ -2439,7 +2443,7 @@ function chatMessageMarkup(message,index) {
   const author = participant(message.peerId);
   const stamp = JSON.stringify([prev?.id,state.chatUnreadFrom === message.id,state.selfId,state.roomOwnerId,
     state.chatReactPicker === message.id,chatSearch.query,channelsUi.isSaved(message.id),state.chatPinnedId === message.id,
-    author?.profile?.accent,state.uiAccent,author?.member && friendsUi.isBlockedMember(author.member),
+    Boolean(author),author?.profile?.accent,state.uiAccent,author?.member && friendsUi.isBlockedMember(author.member),
     message.text.includes('@') ? Array.from(state.participants.values(),p => [p.id,p.name]) : null,
     spunRoulettes.has(message.id)]);
   const cached = roomMarkup.get(message);
@@ -2455,14 +2459,18 @@ function renderChatMessage(message,prev) {
   const canDelete = own || state.selfId === state.roomOwnerId;
   const reply = message.replyTo?.id && message.replyTo.text ? `<button type="button" class="vox-chat-reply-ref" data-chat-jump-message="${esc(message.replyTo.id)}"><b>${esc(message.replyTo.name)}</b><span>${esc(plainChatText(message.replyTo.text)).replace(/\n/g,' ')}</span></button>` : '';
   // The author's name carries their voice light, the same colour as on the field.
-  const who = effectiveAccent(participant(message.peerId)?.profile?.accent || (own ? state.uiAccent : ''), message.name);
+  const person=participant(message.peerId);
+  const who = effectiveAccent(person?.profile?.accent || (own ? state.uiAccent : ''), message.name);
   const mentionsMe = !own && mentionedIds(message.text, state.participants.values()).includes(state.selfId);
   // One to three emoji and nothing else: shown large, like a sticker.
   const jumbo = jumboEmoji(message.text), poll = parsePoll(message.text), roulette = !poll && parseRoulette(message.text);
   const divider = state.chatUnreadFrom === message.id ? '<div class="chat-unread-divider" role="separator"><span>Новые сообщения</span></div>' : '';
   // Several messages in a row from one person within five minutes read as one group (no repeated avatar and name).
   const cont = Boolean(prev && !divider && !message.replyTo?.id && prev.peerId === message.peerId && message.at - prev.at < 300000);
-  return `<article class="vox-chat-message ${own?'own':''} ${cont?'is-cont':''} ${mentionsMe?'mentions-me':''} ${jumbo?'is-jumbo':''}" data-chat-message="${esc(message.id)}" style="--who:rgb(var(--voice-${who}))">${divider}<div class="vox-chat-avatar">${cont?`<time class="vox-chat-cont-time">${esc(chatTime(message.at))}</time>`:portrait(message.name)}</div><div class="vox-chat-bubble"><header><b>${highlightText(message.name,chatSearch.query,esc)}${own?' · ты':''}</b><time>${esc(chatTime(message.at))}</time>${message.editedAt?'<em>изменено</em>':''}<span class="vox-chat-actions"><button type="button" data-chat-reply="${esc(message.id)}" aria-label="Ответить на сообщение">${icon('reply')}</button><button type="button" data-chat-react-open="${esc(message.id)}" aria-label="Реакция на сообщение" aria-expanded="${state.chatReactPicker===message.id}">${icon('smile')}</button><button type="button" data-chat-copy="${esc(message.id)}" aria-label="Копировать сообщение">${icon('copy')}</button><button type="button" data-chat-forward="${esc(message.id)}" aria-label="Переслать сообщение" title="Переслать в канал или в личку">${icon('forward')}</button><button type="button" data-chat-save="${esc(message.id)}" aria-label="${channelsUi.isSaved(message.id)?'Убрать из сохранённого':'Сохранить себе'}" aria-pressed="${channelsUi.isSaved(message.id)}" title="${channelsUi.isSaved(message.id)?'Убрать из сохранённого':'Сохранить себе'}">${icon('bookmark')}</button>${state.selfId===state.roomOwnerId?`<button type="button" data-chat-pin="${esc(message.id)}" aria-label="${state.chatPinnedId===message.id?'Открепить':'Закрепить'} сообщение" title="${state.chatPinnedId===message.id?'Открепить':'Закрепить'}">${icon('pin')}</button>`:''}${own?`<button type="button" data-chat-edit="${esc(message.id)}" aria-label="Редактировать сообщение">${icon('edit')}</button>`:''}${canDelete?`<button type="button" data-chat-delete="${esc(message.id)}" aria-label="Удалить сообщение">${icon('trash')}</button>`:''}</span></header>${reply}${message.forwardFrom?`<div class="chat-forwarded">${icon('forward')}<span>Переслано от <b>${esc(message.forwardFrom)}</b></span></div>`:''}${roulette?rouletteMarkup(message,roulette,esc,!spunRoulettes.has(message.id)&&Date.now()-message.at<9000):poll?pollMarkup(message,poll,state.selfId,esc):message.text?`<div class="chat-rich">${richChatHtml(message.text,roomChatInline)}</div>${youtubeCardMarkup(message.text,esc)}${previewSlot(message.text)}`:''}${chatImageMarkup(message,esc)}${filesMarkup(message.files,icon)}${reactionsMarkup(poll?{...message,reactions:(message.reactions||[]).filter(x=>!POLL_KEYS.includes(x.emoji))}:message,state.selfId,esc)}${state.chatReactPicker===message.id?reactionPickerMarkup(message.id,esc):''}</div></article>`;
+  const picture=cont?'':portrait(message.name);
+  const speaker=person&&!cont?`<button type="button" data-chat-person="${esc(message.peerId)}"
+    aria-label="Профиль ${esc(message.name)}">${picture}</button>`:picture;
+  return `<article class="vox-chat-message ${own?'own':''} ${cont?'is-cont':''} ${mentionsMe?'mentions-me':''} ${jumbo?'is-jumbo':''}" data-chat-message="${esc(message.id)}" style="--who:rgb(var(--voice-${who}))">${divider}<div class="vox-chat-avatar">${cont?`<time class="vox-chat-cont-time">${esc(chatTime(message.at))}</time>`:speaker}</div><div class="vox-chat-bubble"><header><b>${highlightText(message.name,chatSearch.query,esc)}${own?' · ты':''}</b><time>${esc(chatTime(message.at))}</time>${message.editedAt?'<em>изменено</em>':''}<span class="vox-chat-actions"><button type="button" data-chat-reply="${esc(message.id)}" aria-label="Ответить на сообщение">${icon('reply')}</button><button type="button" data-chat-react-open="${esc(message.id)}" aria-label="Реакция на сообщение" aria-expanded="${state.chatReactPicker===message.id}">${icon('smile')}</button><button type="button" data-chat-copy="${esc(message.id)}" aria-label="Копировать сообщение">${icon('copy')}</button><button type="button" data-chat-forward="${esc(message.id)}" aria-label="Переслать сообщение" title="Переслать в канал или в личку">${icon('forward')}</button><button type="button" data-chat-save="${esc(message.id)}" aria-label="${channelsUi.isSaved(message.id)?'Убрать из сохранённого':'Сохранить себе'}" aria-pressed="${channelsUi.isSaved(message.id)}" title="${channelsUi.isSaved(message.id)?'Убрать из сохранённого':'Сохранить себе'}">${icon('bookmark')}</button>${state.selfId===state.roomOwnerId?`<button type="button" data-chat-pin="${esc(message.id)}" aria-label="${state.chatPinnedId===message.id?'Открепить':'Закрепить'} сообщение" title="${state.chatPinnedId===message.id?'Открепить':'Закрепить'}">${icon('pin')}</button>`:''}${own?`<button type="button" data-chat-edit="${esc(message.id)}" aria-label="Редактировать сообщение">${icon('edit')}</button>`:''}${canDelete?`<button type="button" data-chat-delete="${esc(message.id)}" aria-label="Удалить сообщение">${icon('trash')}</button>`:''}</span></header>${reply}${message.forwardFrom?`<div class="chat-forwarded">${icon('forward')}<span>Переслано от <b>${esc(message.forwardFrom)}</b></span></div>`:''}${roulette?rouletteMarkup(message,roulette,esc,!spunRoulettes.has(message.id)&&Date.now()-message.at<9000):poll?pollMarkup(message,poll,state.selfId,esc):message.text?`<div class="chat-rich">${richChatHtml(message.text,roomChatInline)}</div>${youtubeCardMarkup(message.text,esc)}${previewSlot(message.text)}`:''}${chatImageMarkup(message,esc)}${filesMarkup(message.files,icon)}${reactionsMarkup(poll?{...message,reactions:(message.reactions||[]).filter(x=>!POLL_KEYS.includes(x.emoji))}:message,state.selfId,esc)}${state.chatReactPicker===message.id?reactionPickerMarkup(message.id,esc):''}</div></article>`;
 }
 function chatTypingCopy() {
   const active = [...state.chatTypers.values()].filter(item => Date.now() - item.at < 5000).map(item => item.name);
@@ -2493,7 +2501,7 @@ function chatPanelMarkup() {
     <div id="chatPinnedBar"></div>
     <div id="voxChatList" class="vox-chat-list" aria-live="polite">${!state.chatOpen?'':state.chatMessages.length?state.chatMessages.map(chatMessageMarkup).join(''):`<div class="vox-chat-empty"><span>${icon('chat')}</span><b>Нет сообщений</b><p>Напиши первое сообщение в комнате.</p></div>`}</div>
     <button id="chatJumpLatest" class="vox-chat-jump" type="button" ${state.chatNewBelow?'':'hidden'}>${esc(chatNewBelowLabel())} <span><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M8,3v10M4,9l4,4l4,-4></path></svg></span></button><div id="chatTyping" class="vox-chat-typing">${esc(chatTypingCopy())}</div>
-    <div id="chatAttachments" class="room-attachments" hidden></div><form id="chatForm" class="vox-chat-composer has-tools"><div id="chatComposeContext" class="vox-chat-compose-context" ${state.chatReplyTo||state.chatEditingId?'':'hidden'}>${chatComposerContextMarkup()}</div><textarea id="chatComposer" maxlength="1000" rows="1" placeholder="${state.chatEditingId?'Измени сообщение':'Написать в чат…'}" aria-label="Сообщение в чат" aria-describedby="chatSendStatus">${esc(state.chatDraft)}</textarea><button type="button" class="chat-emoji-button" data-chat-attach aria-label="Прикрепить файлы" title="Файлы и картинки — можно несколько, можно перетащить или вставить (Ctrl+V)">${icon('image')}</button><input type="file" multiple data-chat-file hidden><button type="button" class="chat-emoji-button" data-chat-roulette aria-label="Рулетка" title="Рулетка — случайный выбор для всех">${icon('dice')}</button><button type="button" class="chat-emoji-button" data-chat-poll aria-label="Создать опрос" title="Опрос">${icon('poll')}</button><button type="button" class="chat-emoji-button" data-chat-emoji aria-label="Эмодзи" title="Эмодзи">${icon('smile')}</button><button type="submit" aria-label="${state.chatEditingId?'Сохранить изменения':'Отправить сообщение'}" aria-disabled="${Boolean(state.chatSending)}">${state.chatEditingId?icon('edit'):icon('send')}</button><div id="chatSendStatus" class="chat-send-status" role="status"></div><small><span id="chatCounter">${state.chatDraft.length}</span>/1000 · Enter отправляет, Shift+Enter — новая строка</small></form></aside>`;
+    <div id="chatAttachments" class="room-attachments" hidden></div><form id="chatForm" class="vox-chat-composer has-tools"><div id="chatComposeContext" class="vox-chat-compose-context" ${state.chatReplyTo||state.chatEditingId?'':'hidden'}>${chatComposerContextMarkup()}</div><textarea id="chatComposer" maxlength="1000" rows="1" placeholder="${state.chatEditingId?'Измени сообщение':'Написать в чат…'}" aria-label="Сообщение в чат" aria-describedby="chatSendStatus">${esc(state.chatDraft)}</textarea><button type="button" class="chat-emoji-button" data-chat-attach aria-label="Прикрепить файлы" title="Файлы и картинки — можно несколько, можно перетащить или вставить (Ctrl+V)">${icon('image')}</button><input type="file" multiple data-chat-file hidden><button type="button" class="chat-emoji-button" data-chat-roulette aria-label="Рулетка" title="Рулетка — случайный выбор для всех">${icon('dice')}</button><button type="button" class="chat-emoji-button" data-chat-poll aria-label="Создать опрос" title="Опрос">${icon('chart')}</button><button type="button" class="chat-emoji-button" data-chat-emoji aria-label="Эмодзи" title="Эмодзи">${icon('smile')}</button><button type="submit" aria-label="${state.chatEditingId?'Сохранить изменения':'Отправить сообщение'}" aria-disabled="${Boolean(state.chatSending)}">${state.chatEditingId?icon('edit'):icon('send')}</button><div id="chatSendStatus" class="chat-send-status" role="status"></div><small><span id="chatCounter">${state.chatDraft.length}</span>/1000 · Enter отправляет, Shift+Enter — новая строка</small></form></aside>`;
 }
 function refreshChatBadge() {
   document.querySelectorAll('[data-chat-badge]').forEach(badge => {
@@ -2638,7 +2646,40 @@ function jumpToChatMessage(messageId) {
   item.classList.remove('flash'); requestAnimationFrame(() => item.classList.add('flash'));
   setTimeout(() => item.classList.remove('flash'),1200);
 }
+function roomActionSender() {
+  const room=state.roomId,peer=state.selfId;
+  return actionSender({
+    current:()=>state.phase==='room'&&state.roomId===room&&state.selfId===peer,
+    owner:m=>m.peerId===peer,
+    history:()=>state.chatMessages,
+    snapshot:async()=>state.signalingOnline?{messages:state.chatMessages,more:state.chatMessages.length>=150}:null,
+    send:(payload,signal)=>api('/api/chat/send',{...auth(),...payload},{signal}),
+    commit:message=>receiveRoomMessage(normalizeChatMessage(message))
+  });
+}
+function updateMessageFace(button) {
+  const face=button.querySelector('.vn-portrait');
+  if(!face)return;
+  const source=participant(button.dataset.chatPerson)?.profile?.avatarData;
+  const old=face.querySelector('img');
+  if(!source||!validAvatarSource(source,AVATAR_DATA_LIMIT)){old?.remove();return;}
+  if(old?.getAttribute('src')===source)return;
+  const img=document.createElement('img');
+  img.className='vn-portrait-image';img.decoding='async';img.loading='lazy';img.alt='';img.src=source;
+  old?.remove();face.append(img);
+}
 function bindChatActions(root = document) {
+  // Keep large profile data out of the cached markup. Only attach images to
+  // rows we actually mount and identify the author by the live session ID.
+  for(const button of root.querySelectorAll?.('[data-chat-person]')||[]){
+    updateMessageFace(button);
+    button.onclick=()=>{
+      const id=button.dataset.chatPerson;
+      if(id===state.selfId)openAppearance('avatar');
+      else if(participant(id))participantInspector.open(id,button);
+      else showToast('Участник уже вышел из комнаты','neutral');
+    };
+  }
   root.querySelectorAll?.('[data-chat-delete]').forEach(button => button.addEventListener('click', () => deleteChatMessage(button.dataset.chatDelete)));
   root.querySelectorAll?.('[data-chat-copy]').forEach(button => button.addEventListener('click', () => copyChatMessage(button.dataset.chatCopy)));
   const roomPlace = () => ({kind: 'room', id: state.roomId, title: 'Чат комнаты «' + (state.roomTitle || state.roomId) + '»'});
@@ -2655,7 +2696,11 @@ function bindChatActions(root = document) {
     const pool = poll.options.filter(o => !best || (votes.get(o.key) || 0) === best).map(o => o.label);
     const input = document.getElementById('chatComposer'); if (!input) return;
     if (pool.length < 2) { showToast(`Уже есть победитель: ${pool[0]}`, 'good'); return; }
-    input.value = '/рулетка ' + pool.join(', '); sendChatMessage();
+    if(button.disabled)return;
+    button.disabled=true;
+    roomActionSender()(rouletteText(poll.question,pool))
+      .catch(error=>showToast(error.message||'Не удалось отправить результат','warn'))
+      .finally(()=>{button.disabled=false;});
   }));
   root.querySelectorAll?.('[data-chat-image]').forEach(button => button.addEventListener('click', () => openImageViewer(button.dataset.chatImage)));
   root.querySelectorAll?.('[data-chat-reply]').forEach(button => button.addEventListener('click', () => startChatReply(button.dataset.chatReply)));
@@ -2854,7 +2899,10 @@ function startRouletteSpins(list) {
     spinRoulette(el, r, {tick: () => playUiTone('detent-mid'), onDone: () => { playUiTone('game-win'); liveField.burst(message.peerId, '🎉'); rouletteFollowUp(el, r); }});
   });
   // History (or a repaint) never replays a finished spin.
-  state.chatMessages.forEach(m => { if (Date.now() - m.at >= 9000) spunRoulettes.add(m.id); });
+  if(spunRoulettes.size>150){
+    const visible=new Set(state.chatMessages.map(m=>m.id));
+    for(const id of spunRoulettes)if(!visible.has(id))spunRoulettes.delete(id);
+  }
 }
 function rouletteFollowUp(el, r) {
   if (!/кино|фильм|видео|сериал|ютуб|youtube|movie/i.test(r.options[r.winner])) return;
@@ -2905,15 +2953,13 @@ function wireChatPanel(root = document) {
     panel.addEventListener('dragleave', e => { if (!panel.contains(e.relatedTarget)) panel.classList.remove('is-drop'); });
     panel.addEventListener('drop', e => { panel.classList.remove('is-drop'); const picked = [...(e.dataTransfer?.files || [])]; if (picked.length) { e.preventDefault(); addFiles(picked); document.getElementById('chatComposer')?.focus(); } }); }
   const rouletteButton = form?.querySelector('[data-chat-roulette]');
-  rouletteButton?.addEventListener('click', () => openRouletteComposer(rouletteButton, text => { if (!input) return; input.value = text; sendChatMessage(); }));
+  rouletteButton?.addEventListener('click', () => openRouletteComposer(rouletteButton,roomActionSender()));
   const pollButton = form?.querySelector('[data-chat-poll]');
-  pollButton?.addEventListener('click', () => openPollComposer(pollButton, text => { if (!input) return; input.value = text; sendChatMessage(); }));
+  pollButton?.addEventListener('click', () => openPollComposer(pollButton,roomActionSender()));
   const emojiButton = form?.querySelector('[data-chat-emoji]');
-  emojiButton?.addEventListener('click', () => openEmojiPicker(emojiButton, {title:'Эмодзи в сообщение', keepOpen:true, avoid:form, onPick: emoji => {
-    if (!input) return; const start = input.selectionStart ?? input.value.length, end = input.selectionEnd ?? start;
-    input.value = (input.value.slice(0, start) + emoji + input.value.slice(end)).slice(0, 1000); const pos = Math.min(1000, start + emoji.length);
-    input.setSelectionRange(pos, pos); input.dispatchEvent(new Event('input', {bubbles:true}));
-  }}));
+  emojiButton?.addEventListener('click',()=>openEmojiPicker(emojiButton,{
+    title:'Эмодзи в сообщение',keepOpen:true,avoid:form,onPick:em=>insertEmoji(input,em)
+  }));
   form?.addEventListener('submit', event => { event.preventDefault(); sendChatMessage(); });
   input?.addEventListener('keydown', event => {
     // ↑ in an empty composer edits your last message (like Telegram / Discord).
@@ -6155,6 +6201,7 @@ function cleanupMedia({keepMicrophone = false} = {}) {
   state.stream?.getTracks().forEach(t => t.stop()); state.stream = null;
 }
 function cleanupAll({keepMicrophone = false} = {}) {
+  spunRoulettes.clear();
   resetHolds();
   state.voiceSoloId = '';
   social.reset();

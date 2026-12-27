@@ -1,3 +1,5 @@
+import {actionForm} from './next/action-message.js';
+import {icon} from './next/icons.js';
 // Polls in chat. A poll is an ordinary chat message in a fixed shape:
 //   📊 Question
 //   1️⃣ Option · 2️⃣ Option … (one per line, 2–4 options)
@@ -27,37 +29,31 @@ export function parsePoll(text) {
 }
 
 // Poll body: one row per option with a live bar; your choice is marked.
-export function pollMarkup(message, poll, selfId, esc) {
+export function pollMarkup(message, poll, selfId, esc, spin=true) {
   const counts = new Map((message.reactions || []).map(r => [r.emoji, r.peers]));
   const total = poll.options.reduce((sum, o) => sum + (counts.get(o.key)?.length || 0), 0);
   const rows = poll.options.map(o => {
     const peers = counts.get(o.key) || [], n = peers.length, pct = total ? Math.round(n / total * 100) : 0;
     const mine = peers.some(p => p.id === selfId), who = peers.map(p => p.id === selfId ? 'ты' : p.name).join(', ');
-    return `<button type="button" class="chat-poll-option ${mine ? 'is-mine' : ''}" data-chat-react="${esc(message.id)}" data-emoji="${o.key}" aria-pressed="${mine}" title="${esc(who || 'Пока никто')}" style="--poll:${pct}%"><span>${esc(o.label)}</span><b>${n ? pct + '%' : ''}</b></button>`;
+    return `<button type="button" class="chat-poll-option ${mine ? 'is-mine' : ''}" data-chat-react="${esc(message.id)}" data-emoji="${o.key}" aria-pressed="${mine}" aria-label="${esc(o.label)} · ${n} · ${pct}%" title="${esc(who || 'Пока никто')}" style="--poll:${pct}%"><i aria-hidden="true" style="transform:scaleX(${pct/100})"></i><span>${esc(o.label)}</span><b>${n ? pct+'%' : '—'}</b></button>`;
   }).join('');
-  return `<div class="chat-poll"><b class="chat-poll-q">📊 ${esc(poll.question)}</b>${rows}<button type="button" class="chat-poll-spin" data-poll-spin="${esc(message.id)}">🎰 Не можем решить — крутить рулетку</button><small>${total ? `${total} ${total % 10 === 1 && total % 100 !== 11 ? 'голос' : total % 10 >= 2 && total % 10 <= 4 && (total % 100 < 12 || total % 100 > 14) ? 'голоса' : 'голосов'}` : 'Голосов пока нет'} · можно выбрать несколько</small></div>`;
+  return `<div class="chat-poll"><b class="chat-poll-q">${icon('chart')}${esc(poll.question)}</b>${rows}${spin?`<button type="button" class="chat-poll-spin" data-poll-spin="${esc(message.id)}">${icon('shuffle')}Выбрать из лидеров случайно</button>`:''}<small>${total ? `${total} ${total % 10 === 1 && total % 100 !== 11 ? 'голос' : total % 10 >= 2 && total % 10 <= 4 && (total % 100 < 12 || total % 100 > 14) ? 'голоса' : 'голосов'}` : 'Голосов пока нет'} · можно выбрать несколько</small></div>`;
 }
 
-// Small floating form next to the composer.
-export function openPollComposer(anchor, onSend) {
-  document.querySelector('.chat-poll-composer')?.remove();
-  const box = document.createElement('form'); box.className = 'chat-poll-composer'; box.setAttribute('aria-label', 'Новый опрос');
-  box.innerHTML = `<b>Новый опрос</b><input name="q" maxlength="140" placeholder="Вопрос, например: во что играем?" required>
-    ${[1, 2, 3, 4].map(i => `<input name="o${i}" maxlength="80" placeholder="Вариант ${i}${i > 2 ? ' (необязательно)' : ''}" ${i <= 2 ? 'required' : ''}>`).join('')}
-    <div><button type="button" data-poll-cancel>Отмена</button><button type="submit">Отправить опрос</button></div>`;
-  document.body.append(box);
-  const r = anchor.getBoundingClientRect();
-  box.style.left = `${Math.max(8, Math.min(innerWidth - box.offsetWidth - 8, r.right - box.offsetWidth))}px`;
-  box.style.top = `${Math.max(8, r.top - box.offsetHeight - 10)}px`;
-  const close = () => { box.remove(); document.removeEventListener('pointerdown', outside, true); };
-  const outside = e => { if (!box.contains(e.target) && !anchor.contains(e.target)) close(); };
-  document.addEventListener('pointerdown', outside, true);
-  box.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); anchor.focus(); } });
-  box.querySelector('[data-poll-cancel]').onclick = close;
-  box.addEventListener('submit', e => {
-    e.preventDefault(); const f = new FormData(box);
-    const text = pollText(f.get('q'), [1, 2, 3, 4].map(i => f.get('o' + i)));
-    if (!text) return; close(); onSend(text);
+export function openPollComposer(anchor,onSend) {
+  return actionForm(anchor,{
+    title:'Новый опрос',button:'Отправить опрос',
+    body:`<label><span>Вопрос</span><input name="q" maxlength="140" placeholder="Когда встречаемся?" required></label>
+      <fieldset><legend>Варианты ответа</legend>
+      ${[1,2,3,4].map(i=>`<label><i>${i}</i><input name="o${i}" aria-label="Вариант ${i}" maxlength="80"
+       placeholder="${i>2?'Необязательно':'Вариант '+i}" ${i<=2?'required':''}></label>`).join('')}</fieldset>
+      <small>Можно выбрать несколько ответов. Участники видят голоса друг друга.</small>`,
+    read:form=>{
+      const options=[1,2,3,4].map(i=>String(form.get('o'+i)||'').trim());
+      if(!String(form.get('q')||'').trim())throw Error('Введи вопрос.');
+      if(!options[0]||!options[1])throw Error('Заполни первые два варианта.');
+      return pollText(form.get('q'),options);
+    },
+    onSend
   });
-  box.querySelector('input').focus();
 }

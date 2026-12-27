@@ -1,77 +1,220 @@
-// Emoji picker: every Unicode emoji (incl. flags) with Russian names, categories, search and recents.
-// Data: /vendor/emoji/ru.json built from emojibase-data (MIT). Loaded once, on first open.
-const GROUPS = [['recent','🕘','Недавние'],[0,'😀','Смайлы'],[1,'👋','Люди'],[3,'🐻','Животные и природа'],[4,'🍔','Еда'],[5,'✈️','Путешествия'],[6,'⚽','Занятия'],[7,'💡','Предметы'],[8,'💠','Символы'],[9,'🏳️','Флаги']];
-const RECENT_KEY = 'voxora-emoji-recent';
-let dataPromise = null;
-const loadData = () => dataPromise ||= fetch('/vendor/emoji/ru.json').then(r => { if (!r.ok) throw Error('emoji data'); return r.json(); }).catch(e => { dataPromise = null; throw e; });
-const recents = () => { try { return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]').filter(x => typeof x === 'string').slice(0, 32); } catch { return []; } };
-const remember = emoji => { try { localStorage.setItem(RECENT_KEY, JSON.stringify([emoji, ...recents().filter(x => x !== emoji)].slice(0, 32))); } catch {} };
+// emojibase-data in Russian, loaded from the installed bundle only on demand.
+import {anchorSurface} from './next/anchor.js';
+import {escapeText as esc} from './next/controls.js';
+import {emojiArt} from './next/emoji.js';
+import {icon} from './next/icons.js';
+import {move} from './next/move.js';
 
-// A single emoji "grapheme": pictographs, flags (regional indicator pairs), keycaps, ZWJ sequences, skin tones.
+const GROUPS=[['recent','clock','Недавние'],[0,'smile','Смайлы'],[1,'hand','Люди'],
+ [3,'cat','Животные и природа'],[4,'apple','Еда'],[5,'plane','Путешествия'],[6,'ball','Занятия'],
+ [7,'light','Предметы'],[8,'shapes','Символы'],[9,'flag','Флаги']];
+const key='voxora-emoji-recent';
+let segmenter;
 export function isEmoji(value) {
-  const v = String(value || '');
-  if (!v || v.length > 16) return false;
-  if (!/^[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}‍️⃣#*0-9\u{E0020}-\u{E007F}]+$/u.test(v)) return false;
-  if (!/[\p{Extended_Pictographic}\p{Regional_Indicator}\u20e3]/u.test(v)) return false;
-  return [...new Intl.Segmenter(undefined, {granularity: 'grapheme'}).segment(v)].length === 1;
+  const v=String(value||'');
+  if(!v||v.length>16)return false;
+  if(!/^[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}‍️⃣#*0-9\u{E0020}-\u{E007F}]+$/u.test(v))return false;
+  if(!/[\p{Extended_Pictographic}\p{Regional_Indicator}\u20e3]/u.test(v))return false;
+  const iter=(segmenter ||= new Intl.Segmenter(undefined,{granularity:'grapheme'})).segment(v)[Symbol.iterator]();
+  return iter.next().value?.segment===v;
+}
+export function recentEntries(saved) {
+  if(!Array.isArray(saved))return [];
+  return [...new Set(saved.slice(0,64).filter(x=>typeof x==='string'&&isEmoji(x)))].slice(0,32);
+}
+function recents(){
+  try{return recentEntries(JSON.parse(localStorage.getItem(key)||'[]'));}catch{return [];}
+}
+function remember(em){
+  try{localStorage.setItem(key,JSON.stringify([em,...recents().filter(x=>x!==em)].slice(0,32)));}catch{}
+}
+let dictionary;
+const lower=s=>String(s||'').toLocaleLowerCase('ru').replaceAll('ё','е');
+function load(){
+  return dictionary ||= fetch('/vendor/emoji/ru.json',{signal:AbortSignal.timeout(10000)})
+    .then(r=>{if(!r.ok)throw Error('Emoji data unavailable');return r.json();})
+    .then(raw=>{
+      const rows=[],byEmoji=new Map(),groups=new Map();
+      for(const [em,label,hint,group] of raw){
+        if(!isEmoji(em)||typeof label!=='string'||byEmoji.has(em))continue;
+        const item={em,label,words:lower([em,label,hint].join(' '))};
+        rows.push(item);
+        byEmoji.set(em,item);
+        if(!groups.has(group))groups.set(group,[]);
+        groups.get(group).push(item);
+      }
+      return {rows,byEmoji,groups};
+    }).catch(error=>{dictionary=null;throw error;});
 }
 
-let open = null; // one picker at a time
-
-// openEmojiPicker(anchor, {onPick, title}) — floating panel next to the anchor.
-// avoid: an element the panel must not cover (the chat composer, so picked emoji stay visible in the text).
-export function openEmojiPicker(anchor, {onPick, title = 'Эмодзи', keepOpen = false, avoid = null} = {}) {
-  if (open) { const same = open.anchor === anchor; open.close(); if (same) return; }
-  const doc = anchor.ownerDocument, box = doc.createElement('div');
-  box.className = 'emoji-picker'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', title);
-  box.innerHTML = `<div class="emoji-picker-top"><input type="search" placeholder="Найти эмодзи: кот, огонь, флаг…" aria-label="Поиск эмодзи" autocomplete="off"></div>
-    <nav class="emoji-picker-tabs" role="tablist">${GROUPS.map(([id, icon, label]) => `<button type="button" role="tab" data-group="${id}" title="${label}" aria-label="${label}">${icon}</button>`).join('')}</nav>
-    <div class="emoji-picker-grid" role="listbox" aria-label="Эмодзи"><p class="emoji-picker-empty">Загружаем эмодзи…</p></div>
-    <div class="emoji-picker-foot" aria-live="polite"></div>`;
-  doc.body.append(box);
-  const input = box.querySelector('input'), grid = box.querySelector('.emoji-picker-grid'), foot = box.querySelector('.emoji-picker-foot');
-  let rows = [], group = recents().length ? 'recent' : 0;
-  const cell = e => `<button type="button" role="option" data-emoji="${e[0]}" title="${e[1]}">${e[0]}</button>`;
-  const paint = () => {
-    const q = input.value.trim().toLocaleLowerCase('ru');
-    box.querySelectorAll('[data-group]').forEach(b => b.setAttribute('aria-selected', String(!q && String(group) === b.dataset.group)));
-    let list;
-    if (q) list = rows.filter(e => e[1].toLocaleLowerCase('ru').includes(q) || e[2].toLocaleLowerCase('ru').includes(q)).slice(0, 240);
-    else if (group === 'recent') { const byEmoji = new Map(rows.map(e => [e[0], e])); list = recents().map(x => byEmoji.get(x) || [x, x, '', -1]); }
-    else list = rows.filter(e => e[3] === Number(group));
-    grid.innerHTML = list.length ? list.map(cell).join('') : `<p class="emoji-picker-empty">${q ? 'Ничего не нашлось' : 'Здесь появятся недавние эмодзи'}</p>`;
-    grid.scrollTop = 0;
-  };
-  let placed = false;
-  const place = () => {
-    const r = anchor.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight, vw = doc.documentElement.clientWidth, vh = doc.documentElement.clientHeight;
-    // A hidden or re-rendered anchor reports a zero rect: keep the last spot, or centre the first time.
-    if (!anchor.isConnected || (!r.width && !r.height)) {
-      if (!placed) box.style.transform = `translate(${Math.round(Math.max(8, (vw - w) / 2))}px,${Math.round(Math.max(8, (vh - h) / 2))}px)`;
-      placed = true; return;
-    }
-    placed = true;
-    const v = avoid?.isConnected ? avoid.getBoundingClientRect() : r;
-    let top = v.top - h - 8; if (top < 8) top = Math.min(vh - h - 8, v.bottom + 8);
-    const left = Math.max(8, Math.min(vw - w - 8, r.left + r.width / 2 - w / 2));
-    box.style.transform = `translate(${Math.round(left)}px,${Math.round(Math.max(8, top))}px)`;
-  };
-  const onDown = e => { if (!box.contains(e.target) && !anchor.contains(e.target)) close(); };
-  const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); anchor.focus?.(); } };
-  function close() { box.remove(); doc.removeEventListener('pointerdown', onDown, true); doc.removeEventListener('keydown', onKey, true); if (open?.box === box) open = null; }
-  box.addEventListener('click', e => {
-    const tab = e.target.closest('[data-group]'); if (tab) { group = tab.dataset.group === 'recent' ? 'recent' : Number(tab.dataset.group); input.value = ''; paint(); return; }
-    const b = e.target.closest('[data-emoji]'); if (!b) return;
-    remember(b.dataset.emoji); onPick?.(b.dataset.emoji); if (!keepOpen) { close(); return; }
-    // Staying open: show that the pick landed.
-    b.classList.remove('is-picked'); void b.offsetWidth; b.classList.add('is-picked'); foot.textContent = `Добавлено: ${b.dataset.emoji}`;
+// Native selection indices use UTF-16. Never truncate an existing draft or
+// split a surrogate pair when inserting near the 1000-unit message limit.
+export function insertEmoji(input,emoji) {
+  if(!input?.isConnected||input.disabled||input.readOnly||!isEmoji(emoji))return false;
+  const start=input.selectionStart??input.value.length,end=input.selectionEnd??start;
+  if(input.maxLength>0&&input.value.length-(end-start)+emoji.length>input.maxLength)return false;
+  input.setRangeText(emoji,start,end,'end');
+  input.dispatchEvent(new Event('input',{bubbles:true}));
+  return true;
+}
+let opened=null;
+const pageSize=88;
+export function openEmojiPicker(anchor,{onPick,title='Эмодзи',keepOpen=false,avoid=null}={}) {
+  if(opened){
+    const same=opened.anchor===anchor;
+    opened.close();
+    if(same)return;
+  }
+  if(!anchor?.isConnected)return;
+  const doc=anchor.ownerDocument;
+  const root=doc.createElement('div');
+  root.className='emoji-picker';
+  root.setAttribute('role','dialog');
+  root.setAttribute('aria-label',title);
+  root.innerHTML=`<div class="emoji-picker-top">${icon('search')}
+     <input type="search" placeholder="Найти эмодзи" aria-label="Поиск эмодзи" maxlength="72" autocomplete="off">
+     <button type="button" aria-label="Закрыть" data-close>${icon('close')}</button></div>
+   <nav class="emoji-picker-tabs" role="tablist" aria-label="Категории">${GROUPS.map(([value,glyph,label])=>
+     `<button type="button" role="tab" data-group="${value}" aria-label="${label}" title="${label}">${icon(glyph)}</button>`).join('')}</nav>
+   <div class="vn-emoji-count"><b></b><span></span></div>
+   <div class="emoji-picker-grid" role="listbox" aria-label="Эмодзи" aria-busy="true">
+     <p class="emoji-picker-empty">Загружаем эмодзи…</p></div>
+   <div class="emoji-picker-foot" role="status"></div>`;
+  doc.body.append(root);
+  const input=root.querySelector('input'),grid=root.querySelector('.emoji-picker-grid');
+  const tabs=[...root.querySelectorAll('[data-group]')];
+  const foot=root.querySelector('.emoji-picker-foot');
+  const heading=root.querySelector('.vn-emoji-count');
+  const scope=new AbortController();
+  const signal=scope.signal;
+  let data,items=[],mounted=0,focused=0,unpin;
+  let tab=recents().length?0:1;
+  anchor.setAttribute('aria-expanded','true');
+  function close(restore=false){
+    if(signal.aborted)return;
+    scope.abort();
+    unpin?.();
+    root.remove();
+    anchor.setAttribute('aria-expanded','false');
+    if(opened?.root===root)opened=null;
+    if(restore&&anchor.isConnected)anchor.focus({preventScroll:true});
+  }
+  function append(){
+    if(items.length<=mounted)return;
+    const slice=items.slice(mounted,mounted+pageSize);
+    grid.insertAdjacentHTML('beforeend',slice.map(({em,label},n)=>{
+      const index=n+mounted;
+      return `<button type="button" role="option" aria-label="${esc(label)}" aria-setsize="${items.length}"
+        aria-posinset="${index+1}" tabindex="${index===focused?0:-1}" data-index="${index}" data-emoji="${esc(em)}"
+        title="${esc(label)}">${emojiArt(em,esc)}</button>`;
+    }).join(''));
+    mounted+=slice.length;
+  }
+  function paint(){
+    const query=lower(input.value.trim());
+    tabs.forEach((el,i)=>{
+      el.setAttribute('aria-selected',String(!query&&tab===i));el.tabIndex=tab===i?0:-1;
+    });
+    if(!data)return;
+    const [id,,name]=GROUPS[tab];
+    const tokens=query.split(/\s+/);
+    if(query)items=data.rows.filter(item=>tokens.every(token=>item.words.includes(token)));
+    else if(id==='recent')items=recents().map(em=>data.byEmoji.get(em)||{em,label:em});
+    else items=data.groups.get(id)||[];
+    focused=mounted=0;
+    heading.firstElementChild.textContent=query?'Результаты поиска':name;
+    heading.lastElementChild.textContent=String(items.length);
+    foot.textContent=keepOpen?'Выбирай несколько · Esc закрывает панель':'Стрелки для выбора · Enter для отправки';
+    grid.replaceChildren();
+    if(!items.length)grid.innerHTML=`<p class="emoji-picker-empty">${query?'Попробуй другое слово':'Здесь появятся недавние эмодзи'}</p>`;
+    else append();
+    grid.scrollTop=0;
+    grid.setAttribute('aria-busy','false');
+  }
+  function selectTab(index,focus=false){
+    tab=(index+tabs.length)%tabs.length;
+    input.value='';
+    paint();
+    if(focus)tabs[tab].focus();
+  }
+  function focusItem(index){
+    if(!items.length)return;
+    index=Math.max(0,Math.min(items.length-1,index));
+    while(index>=mounted)append();
+    if(grid.children[focused])grid.children[focused].tabIndex=-1;
+    const target=grid.children[index];
+    focused=index;
+    target.tabIndex=0;
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'nearest',inline:'nearest'});
+  }
+  function describe(event){
+    const button=event.target.closest('[data-index]');
+    if(!button)return;
+    const current=items[+button.dataset.index];
+    if(current)foot.textContent=current.em+'  '+current.label;
+  }
+  root.addEventListener('click',event=>{
+    if(event.target.closest('[data-close]'))return close(true);
+    const cat=event.target.closest('[data-group]');
+    if(cat)return selectTab(tabs.indexOf(cat));
+    const button=event.target.closest('[data-index]');
+    if(!button)return;
+    const {em,label}=items[+button.dataset.index];
+    if(onPick?.(em)===false){foot.textContent='Не хватает места. Сократи сообщение.';return;}
+    remember(em);
+    if(!keepOpen){close();return;}
+    move(button,'pick',[{scale:'.83'},{scale:'1'}],{kind:'icon'});
+    foot.textContent='Добавлено · '+label;
   });
-  box.addEventListener('pointerover', e => { const b = e.target.closest('[data-emoji]'); if (b) foot.textContent = `${b.dataset.emoji}  ${b.title}`; });
-  input.addEventListener('input', paint);
-  input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); grid.querySelector('[data-emoji]')?.click(); } });
-  doc.addEventListener('pointerdown', onDown, true); doc.addEventListener('keydown', onKey, true);
-  open = {anchor, box, close};
-  place(); input.focus({preventScroll: true});
-  loadData().then(data => { rows = data; if (open?.box === box) { paint(); place(); } }).catch(() => { grid.innerHTML = '<p class="emoji-picker-empty">Не удалось загрузить эмодзи</p>'; });
+  root.addEventListener('pointerover',describe);
+  root.addEventListener('focusin',describe);
+  input.addEventListener('input',paint);
+  grid.addEventListener('scroll',()=>{
+    if(grid.scrollTop+grid.clientHeight>grid.scrollHeight-200)append();
+  },{passive:true});
+  function keyDown(e){
+    if(e.key==='Escape'){e.stopPropagation();e.preventDefault();close(true);return;}
+    if(!root.contains(e.target)||e.isComposing)return;
+    const index=tabs.indexOf(e.target),cell=e.target.closest('[data-index]');
+    const k=e.key;
+    if(k==='Tab'){
+      const last=grid.querySelector('button[tabindex="0"]')||tabs[tab];
+      e.stopPropagation();
+      if(e.shiftKey&&e.target===input){e.preventDefault();last.focus();}
+      else if(!e.shiftKey&&e.target===last){e.preventDefault();input.focus();}
+      return;
+    }
+    if(index!==-1&&['ArrowLeft','ArrowRight','Home','End'].includes(k)){
+      e.preventDefault();e.stopPropagation();
+      selectTab(k==='Home'?0:k==='End'?tabs.length-1:index+(k==='ArrowRight'?1:-1),true);return;
+    }
+    if(e.target===input&&k==='Enter'){
+      e.preventDefault();e.stopPropagation();
+      grid.querySelector('button')?.click();return;
+    }
+    if(!cell&&k==='ArrowDown'){
+      e.preventDefault();e.stopPropagation();focusItem(0);return;
+    }
+    if(!cell)return;
+    const columns=Math.max(1,getComputedStyle(grid).gridTemplateColumns.split(' ').length);
+    const at=+cell.dataset.index;
+    const position={ArrowLeft:at-1,ArrowRight:at+1,ArrowUp:at-columns,ArrowDown:at+columns,Home:0,End:items.length-1}[k];
+    if(!Number.isInteger(position))return;
+    e.preventDefault();e.stopPropagation();
+    if(k==='ArrowUp'&&position<0)input.focus();else focusItem(position);
+  }
+  doc.addEventListener('keydown',keyDown,{capture:true,signal});
+  doc.addEventListener('pointerdown',e=>{if(!root.contains(e.target)&&!anchor.contains(e.target))close();},{capture:true,signal});
+  opened={anchor,root,close};
+  unpin=anchorSurface(root,avoid?.isConnected?avoid:anchor,{placement:'top-end',gap:9,
+    ready:()=>input.focus({preventScroll:true}),detached:()=>close()});
+  paint();
+  load().then(value=>{
+    if(!signal.aborted){data=value;paint();}
+  }).catch(()=>{
+    grid.setAttribute('aria-busy','false');
+    grid.innerHTML='<p class="emoji-picker-empty">Не удалось открыть эмодзи. Проверь соединение и открой панель ещё раз.</p>';
+  });
   return {close};
 }

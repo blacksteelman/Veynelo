@@ -14,6 +14,8 @@ const names={
   calendar:'CalendarDays',timer:'Timer',up:'ArrowUp',down:'ArrowDown',folder:'Folder',help:'CircleQuestionMark',
   headphonesOff:'HeadphoneOff',server:'Server',speaker:'Speaker',settingsRound:'Settings2',shieldPlus:'ShieldPlus',
   moreHorizontal:'Ellipsis',info:'Info',languages:'Languages',vibrate:'Vibrate',type:'Type',radio:'Radio',
+  chart:'ChartNoAxesColumn',shuffle:'Shuffle',hand:'Hand',cat:'Cat',apple:'Apple',
+  plane:'Plane',light:'Lightbulb',flag:'Flag',shapes:'Shapes',ball:'Volleyball',
   snap:'Camera',smaller:'Minimize',expandAll:'ScanLine',mobile:'Smartphone',monitorPlay:'MonitorPlay'
 };
 export async function writeLucide() {

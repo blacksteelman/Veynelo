@@ -17,7 +17,7 @@ export async function writeShell() {
   if(!palette.test(early))throw Error('Startup palette block missing');
   await writeFile('public/next/boot.js',early.replace(palette,`/* palette */${JSON.stringify(themes)}/* end-palette */`));
   const original=['base','ui','glass','motion','themes','features','system','sound-draft','workspace-ui','support-report','veynelo-ds'];
-  const scenes=['system','home','studio','room','field','people','chat','video','movement','surfaces','preferences','identity','personal','welcome','desktop'];
+  const scenes=['system','home','studio','room','field','people','chat','video','movement','surfaces','preferences','identity','personal','welcome','desktop','expression'];
   const styles=[...original.map(name=>'/'+name+'.css?v=17.0.41'),...scenes.map(name=>'/next/'+name+'.css')];
   const links=styles.map(file=>`<link rel="stylesheet" href="${file}">`).join('\n  ');
   const ticks=Array.from({length:96},(_,i)=>{
