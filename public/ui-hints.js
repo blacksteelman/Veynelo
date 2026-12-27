@@ -20,10 +20,11 @@ export function installShortcutHints(doc = document) {
   const tip = doc.createElement('div'); tip.className = 'shortcut-tip'; tip.setAttribute('role', 'tooltip'); tip.id = 'shortcutTip'; tip.hidden = true; doc.body.append(tip);
   let timer = 0, target = null, pending = null;
   const describe = el => {
+    if(el.dataset.vnHint)return {label:el.dataset.vnHint,key:el.dataset.vnKey||''};
     for (const [selector, label, key] of SHORTCUTS) if (el.matches(selector)) return {label, key};
     return null;
   };
-  const hide = () => { clearTimeout(timer); timer = 0; pending = null; if (target) target.removeAttribute('aria-describedby'); target = null; tip.hidden = true; };
+  const hide = () => { clearTimeout(timer); timer = 0; pending = null; if (target) target.setAttribute('aria-describedby',(target.getAttribute('aria-describedby')||'').replace(/\s*\bshortcutTip\b/,'').trim()); target = null; tip.hidden = true; };
   const show = el => {
     const info = describe(el); if (!info || doc.hidden || !el.isConnected || !el.getClientRects().length) return;
     target = el; tip.innerHTML = `<span></span>${info.key ? '<kbd></kbd>' : ''}`;
@@ -33,12 +34,13 @@ export function installShortcutHints(doc = document) {
     let top = r.top - h - 8; if (top < 8) top = r.bottom + 8;
     const left = Math.max(8, Math.min(view.clientWidth - w - 8, r.left + r.width / 2 - w / 2));
     tip.style.transform = `translate(${Math.round(left)}px,${Math.round(top)}px)`;
-    el.setAttribute('aria-describedby', 'shortcutTip');
+    el.setAttribute('aria-describedby', ((el.getAttribute('aria-describedby')||'')+' shortcutTip').trim());
     // A restored focus on the local avatar must not cover the next speaker.
     if (el.matches('.field-self')) timer = setTimeout(hide, 3200);
   };
   const arm = (el, delay) => { if (el === target || el === pending) return; hide(); const match = el && describe(el) ? el : null; if (match) { pending = match; timer = setTimeout(() => { pending = null; show(match); }, delay); } };
-  const find = node => node?.closest?.(SHORTCUTS.map(([s]) => s).join(','));
+  const targets=[...SHORTCUTS.map(([s])=>s),'[data-vn-hint]'].join(',');
+  const find=node=>node?.closest?.(targets);
   doc.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; const el = find(e.target); if (el) arm(el, 480); else if (target || timer) hide(); });
   doc.addEventListener('focusin', e => { const el = find(e.target); if (el && el.matches(':focus-visible')) arm(el, 300); else hide(); });
   for (const type of ['pointerdown', 'keydown', 'scroll', 'focusout']) doc.addEventListener(type, hide, true);

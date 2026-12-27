@@ -1,3 +1,5 @@
+import {paintSlider} from './next/controls.js';
+import {emojiArt} from './next/emoji.js';
 import {musicService} from './music.js';
 import {createOnsetTracker} from './voice-visual.js';
 import {frameGap} from './frame-pace.js';
@@ -363,7 +365,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     const target=self?'self-cheer':'pop-react',scope=self?'Реакция для всех':'Личная реакция';
     return `<div class="orbit-reactions" role="group" aria-label="${scope}">
       <span aria-hidden="true">${scope}</span>
-      ${(self?['👏','🔥','😂','❤️','🎉']:REACTIONS).map(e=>`<button type="button" data-${target}="${e}" aria-label="Отправить ${e}">${e}</button>`).join('')}
+      ${(self?['👏','🔥','😂','❤️','🎉']:REACTIONS).map(e=>`<button type="button" data-${target}="${e}" aria-label="Отправить ${e}">${emojiArt(e,esc)}</button>`).join('')}
       <button type="button" data-${target}-more aria-label="Все эмодзи" title="Все эмодзи">${menuIcon('plus')}</button>
     </div>`;
   }
@@ -475,7 +477,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     const p=state.participants.get(popFor);if(!p||!pop||pop.hidden)return;const v=volumeOf(p);
     const st=STATUSES[p.social?.status],link=linkState(popFor);
     pop.querySelector('[data-pop-state]').textContent=[p.deafened?'Звук выключен':p.muted?'Микрофон выключен':speakingNow(p)?'Говорит сейчас':'Слушает',st&&p.social.status!=='online'?st.label:'',p.social?.hand?'хочет сказать':'',link==='poor'?'слабая связь':link==='fair'?'связь средняя':link==='reconnecting'?'переподключается':link==='connecting'?'подключается':''].filter(Boolean).join(' · ');
-    const range=pop.querySelector('[data-pop-range]');if(Number(range.value)!==v)range.value=String(v);
+    const range=pop.querySelector('[data-pop-range]');if(Number(range.value)!==v)range.value=String(v);paintSlider(range);
     pop.querySelector('[data-pop-value]').textContent=volumeLabel(v);
     const resetBtn=pop.querySelector('[data-pop-reset]');if(resetBtn)resetBtn.disabled=v===100&&storage?.getItem?.(angleKey(p))===null;
     range.setAttribute('aria-valuetext',volumeLabel(v));

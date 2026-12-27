@@ -32,7 +32,9 @@ import {loadKeymap,actionForKey,keyLabel,openKeymapDialog,mountKeymapEditor,KEY_
 import {createNotifyCenter} from './notify-center.js';
 import {maybeShowWhatsNew, showWhatsNew} from './whats-new.js';
 import {parseRoulette,rouletteMarkup,spinRoulette,openRouletteComposer,chatCommand} from './chat-roulette.js';
-import {LUCIDE} from './vendor/icons/lucide.js';
+import {icon} from './next/icons.js';
+import {installControls,attachSliders,paintSlider} from './next/controls.js';
+installControls();
 import {installTerminalWorld} from './terminal-world.js';
 import {installOliveWorld} from './olive-world.js';
 import {installFramePace, frameGap} from './frame-pace.js';
@@ -857,7 +859,7 @@ function applyAppearance() {
   document.documentElement.style.setProperty('--glow-strength', String(state.glowIntensity / 100));
   document.documentElement.classList.toggle('compact-room', state.roomView === 'compact');
   document.documentElement.classList.toggle('focus-speaker', state.focusSpeaker);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#070913');
+
   applyDesign(state.design,state.roomDesign,state.phase==='room');
 }
 function avatarMarkup(peer, extraClass = '') {
@@ -951,23 +953,6 @@ function mountThemeSwitch() {
   button.onclick=()=>{state.design={...state.design,mode:document.documentElement.dataset.colorScheme==='light'?'dark':'light'};saveDesign(state.design);applyAppearance();sync();};sync();host.prepend(button);
 }
 // Interface icons: Lucide (ISC, vendored in vendor/icons/lucide.js), under VEYNELO's own short names.
-const UI_ICONS = {more:"ellipsis",arrow:"arrow-right",clock:"clock",mic:"mic",headphones:"headphones",settings:"settings",copy:"copy",leave:"log-out",lock:"lock",spark:"sparkles",link:"link",share:"share-2",shield:"shield-check",crown:"crown",unlock:"lock-open",userx:"user-x",users:"users",palette:"palette",image:"image",grid:"layout-grid",check:"check",music:"music",gamepad:"gamepad-2",volume:"volume-2",chat:"message-square-text",send:"send",reply:"reply",screen:"monitor-up",expand:"maximize",game:"gamepad-2",edit:"pencil",trash:"trash-2",search:"search",refresh:"refresh-cw",smile:"smile",poll:"chart-bar",pin:"pin",tv:"tv",dice:"dices",menu:"menu",chevron:"chevron-down",micOff:"mic-off",login:"log-in",userPlus:"user-plus",userMinus:"user-minus",volumeOff:"volume-x",star:"star",monitor:"monitor",hash:"hash",plus:"plus",globe:"globe"};
-// Icons that are not in the vendored set — drawn here in the same 24-px line style.
-const EXTRA_ICONS = {
-  file: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 13h6"/><path d="M9 17h4"/>',
-  download: '<path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/>',
-  bookmark: '<path d="M7 4h10v16l-5-4-5 4z"/>',
-  bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
-  forward: '<path d="m14 6 6 6-6 6"/><path d="M20 12H9a5 5 0 0 0-5 5v1"/>',
-  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
-  calendar: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16"/><path d="M9 3v4"/><path d="M15 3v4"/>',
-  server: '<rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/><path d="M8 7.5h.01"/><path d="M8 16.5h.01"/>',
-  attach: '<path d="M20 11.5 12 19.5a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.8 17.1a1.7 1.7 0 0 1-2.4-2.4L15 7"/>'
-};
-function icon(name) {
-  const common = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
-  return `<svg ${common}>${LUCIDE[UI_ICONS[name]] || EXTRA_ICONS[name] || ""}</svg>`;
-}
 // Technical failures in plain words (the server's own Russian messages pass through unchanged).
 function friendlyHttpError(status) {
   if (status === 401) return 'Сессия устарела — переподключись к комнате';
@@ -2877,6 +2862,7 @@ function renderRoom() {
     <button id="anduMobileBackdrop" class="andu-mobile-backdrop" aria-label="Закрыть боковую панель"></button>
   </main>`;
 
+  attachSliders(app.querySelector(".people-grid"));
   bindCallToolbar(app.querySelector('.main-controls'));
   refreshVoiceRail = bindVoiceRail(app.querySelector('.voice-rail'), state, {
     icon, canSpeak: canSpeakNow, toggleMic: () => setMuted(!state.muted),
@@ -3024,7 +3010,7 @@ function refreshParticipantGrid() {
     if (!card) return;
     const currentAtIndex = grid.children[index] || null;
     if (card !== currentAtIndex) grid.insertBefore(card, currentAtIndex);
-    if (created) {bindPeerControls(card);animateArrival([card]);}
+    if (created) {attachSliders(card);bindPeerControls(card);animateArrival([card]);}
     const activity = card.querySelector('[data-person-game]');
     const game = collaborationFeatures.activityMarkup(peer);
     if (activity && activity.innerHTML !== game) activity.innerHTML = game;
@@ -4643,6 +4629,7 @@ function setVolume(peerId, volume, slider) {
   const card = document.querySelector(`[data-peer-card="${safe}"]`);
   const range = slider || card?.querySelector(`[data-volume="${safe}"]`);
   if (range && Number(range.value) !== volume) range.value = String(volume);
+  paintSlider(range);
   const label = range?.nextElementSibling; if (label) label.textContent = `${Math.round(volume)}%`;
   const muteButton = document.querySelector(`[data-peer-mute="${safe}"]`);
   if (muteButton) { muteButton.textContent = volume === 0 ? 'ВЕРНУТЬ' : 'ТИХО'; muteButton.title = volume === 0 ? 'Вернуть звук' : 'Заглушить только у себя'; }
@@ -5342,6 +5329,7 @@ function openSettings(initialSection) {
     surface: () => state.design?.surface || 'glass', setSurface: surface => { state.design = {...state.design, surface}; saveDesign(state.design); applyAppearance(); },
     performance: () => state.performanceMode, setPerformance: mode => { state.performanceMode = mode; saveAppearancePrefs(); applyAppearance(); },
     toast: (message, tone) => showToast(message, tone)});
+  attachSliders(wrap);
   const sectionPicker = mountSettingsSectionPicker(wrap.querySelector('.settings-tabs'), controller.signal);
   const selectSettingsTab = tab => {
     // Keep a single live control when switching to detailed settings.

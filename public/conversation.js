@@ -1,3 +1,4 @@
+import {paintSlider} from './next/controls.js';
 // Local-only search of the server-provided, bounded chat history.
 const literalPattern = value => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export function searchMessages(messages, query) {
@@ -184,7 +185,7 @@ export function createParticipantInspector({state,esc,icon,avatarMarkup,activity
     const avatar=wrap.querySelector('[data-inspector-avatar]'),markup=avatarMarkup(peer);
     if(avatar.dataset.markup!==markup){avatar.innerHTML=markup;avatar.dataset.markup=markup;}
     wrap.querySelector('[data-inspector-activity]').innerHTML=activityMarkup(peer);
-    const range=wrap.querySelector('input');range.value=String(peer.volume??100);
+    const range=wrap.querySelector('input');range.value=String(peer.volume??100);paintSlider(range);
     range.setAttribute('aria-label',`Громкость ${peer.name}`);
     wrap.querySelector('output').textContent=`${peer.volume??100}%`;
     const mute=wrap.querySelector('[data-inspector-mute]');

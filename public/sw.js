@@ -1,4 +1,4 @@
-const CACHE = 'voxora-v17.0.41-1';
+const CACHE = 'voxora-v17.0.41-next.1';
 const documentShell = '/index.html';
 const layoutEntry = '/layout.js?v=17.0.41';
 self.addEventListener('install', event => {

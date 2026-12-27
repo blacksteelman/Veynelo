@@ -1,3 +1,4 @@
+import {applyPalette} from './next/color.js';
 import {motionAllowed,stopEntranceMotion} from './motion.js';
 // Shared, allow-listed design schema. No arbitrary CSS, remote URLs or HTML.
 export const ROOM_BANNER_LIMIT=240_000;
@@ -60,6 +61,7 @@ export const DESIGN_PRESETS={
   glass:{label:'VEYNELO',surface:'glass',accent:'#ff9c62',density:'balanced',textSize:14,radius:14},
   midnight:{label:'Полночь',surface:'midnight',accent:'#60a5fa',density:'balanced',textSize:14,radius:14},
   oled:{label:'OLED',surface:'oled',accent:'#ff9c62',density:'balanced',textSize:14,radius:12},
+  ink:{label:'Чернила',surface:'ink',accent:'#92ace2',density:'balanced',textSize:14,radius:12},
   studio:{label:'Графит',surface:'graphite',accent:'#8b95ff',density:'balanced',textSize:14,radius:12},
   aurora:{label:'Аврора',surface:'aurora',accent:'#34d399',density:'balanced',textSize:14,radius:14},
   olive:{label:'Олива',surface:'olive',accent:'#c4b550',density:'dense',textSize:14,radius:4},
@@ -92,6 +94,7 @@ export function applyDesign(value,roomValue,active=false){
   root.style.setProperty('--design-on-accent',accentTextColor(accent));
   if(!motionAllowed(root))stopEntranceMotion(root);
   const tokens=SCHEMES[settings.surface][light?'light':'dark'];
+  applyPalette(root,tokens,accent,settings.surface==='glass'&&!light);
   TOKEN_NAMES.forEach((key,index)=>root.style.setProperty(key,tokens[index]));
   for(const [key,value] of Object.entries({'--design-accent':accent,'--design-radius':`${settings.radius}px`,'--design-text':`${settings.textSize}px`}))root.style.setProperty(key,value);
   updateRoomBanner(room,active&&settings.followRoom);

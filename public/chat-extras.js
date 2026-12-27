@@ -2,6 +2,7 @@
 // Reactions are stored with the message on the server (so people who join later see them);
 // the set is fixed and validated on both sides. Mentions are plain text ("@Имя") that the
 // client recognises against the people currently in the room — nothing extra is stored.
+import {emojiArt} from './next/emoji.js';
 import {isEmoji} from './emoji-picker.js';
 // Quick row; any other emoji comes from the full picker ("＋").
 export const CHAT_REACTIONS = Object.freeze(['👍','❤️','😂','🔥','👀','🎉']);
@@ -18,13 +19,13 @@ export function reactionsMarkup(message, selfId, esc) {
   const chips = (message.reactions || []).map(item => {
     const mine = item.peers.some(peer => peer.id === selfId);
     const who = item.peers.map(peer => peer.id === selfId ? 'ты' : peer.name).join(', ');
-    return `<button type="button" class="chat-reaction ${mine ? 'is-mine' : ''}" data-chat-react="${esc(message.id)}" data-emoji="${esc(item.emoji)}" aria-pressed="${mine}" title="${esc(who)}" aria-label="${esc(item.emoji)} ${item.peers.length}: ${esc(who)}"><span>${esc(item.emoji)}</span><b>${item.peers.length}</b></button>`;
+    return `<button type="button" class="chat-reaction ${mine ? 'is-mine' : ''}" data-chat-react="${esc(message.id)}" data-emoji="${esc(item.emoji)}" aria-pressed="${mine}" title="${esc(who)}" aria-label="${esc(item.emoji)} ${item.peers.length}: ${esc(who)}"><span>${emojiArt(item.emoji,esc)}</span><b>${item.peers.length}</b></button>`;
   }).join('');
   return chips ? `<div class="chat-reactions">${chips}</div>` : '';
 }
 
 export function reactionPickerMarkup(messageId, esc) {
-  return `<div class="chat-reaction-picker" role="group" aria-label="Реакция на сообщение">${CHAT_REACTIONS.map(emoji => `<button type="button" data-chat-react="${esc(messageId)}" data-emoji="${emoji}" aria-label="Реакция ${emoji}">${emoji}</button>`).join('')}<button type="button" class="emoji-more" data-chat-react-more="${esc(messageId)}" aria-label="Все эмодзи" title="Все эмодзи"><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M8,3v10M3,8h10></path></svg></button></div>`;
+  return `<div class="chat-reaction-picker" role="group" aria-label="Реакция на сообщение">${CHAT_REACTIONS.map(emoji => `<button type="button" data-chat-react="${esc(messageId)}" data-emoji="${emoji}" aria-label="Реакция ${emoji}">${emojiArt(emoji,esc)}</button>`).join('')}<button type="button" class="emoji-more" data-chat-react-more="${esc(messageId)}" aria-label="Все эмодзи" title="Все эмодзи"><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M8,3v10M3,8h10></path></svg></button></div>`;
 }
 
 // Longest names first, so "@Анна Мария" wins over "@Анна".

@@ -31,6 +31,13 @@ designSystem.rel = 'stylesheet';
 designSystem.href = versioned('/veynelo-ds.css');
 document.head.append(designSystem);
 
+for(const sheet of ['system']) {
+  const link=document.createElement('link');
+  link.rel='stylesheet';
+  link.href='/next/'+sheet+'.css';
+  document.head.append(link);
+}
+
 // The native bridge adds server and legacy-profile controls to Settings.
 if (window.veyneloNative?.chooseServer) {
   const observer = new MutationObserver(() => {

@@ -1,0 +1,17 @@
+{
+  "name": "veynelo-next-ui",
+  "version": "17.0.41-next.1",
+  "private": true,
+  "type": "module",
+  "description": "Local web assets for the supplied VEYNELO 17.0.41 Rust host",
+  "scripts": {
+    "assets": "node tools/assets.mjs",
+    "test": "node --test qa/*.test.mjs",
+    "build": "npm run assets && node tools/build.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/golos-text": "6.0.0",
+    "@fontsource-variable/maple-mono": "6.0.0",
+    "motion-dom": "15.0.3"
+  }
+}
