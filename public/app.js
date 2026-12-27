@@ -55,6 +55,7 @@ import {viewSwitch,roomOptions,callSummary,callAccess,voiceRows,groupRoomNav} fr
 import {makeConsole,studioControl,studioMarkup} from './next/console.js';
 import {selectSegment} from './next/segments.js';
 import {dockInfluence} from './next/interactions.js';
+import {bindDeviceMenu} from './next/device-menu.js';
 installControls();
 installPortraits();
 import {installTerminalWorld} from './terminal-world.js';
@@ -3080,7 +3081,7 @@ function renderRoom() {
           <button id="soundboard" data-dock-group="extra" class="round-control soundboard-control" title="Саундборд" aria-label="Открыть саундборд">${icon('music')}<small>Звуки</small></button>
           <button id="settings" data-dock-group="extra" class="round-control" title="Устройства, шумоподавление и проверка микрофона" aria-label="Настройки">${icon('settings')}<small>Настройки</small></button>
         </div>
-        <button id="leave" class="leave-button" aria-label="Выйти из комнаты">${icon('leave')}<span>Выйти</span></button>
+        <button id="leave" class="leave-button" data-vn-hint="Выйти из комнаты" aria-label="Выйти из комнаты">${icon('phone')}<span>Выйти</span></button>
       </footer>
     </section>
     ${studioMarkup(true)}
@@ -3172,7 +3173,13 @@ function renderRoom() {
     ptt:togglePtt,view:setRoomView
   });
   callAccess(state,pttKeyHint);
-  workspaceLayoutCleanup=mountWorkspaceLayout(app.querySelector('.room-shell'),{onSaveError:()=>showToast('Вид изменён, но браузер не разрешил сохранить его','warn',{key:'workspace-save'})});
+  const dropDevices=bindDeviceMenu(app.querySelector('.control-dock'),{
+    state,refresh:refreshDevices,preferredOutput:()=>outputRouter.preferred(),input:switchMic,
+    output:async id=>{const ok=await switchOutput(id);if(ok)collaborationFeatures.refreshScreenStage();return ok;},
+    settings:()=>openSettings('audio')
+  });
+  const dropSplitters=mountWorkspaceLayout(app.querySelector('.room-shell'),{onSaveError:()=>showToast('Вид изменён, но браузер не разрешил сохранить его','warn',{key:'workspace-save'})});
+  workspaceLayoutCleanup=()=>{dropDevices();dropSplitters();};
   if (openChatPosition) restoreChatScroll(document.getElementById('voxChatList'), openChatPosition);
   document.getElementById('stageInvite')?.addEventListener('click',()=>document.getElementById('copy')?.click());
   applyDesign(state.design,state.roomDesign,true);

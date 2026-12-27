@@ -21,6 +21,7 @@ export function installShortcutHints(doc = document) {
   const tip = doc.createElement('div'); tip.className = 'shortcut-tip'; tip.setAttribute('role', 'tooltip'); tip.id = 'shortcutTip'; tip.hidden = true; doc.body.append(tip);
   let timer = 0, target = null, pending = null, detach = null;
   const describe = el => {
+    if(el.matches('[aria-expanded=true]')||doc.getElementById('vnDevicePicker'))return null;
     if(el.dataset.vnHint)return {label:el.dataset.vnHint,key:el.dataset.vnKey||''};
     for (const [selector, label, key] of SHORTCUTS) if (el.matches(selector)) return {label, key};
     return null;
@@ -41,7 +42,7 @@ export function installShortcutHints(doc = document) {
   const find=node=>node?.closest?.(targets);
   doc.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; const el = find(e.target); if (el) arm(el, 480); else if (target || timer) hide(); });
   doc.addEventListener('focusin', e => { const el = find(e.target); if (el && el.matches(':focus-visible')) arm(el, 300); else hide(); });
-  for (const type of ['pointerdown', 'keydown', 'scroll', 'focusout']) doc.addEventListener(type, hide, true);
+  for (const type of ['pointerdown', 'keydown', 'scroll', 'focusout', 'click']) doc.addEventListener(type, hide, true);
   doc.addEventListener('pointerleave', hide);
   // The field and toolbar can move while the focused button stays mounted.
   doc.addEventListener('visibilitychange', hide);

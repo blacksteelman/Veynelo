@@ -48,6 +48,7 @@
   .toast-host .voxora-toast.is-leaving {position:fixed!important;pointer-events:none!important}
   .toast-host .voxora-toast[data-tone=warn] {--vn-mark:var(--vn-caution)}
   .toast-host .voxora-toast[data-tone=good] {--vn-mark:var(--vn-success)}
+  .toast-host .voxora-toast>i::before,.toast-host .voxora-toast>i::after {display:none!important;content:none!important}
   .toast-host .voxora-toast>i {display:grid!important;place-items:center!important;width:22px!important;height:22px!important;box-shadow:none!important;border:none!important;background:none!important;color:var(--vn-mark)!important}
   .toast-host .voxora-toast>span {font:inherit!important;color:inherit!important;white-space:normal!important;overflow-wrap:anywhere!important;max-height:25dvh!important;overflow:auto!important}
   .toast-host .voxora-toast button {display:grid!important;place-items:center!important;width:28px!important;height:28px!important;min-height:0!important;padding:0!important;background:none!important;border:none!important;box-shadow:none!important;border-radius:var(--vn-small)!important;color:var(--vn-muted)!important}
@@ -56,7 +57,7 @@
   .toast-host .voxora-toast .toast-timer {background:var(--vn-mark)!important;opacity:.6!important;position:absolute!important;left:0!important;right:0!important;bottom:0!important;height:2px!important}
   @media(max-width:650px),(max-height:540px) {
     #voxoraToasts.toast-host {bottom:auto!important;top:70px!important;right:14px!important}
-    .vx-in-room #voxoraToasts.toast-host {bottom:auto!important;top:72px!important}
+    :is(.vx-in-room,[data-voice-call]) #voxoraToasts.toast-host {bottom:calc(75px + env(safe-area-inset-bottom))!important;top:auto!important}
   }
 }
 
