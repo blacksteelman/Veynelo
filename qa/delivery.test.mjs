@@ -77,3 +77,19 @@ test('only first-party media URLs, escaped names, exact IDs and network-safe pre
     assert.equal(firstPreviewLink('Текст https://example.org/a'),'https://example.org/a');
   } finally { delete globalThis.location; }
 });
+
+test('per-message account ID overrides device mapping after switching accounts',async()=>{
+  let calls=0;
+  const authors=createAuthors(async()=>{calls++;},()=>{});
+  authors.update({id:'old',name:'Алёна'});
+  const first={accountId:'old',name:'Алёна',peerId:'desk'};
+  const next={...first,accountId:'new',peerId:'phone'};
+  authors.scan([first,next],'phone',true);
+  assert.equal(calls,0);
+  assert.equal(authors.mine(first,'phone'),true);
+  assert.equal(authors.mine(next,'phone'),false);
+  authors.update({id:'new',name:'Алёна'});
+  assert.equal(authors.mine(first,'desk'),false);
+  assert.equal(authors.mine(next,'desk'),true);
+  assert.equal(authors.mine({peerId:'desk'},'desk'),true);
+});

@@ -1,12 +1,13 @@
+import {identityHead,profileEditor,displayPhoto} from './next/identity.js';
+import {icon as glyph} from './next/icons.js';
+import {signIn} from './next/sign-in.js';
 import {groupNavigation} from './next/home.js';
 // Friends and optional account ([data-friends-nav] in the lobby and room sidebars). Uses the conversation module
 // (channels.js) for the server calls, the live stream and direct-message sheets.
 // 12.0: profile card (about, banner, status with expiry, local time), a private note about a person, the block list,
 // group conversations, «друг в сети / зашёл в комнату» notifications, sign-in on a new device by a code.
-import {uploadFile} from './chat-files.js';
 import {bindDialog} from './conversation.js?v=17.0.41';
 import {CALL_RE} from './channels.js?v=17.0.41';
-import {validAvatarSource} from './avatar-storage.js';
 const UNREAD_STORE = 'voxora-dm-unread', WATCH_STORE = 'voxora-friend-watch';
 const escHtml = v => String(v ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
@@ -35,20 +36,28 @@ export function statusUntil(choice, now = Date.now()) {
   return 0;
 }
 
-export function createFriends({conversations, icon, toast = () => {}, tone = () => {}, onAccount = () => {}, notify = () => {}, joinRoom = () => {}}) {
+export function createFriends({conversations, icon, localAvatar=()=>null,readPhoto, toast = () => {}, tone = () => {}, onAccount = () => {}, notify = () => {}, joinRoom = () => {}}) {
   let view = {account: null, friends: [], incoming: [], outgoing: [], notes: {}, blocked: [], blockedMembers: [], groups: []}, loaded = false;
   const empty = () => ({account: null, friends: [], incoming: [], outgoing: [], notes: {}, blocked: [], blockedMembers: [], groups: []});
   const unread = new Set(load(UNREAD_STORE, [])), watch = new Set(load(WATCH_STORE, []));
   const statusLine = f => f.card?.status?.text ? f.card.status.text : f.room ? `в комнате «${f.room.title}»` : f.activity ? `играет в ${f.activity.name}` : f.online ? 'в сети' : 'не в сети';
-  const apply = next => { view = {...empty(), ...next}; if (!view.account) view = empty(); conversations.setAccount(view.account); conversations.setBlocked?.(new Set(view.blockedMembers)); };
+  let accountRevision=0;
+  const apply = next => { accountRevision++;loaded=true;view = {...empty(), ...next}; if (!view.account) view = empty(); conversations.setAccount(view.account,view.friends); conversations.setBlocked?.(new Set(view.blockedMembers)); };
   let loadFailed = false;
+  let latestRefresh=0;
   async function refresh() {
-    loadFailed = false;
-    if (!loaded) paint();
+    const request=++latestRefresh, revision=accountRevision;
+    const relevant=()=>request===latestRefresh&&revision===accountRevision;
+    loadFailed=false;
+    if(!loaded)paint();
     try {
-      apply(await conversations.call('/api/account/me'));
-      loaded = true;
-    } catch { loadFailed = true; }
+      const data=await conversations.call('/api/account/me');
+      if(!relevant())return;
+      apply(data);loaded=true;
+    } catch {
+      if(!relevant())return;
+      loadFailed=true;
+    }
     paint();
   }
   function markup() {
@@ -56,22 +65,47 @@ export function createFriends({conversations, icon, toast = () => {}, tone = () 
       ? '<p class="friends-hint" role="status">Не удалось загрузить друзей.</p><button class="friends-login" type="button" data-friends-retry>Повторить</button>'
       : '<p class="friends-hint" role="status">Загружаем друзей…</p>'}`;
     if (!view.account) return `<div class="channels-head"><span>Друзья</span></div><button type="button" class="friends-login" data-account-open title="Войти или создать аккаунт" aria-label="Войти или создать аккаунт">${icon('userPlus')}<span>Войти в аккаунт</span></button>`;
+    const current=conversations.current?.();
+    const selected=(kind,id)=>current?.kind===kind&&current.id===id?'aria-current="page"':'';
     const req = view.incoming.map(f => `<div class="friend-request"><b>${escHtml(f.name)}</b><small>хочет дружить</small><button type="button" data-accept="${escHtml(f.id)}" aria-label="Принять">${icon('check')}</button><button type="button" data-decline="${escHtml(f.id)}" aria-label="Отклонить"><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M3,3l10,10M13,3L3,13></path></svg></button></div>`).join('');
     const friends = [...view.friends].sort((a, b) => (Boolean(b.room) - Boolean(a.room)) || (b.online - a.online) || a.name.localeCompare(b.name, 'ru')).map(f =>
-      `<div class="friend-row"><button type="button" class="friend-link ${f.online ? 'is-online' : ''} ${unread.has(f.id) ? 'is-unread' : ''}" data-friend="${escHtml(f.id)}" title="Написать">${validAvatarSource(f.avatar) ? `<i class="friend-avatar" aria-hidden="true"><img src="${escHtml(f.avatar)}" alt="" decoding="async"><i class="friend-dot"></i></i>` : '<i class="friend-dot" aria-hidden="true"></i>'}<span><b>${escHtml(f.name)}</b><small>${escHtml(statusLine(f))}${f.card?.status?.text && f.room ? ` · в «${escHtml(f.room.title)}»` : ''}</small></span>${unread.has(f.id) ? '<i class="channel-dot" aria-label="Новые сообщения"></i>' : ''}</button>${f.room ? `<button type="button" class="friend-tool" data-friend-join="${escHtml(f.id)}" title="Зайти в комнату «${escHtml(f.room.title)}»" aria-label="Зайти к ${escHtml(f.name)} в комнату">${icon('login')}</button>` : ''}<button type="button" class="friend-tool" data-friend-card="${escHtml(f.id)}" title="Профиль, заметка, уведомления" aria-label="Профиль ${escHtml(f.name)}">${icon('more')}</button></div>`).join('');
-    const groups = view.groups.map(g => `<button type="button" class="friend-link group-link ${unread.has('g:' + g.id) ? 'is-unread' : ''}" data-group="${escHtml(g.id)}"><span class="channel-hash">${icon('users')}</span><span><b>${escHtml(g.name)}</b><small>${g.members.length} ${g.members.length < 5 ? 'человека' : 'человек'} · ${escHtml(g.members.filter(m => m.id !== view.account.id).map(m => m.name).slice(0, 3).join(', '))}</small></span>${unread.has('g:' + g.id) ? '<i class="channel-dot" aria-label="Новые сообщения"></i>' : ''}</button>`).join('');
+      `<div class="friend-row"><button type="button" class="friend-link ${f.online ? 'is-online' : ''} ${unread.has(f.id) ? 'is-unread' : ''}" ${selected('dm',f.id)} data-friend="${escHtml(f.id)}"  title="Написать"><i class="friend-avatar" aria-hidden="true">${displayPhoto(f.name,f.avatar)}<i class="friend-dot"></i></i><span><b>${escHtml(f.name)}</b><small>${escHtml(statusLine(f))}${f.card?.status?.text && f.room ? ` · в «${escHtml(f.room.title)}»` : ''}</small></span>${unread.has(f.id) ? '<i class="channel-dot" aria-label="Новые сообщения"></i>' : ''}</button>${f.room ? `<button type="button" class="friend-tool" data-friend-join="${escHtml(f.id)}" title="Зайти в комнату «${escHtml(f.room.title)}»" aria-label="Зайти к ${escHtml(f.name)} в комнату">${icon('login')}</button>` : ''}<button type="button" class="friend-tool" data-friend-card="${escHtml(f.id)}" title="Профиль, заметка, уведомления" aria-label="Профиль ${escHtml(f.name)}">${icon('more')}</button></div>`).join('');
+    const groups = view.groups.map(g => `<button type="button" class="friend-link group-link ${unread.has('g:' + g.id) ? 'is-unread' : ''}" ${selected('group',g.id)} data-group="${escHtml(g.id)}" title="${escHtml(g.name)}" ><span class="channel-hash">${icon('users')}</span><span><b>${escHtml(g.name)}</b><small>${g.members.length} ${g.members.length < 5 ? 'человека' : 'человек'} · ${escHtml(g.members.filter(m => m.id !== view.account.id).map(m => m.name).slice(0, 3).join(', '))}</small></span>${unread.has('g:' + g.id) ? '<i class="channel-dot" aria-label="Новые сообщения"></i>' : ''}</button>`).join('');
     const out = view.outgoing.map(f => `<small class="friends-hint">Заявка отправлена: ${escHtml(f.name)}</small>`).join('');
     const mine = view.account.card?.status?.text;
-    return `<div class="channels-head"><span>Друзья</span><span class="channels-head-tools"><button type="button" data-group-new title="Новая беседа на несколько человек" aria-label="Новая беседа">${icon('users')}</button><button type="button" data-friend-add title="Добавить друга" aria-label="Добавить друга">${icon('plus')}</button></span></div>${req}${friends || '<small class="friends-hint">Добавь друга по имени — кнопка +</small>'}${groups ? `<div class="channels-head friends-groups-head"><span>Беседы</span></div>${groups}` : ''}${out}
-      <div class="friends-me"><button type="button" class="friends-me-name" data-profile-edit title="Мой профиль: о себе, статус, шапка"><span>${escHtml(view.account.name)}</span><small>${mine ? escHtml(mine) : 'добавить статус и «о себе»'}</small></button><button type="button" data-account-code title="Войти на другом устройстве по коду" aria-label="Код для входа на другом устройстве">${icon('link')}</button><button type="button" data-account-logout>Выйти</button><button type="button" data-account-logout-others title="Выйти на всех остальных устройствах — это останется" aria-label="Выйти на всех остальных устройствах">Другие</button></div>`;
+    return `<div class="channels-head"><span>Друзья</span><span class="channels-head-tools"><button type="button" data-group-new title="Новая беседа на несколько человек" aria-label="Новая беседа">${icon('users')}</button><button type="button" data-friend-add title="Добавить друга" aria-label="Добавить друга">${icon('plus')}</button></span></div>${req}${friends || '<small class="friends-hint">Нажми «+», чтобы найти друга по имени</small>'}${groups ? `<div class="channels-head friends-groups-head"><span>Беседы</span></div>${groups}` : ''}${out}
+      <div class="friends-me">
+        <button type="button" class="friends-me-name" data-profile-edit title="Изменить статус и профиль на сервере">
+          <span>${escHtml(view.account.name)}</span><small>${mine?escHtml(mine):'Мой профиль'}</small></button>
+        <button type="button" data-account-code title="Войти на другом устройстве" aria-label="Код для входа на другом устройстве">${glyph('link')}</button>
+        <details class="vn-devices">
+          <summary title="Управление сеансами" aria-label="Управление сеансами">${glyph('more')}</summary>
+          <button type="button" data-account-logout>${glyph('leave')}Выйти на этом устройстве</button>
+          <button type="button" data-account-logout-others>${glyph('monitor')}<span>Выйти на других устройствах</span></button>
+        </details>
+      </div>`;
   }
+  const painted=new WeakMap();
   function paint() {
-    document.querySelectorAll('[data-friends-nav]').forEach(nav => {
-      const html = markup(); if (nav.dataset.html === html && nav.innerHTML) return; nav.dataset.html = html; nav.innerHTML = html; groupNavigation(nav);
+    const navs=document.querySelectorAll('[data-friends-nav]');
+    if(!navs.length)return;
+    const html=markup();
+    navs.forEach(nav => {
+      if (painted.get(nav)===html&&nav.childElementCount)return;
+      const adding=nav.querySelector('form.channel-new'), focused=adding?.contains(document.activeElement);
+      const open=nav.querySelector('.vn-devices')?.open;
+      painted.set(nav,html);
+      nav.innerHTML=html;
+      groupNavigation(nav);
+      if(adding&&view.account){
+        nav.querySelector('.channels-head').after(adding);
+        if(focused)adding.querySelector('input')?.focus({preventScroll:true});
+      }
+      if(open&&view.account)nav.querySelector('.vn-devices').open=true;
       nav.querySelector('[data-friends-retry]')?.addEventListener('click', refresh);
       nav.querySelector('[data-account-open]')?.addEventListener('click', () => accountDialog());
-      nav.querySelector('[data-account-logout-others]')?.addEventListener('click', async e => { const b = e.currentTarget; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Точно?'; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.textContent = 'Другие'; } }, 4000); return; }
-        try { const r = await conversations.call('/api/account/logout-others'); toast(r.signedOut ? `Вышел на других устройствах: ${r.signedOut}` : 'Других устройств с входом нет', 'good'); } catch (err) { toast(err.message, 'warn'); } b.dataset.sure = ''; b.textContent = 'Другие'; });
+      nav.querySelector('[data-account-logout-others]')?.addEventListener('click', async e => { const b = e.currentTarget; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.querySelector('span').textContent = 'Подтвердить выход на других устройствах'; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.querySelector('span').textContent = 'Выйти на других устройствах'; } }, 4000); return; }
+        try { const r = await conversations.call('/api/account/logout-others'); toast(r.signedOut ? `Вышел на других устройствах: ${r.signedOut}` : 'Других устройств с входом нет', 'good'); } catch (err) { toast(err.message, 'warn'); } b.dataset.sure = ''; b.querySelector('span').textContent = 'Выйти на других устройствах'; });
       nav.querySelector('[data-account-logout]')?.addEventListener('click', async () => { try { await conversations.call('/api/account/logout'); conversations.close(); await refresh(); toast('Ты вышел(ла) из аккаунта на этом устройстве', 'neutral'); } catch (e) { toast(e.message, 'warn'); } });
       nav.querySelector('[data-friend-add]')?.addEventListener('click', e => addForm(e.currentTarget.closest('[data-friends-nav]')));
       nav.querySelector('[data-group-new]')?.addEventListener('click', groupDialog);
@@ -162,6 +196,7 @@ export function createFriends({conversations, icon, toast = () => {}, tone = () 
     const previousNav = previous?.closest('[data-friends-nav]');
     const shut = () => {
       if (!wrap.isConnected) return;
+      wrap.dispatchEvent(new Event("closing"));
       wrap.remove();
       if (activeProfile?.wrap === wrap) activeProfile = null;
       const target = previous?.isConnected ? previous : friendId ? previousNav?.querySelector(`[data-friend-card="${CSS.escape(friendId)}"]`) : null;
@@ -173,8 +208,7 @@ export function createFriends({conversations, icon, toast = () => {}, tone = () 
     bindDialog(wrap, shut, close);
     return {wrap, shut, $: sel => wrap.querySelector(sel)};
   }
-  const cardHead = (name, card, online, room, avatar) => `<div class="person-card-top${card?.banner ? '' : ' is-plain'}">${card?.banner ? `<img class="person-banner" src="${escHtml(card.banner)}" alt="">` : ''}
-      <div class="person-id"><span class="person-letter ${online ? 'is-online' : ''}">${validAvatarSource(avatar) ? `<img src="${escHtml(avatar)}" alt="" decoding="async">` : escHtml(String(name).slice(0, 2).toUpperCase())}</span><div><b>${escHtml(name)}</b><small>${escHtml(room ? `в комнате «${room.title}»` : online ? 'в сети' : 'не в сети')}</small></div></div></div>
+  const cardHead = (name, card, online, room, avatar) => `${identityHead(name,card,online,room,avatar)}
       ${card?.status ? `<p class="person-status"><b>${escHtml(card.status.text)}</b>${card.status.until ? ` <small>${escHtml(untilLine(card.status.until))}</small>` : ''}</p>` : ''}
       ${card?.about ? `<p class="person-about">${escHtml(card.about)}</p>` : ''}
       ${card?.tz && localTimeLine(card.tz) ? `<p class="person-time">${icon('clock')}<span>Местное время: ${escHtml(localTimeLine(card.tz))}</span></p>` : ''}`;
@@ -183,7 +217,7 @@ export function createFriends({conversations, icon, toast = () => {}, tone = () 
   function openCard({id = '', member = '', name = ''} = {}) {
     if (!view.account) { toast('Профили людей видны после входа в аккаунт', 'neutral'); return accountDialog(); }
     activeProfile?.shut();
-    const d = dialog('Профиль участника', '', 'person-card');
+    const d = dialog('Профиль участника', '', 'vn-person-dialog');
     activeProfile = d;
     const body = d.$('.conv-dialog-body');
     const path = '/api/account/card?' + (id ? 'id=' + encodeURIComponent(id) : 'member=' + encodeURIComponent(member));
@@ -222,27 +256,35 @@ export function createFriends({conversations, icon, toast = () => {}, tone = () 
         <button type="button" class="secondary-button person-block" data-block="${a.blocked ? '0' : '1'}">${a.blocked ? 'Разблокировать' : 'Заблокировать'}</button></div>
       <small class="conv-dialog-note">${a.blocked ? 'Этот человек в твоём чёрном списке: его сообщения скрыты, заявки и личные сообщения от него не приходят.' : 'Блокировка скрывает сообщения человека и не пропускает от него заявки и личные сообщения. Он об этом не узнаёт.'}</small>`;
     const note = d.$('[data-note]'), status = d.$('[data-note-status]'), retry = d.$('[data-note-retry]');
+    const owner=view.account?.id;
     let noteTimer, saved = note.value, queue = Promise.resolve();
     function saveNote() {
       clearTimeout(noteTimer);
       const text = note.value;
       queue = queue.then(async () => {
-        if (text === saved) return;
+        if (text === saved || !owner || owner!==view.account?.id) return;
         if (document.activeElement === retry) note.focus({preventScroll:true});
         retry.hidden = true;
         status.textContent = 'Сохраняем заметку…';
         try {
-          await conversations.call('/api/account/note', {id:a.id, text});
+          // Keep the 16.x field as well as the 17.x one. A 17.0.41 server
+          // writes an empty note if the request contains only "text".
+          const result=await conversations.call('/api/account/note',{id:a.id,note:text,text});
+          if(owner!==view.account?.id)return;
+          if((result.notes?.[a.id]||'').trim()!==text.trim())throw new Error('Нет подтверждения');
+          view.notes=result.notes||{};
           saved = text;
           status.textContent = note.value === text ? 'Заметка сохранена' : '';
         } catch {
           status.textContent = 'Не удалось сохранить заметку.';
+          if(!d.wrap.isConnected)toast('Не удалось сохранить заметку','warn');
           retry.hidden = false;
         }
       });
     }
     note.addEventListener('input', () => { clearTimeout(noteTimer); noteTimer = setTimeout(saveNote, 700); });
     note.addEventListener('blur', saveNote);
+    d.wrap.addEventListener('closing',saveNote,{once:true});
     retry.onclick = saveNote;
     d.$('[data-write]')?.addEventListener('click', () => { d.shut(); openFriend(a.id); });
     d.$('[data-join]')?.addEventListener('click', () => { d.shut(); joinRoom(a.room.id, a.room.title); });
@@ -254,31 +296,39 @@ export function createFriends({conversations, icon, toast = () => {}, tone = () 
   // ---- my own profile ----
   function profileDialog() {
     if (!view.account) return accountDialog();
-    const card = view.account.card || {}, raw = view.account.statusRaw, zone = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { return ''; } })();
-    const d = dialog('Мой профиль', `<div class="person-card-top" data-preview>${card.banner ? `<img class="person-banner" src="${escHtml(card.banner)}" alt="">` : '<div class="person-banner is-empty"></div>'}</div>
-      <veynelo-profile-music></veynelo-profile-music>
-      <div class="profile-banner-tools"><button type="button" class="secondary-button" data-banner-pick>${card.banner ? 'Сменить шапку' : 'Добавить шапку-картинку'}</button><button type="button" class="secondary-button" data-banner-clear ${card.banner ? '' : 'hidden'}>Убрать</button><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden></div>
-      <form class="profile-form">
-        <label>Статус — пара слов, которые видят друзья<input name="status" maxlength="60" placeholder="в отпуске, играю, занят…" value="${escHtml(raw?.text && (!raw.until || raw.until > Date.now()) ? raw.text : '')}" autocomplete="off"></label>
-        <label>На сколько<select name="until"><option value="">пока не уберу</option><option value="hour">на час</option><option value="evening">до вечера (22:00)</option><option value="day">на сутки</option><option value="week">на неделю</option></select></label>
-        <label>О себе<textarea name="about" maxlength="300" rows="3" placeholder="Во что играю, когда обычно в сети…">${escHtml(card.about || '')}</textarea></label>
-        <label class="profile-check"><input type="checkbox" name="tz" ${card.tz ? 'checked' : ''}> Показывать друзьям моё местное время${zone ? ` (${escHtml(zone)})` : ''}</label>
-        <div class="schedule-form-actions"><button type="submit" class="primary-button">Сохранить</button><button type="button" class="secondary-button" data-blocklist>Чёрный список · ${view.blocked.length}</button></div></form>
-      <div class="profile-blocked" hidden></div>`, 'person-card');
-    let banner = null;   // null = unchanged, '' = removed, id = new picture
-    const file = d.$('input[type=file]'), preview = d.$('[data-preview]');
-    d.$('[data-banner-pick]').onclick = () => file.click();
-    d.$('[data-banner-clear]').onclick = e => { banner = ''; preview.innerHTML = '<div class="person-banner is-empty"></div>'; e.currentTarget.hidden = true; };
-    file.onchange = async () => { const f = file.files[0]; file.value = ''; if (!f) return; try { const up = await uploadFile(f, {key: conversations.memberKey()}).promise; banner = up.id; preview.innerHTML = `<img class="person-banner" src="${escHtml(up.url)}" alt="">`; d.$('[data-banner-clear]').hidden = false; } catch (e) { toast(e.message, 'warn'); } };
-    d.$('.profile-form').onsubmit = async e => {
-      e.preventDefault(); const form = e.currentTarget, body = {about: form.elements.about.value, statusText: form.elements.status.value, statusUntil: statusUntil(form.elements.until.value), tz: form.elements.tz.checked ? zone : ''};
-      if (banner !== null) body.banner = banner;
-      try { apply(await conversations.call('/api/account/card', body)); paint(); d.shut(); toast('Профиль сохранён', 'good'); } catch (err) { toast(err.message, 'warn'); }
-    };
+    const owner=view.account.id;
+    const d=profileEditor({
+      account:view.account,count:view.blocked.length,dialog,
+      key:conversations.memberKey(),report:toast,deadline:statusUntil,untilLine,
+      localAvatar:localAvatar(),readPhoto,
+      async submit(body,photo){
+        if(owner!==view.account?.id)throw new Error('Аккаунт изменился. Открой профиль заново.');
+        const response=await conversations.call('/api/account/card',body);
+        if(view.account?.id!==owner)return;
+        apply(response);paint();
+        const got=response.account?.statusRaw;
+        if((got?.text||'')!==body.statusText || (body.statusText && (got?.until||0)!==body.statusUntil)){
+          throw new Error('Сервер не подтвердил статус. Проверь текст и срок действия.');
+        }
+        if(photo!==null){
+          const profile={...view.account.profile,avatarData:photo};
+          try {
+            const next=await conversations.call('/api/account/profile',{profile});
+            if(view.account?.id!==owner)return;
+            if(Boolean(next.account?.profile?.avatarData)!==Boolean(photo))throw new Error('Фото не принято');
+            apply(next);paint();
+          } catch(error){
+            throw new Error(`Описание сохранено. Аватар не обновлён. ${error.message}`);
+          }
+        }
+        toast('Профиль сохранён','good');
+      }
+    });
     d.$('[data-blocklist]').onclick = () => { const box = d.$('.profile-blocked'); box.hidden = !box.hidden;
+      d.$('[data-blocklist]').setAttribute('aria-expanded',String(!box.hidden));
       box.innerHTML = view.blocked.length ? view.blocked.map(b => `<div class="profile-blocked-row"><b>${escHtml(b.name)}</b><button type="button" class="secondary-button" data-unblock="${escHtml(b.id)}">Разблокировать</button></div>`).join('') : '<small class="conv-dialog-note">Чёрный список пуст. Заблокировать человека можно в его профиле (кнопка «⋯» рядом с другом или «Профиль» в карточке участника комнаты).</small>'; };
     d.$('.profile-blocked').onclick = async e => { const b = e.target.closest('[data-unblock]'); if (!b) return; try { apply(await conversations.call('/api/account/block', {id: b.dataset.unblock, block: false})); paint(); b.closest('.profile-blocked-row').remove(); d.$('[data-blocklist]').textContent = `Чёрный список · ${view.blocked.length}`; } catch (err) { toast(err.message, 'warn'); } };
-    d.$('input[name=status]').focus(); return d;
+    return d;
   }
   // ---- a group conversation ----
   function groupDialog() {
@@ -312,40 +362,21 @@ export function createFriends({conversations, icon, toast = () => {}, tone = () 
     const formattedCode = data.code.length >= 8 ? `${data.code.slice(0, 4)}-${data.code.slice(4)}` : `${data.code.slice(0, 3)} ${data.code.slice(3)}`;
     const d = dialog('Вход на другом устройстве', `<p class="conv-dialog-note">На новом устройстве нажми «Войти в аккаунт» → «По коду» и введи этот код. Пароль там вводить не нужно.</p>
       <output class="link-code" aria-live="polite">${escHtml(formattedCode)}</output><p class="conv-dialog-note" data-left></p>`);
-    const left = d.$('[data-left]'), tick = () => { const s = Math.max(0, Math.round((data.expiresAt - Date.now()) / 1000)); left.textContent = s ? `Код действует ещё ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} и срабатывает один раз.` : 'Код устарел — закрой окно и получи новый.'; if (!s || !d.wrap.isConnected) clearInterval(timer); };
-    const timer = setInterval(tick, 1000); tick(); d.$('[data-close]').focus();
+    const left = d.$('[data-left]'), tick = () => { const s = Math.max(0, Math.round((data.expiresAt - Date.now()) / 1000)); left.textContent = s ? `Код действует ещё ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} и срабатывает один раз.` : 'Код устарел — закрой окно и получи новый.'; if (!s || !d.wrap.isConnected){clearInterval(timer);d.$('.link-code').textContent='•••• ••••';} };
+    const timer = setInterval(tick, 1000);
+    d.wrap.addEventListener('closing',()=>{clearInterval(timer);d.$('.link-code').textContent='';},{once:true});
+    tick();d.$('[data-close]').focus();
   }
   function accountDialog() {
-    let previous = document.activeElement;
-    while (previous?.shadowRoot?.activeElement) previous = previous.shadowRoot.activeElement;
-    document.querySelector('.account-modal-bg')?.remove();
-    const wrap = document.createElement('div'); wrap.className = 'modal-bg account-modal-bg';
-    wrap.innerHTML = `<section class="modal account-modal" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
-      <header><div><span>АККАУНТ НА ЭТОМ СЕРВЕРЕ</span><h3 id="accountTitle">Войти или создать</h3><p>Нужен для друзей и личных сообщений. Можно войти с нескольких компьютеров.</p></div><button type="button" data-close aria-label="Закрыть"><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M3,3l10,10M13,3L3,13></path></svg></button></header>
-      <nav class="account-tabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-mode="login">Войти</button><button type="button" role="tab" aria-selected="false" data-mode="register">Создать аккаунт</button><button type="button" role="tab" aria-selected="false" data-mode="code">По коду</button></nav>
-      <form class="account-form"><label data-field="name"><span>Имя</span><input name="name" maxlength="28" autocomplete="username" required></label>
-        <label data-field="password"><span>Пароль</span><input name="password" type="password" minlength="6" maxlength="128" autocomplete="current-password" required></label>
-        <label data-field="code" hidden><span>Код с устройства, где ты уже вошёл</span><input name="code" maxlength="12" placeholder="ABCD-EFGH" autocapitalize="characters" spellcheck="false" autocomplete="one-time-code"></label>
-        <small class="account-note">Сервер хранит хеш пароля. Имя видно друзьям.</small>
-        <button type="submit" class="primary">Войти</button><p class="account-error" role="alert" hidden></p></form></section>`;
-    document.body.append(wrap);
-    let mode = 'login';
-    const form = wrap.querySelector('form'), submit = form.querySelector('[type=submit]'), err = form.querySelector('.account-error'), note = form.querySelector('.account-note');
-    const setMode = m => { mode = m; wrap.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.mode === m))); submit.textContent = m === 'register' ? 'Создать аккаунт' : 'Войти'; form.password.autocomplete = m === 'login' ? 'current-password' : 'new-password'; err.hidden = true;
-      const byCode = m === 'code'; for (const name of ['name', 'password']) { form.querySelector(`[data-field=${name}]`).hidden = byCode; form[name].required = !byCode; } form.querySelector('[data-field=code]').hidden = !byCode; form.code.required = byCode;
-      note.textContent = byCode ? 'Код показывает кнопка со звеном рядом с твоим именем в списке друзей — на устройстве, где ты уже вошёл. Он действует пять минут.' : 'Сервер хранит хеш пароля. Имя видно друзьям.'; (byCode ? form.code : form.name).focus(); };
-    wrap.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
-    const close = () => { wrap.remove(); previous?.focus({preventScroll:true}); };
-    wrap.querySelector('[data-close]').onclick = close;
-    bindDialog(wrap, close, form.name);
-    form.addEventListener('submit', async e => {
-      e.preventDefault(); submit.disabled = true; err.hidden = true;
-      try {
-        apply(mode === 'code' ? await conversations.call('/api/account/link', {code: form.code.value}) : await conversations.call(mode === 'login' ? '/api/account/login' : '/api/account/register', {name: form.name.value.trim(), password: form.password.value}));
-        close(); paint(); onAccount(view.account); toast(mode === 'register' ? `Аккаунт ${view.account.name} создан` : `С возвращением, ${view.account.name}`, 'good');
-      } catch (error) { err.textContent = error.message; err.hidden = false; } finally { submit.disabled = false; }
+    return signIn({
+      bindDialog,
+      request:(action,body)=>conversations.call('/api/account/'+action,body),
+      accepted(result,mode){
+        apply(result);paint();onAccount(view.account);
+        toast(mode==='register'?`Аккаунт ${view.account.name} создан`:`С возвращением, ${view.account.name}`,'good');
+      },
+      failed:error=>toast(error.message,'warn')
     });
-    form.name.focus(); return wrap;
   }
   conversations.on((event, data, isOpen) => {
     if (event === 'paint') return paint();
@@ -361,6 +392,7 @@ export function createFriends({conversations, icon, toast = () => {}, tone = () 
         }
       });
     }
+    if (event==='open-profile')return openCard(data);
     if (event === 'open-dm') return openFriend(data.id, data.messageId);
     if (event === 'open-group') return openGroup(data.id, data.messageId);
     if (event === 'group-info') return groupInfo(data.id);

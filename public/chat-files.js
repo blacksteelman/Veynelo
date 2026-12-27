@@ -33,7 +33,7 @@ async function imageSize(file) {
   try { const bitmap = await createImageBitmap(file); const size = `${bitmap.width}x${bitmap.height}`; bitmap.close?.(); return size; } catch { return ''; }
 }
 // One upload. Returns {promise, cancel}; onProgress gets 0..1.
-export function uploadFile(file, {key, onProgress = () => {}} = {}) {
+export function uploadFile(file, {key, pictureOnly=false, onProgress = () => {}} = {}) {
   const xhr = new XMLHttpRequest();
   const cancellation = Object.assign(new Error('Загрузка отменена'), {cancelled: true});
   let cancelled = false;
@@ -44,6 +44,7 @@ export function uploadFile(file, {key, onProgress = () => {}} = {}) {
     if (!file.size) throw new Error(`«${file.name}» пустой`);
     const size = await imageSize(file);
     if (cancelled) throw cancellation;
+    if (pictureOnly && !size) throw new Error('Выбери изображение в формате PNG, JPEG, WebP или GIF');
     return new Promise((resolve, reject) => {
       xhr.open('POST', '/api/files/upload');
       xhr.setRequestHeader('X-Voxora-Key', key);

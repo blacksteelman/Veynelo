@@ -3,6 +3,7 @@ import {dockConversation} from './next/chat-pane.js';
 import {ordered, mergeHistory, prepareAttempt, findConfirmation, canVerify, fingerprint, uncertain, verificationFailed, offlineDraft, unconfirmed} from './next/delivery.js';
 import {createTimeline} from './next/timeline.js';
 import {portrait} from './next/portrait.js';
+import {validAvatarSource} from './avatar-storage.js';
 import {reconnectQueue} from './next/reconnect.js';
 import {safeImageUrl} from './chat-files.js?v=17.0.41';
 import {groupNavigation} from './next/home.js';
@@ -35,6 +36,7 @@ async function memberIdOf(key) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key));
   return 'm-' + [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 24);
 }
+const dayLabel=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric'});
 const timeOf = at => { const d = new Date(at), now = new Date(); const t = d.toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'}); return d.toDateString() === now.toDateString() ? t : `${d.toLocaleDateString('ru-RU', {day: 'numeric', month: 'short'})} ${t}`; };
 
 export function createChannels({getName, icon, toast = () => {}, tone = () => {}, joinRoom = () => {}, notify = () => {}}) {
@@ -51,10 +53,22 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
     id => getJson('/api/account/card?member='+encodeURIComponent(id),{signal:AbortSignal.timeout(6000)}),
     () => { if (sheet) renderList(); }
   );
-  const mine = message => message && (message.peerId === me || authors.has(message.peerId));
-  function setAccount(account) {
+  const mine=message=>authors.mine(message,me);
+  let accountId='',photos=new Map(),photoRevision=0;
+  function setAccount(account,friends=[]) {
+    const next=new Map();
+    const put=(id,url)=>{if(id&&url?.length<120000&&validAvatarSource(url))next.set(id,url);};
+    put(account?.id,account?.profile?.avatarData);
+    friends.forEach(f=>put(f.id,f.avatar));
+    const changed=accountId!==(account?.id||'')||photos.size!==next.size||
+      [...next].some(([id,url])=>url!==photos.get(id));
+    accountId=account?.id||'';photos=next;
     authors.update(account);
-    if (sheet) authors.scan(messages,me,conv.kind === 'dm');
+    if(changed)photoRevision++;
+    if (sheet&&conv) {
+      authors.scan(messages,me,conv.kind==='dm');
+      if(changed)renderList();
+    }
   }
   const recentEvents = new Map(), ownLast = load('veynelo-own-channel-at', {});
   function newEvent(message) {
@@ -105,12 +119,14 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
   // ---- sidebar list ----
   function navMarkup() {
     const open = conv?.kind === 'channel' ? conv.id : '';
-    const items = list.map(c => `<button type="button" class="channel-link ${c.id === open ? 'is-open' : ''} ${unread(c) ? 'is-unread' : ''}" data-channel-open="${escHtml(c.id)}" title="${escHtml(c.topic || c.name)}"><span class="channel-hash">${icon('hash')}</span><b>${escHtml(c.name)}</b>${mentions.has(c.id) ? '<i class="channel-at" aria-label="Тебя упомянули">@</i>' : unread(c) ? '<i class="channel-dot" aria-label="Есть новые"></i>' : ''}</button>`).join('');
+    const items = list.map(c => `<button type="button" class="channel-link ${c.id === open ? 'is-open' : ''} ${unread(c) ? 'is-unread' : ''}" ${c.id===open?'aria-current="page"':''} data-channel-open="${escHtml(c.id)}"  title="${escHtml(c.topic || c.name)}"><span class="channel-hash">${icon('hash')}</span><b>${escHtml(c.name)}</b>${mentions.has(c.id) ? '<i class="channel-at" aria-label="Тебя упомянули">@</i>' : unread(c) ? '<i class="channel-dot" aria-label="Есть новые"></i>' : ''}</button>`).join('');
     return `<div class="channels-head"><span>Каналы</span><span class="channels-head-tools"><button type="button" data-global-search title="Поиск по всем каналам и переписке" aria-label="Поиск по всем каналам и переписке">${icon('search')}</button><button type="button" data-saved-open title="Сохранённое" aria-label="Сохранённые сообщения">${icon('bookmark')}</button><button type="button" data-channel-create title="Новый канал" aria-label="Новый канал">${icon('plus')}</button></span></div>${items || '<small class="channels-empty">Загружаем…</small>'}${navExtra ? navExtra.markup() : ''}`;
   }
+  const navCache=new WeakMap();
   function paint() {
     document.querySelectorAll('[data-channels-nav]').forEach(nav => {
-      const html = navMarkup(); if (nav.dataset.html === html && nav.innerHTML) return; nav.dataset.html = html; nav.innerHTML = html; groupNavigation(nav);
+      const html=navMarkup();if(navCache.get(nav)===html&&nav.childElementCount)return;
+      navCache.set(nav,html);nav.innerHTML=html;groupNavigation(nav);
       nav.querySelectorAll('[data-channel-open]').forEach(b => b.onclick = () => open(b.dataset.channelOpen));
       nav.querySelector('[data-channel-create]').onclick = createDialog;
       nav.querySelector('[data-global-search]').onclick = () => openSearch();
@@ -311,7 +327,10 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
   const plural = n => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'ответ' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'ответа' : 'ответов'; };
   const inline = escaped => formatChatHtml(linkifyHtml(highlightMentions(escaped, [...people(), {id: me, name: getName()}], me, escHtml)));
   function messageMarkup(m, prev, replies = 0, lastOwnRead = '', format = inline) {
-    const own = mine(m), cont = prev && prev.peerId === m.peerId && m.at - prev.at < 300000 && !m.replyTo && !m.forwardFrom;
+    const sender=m.accountId;
+    const face=portrait(m.name,photos.get(sender)||'', '',32);
+    const author=accountId&&(sender||m.peerId)?`<button type="button" data-act="profile" aria-label="Профиль ${escHtml(m.name)}">${face}</button>`:face;
+    const own = mine(m), cont = prev && prev.accountId===m.accountId && prev.peerId === m.peerId && m.at - prev.at < 300000 && !m.replyTo && !m.forwardFrom;
     const callRoom = CALL_RE.exec(m.text || '')?.[1];
     const text = callRoom ? `<div class="channel-call"><span>📞</span><div><b>${own ? 'Ты позвал(а)' : 'Звонок'}</b><small>Комната ${escHtml(callRoom)}</small></div><button type="button" data-call-room="${escHtml(callRoom)}">Присоединиться</button></div>`
       : m.text ? `<div class="chat-rich">${richChatHtml(m.text, format)}</div>${youtubeCardMarkup(m.text, escHtml)}${previewSlot(m.text)}` : '';
@@ -319,7 +338,7 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
     const img = url ? `<a class="channel-image" href="${escHtml(url)}" target="_blank" rel="noopener noreferrer" style="--ratio:${(m.image.w / m.image.h).toFixed(3)}"><img src="${escHtml(url)}" alt="" loading="lazy" decoding="async"></a>` : '';
     const reply = m.replyTo ? `<button type="button" class="vox-chat-reply-ref" data-jump="${escHtml(m.replyTo.id)}"><b>${escHtml(m.replyTo.name)}</b><span>${escHtml(plainChatText(m.replyTo.text))}</span></button>` : '';
     const forwarded = m.forwardFrom ? `<div class="chat-forwarded">${icon('forward')}<span>Переслано от <b>${escHtml(m.forwardFrom)}</b></span></div>` : '';
-    return `<article class="vox-chat-message channel-message ${own ? 'own' : ''} ${cont ? 'is-cont' : ''} ${m.pinned ? 'is-pinned' : ''}" data-mid="${escHtml(m.id)}"><div class="vox-chat-avatar">${cont ? `<time class="vox-chat-cont-time">${timeOf(m.at).slice(-5)}</time>` : portrait(m.name, '', '', 32)}</div>
+    return `<article class="vox-chat-message channel-message ${own ? 'own' : ''} ${cont ? 'is-cont' : ''} ${m.pinned ? 'is-pinned' : ''}" data-mid="${escHtml(m.id)}"><div class="vox-chat-avatar">${cont ? `<time class="vox-chat-cont-time">${timeOf(m.at).slice(-5)}</time>` : author}</div>
       <div class="vox-chat-bubble"><header><b>${escHtml(m.name)}${own ? ' · ты' : ''}</b><time>${timeOf(m.at)}</time>${m.editedAt ? `<button type="button" class="chat-edited" data-act="history" title="Показать, что было написано раньше">изменено</button>` : ''}${m.pinned ? `<span class="chat-pin-mark" title="Закреплено">${icon('pin')}</span>` : ''}${isSaved(m.id) ? `<span class="chat-pin-mark" title="В сохранённом">${icon('bookmark')}</span>` : ''}<span class="vox-chat-actions">
         <button type="button" data-act="reply" aria-label="Ответить" title="Ответить">${icon('reply')}</button><button type="button" data-act="react" aria-label="Реакция" title="Реакция">${icon('smile')}</button>
         ${own ? `${callRoom ? '' : `<button type="button" data-act="edit" aria-label="Изменить" title="Изменить">${icon('edit')}</button>`}<button type="button" data-act="delete" aria-label="Удалить" title="Удалить">${icon('trash')}</button>` : ''}
@@ -353,12 +372,23 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
     const lastOwnRead = conv?.kind === 'dm' && readAt ? shown.findLast(m => mine(m) && m.at <= readAt)?.id : '';
     const marks = new Set(saved.map(m => m.id));
     const authorStamp = all.map(a => a.id+'/'+a.name).join('|');
+    let nextDay=-Infinity;
     for (let i = 0; i < shown.length; i++) {
-      const m = shown[i], prev = shown[i-1], replies = counts.get(m.id) || 0;
-      const cont = prev && prev.peerId === m.peerId && m.at - prev.at < 300000;
+      const m=shown[i],firstOfDay=m.at>=nextDay;
+      if(firstOfDay){
+        const midnight=new Date(m.at);
+        if(Number.isFinite(midnight.getTime())){
+          const day=midnight.setHours(0,0,0,0);
+          nextDay=midnight.setDate(midnight.getDate()+1);
+          const date=dayLabel.format(day);
+          header('$day'+day,`<div class="vn-day"><time datetime="${new Date(m.at).toISOString()}">${date}</time></div>`);
+        }
+      }
+      const prev=firstOfDay?null:shown[i-1], replies=counts.get(m.id)||0;
+      const cont = prev && prev.accountId===m.accountId && prev.peerId === m.peerId && m.at - prev.at < 300000;
       rows.push({
         key:m.id, source:m, height:m.files?.length || m.image ? 182 : cont ? 40 : 72,
-        stamp:[me, mine(m), thread, prev?.id, replies, lastOwnRead === m.id, marks.has(m.id),
+        stamp:[me, mine(m),photoRevision, thread, prev?.id, replies, lastOwnRead === m.id, marks.has(m.id),
           m.text?.includes('@') ? authorStamp : ''].join(':'),
         view:() => messageMarkup(m,prev,replies,lastOwnRead,format)
       });
@@ -756,6 +786,7 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
       const m = art && messages.find(x => x.id === art.dataset.mid);
       if (chip && m) return react(m, chip.dataset.emoji);
       const actButton = e.target.closest('[data-act]'), act = actButton?.dataset.act; if (!act || !m) return;
+      if(act==='profile')listeners.forEach(fn=>fn('open-profile',{id:m.accountId,member:m.peerId}));
       if (act === 'reply') startReply(m, input);
       if (act === 'edit') startEdit(m, input);
       if (act === 'delete') { const here = conv; try { await call(`${base()}/delete`, {messageId: m.id}); if (here === conv) remove(m.id); } catch (error) { toast(error.message, 'warn'); } }

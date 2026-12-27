@@ -59,6 +59,7 @@ export function landscape(id='vn-sky') {
     [-10,215, 96,187,121,236,211,198, 342,140,357,152,451,196, 538,237,556,225,635,172, 692,135,716,133,777,156],
     [-10,338, 108,295,123,277,210,288, 328,304,383,209,455,288, 529,363,585,246,645,275, 713,313,749,211,777,249],24)}
   </svg>`;
-  artworks.set(id,sky);
+  // Profile dialogs have unique gradient IDs. Cache only permanent artwork.
+  if (!id.startsWith('vn-cover-')) artworks.set(id,sky);
   return sky;
 }
