@@ -34,7 +34,7 @@ export function statusUntil(choice, now = Date.now()) {
   return 0;
 }
 
-export function createFriends({mailbox,conversations, icon, localAvatar=()=>null,readPhoto, toast = () => {}, tone = () => {}, onAccount = () => {}, notify = () => {}, joinRoom = () => {}}) {
+export function createFriends({mailbox,conversations, icon, localAvatar=()=>null,readPhoto, toast = () => {}, privateToast=toast,tone = () => {}, onAccount = () => {}, notify = () => {}, joinRoom = () => {}}) {
   let view = {account: null, friends: [], incoming: [], outgoing: [], notes: {}, blocked: [], blockedMembers: [], groups: []}, loaded = false;
   const empty = () => ({account: null, friends: [], incoming: [], outgoing: [], notes: {}, blocked: [], blockedMembers: [], groups: []});
   let store=mailbox.current,unread=new Set(),watch=new Set();
@@ -405,7 +405,7 @@ export function createFriends({mailbox,conversations, icon, localAvatar=()=>null
         for (const f of view.friends) {
           if (!watch.has(f.id)) continue; const old = was.get(f.id); if (!old) continue;
           const text = f.room && f.room.id !== old.room ? `${f.name} зашёл(ла) в комнату «${f.room.title}»` : f.online && !old.online ? `${f.name} в сети` : '';
-          if (text) { toast(text, 'neutral', {key: 'friend-' + f.id}); notify({kind: 'friend', title: 'Друг рядом', body: text, action: 'show-window'}); }
+          if (text) { privateToast(text, 'neutral', {key: 'friend-' + f.id}); notify({kind: 'friend', title: 'Друг рядом', body: text, action: 'show-window'}); }
         }
       });
     }
@@ -427,7 +427,7 @@ export function createFriends({mailbox,conversations, icon, localAvatar=()=>null
     if (event === 'dm-message' && view.account && data.from !== view.account.id && (!isOpen || conversations.hidden())) {
       const who = view.friends.find(f => f.id === data.from)?.name || data.message?.name || 'Друг', text = String(data.message?.text || (data.message?.image ? 'Картинка' : (data.message?.files || []).length ? 'Файл' : '')).replace(/\s+/g, ' ').slice(0, 160);
       unread.add(data.from); store.write(UNREAD_STORE, [...unread]); paint();
-      if (!isOpen) { tone('mention'); if (!conversations.hidden()) toast(`${who}: ${text.slice(0, 60)}`, 'neutral'); }
+      if (!isOpen) { tone('mention'); if (!conversations.hidden()) privateToast(`${who}: ${text.slice(0, 60)}`, 'neutral'); }
       const target = {kind:'dm', id:data.from, messageId:data.message?.id};
       const invite = CALL_RE.test(data.message?.text || '');
       conversations.setPending(target);

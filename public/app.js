@@ -76,6 +76,7 @@ import {VIEWS_KEY, readViews, rememberView, viewFor} from './room-views.js';
 installLobbyKeys(); installNavWidth();
 let workspaceLayoutCleanup=null;
 import {installAvatarStill} from './avatar-still.js';
+import {maskedWhile,safeNotice} from './next/notices.js';
 import {createMailbox} from './next/mailbox.js';
 import {loadRoomDraft, saveRoomDraft} from './room-drafts.js';
 import {plainMessage} from './plain-error.js';
@@ -291,7 +292,18 @@ registerProfileMusic((peerId, compact) => {
   return musicMarkup(track, esc, !compact);
 });
 const changeRoom=optionWriter({state,auth,api,apply:applyRoomMeta,notify:showToast});
-const collaborationFeatures = createCollaborationFeatures({state, esc, icon, api, auth, changeRoom, memberKey:()=>channelsUi.memberKey(), showToast, sendSignal: (peerId, payload) => sendSignal(peerId, payload), shareImage: file => sendChatImage(file), openMicrophone, addSpeechTransceiver, audioBitrateTarget, renderLobby, switchRoomSession, handleRoomDeleted, refreshParticipantGrid,routeOutput:target=>outputRouter.apply(target)});
+let sharingLocalScreen=false;
+function hideNotices(){return maskedWhile(notifyPrefs().privacy,sharingLocalScreen);}
+function updateNotificationPrivacy(sharing=sharingLocalScreen) {
+  sharingLocalScreen=sharing;
+  if(hideNotices())toastCenter.hidePrivate();
+  try { notifyCenterRef?.privacyChanged(); }
+  catch { document.getElementById('vnNotices')?.remove(); }
+}
+function privateToast(message,kind,options) {
+  return showToast(hideNotices()?'Новое уведомление':message,kind,{...options,privateNotice:true});
+}
+const collaborationFeatures = createCollaborationFeatures({state,onLocalShare:updateNotificationPrivacy, esc, icon, api, auth, changeRoom, memberKey:()=>channelsUi.memberKey(), showToast, sendSignal: (peerId, payload) => sendSignal(peerId, payload), shareImage: file => sendChatImage(file), openMicrophone, addSpeechTransceiver, audioBitrateTarget, renderLobby, switchRoomSession, handleRoomDeleted, refreshParticipantGrid,routeOutput:target=>outputRouter.apply(target)});
 const outputRouter=createOutputRouter({
   getTargets:()=>[...state.audios.values(),state.uiAudioContext,state.startSoundContext,state.outputTestAudio,state.comparisonAudio,...collaborationFeatures.outputTargets()],
   getSelected:()=>state.selectedOutput,createProbe:()=>new Audio(),
@@ -351,6 +363,7 @@ if (window.voxoraDesktop?.ownFrame) {
 document.documentElement.style.setProperty('--vx-version', JSON.stringify(`VEYNELO ${CLIENT_VERSION}`)); // printed in a corner by themes that show a build number («Олива»)
 const mailbox=createMailbox(localStorage);
 mailbox.subscribe((next,previous)=>{
+  if(previous.verified)toastCenter.hidePrivate();
   if(state.phase!=='room')return;
   if(!previous.verified&&state.chatDraft){
     if(!state.chatEditingId)saveRoomDraft(state.roomId,state.chatDraft,next);
@@ -371,11 +384,11 @@ const channelsUi = createChannels({mailbox,getName: () => state.name.trim(),getL
 channelsUi.setRoom({get id() { return state.roomId; }, get title() { return state.roomTitle || state.roomId; }, active: () => state.phase === 'room' && Boolean(state.roomId), messages: () => state.chatMessages,
   send: payload => api('/api/chat/send', {...auth(), ...payload}),
   open: id => { if(channelsUi.isOpen())channelsUi.close(); if (!document.getElementById('chatComposer')?.getClientRects().length) document.getElementById('chatToggle')?.click(); setTimeout(() => jumpToChatMessage(id), 260); }});
-const friendsUi = createFriends({mailbox,conversations: channelsUi, icon, localAvatar:()=>localProfile().avatarData,readPhoto:avatarFileToData, toast: (message, kind) => showToast(message, kind), tone: kind => playUiTone(kind), notify: payload => callDesktop('notify', payload), joinRoom: (id, title) => { if (state.phase === 'room') return showToast(state.roomId === id ? 'Ты уже в этой комнате' : 'Сначала выйди из текущей комнаты', state.roomId === id ? 'neutral' : 'warn'); state.roomId = id; state.roomTitle = title || id; state.roomPassword = ''; state.lobbyConnectOpen = true; state.lobbyRoomIntent = 'join'; state.lobbySelectedRoom = null; state.error = ''; renderLobby(); if (state.name.trim()) joinRoom(); }, onAccount: account => { if (account?.name && !state.name.trim()) { state.name = account.name; localStorage.setItem('voxora-name', state.name); if (state.phase !== 'room') renderLobby(); } }});
+const friendsUi = createFriends({mailbox,privateToast,conversations: channelsUi, icon, localAvatar:()=>localProfile().avatarData,readPhoto:avatarFileToData, toast: (message, kind) => showToast(message, kind), tone: kind => playUiTone(kind), notify: payload => callDesktop('notify', payload), joinRoom: (id, title) => { if (state.phase === 'room') return showToast(state.roomId === id ? 'Ты уже в этой комнате' : 'Сначала выйди из текущей комнаты', state.roomId === id ? 'neutral' : 'warn'); state.roomId = id; state.roomTitle = title || id; state.roomPassword = ''; state.lobbyConnectOpen = true; state.lobbyRoomIntent = 'join'; state.lobbySelectedRoom = null; state.error = ''; renderLobby(); if (state.name.trim()) joinRoom(); }, onAccount: account => { if (account?.name && !state.name.trim()) { state.name = account.name; localStorage.setItem('voxora-name', state.name); if (state.phase !== 'room') renderLobby(); } }});
 // Invite links (/i/<token> → /room/<id>?invite=<token>): the token travels to /api/join; an expired one is explained.
 state.inviteToken = (() => { const v = new URLSearchParams(location.search).get('invite') || ''; if (v === 'expired') setTimeout(() => showToast('Приглашение устарело или уже использовано — попроси новую ссылку', 'warn'), 900); return /^[a-f0-9]{24}$/.test(v) ? v : ''; })();
 // One-click join from a call invite in a direct message (a fresh room for two).
-const notifyCenter = notifyCenterRef = createNotifyCenter({mailbox,icon, openItem: item => {
+const notifyCenter = notifyCenterRef = createNotifyCenter({mailbox,masked:hideNotices,icon, openItem: item => {
   const t = item.target; if (!t || !t.id) return;
   if (t.kind === 'friend-request') { void friendsUi.openRequest(t.id); return; }
   if (t.kind === 'room') {
@@ -391,7 +404,7 @@ const notifyCenter = notifyCenterRef = createNotifyCenter({mailbox,icon, openIte
   channelsUi.setPending(t); channelsUi.openPending();
 }});
 // Server events («собираемся в пятницу в 20:00»): the list lives under the channels, reminders come as toasts and cards.
-const scheduleUi = createSchedule({channels: channelsUi, icon, toast: (message, kind, options) => showToast(message, kind, options), tone: kind => playUiTone(kind), notify: payload => callDesktop('notify', payload), getName: () => state.name.trim(),
+const scheduleUi = createSchedule({channels: channelsUi, icon, toast: privateToast, tone: kind => playUiTone(kind), notify: payload => callDesktop('notify', payload), getName: () => state.name.trim(),
   joinRoom: (id, title) => { if (state.phase === 'room' && state.roomId === id) return showToast('Ты уже в этой комнате', 'neutral'); if (state.phase === 'room') return showToast('Сначала выйди из текущей комнаты', 'warn'); state.roomId = id; state.roomTitle = title || id; state.roomPassword = ''; state.lobbyConnectOpen = true; state.lobbyRoomIntent = 'join'; state.lobbySelectedRoom = null; state.error = ''; renderLobby(); if (state.name.trim()) joinRoom(); }});
 // «Отошёл»: when the server owner turned the rule on, a person who is silent and does not touch the computer for
 // N minutes is moved to the «Отошёл» room. The move is announced; coming back is one click on the room in the list.
@@ -2599,7 +2612,7 @@ function refreshChatBadge() {
 const NOTIFY_KINDS_UI = [['dm', 'Личные сообщения'], ['mention', 'Упоминания (@имя)'], ['room', 'Сообщения в комнате'], ['friend', 'Заявки в друзья'], ['event', 'События сервера (напоминания)'], ['join', 'Кто-то вошёл в комнату']];
 function notifyPrefs() {
   let saved = {}; try { saved = JSON.parse(localStorage.getItem('voxora-notify-prefs') || '{}') || {}; } catch {}
-  const out = {dm: true, mention: true, room: true, friend: true, event: true, join: false, seconds: 6, corner: 'bottom-right'};
+  const out = {privacy:['always','never'].includes(saved.privacy)?saved.privacy:'auto',dm: true, mention: true, room: true, friend: true, event: true, join: false, seconds: 6, corner: 'bottom-right'};
   for (const [kind] of NOTIFY_KINDS_UI) if (typeof saved[kind] === 'boolean') out[kind] = saved[kind];
   if ([3, 6, 10].includes(Number(saved.seconds))) out.seconds = Number(saved.seconds);
   if (['bottom-right', 'bottom-left', 'top-right', 'top-left'].includes(saved.corner)) out.corner = saved.corner;
@@ -2633,6 +2646,7 @@ function callDesktop(method, ...args) {
     if (method === 'notify' && !args[0]?.urgent && social.dnd()) return;
     // What to show outside the app, for how long and in which corner: Настройки → Сигналы.
     if (method === 'notify' && args[0] && typeof args[0] === 'object') { const prefs = notifyPrefs(), kind = args[0].kind || 'room'; if (prefs[kind] === false && !args[0].test) return; args[0] = {...args[0], lifetime: prefs.seconds * 1000, corner: prefs.corner}; }
+    if(method==='notify')args[0]=safeNotice(args[0],hideNotices());
     const fn = window.voxoraDesktop?.[method];
     // Notifications outside the app are drawn by the shell in the current look.
     if (method === 'notify' && args[0] && typeof args[0] === 'object') { const root = document.documentElement; args[0] = {...args[0], theme: root.dataset.design || 'glass', scheme: root.dataset.colorScheme || 'dark', accent: (getComputedStyle(root).getPropertyValue('--design-accent') || '').trim()}; }
@@ -5644,6 +5658,11 @@ function openSettings(initialSection) {
       <button id="openShortcuts" class="secondary-button shortcut-settings-button">Горячие клавиши <kbd>?</kbd></button>
       <button id="openAboutAndu" class="secondary-button shortcut-settings-button">Как работает VEYNELO <span><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M3,8h10M9,4l4,4l-4,4></path></svg></span></button>
     </div>
+    <div class="settings-section interface-sounds vn-privacy-notifications">
+      <label class="setting-label" for="vnNoticePrivacy">Скрывать имена и текст в уведомлениях</label>
+      <select id="vnNoticePrivacy">${[['auto','При показе экрана в VEYNELO'],['always','Всегда'],['never','Никогда']].map(([mode,label])=>`<option value="${mode}" ${notifyPrefs().privacy===mode?'selected':''}>${label}</option>`).join('')}</select>
+      <small>Сами чаты остаются видны. Если показываешь окно с перепиской, закрой её перед эфиром.</small>
+    </div>
     ${window.voxoraDesktop?.notify ? `<div class="settings-section interface-sounds notify-settings"><div class="setting-heading"><div><b>Уведомления вне приложения</b><span>Карточка в углу экрана в стиле твоей темы, когда окно VEYNELO не на виду.</span></div></div>
       ${NOTIFY_KINDS_UI.map(([kind, label]) => `<label class="toggle-row"><div><b>${label}</b></div><input type="checkbox" data-notify-kind="${kind}" ${notifyPrefs()[kind] ? 'checked' : ''}><i></i></label>`).join('')}
       <div class="notify-grid"><div><label class="setting-label" for="notifySeconds">Сколько показывать</label><select id="notifySeconds">${[[3, '3 секунды'], [6, '6 секунд'], [10, '10 секунд']].map(([v, t]) => `<option value="${v}" ${notifyPrefs().seconds === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
@@ -5735,6 +5754,9 @@ function openSettings(initialSection) {
     canReset:id=>Object.hasOwn(SETTINGS_SECTIONS,id),signal:controller.signal,
     openDesktop:window.voxoraDesktop?.getConnection?()=>{close();openDesktopServerModal();}:null});
   wrap.querySelector('#overlayToggle')?.addEventListener('change', e => { localStorage.setItem('voxora-overlay', e.currentTarget.checked ? '1' : '0'); syncGameOverlay(true); if (e.currentTarget.checked) showToast('Оверлей появится, когда переключишься в игру', 'good'); });
+  wrap.querySelector('#vnNoticePrivacy')?.addEventListener('change',e=>{
+    saveNotifyPref('privacy',e.target.value);updateNotificationPrivacy();
+  });
   wrap.querySelectorAll('[data-notify-kind]').forEach(box => box.addEventListener('change', () => saveNotifyPref(box.dataset.notifyKind, box.checked)));
   wrap.querySelector('#notifySeconds')?.addEventListener('change', e => saveNotifyPref('seconds', Number(e.currentTarget.value)));
   wrap.querySelector('#notifyCorner')?.addEventListener('change', e => saveNotifyPref('corner', e.currentTarget.value));

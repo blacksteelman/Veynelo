@@ -164,6 +164,7 @@ export function createToastCenter({document, setTimer=setTimeout, clearTimer=cle
       element.addEventListener('focusout',()=>schedule());
     }
     clearTimer(item.timer);item.tone=tone;item.duration=Math.max(2000,Math.min(10000,Number(options.duration)|| (tone==='warn'?6000:3200)));item.element.dataset.tone=['good','warn','neutral'].includes(tone)?tone:'neutral';
+    item.element.toggleAttribute('data-private-notice',Boolean(options.privateNotice));
     item.element.querySelector('span').textContent=text;
     item.element.querySelector('i').innerHTML=symbol(tone==='warn'?'warning':tone==='good'?'check':'info');
     if(item.before)afterMove(item.before,item.rest);
@@ -177,7 +178,16 @@ export function createToastCenter({document, setTimer=setTimeout, clearTimer=cle
     }
     schedule();return item.element;
   }
-  return {show,clear(){for(const key of [...entries.keys()])remove(key);}};
+  function hidePrivate(){
+    // Screen capture must not include a departing notification, even for the
+    // duration of its normal exit animation.
+    for(const [key,item] of entries){
+      if(!item.element.hasAttribute('data-private-notice'))continue;
+      clearTimer(item.timer);entries.delete(key);
+    }
+    for(const el of document.querySelectorAll('#voxoraToasts [data-private-notice]'))el.remove();
+  }
+  return {show,hidePrivate,clear(){for(const key of [...entries.keys()])remove(key);}};
 }
 
 // Focus stays inside these short dialogs; detached triggers are never focused.

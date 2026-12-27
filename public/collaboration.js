@@ -224,7 +224,7 @@ export async function createMicrophoneMonitor({stream, addSpeechTransceiver, bit
 }
 
 function counted(value,one,few,many){const n=Math.abs(value),last=n%10;return `${value} ${n%100>=11&&n%100<=14?many:last===1?one:last>=2&&last<=4?few:many}`;}
-export function createCollaborationFeatures({state, esc, icon, api, auth, changeRoom, memberKey, showToast, openMicrophone, addSpeechTransceiver, audioBitrateTarget, renderLobby, switchRoomSession, handleRoomDeleted, refreshParticipantGrid, captureScreen = null,routeOutput,sendSignal=null,shareImage=null}) {
+export function createCollaborationFeatures({state, onLocalShare=()=>{},esc, icon, api, auth, changeRoom, memberKey, showToast, openMicrophone, addSpeechTransceiver, audioBitrateTarget, renderLobby, switchRoomSession, handleRoomDeleted, refreshParticipantGrid, captureScreen = null,routeOutput,sendSignal=null,shareImage=null}) {
   let directory = [], directoryError = '', directoryBusy = false, directoryLoaded = false, micClose = null, screenEpoch = 0;
   let screenStream = null, screenBusy = false;
   const screenUpdates = new Map();
@@ -1164,6 +1164,7 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
     nativeAudioStop?.();
     nativeAudioStop = null;
     releaseCapture(previous);
+    onLocalShare(false);
     const self = state.participants.get(state.selfId);
     const announced = self?.screenSharing;
     if (self) { self.screenSharing = false; self.screenAudio = false; self.screenPaused = false; }
@@ -1285,6 +1286,8 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
       if (track.readyState !== 'live')return;
       // Publish only a completely selected source. A new peer can join
       // while the OS or application-audio picker is still open.
+      // Redact new UI and IPC notification previews before attaching any sender.
+      onLocalShare(true);
       screenStream=stream;candidate=null;pendingCapture=null;
       nativeAudioStop=provisionalAudio;provisionalAudio=null;
       track.onended=()=>sourceEnded(track);

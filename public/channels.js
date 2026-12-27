@@ -261,13 +261,13 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
       if (here) { stopTyping(message.peerId); arrive(message); readVisible(); }
       const mode = modeOf(channelId);
       if (!mine(message) && mode === 'all' && !mentionsMe(message.text) && (!here || hidden())) {
-        pending = {kind: 'channel', id: channelId}; if (!here) tone('message');
-        notify({kind: 'message', title: `${message.name} в #${c?.name || 'канале'}`, body: plainChatText(message.text).slice(0, 160) || 'файл', action: 'open-conversation'});
+        pending = {kind: 'channel', id: channelId, messageId:message.id}; if (!here) tone('message');
+        notify({kind: 'message', target:pending,title: `${message.name} в #${c?.name || 'канале'}`, body: plainChatText(message.text).slice(0, 160) || 'файл', action: 'open-conversation'});
       }
       if (!mine(message) && mode !== 'none' && mentionsMe(message.text) && (!here || hidden())) {
         if (!here) { mentions.add(channelId); save(MENTION_STORE, [...mentions]); tone('mention'); }
-        pending = {kind: 'channel', id: channelId};
-        notify({kind: 'mention', title: `${message.name} упоминает тебя в #${c?.name || 'канале'}`, body: plainChatText(message.text).slice(0, 160), action: 'open-conversation', urgent: true});
+        pending = {kind: 'channel', id: channelId, messageId:message.id};
+        notify({kind: 'mention', target:pending,title: `${message.name} упоминает тебя в #${c?.name || 'канале'}`, body: plainChatText(message.text).slice(0, 160), action: 'open-conversation', urgent: true});
       }
       paint();
     });
@@ -579,7 +579,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
     return openConversation({kind: 'channel', id, title: '#' + c.name, subtitle: c.topic || 'Канал сервера · история сохраняется'});
   }
   // A notification click (desktop) opens the conversation it was about.
-  function openPending() { const p = pending; pending = null; if (p?.kind === 'channel') open(p.id); else if (p?.kind === 'dm') listeners.forEach(fn => fn('open-dm', p)); else if (p?.kind === 'group') listeners.forEach(fn => fn('open-group', p)); }
+  function openPending() { const p = pending; pending = null; if (p?.kind === 'channel') p.messageId?openMessage('channel',p.id,p.messageId):open(p.id); else if (p?.kind === 'dm') listeners.forEach(fn => fn('open-dm', p)); else if (p?.kind === 'group') listeners.forEach(fn => fn('open-group', p)); }
   function openGroup(group) { return openConversation({kind: 'group', id: group.id, title: group.name, subtitle: group.subtitle || 'Беседа'}); }
   function setPending(p) { pending = p; }
   function openDm(friend) { return openConversation({kind: 'dm', id: friend.id, title: friend.name, subtitle: friend.subtitle || 'Личные сообщения'}); }
