@@ -1,0 +1,140 @@
+@layer vn-scenes {
+ .desktop-server-bg {padding:clamp(8px,3vw,24px)!important;background:color-mix(in srgb,var(--vn-canvas) 72%,transparent)!important;backdrop-filter:none!important}
+ .desktop-server-bg .desktop-server-modal {
+   --pad:clamp(15px,3vw,25px);
+   width:min(602px,100%)!important;max-width:100%!important;min-height:0!important;max-height:100%!important;height:auto!important;overflow:hidden!important;
+   display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:0!important;
+   border-radius:var(--vn-outer)!important;background:var(--vn-panel)!important;color:var(--vn-ink)!important;border:1px solid var(--vn-edge)!important;
+   box-shadow:var(--vn-high)!important;padding:0!important;font:460 var(--vn-type)/1.46 var(--vn-ui)!important;text-align:left!important
+ }
+ .desktop-server-modal>header {
+   flex:none!important;display:flex!important;align-items:center!important;gap:14px!important;justify-content:space-between!important;
+   margin:0!important;padding:var(--pad) var(--pad) 14px!important;border:none!important;background:none!important
+ }
+ .desktop-server-modal>header h2 {margin:0!important;font:635 var(--vn-title)/1.25 var(--vn-ui)!important;letter-spacing:-.033em!important;color:var(--vn-ink)!important}
+ .desktop-server-modal #closeDesktopServer {
+   width:32px!important;height:32px!important;padding:0!important;color:var(--vn-muted)!important;background:none!important;border:0!important;
+   border-radius:var(--vn-inner)!important;display:grid!important;place-items:center!important;margin:0 -4px 0 0!important;flex:none!important;box-shadow:none!important
+ }
+ .desktop-server-modal svg {width:18px!important;height:18px!important;flex:none!important}
+ .desktop-server-modal #closeDesktopServer:hover {background:var(--vn-hover)!important;color:var(--vn-ink)!important}
+ .desktop-server-modal #vnHostTabs {
+   align-self:stretch!important;width:auto!important;margin:0 var(--pad) 10px!important;flex:none!important;background:var(--vn-field)!important;box-shadow:none!important
+ }
+ .desktop-server-modal #vnHostTabs button {min-height:33px!important;flex:1!important;padding-inline:5px!important}
+ .desktop-server-modal .vn-host-body {
+   overflow:auto!important;overscroll-behavior:contain!important;min-width:0!important;min-height:0!important;max-height:none!important;
+   margin:0!important;padding:5px var(--pad) var(--pad)!important;scroll-padding:16px!important;overflow-wrap:anywhere!important
+ }
+ .desktop-server-modal .vn-host-body [hidden] {display:none!important}
+ .desktop-server-modal .vn-host-body b {font:555 var(--vn-type)/1.35 var(--vn-ui)!important;color:var(--vn-ink)!important}
+ .desktop-server-modal .vn-host-body small {font:430 var(--vn-sm)/1.4 var(--vn-ui)!important;color:var(--vn-muted)!important}
+ .desktop-server-modal .vn-host-current {
+   display:flex!important;align-items:center!important;gap:15px!important;width:100%!important;border-bottom:1px solid var(--vn-border)!important;padding:8px 4px 18px!important
+ }
+ .desktop-server-modal .vn-host-current i {
+   width:9px!important;height:9px!important;border-radius:50%!important;flex:none!important;background:var(--vn-success)!important;
+   box-shadow:0 0 0 4px color-mix(in srgb,var(--vn-success) 10%,transparent)!important;margin:0 3px!important
+ }
+ .desktop-server-modal .vn-host-current>div {display:grid!important;gap:2px!important}
+ .desktop-server-modal .vn-host-current b {font-size:clamp(16px,1.5vw,20px)!important;letter-spacing:-.024em!important;font-weight:595!important}
+ .desktop-server-modal .desktop-server-list {
+   display:flex!important;flex-direction:column!important;gap:5px!important;margin:12px 0!important;padding:0!important;border:none!important;background:none!important;max-height:none!important;overflow:visible!important
+ }
+ .desktop-server-modal .vn-host-row {
+    display:grid!important;align-items:center!important;grid-template-columns:38px minmax(0,1fr) auto!important;
+    gap:10px!important;min-height:63px!important;padding:10px!important;border-radius:var(--vn-inner)!important;border:1px solid transparent!important
+ }
+ .desktop-server-modal .vn-host-row.is-active {background:var(--vn-accent-bg)!important;border-color:color-mix(in srgb,var(--vn-accent) 20%,transparent)!important}
+ .desktop-server-modal .vn-host-row:not(.is-active):hover {background:var(--vn-tint)!important}
+ .desktop-server-modal .vn-host-symbol {position:relative!important;place-items:center!important;display:grid!important;align-self:center!important;width:38px!important;height:38px!important;border-radius:var(--vn-inner)!important;background:var(--vn-field)!important;color:var(--vn-detail)!important}
+ .desktop-server-modal .vn-host-row.is-active .vn-host-symbol {color:var(--vn-action)!important}
+ .desktop-server-modal .vn-host-symbol i {position:absolute!important;right:1px!important;top:1px!important;width:8px!important;height:8px!important;background:var(--vn-action)!important;border-radius:50%!important;box-shadow:0 0 0 2px var(--vn-panel)!important}
+ .desktop-server-modal .vn-host-name {display:grid!important;gap:2px!important;min-width:0!important}
+ .desktop-server-modal .vn-host-name small {word-break:break-all!important}
+ .desktop-server-modal .vn-host-controls {display:flex!important;gap:3px!important;align-items:center!important;flex-wrap:wrap!important}
+ .desktop-server-modal .vn-host-live {
+   font:525 var(--vn-sm)/1.4 var(--vn-ui)!important;display:flex!important;align-items:center!important;color:var(--vn-action)!important;gap:5px!important;margin-right:9px!important
+ }
+ .desktop-server-modal .vn-host-live svg {width:14px!important;height:14px!important}
+ .desktop-server-modal .vn-host-controls button,.desktop-server-modal .vn-host-edit button {
+   display:flex!important;justify-content:center!important;align-items:center!important;flex:none!important;
+   border:0!important;background:transparent!important;color:var(--vn-muted)!important;padding:7px!important;margin:0!important;min-height:31px!important;height:auto!important;width:auto!important;
+   box-shadow:none!important;border-radius:var(--vn-small)!important;font:520 var(--vn-sm)/1.35 var(--vn-ui)!important
+ }
+ .desktop-server-modal .vn-host-controls button svg {width:16px!important;height:16px!important}
+ .desktop-server-modal .vn-host-controls button[data-server-go],.desktop-server-modal .vn-host-edit button[type=submit] {
+   background:var(--vn-tint)!important;border:1px solid var(--vn-border)!important;padding:7px 11px!important;color:var(--vn-ink)!important;margin-right:6px!important
+ }
+ .desktop-server-modal .vn-host-controls button:hover,.desktop-server-modal .vn-host-edit button:hover {background:var(--vn-hover)!important;color:var(--vn-ink)!important}
+ .desktop-server-modal .vn-host-controls [data-server-remove]:hover,.desktop-server-modal .vn-host-edit button[data-remove] {color:var(--vn-danger)!important}
+ .desktop-server-modal .vn-host-edit {
+   display:flex!important;align-items:center!important;gap:7px!important;grid-column:1/-1!important;flex-wrap:wrap!important;border-top:1px solid var(--vn-border)!important;padding-top:9px!important
+ }
+ .desktop-server-modal .vn-host-edit span {flex:1 1 170px!important;color:var(--vn-detail)!important;font-size:var(--vn-sm)!important}
+ .desktop-server-modal .vn-host-edit input {flex:1 1 150px!important;min-width:0!important}
+ .desktop-server-modal :is(.vn-host-edit,#desktopServerForm) input {
+   width:100%!important;min-height:41px!important;max-width:100%!important;box-shadow:none!important;background:var(--vn-field)!important;
+   border:1px solid var(--vn-edge)!important;border-radius:var(--vn-inner)!important;padding:8px 12px!important;color:var(--vn-ink)!important;
+   font:460 var(--vn-type)/1.4 var(--vn-ui)!important;height:auto!important;margin:0!important
+ }
+ .desktop-server-modal .desktop-server-other {
+    padding:0!important;padding-top:11px!important;margin:0 0 14px!important;background:none!important;border:0!important;border-top:1px solid var(--vn-border)!important
+ }
+ .desktop-server-modal .desktop-server-other>summary {
+   list-style:none!important;display:flex!important;gap:10px!important;color:var(--vn-action)!important;padding:8px 5px!important;align-items:center!important;background:none!important;
+   min-height:38px!important;font:545 var(--vn-type)/1.35 var(--vn-ui)!important;border:none!important;border-radius:var(--vn-small)!important
+ }
+ .desktop-server-modal .desktop-server-other>summary::after {content:none!important}
+ .desktop-server-modal .desktop-server-other>summary svg:last-child {margin-left:auto!important;transition:transform var(--vn-menu-ms) var(--vn-ease)!important}
+ .desktop-server-modal .desktop-server-other[open]>summary svg:last-child {transform:rotate(180deg)!important}
+ .desktop-server-modal .desktop-server-other>summary:hover {background:var(--vn-tint)!important}
+ .desktop-server-modal .desktop-server-other #desktopServerForm {
+   display:grid!important;gap:9px!important;min-width:0!important;padding:14px 0 4px!important;margin:0!important;border:0!important;background:none!important
+ }
+ .desktop-server-modal .desktop-server-other #desktopServerForm label {font:500 var(--vn-sm)/1.4 var(--vn-ui)!important;margin:0!important}
+ .desktop-server-modal .desktop-server-actions,.desktop-server-modal .vn-host-confirm>div {
+   display:flex!important;gap:9px!important;justify-content:flex-end!important;align-items:center!important;flex-wrap:wrap!important;margin:6px 0 0!important
+ }
+ .desktop-server-modal :is(.desktop-server-actions,.vn-host-confirm) button {min-height:37px!important;padding:8px 13px!important;font:550 var(--vn-sm)/1.35 var(--vn-ui)!important;width:auto!important}
+ .desktop-server-modal .vn-server-privacy {display:block!important;padding:3px 4px!important}
+ .desktop-server-modal .vn-host-confirm,.desktop-server-modal .vn-host-note {
+    display:grid!important;gap:7px!important;margin:14px 0 0!important;background:color-mix(in srgb,var(--vn-caution) 9%,transparent)!important;
+    border-radius:var(--vn-r)!important;padding:15px!important;font:445 var(--vn-sm)/1.45 var(--vn-ui)!important
+ }
+ .desktop-server-modal .vn-host-confirm p {margin:0!important;color:var(--vn-detail)!important}
+ .desktop-server-modal .desktop-app-preferences {display:grid!important;gap:0!important;grid-template-columns:100%!important;margin:0!important;border:none!important;background:none!important;padding:0!important}
+ .desktop-server-modal .desktop-app-preferences label {
+   position:relative!important;display:grid!important;gap:16px!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;
+   border:0!important;border-bottom:1px solid var(--vn-border)!important;border-radius:0!important;margin:0!important;min-height:65px!important;
+   padding:14px 2px!important;cursor:pointer!important;background:none!important;box-shadow:none!important
+ }
+ .desktop-server-modal .desktop-app-preferences label>div {display:grid!important;gap:3px!important}
+ .desktop-server-modal .desktop-app-preferences input[type=checkbox] {position:absolute!important;inset:0!important;margin:0!important;width:100%!important;height:100%!important;z-index:1!important;pointer-events:auto!important;opacity:0!important;display:block!important;cursor:pointer!important}
+ .desktop-server-modal .desktop-app-preferences i {
+   width:36px!important;height:21px!important;background:var(--vn-edge)!important;border-radius:15px!important;
+   position:relative!important;display:block!important;pointer-events:none!important;transition:background var(--vn-hover-ms) var(--vn-ease)!important;
+   border:0!important;box-shadow:none!important
+ }
+ .desktop-server-modal .desktop-app-preferences i::before {content:none!important}
+ .desktop-server-modal .desktop-app-preferences i::after {
+   content:""!important;position:absolute!important;top:3px!important;left:3px!important;width:15px!important;height:15px!important;
+   border-radius:50%!important;background:var(--vn-ink)!important;box-shadow:none!important;transform:translateX(0)!important;
+   transition:transform var(--vn-menu-ms) var(--vn-ease)!important
+ }
+ .desktop-server-modal .desktop-app-preferences input:checked+i {background:var(--vn-accent)!important}
+ .desktop-server-modal .desktop-app-preferences input:checked+i::after {transform:translateX(15px)!important;background:var(--design-on-accent)!important}
+ .desktop-server-modal .desktop-app-preferences input:focus-visible+i {outline:var(--vn-ring)!important;outline-offset:3px!important}
+ .desktop-server-modal .desktop-app-preferences input:disabled+i {opacity:.53!important}
+ .desktop-server-modal :is(#desktopSettingsStatus,#desktopServerState,#desktopServerError) {font:455 var(--vn-sm)/1.42 var(--vn-ui)!important;color:var(--vn-muted)!important;margin:13px 0 0!important;padding:0!important;text-align:left!important}
+ .desktop-server-modal #desktopServerError {color:var(--vn-danger)!important}
+ @media(max-width:540px){
+   .desktop-server-modal .vn-host-row {grid-template-columns:38px minmax(0,1fr)!important}
+   .desktop-server-modal .vn-host-row .vn-host-controls {grid-column:1/-1!important;justify-content:flex-end!important}
+   .desktop-server-modal .vn-host-row .vn-host-controls:empty {display:none!important}
+ }
+ @media(max-width:411px){
+   .desktop-server-modal #vnHostTabs svg {display:none!important}
+   .desktop-server-modal .desktop-server-actions button {width:100%!important}
+ }
+}

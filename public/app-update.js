@@ -1,5 +1,6 @@
 // Real-time desktop updater toast and Settings diagnostics/control panel.
 import {reveal} from './next/move.js';
+import {writePreference} from './next/desktop-contract.js';
 export function readyAction({inRoom = false, waitedMs = 0, grace = 5000} = {}) {
   return inRoom ? 'wait' : waitedMs >= grace ? 'install' : 'countdown';
 }
@@ -444,14 +445,7 @@ export function mountUpdateSettingsPanel(host, {
       if (key === 'autoInstallUpdates') preferenceChange.get(desktop)?.(null);
       for (const input of host.querySelectorAll('[data-vx-pref]')) input.disabled = true;
       try {
-        // Older desktop versions require the whole settings object.
-        const current = await desktop.getSettings();
-        const request={...current,[key]:el.checked};
-        const result=await desktop.setSettings(request);
-        if(result===false||result?.ok===false)throw new Error('Изменение настройки отклонено');
-        const confirmed=result && key in Object(result)?result:await desktop.getSettings();
-        if(!confirmed||confirmed[key]!==el.checked)throw new Error('Не удалось подтвердить сохранение настройки');
-        settings={...settings,...confirmed};
+        settings=await writePreference(desktop,key,el.checked);
       } catch (err) {
         toast(err.message || 'Не удалось сохранить настройку', 'warn');
       } finally {

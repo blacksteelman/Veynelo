@@ -8,7 +8,7 @@ import {updateVoiceRow} from './next/room.js';
 import {speechOf, readSpeech, nextPlayout, stalledSpeech, budgetSpeech, programSpeech} from './next/voice-link.js';
 import {samplePeer,selectedPair} from './next/rtc-stats.js';
 import {ordered, visibleMessage, prepareAttempt, findConfirmation, uncertain, unconfirmed, deliveryUnknown, offlineDraft} from './next/delivery.js';
-import {linkOrigin,serverAddress,upgradeAtStartup} from './next/address.js';
+import {linkOrigin,upgradeAtStartup} from './next/address.js';
 import {mountCallHealth, callReport, previewReport, recordCallEvent} from '/call-health.js?v=17.0.41';
 import {mountSupportReport} from '/support-report.js';
 import {createSettingsTransfer} from './settings-transfer.js';
@@ -2133,130 +2133,21 @@ function openLobbyInfo(kind = 'how') {
   wrap.querySelectorAll('[data-info-open]').forEach(button=>button.addEventListener('click',e=>{close();openLobbyInfo(e.currentTarget.dataset.infoOpen);}));
 }
 
+let hostPanelOpening=false;
 async function openDesktopServerModal() {
-  const previousFocus = document.activeElement;
-  const bridge = window.voxoraDesktop;
-  if (!bridge?.desktop) return openLobbyInfo('server');
-  document.querySelector('.desktop-server-bg')?.remove();
-  let connection = {mode:isLocalAddress()?'local':'remote',url:location.origin};
-  let desktopSettings = {closeToTray:true,notifications:true,startAtLogin:false,startMinimized:false};
-  try {
-    const [nextConnection,nextSettings] = await Promise.all([bridge.getConnection(),bridge.getSettings?.()]);
-    if (nextConnection) connection = nextConnection;
-    if (nextSettings) desktopSettings = {...desktopSettings,...nextSettings};
-  } catch {}
-  const wrap = document.createElement('div');
-  wrap.className = 'modal-bg desktop-server-bg';
-  wrap.innerHTML = `<section class="modal desktop-server-modal" role="dialog" aria-modal="true" aria-labelledby="desktopServerTitle">
-    <header><div><span>ПОДКЛЮЧЕНИЕ</span><h3 id="desktopServerTitle">Твой сервер</h3><p>Одно место для ваших комнат и разговоров.</p></div><button id="closeDesktopServer" aria-label="Закрыть"><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M3,3l10,10M13,3L3,13></path></svg></button></header>
-    <div class="desktop-server-current ${connection.mode==='local'?'local':'remote'}"><i></i><div><small>Сейчас подключено</small><b>${connection.mode==='local'?'Локальное ядро':esc(connection.url || location.origin)}</b><span>${connection.mode==='local'?'Работает только на этом компьютере':'Голос, чат и комнаты используют выбранный сервер'}</span></div></div>
-    ${bridge.getServers ? '<div class="desktop-server-list" id="desktopServerList" aria-live="polite"></div>' : ''}
-    <div class="desktop-app-preferences">
-      <label><div><b>Сворачивать в системный трей</b><span>Кнопка закрытия скрывает окно, голосовая комната продолжает работать.</span></div><input id="desktopCloseToTray" type="checkbox" ${desktopSettings.closeToTray?'checked':''}><i></i></label>
-      <label><div><b>Системные уведомления</b><span>Вход участников и сообщения чата, когда окно неактивно.</span></div><input id="desktopNotifications" type="checkbox" ${desktopSettings.notifications?'checked':''}><i></i></label>
-      <label><div><b>Запускать вместе с Windows</b><span>VEYNELO будет готова в системном трее сразу после входа в систему.</span></div><input id="desktopStartAtLogin" type="checkbox" ${desktopSettings.startAtLogin?'checked':''}><i></i></label>
-      <label><div><b>Запускать свёрнутым в трей</b><span>При запуске окно не открывается — VEYNELO ждёт в трее. Удобно вместе с автозапуском.</span></div><input id="desktopStartMinimized" type="checkbox" ${desktopSettings.startMinimized?'checked':''}><i></i></label>
-      <label><div><b>Входить в последнюю комнату при запуске</b><span>Через три секунды после запуска VEYNELO сама зайдёт туда, где ты был в прошлый раз. Вход можно отменить.</span></div><input id="autojoinToggle" type="checkbox" ${localStorage.getItem('voxora-autojoin')==='1'?'checked':''}><i></i></label>
-      
-      ${window.voxoraDesktop?.setOverlay ? `<label><div><b>Оверлей поверх игр</b><span>Кто в звонке и кто говорит — плашкой в углу экрана, пока ты в игре. Угол и «только говорящие» — в настройках комнаты.</span></div><input id="desktopOverlay" type="checkbox" ${localStorage.getItem('voxora-overlay')==='1'?'checked':''}><i></i></label>` : ''}
-      <small id="desktopSettingsStatus" role="status">Настройки сохраняются на этом компьютере</small>
-    </div>
-    <form id="desktopServerForm">
-      <label><span>Приглашение, ссылка или адрес сервера</span><input id="desktopServerUrl" type="text" inputmode="url" autocomplete="url" spellcheck="false" placeholder="Вставь приглашение или адрес" aria-label="Адрес VEYNELO-сервера" aria-describedby="desktopServerHint"></label>
-      <p id="desktopServerHint" class="desktop-server-hint">Вставь ссылку-приглашение, домен или адрес сервера. HTTPS добавится автоматически. Друзьям нужно подключиться к тому же адресу. При смене сервера текущий разговор завершится.</p>
-      <div id="desktopServerError" class="desktop-server-error" role="alert" hidden></div>
-      <div class="desktop-server-actions"><button type="button" id="desktopUseLocal" class="secondary-button" ${bridge.useLocalServer ? '' : 'hidden'}>Локальное ядро</button><button type="submit" id="desktopConnectRemote" class="primary">Проверить и подключить</button></div>
-    </form>
-  </section>`;
-  const serverPanel = wrap.querySelector('.desktop-server-modal');
-  const preferences = wrap.querySelector('.desktop-app-preferences');
-  // 13.0: nobody has to type an address — the manual way stays behind «Другой сервер…», and the field takes an
-  // invitation (a link, an address with a room, voxora://) as well as an address.
-  const otherServer = document.createElement('details'); otherServer.className = 'desktop-server-other'; otherServer.innerHTML = '<summary>Другой сервер…</summary>';
-  { const form = wrap.querySelector('#desktopServerForm'); otherServer.append(form); form.hidden = true;   // folded = not there at all (not merely painted over)
-    otherServer.addEventListener('toggle', () => { form.hidden = !otherServer.open; if (otherServer.open) form.querySelector('input')?.focus({preventScroll: true}); }); }
-  serverPanel.insertBefore(otherServer, preferences);
-  { const err = wrap.querySelector('#desktopServerError'); if (err) new MutationObserver(() => { if (!err.hidden) { otherServer.open = true; wrap.querySelector('#desktopServerForm').hidden = false; } }).observe(err, {attributes: true, attributeFilter: ['hidden']}); }
-  const preferencesTitle = document.createElement('h4');
-  preferencesTitle.className = 'desktop-preferences-title';
-  preferencesTitle.textContent = 'Приложение на этом компьютере';
-  serverPanel.insertBefore(preferencesTitle, preferences);
-  document.body.appendChild(wrap);
-  const input = wrap.querySelector('#desktopServerUrl');
-  input.value = serverAddress(connection.mode === 'remote' ? connection.url || '' : connection.preferredUrl || '');
-  const errorBox = wrap.querySelector('#desktopServerError');
-  const remoteButton = wrap.querySelector('#desktopConnectRemote');
-  const localButton = wrap.querySelector('#desktopUseLocal');
-  // My servers: one click switches, a dot shows new channel messages on a server I am not on right now.
-  const serverList = wrap.querySelector('#desktopServerList');
-  async function paintServers() {
-    if (!serverList) return; const data = await bridge.getServers().catch(() => null); if (!data) return;
-    const rows = [{url: data.local.url, name: 'Локальное ядро (этот компьютер)', active: data.local.active, local: true}, ...data.servers];
-    serverList.innerHTML = '<b class="desktop-server-list-title">Мои серверы</b>' + rows.map(row => `<div class="desktop-server-row ${row.active ? 'is-active' : ''}" data-server-url="${esc(row.url)}" ${row.local ? 'data-server-local="1"' : ''}><span class="desktop-server-row-icon">${icon(row.local ? 'monitor' : 'server')}${row.unread ? '<i title="Есть новые сообщения в каналах"></i>' : ''}</span><span class="desktop-server-row-text"><b>${esc(row.name)}</b><small>${row.local ? 'работает только на этом компьютере' : esc(serverAddress(row.url).replace(/^https?:\/\//, ''))}</small></span>${row.active ? '<em>сейчас здесь</em>' : `<button type="button" class="secondary-button" data-server-go>Перейти</button>`}${row.local ? '' : `<button type="button" class="desktop-server-tool" data-server-rename aria-label="Переименовать" title="Переименовать">${icon('edit')}</button><button type="button" class="desktop-server-tool" data-server-remove aria-label="Убрать из списка" title="Убрать из списка">${icon('trash')}</button>`}</div>`).join('') + (data.servers.length ? '' : '<small class="desktop-server-list-note">Подключись к серверу по адресу ниже — он появится в этом списке, и между серверами можно будет переключаться одним нажатием. У каждого сервера свой профиль, тема и переписка.</small>');
-  }
-  serverList?.addEventListener('click', async event => {
-    const row = event.target.closest('[data-server-url]'); if (!row) return; const url = row.dataset.serverUrl;
-    if (event.target.closest('[data-server-go]')) { const result = await (row.dataset.serverLocal ? bridge.useLocalServer() : bridge.connectToServer(serverAddress(url))); if (result && !result.ok) showToast(result.error || 'Сервер не отвечает', 'warn'); return; }
-    if (event.target.closest('[data-server-remove]')) { await bridge.removeServer(url); return paintServers(); }
-    if (event.target.closest('[data-server-rename]')) {
-      const text = row.querySelector('.desktop-server-row-text'), old = text.querySelector('b').textContent;
-      text.innerHTML = '<form class="desktop-server-rename"><input maxlength="40" aria-label="Название сервера"><button type="submit" class="secondary-button">Сохранить</button></form>';
-      const input = text.querySelector('input'); input.value = old; input.focus(); input.select();
-      text.querySelector('form').onsubmit = async e => { e.preventDefault(); await bridge.renameServer(url, input.value); paintServers(); };
-      input.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); paintServers(); } };
-    }
-  });
-  paintServers();
-  const closeToTray = wrap.querySelector('#desktopCloseToTray');
-  const notifications = wrap.querySelector('#desktopNotifications');
-  const startAtLogin = wrap.querySelector('#desktopStartAtLogin');
-  const settingsStatus = wrap.querySelector('#desktopSettingsStatus');
-  wrap.querySelector('#desktopOverlay')?.addEventListener('change', e => { localStorage.setItem('voxora-overlay', e.currentTarget.checked ? '1' : '0'); syncGameOverlay(true); if (settingsStatus) settingsStatus.textContent = e.currentTarget.checked ? 'Оверлей появится в звонке, когда переключишься в игру' : 'Оверлей выключен'; });
-  const close = () => { wrap.remove(); restoreFocus(previousFocus); };
-  wrap.addEventListener('keydown', event => {
-    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); }
-    if (event.key !== 'Tab') return;
-    const focusable = [...wrap.querySelectorAll('button:not(:disabled),input:not(:disabled)')].filter(node => node.getClientRects().length);
-    const first = focusable[0], last = focusable.at(-1);
-    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
-  });
-  const setError = message => { errorBox.textContent = message || ''; errorBox.hidden = !message; };
-  if (connection.error) setError(`Сохранённый сервер недоступен. Сейчас открыт локальный режим. ${connection.error}`);
-  wrap.querySelector('#closeDesktopServer')?.addEventListener('click', close);
-  wrap.addEventListener('mousedown', event => { if (event.target === wrap) close(); });
-  const saveDesktopSettings = async () => {
-    settingsStatus.textContent = 'Сохраняю…';
-    try {
-      const result = await bridge.setSettings?.({closeToTray:closeToTray.checked,notifications:notifications.checked,startAtLogin:startAtLogin.checked,startMinimized:Boolean(wrap.querySelector('#desktopStartMinimized')?.checked)});
-      if (!result) throw new Error('Настройки недоступны');
-      settingsStatus.textContent = 'Сохранено';
-    } catch { settingsStatus.textContent = 'Не удалось сохранить настройки'; }
-  };
-  closeToTray?.addEventListener('change', saveDesktopSettings);
-  notifications?.addEventListener('change', saveDesktopSettings);
-  startAtLogin?.addEventListener('change', saveDesktopSettings);
-  wrap.querySelector('#desktopStartMinimized')?.addEventListener('change', saveDesktopSettings);
-  wrap.querySelector('#desktopServerForm')?.addEventListener('submit', async event => {
-    event.preventDefault(); setError('');
-    const value = String(input.value || '').trim();
-    if (!value) { setError('Введи адрес, например https://voice.example.com'); input.focus(); return; }
-    remoteButton.disabled = true; localButton.disabled = true; remoteButton.textContent = 'Проверяю сервер…';
-    try {
-      const result = await bridge.connectToServer(serverAddress(value));
-      if (!result?.ok) throw new Error(result?.error || 'Не удалось подключиться');
-      remoteButton.textContent = 'Подключаю…';
-    } catch (error) {
-      setError(error?.message || 'Не удалось подключиться');
-      remoteButton.disabled = false; localButton.disabled = false; remoteButton.textContent = 'Проверить и подключить';
-    }
-  });
-  localButton?.addEventListener('click', async () => {
-    setError(''); remoteButton.disabled = true; localButton.disabled = true; localButton.textContent = 'Переключаю…';
-    try { const result = await bridge.useLocalServer(); if (!result?.ok) throw new Error(result?.error || 'Не удалось включить локальный режим'); }
-    catch (error) { setError(error?.message || 'Не удалось включить локальный режим'); remoteButton.disabled = false; localButton.disabled = false; localButton.textContent = 'Локальное ядро'; }
-  });
-  setTimeout(() => input?.focus(), 80);
+  const bridge=window.voxoraDesktop;
+  if(!bridge?.desktop)return openLobbyInfo('server');
+  if(hostPanelOpening||document.querySelector('.desktop-server-bg'))return;
+  hostPanelOpening=true;
+  const previous=document.activeElement;
+  try{
+    const {serverBrowser}=await import('./next/desktop.js');
+    serverBrowser({bridge,bindDialog,previous,restoreFocus,active:()=>state.phase!=='lobby'||
+      Boolean(state.selfId||currentJoinAttempt||state.screenStream),
+      syncGameOverlay,local:isLocalAddress()});
+  }catch{
+    showToast('Не удалось открыть настройки приложения. Проверь подключение.','warn');
+  }finally{hostPanelOpening=false;}
 }
 
 function openRoomCenter() {
