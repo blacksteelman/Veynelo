@@ -1,3 +1,4 @@
+import {editState,paintReview} from './next/edit-review.js';
 import {showReaction} from './next/reaction-motion.js';
 import {continuesRun,dayHeading,dayKey,timeLabel,updateTailButton,reachedLatest,atLiveEdge,watchReading,enterRow} from './next/reading.js';
 import {settingsFinder} from './next/settings-search.js';
@@ -282,6 +283,7 @@ const state = {
   chatReplyTo: null,
   chatReactPicker: '',
   chatEditingId: '',
+  chatEditSnapshot: null,
   chatDraftBeforeEdit: '',
   lastSignalingHeartbeatAt: 0,
   runtimeErrors: [],
@@ -2526,6 +2528,13 @@ function restoreRoomHistory(chat, recovering = false) {
   const page = ordered(chat.map(normalizeChatMessage).filter(m=>roomOrder.accepts(m)),150);
   state.chatMessages = page;
   if (!recovering) return;
+  if(state.chatEditingId||state.chatReplyTo){
+    if(state.chatReplyTo){
+      const fresh=page.find(m=>m.id===state.chatReplyTo.id);
+      state.chatReplyTo=fresh?{id:fresh.id,name:fresh.name,text:fresh.text.slice(0,180)}:null;
+    }
+    refreshChatComposerContext(false);
+  }
   const fresh = page.filter(m => m.peerId !== state.selfId && !before.has(m.id) && (!last || m.at >= last.at));
   if (fresh.length) {
     if (!roomChatVisible()) {
@@ -2542,7 +2551,10 @@ function receiveRoomMessage(message) {
   const readingHistory = Boolean(roomChatVisible() && chatList && !reachedLatest(chatList));
   if (message.at >= (state.chatMessages.at(-1)?.at || 0)) {
     state.chatMessages.push(message);
-    if (state.chatMessages.length > 150) state.chatMessages.shift();
+    if (state.chatMessages.length > 150) {
+      const old=state.chatMessages.shift();
+      if(state.chatEditingId===old.id)refreshChatComposerContext(false);
+    }
   } else state.chatMessages = ordered([...state.chatMessages,message],150);
   if (readingHistory && message.peerId !== state.selfId) state.chatNewBelow += 1;
   const mentioned = mentionedIds(message.text, state.participants.values());
@@ -2571,7 +2583,8 @@ function deleteRoomMessage(messageId) {
   roomOrder.hide(messageId);
   if (!state.chatMessages.some(m => m.id === messageId)) return;
   state.chatMessages = state.chatMessages.filter(item => item.id !== messageId);
-  if (state.chatReplyTo?.id === messageId || state.chatEditingId === messageId) cancelChatComposerContext({restoreDraft:state.chatEditingId === messageId});
+  if (state.chatReplyTo?.id === messageId) cancelChatComposerContext({restoreDraft:false,focus:false});
+  if (state.chatEditingId === messageId) refreshChatComposerContext(false);
   refreshChatMessages(false);
 }
 function normalizeChatMessage(value) {
@@ -2761,10 +2774,41 @@ async function copyChatMessage(messageId) {
   try { await navigator.clipboard.writeText(message.text); showToast('Сообщение скопировано', 'good'); }
   catch { showToast('Не удалось скопировать сообщение', 'warn'); }
 }
+function editedChatRow(){
+  return state.chatEditingId&&state.chatMessages.find(m=>m.id===state.chatEditingId&&m.peerId===state.selfId);
+}
+function roomEditConflict(){
+  return state.chatEditingId&&editState(state.chatEditSnapshot,editedChatRow());
+}
+function renderRoomReview(context,input){
+  const reason=roomEditConflict();
+  if(!context||!input||!reason||state.chatSending)return;
+  const latest=editedChatRow(),snapshot=state.chatEditSnapshot;
+  const valid=()=>!state.chatSending&&context.isConnected&&snapshot===state.chatEditSnapshot;
+  paintReview(context,{reason,latest,input,toast:showToast,
+    accept:useLatest=>{
+      if(!valid())return;
+      const current=editedChatRow();
+      if(!current||latest?.text!==current.text)return refreshChatComposerContext(false);
+      state.chatEditSnapshot={id:current.id,text:current.text};
+      if(useLatest)state.chatDraft=current.text;
+      setChatSendFeedback('');
+      refreshChatComposerContext();
+    },
+    cancel:()=>{
+      if(!valid())return;
+      cancelChatComposerContext();
+    }
+  });
+}
 function cancelChatComposerContext({restoreDraft=true, focus=true} = {}) {
+  if(state.chatEditingId&&lastRoomAttempt?.editing===state.chatEditingId){
+    lastRoomAttempt=null;
+    chatSendFeedback=null;
+  }
   if (state.chatEditingId && restoreDraft) state.chatDraft = state.chatDraftBeforeEdit;
   state.chatReplyTo = null;
-  state.chatEditingId = '';
+  state.chatEditingId = ''; state.chatEditSnapshot = null;
   state.chatDraftBeforeEdit = '';
   refreshChatComposerContext(focus);
 }
@@ -2773,18 +2817,19 @@ function refreshChatComposerContext(focus = true) {
   const input = document.getElementById('chatComposer');
   const submit = document.querySelector('#chatForm button[type="submit"]');
   if (context) {
-    context.innerHTML = chatComposerContextMarkup();
+    if(!state.chatSending&&roomEditConflict())renderRoomReview(context,input);
+    else context.innerHTML = chatComposerContextMarkup();
     context.hidden = !(state.chatReplyTo || state.chatEditingId);
     context.querySelector('[data-chat-context-cancel]')?.addEventListener('click', () => cancelChatComposerContext());
   }
   if (input) {
-    input.value = state.chatDraft;
+    if(input.value!==state.chatDraft)input.value = state.chatDraft;
     input.placeholder = state.chatEditingId ? 'Измени сообщение' : 'Написать в чат…';
     input.style.height = 'auto'; input.style.height = `${Math.min(132,input.scrollHeight)}px`;
     const counter = document.getElementById('chatCounter'); if (counter) counter.textContent = String(state.chatDraft.length);
   }
   if (submit) { submit.innerHTML = state.chatEditingId ? icon('edit') : icon('send'); submit.setAttribute('aria-label',state.chatEditingId?'Сохранить изменения':'Отправить сообщение'); }
-  refreshPen(input);
+  refreshChatSendingUi();
   if (focus && input?.isConnected) {
     input.focus({preventScroll:true});
     if (state.chatEditingId) input.setSelectionRange(input.value.length,input.value.length);
@@ -2803,6 +2848,7 @@ function startChatEdit(messageId) {
   state.chatDraftBeforeEdit = state.chatEditingId ? state.chatDraftBeforeEdit : state.chatDraft;
   state.chatReplyTo = null;
   state.chatEditingId = message.id;
+  state.chatEditSnapshot = {id:message.id,text:message.text};
   state.chatDraft = message.text;
   refreshChatComposerContext();
 }
@@ -2962,9 +3008,13 @@ function refreshChatSendingUi() {
   const submit = document.querySelector('#chatForm button[type="submit"]');
   const status = document.getElementById('chatSendStatus');
   if (input){input.readOnly=sending;refreshPen(input);}
-  if (submit) submit.setAttribute('aria-disabled', String(sending));
+  const review=Boolean(roomEditConflict());
+  if (submit) {
+    submit.disabled=review&&!sending;
+    submit.setAttribute('aria-disabled', String(sending||review));
+  }
   if (status) {
-    const failed = chatSendFeedback?.peerId === state.selfId ? chatSendFeedback.message : '';
+    const failed = !review&&chatSendFeedback?.peerId === state.selfId ? chatSendFeedback.message : '';
     const message = sending ? 'Отправляем…' : failed;
     status.classList.toggle('is-error', Boolean(failed) && !sending);
     status.replaceChildren();
@@ -2982,6 +3032,11 @@ function refreshChatSendingUi() {
 
 async function sendChatMessage(imageFile = null) {
   if (state.phase !== 'room' || state.chatSending) return;
+  if(roomEditConflict()){
+    refreshChatComposerContext(false);
+    document.querySelector('#chatComposeContext .vn-edit-review p')?.focus({preventScroll:true});
+    return;
+  }
   setChatSendFeedback('');
   const input = document.getElementById('chatComposer');
   const draft = String(input?.value ?? state.chatDraft).replace(/\r/g, '').slice(0, 1000);
@@ -3077,7 +3132,8 @@ async function sendChatMessage(imageFile = null) {
   } finally {
     if (current()) {
       state.chatSending = null;
-      refreshChatSendingUi();
+      if(state.chatEditingId)refreshChatComposerContext(false);
+      else refreshChatSendingUi();
     }
   }
 }
@@ -3173,7 +3229,7 @@ function wireChatPanel(root = document) {
     if (!state.chatEditingId) saveRoomDraft(state.roomId, state.chatDraft,mailbox.current);   // 13.0: an unsent text survives leaving the room and a restart
     input.style.height = 'auto'; input.style.height = `${Math.min(132,input.scrollHeight)}px`;
     const counter = document.getElementById('chatCounter'); if (counter) counter.textContent = String(state.chatDraft.length);
-    const now = Date.now(); if (now - state.chatLastTypingAt > 3000) { state.chatLastTypingAt = now; announceChatTyping(true); }
+    const now = Date.now(); if (!state.chatEditingId && now - state.chatLastTypingAt > 3000) { state.chatLastTypingAt = now; announceChatTyping(true); }
     if (state.chatTypingStopTimer) clearTimeout(state.chatTypingStopTimer);
     state.chatTypingStopTimer = setTimeout(() => announceChatTyping(false), 2200);
   });
@@ -3182,6 +3238,7 @@ function wireChatPanel(root = document) {
   if(list)rememberMessages(list,state.chatMessages,chatMessageMarkup);
   disconnectChatReading?.();
   disconnectChatReading=list?watchReading(list,{status:refreshChatJump,clear:()=>{state.chatNewBelow=0;},allowMotion:motionAllowed}):null;
+  renderRoomReview(root.getElementById?.('chatComposeContext'),input);
   root.getElementById?.('chatComposeContext')?.querySelector('[data-chat-context-cancel]')?.addEventListener('click', () => cancelChatComposerContext());
   bindChatActions(root);
 }
@@ -3866,12 +3923,8 @@ function applyJoinData(joined) {
   queueMicrotask(() => watchTogether.sync(joined.watch || null));
   state.chatNewBelow = 0;
   if (!reconnecting) {
-    state.chatReplyTo = null; state.chatEditingId = ''; state.chatDraftBeforeEdit = '';
+    state.chatReplyTo = null; state.chatEditingId = ''; state.chatEditSnapshot = null; state.chatDraftBeforeEdit = '';
     state.chatDraft = loadRoomDraft(joined.room?.id || state.roomId,mailbox.current);
-  } else if (state.chatEditingId && !state.chatMessages.some(m => m.id === state.chatEditingId && m.peerId === state.selfId)) {
-    state.chatDraft = state.chatDraftBeforeEdit;
-    state.chatEditingId = '';
-    state.chatDraftBeforeEdit = '';
   }
   state.chatTypers.clear();
   applyRoomMeta(joined.room);
@@ -6208,7 +6261,7 @@ function handleRecoveryNeedsPassword() {
   state.roomClosed = false;
   state.roomSoundboardPolicy = 'everyone';
   resetRoomRetry();
-  state.chatMessages = []; state.chatOpen = false; state.chatUnread = 0; state.chatNewBelow = 0; state.chatDraft = ''; state.chatReplyTo = null; state.chatEditingId = ''; state.chatDraftBeforeEdit = ''; state.chatTypers.clear();
+  state.chatMessages = []; state.chatOpen = false; state.chatUnread = 0; state.chatNewBelow = 0; state.chatDraft = ''; state.chatReplyTo = null; state.chatEditingId = ''; state.chatEditSnapshot = null; state.chatDraftBeforeEdit = ''; state.chatTypers.clear();
   state.signalingOnline = false;
   state.signalingHadError = false;
   state.participants.clear();
@@ -6382,7 +6435,7 @@ function handleKicked(message) {
   state.signalingOnline = false;
   state.signalingHadError = false;
   resetRoomRetry();
-  state.chatMessages = []; state.chatOpen = false; state.chatUnread = 0; state.chatNewBelow = 0; state.chatDraft = ''; state.chatReplyTo = null; state.chatEditingId = ''; state.chatDraftBeforeEdit = ''; state.chatTypers.clear();
+  state.chatMessages = []; state.chatOpen = false; state.chatUnread = 0; state.chatNewBelow = 0; state.chatDraft = ''; state.chatReplyTo = null; state.chatEditingId = ''; state.chatEditSnapshot = null; state.chatDraftBeforeEdit = ''; state.chatTypers.clear();
   state.participants.clear();
   clearSignalingRecovery();
   renderLobby();

@@ -78,6 +78,14 @@
     flex:none!important;display:inline!important;white-space:nowrap!important;color:var(--vn-muted)!important;font:450 var(--vn-note)/1.35 var(--vn-ui)!important;
     font-variant-numeric:tabular-nums!important;min-height:0!important;min-width:0!important;height:auto!important;max-width:100%!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;
   }
+  .channel-list .channel-message .vox-chat-bubble>header>button.chat-edited {
+    margin:0!important;width:max-content!important;max-width:none!important;min-width:0!important;flex:none!important;
+    display:inline-flex!important;align-items:center!important;opacity:1!important;
+    text-decoration:underline dotted!important;text-underline-offset:3px!important;border-radius:3px!important;
+  }
+  .channel-list .channel-message .vox-chat-bubble>header>button.chat-edited:is(:hover,:focus-visible){
+    color:var(--vn-action)!important;
+  }
   :is(#voxChatList,.channel-list) .is-cont .vox-chat-bubble>header>:is(b,time) {display:none!important}
   :is(#voxChatList,.channel-list) .is-cont .vox-chat-bubble>header:not(:has(.chat-edited,em,.chat-pin-mark)) {height:0!important;padding:0!important;margin:0!important;min-height:0!important;overflow:visible!important;position:static!important}
   :is(#voxChatList,.channel-list) .is-cont .vox-chat-avatar time.vox-chat-cont-time {display:block!important;position:static!important;opacity:0!important;font-size:11px!important;line-height:1.35!important;transition:opacity var(--vn-hover-ms)!important}

@@ -9,6 +9,7 @@ import {ordered, mergeHistory, createDeliveryOrder, prepareAttempt, postHeaders,
 import {createTimeline} from './next/timeline.js';
 import {portrait} from './next/portrait.js';
 import {validAvatarSource} from './avatar-storage.js';
+import {editState,beforeEdit,paintReview} from './next/edit-review.js';
 import {readPosition,recordRead,unreadBoundary} from './next/read-position.js';
 import {assertProgress,previousPage,recoverWindow,readingTarget,recoverViewport,tailOf,openWindow,stepWindow} from './next/history-window.js';
 import {reconnectQueue} from './next/reconnect.js';
@@ -353,6 +354,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
     if (index < 0) return;
     messages[index] = message;
     if (replyTo?.id === message.id) {replyTo=message;context();}
+    if (editing?.id === message.id && !isSending() && previous?.text!==message.text) context();
     renderList();
     showReaction(sheet?.querySelector('.channel-list'),previous,message);
     if (panel === 'pins') showPins();
@@ -368,7 +370,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
     historyChanges?.set(id, {message: null});
     messages = messages.filter(m => m.id !== id);
     if (replyTo?.id===id||editing?.id===id||thread===id) {
-      if (editing?.id===id) restoreNewDraft(sheet.querySelector('textarea'));
+      // Keep edited text copyable after a moderation event. It is never resent as new.
       if (replyTo?.id===id) replyTo=null;
       if (thread===id) thread='';
       context();
@@ -397,7 +399,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
   }
   // «Печатает…»
   function showTyping(d) {
-    if (d.memberId === me) return;
+    if (d.memberId === me||authors.has(d.memberId)||blocked.has(d.memberId)) return;
     clearTimeout(typing.get(d.memberId)?.timer); typing.set(d.memberId, {name: d.name, timer: setTimeout(() => stopTyping(d.memberId), 5000)}); paintTyping();
   }
   function stopTyping(id) { const t = typing.get(id); if (!t) return; clearTimeout(t.timer); typing.delete(id); paintTyping(); }
@@ -665,7 +667,6 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
       historyLabel();
       if(resuming) {
         if(replyTo)replyTo=messages.find(m=>m.id===replyTo.id)||null;
-        if(editing&&!messages.some(m=>m.id===editing.id))restoreNewDraft(sheet.querySelector('textarea'));
         if(thread&&!messages.some(m=>m.id===thread))thread='';
         context();
       }
@@ -781,13 +782,20 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
     sheet.querySelector('[data-preview]').hidden = !previewable;
     if (!sheet.querySelector('.channel-preview').hidden) togglePreview(previewable);
   }
+  function editedRow(){
+    return editing&&messages.find(m=>m.id===editing.id);
+  }
+  function editConflict(){
+    return editState(editing,editedRow());
+  }
   function refreshSendingUi() {
     const sending = isSending();
     sheet.querySelector('textarea').disabled = sending;
     refreshPen(sheet.querySelector('textarea'));
-    sheet.querySelector('.channel-send').disabled = sending;
+    const review=editConflict();
+    sheet.querySelector('.channel-send').disabled = sending||Boolean(review);
     sheet.querySelectorAll('.channel-tools [data-attach],.channel-tools [data-emoji],.channel-tools [data-channel-poll]').forEach(b => b.disabled = sending);
-    const failure = failures.get(convKey(conv));
+    const failure = !review&&failures.get(convKey(conv));
     const status = sheet.querySelector('[data-send-state]');
     status.hidden = !sending && !failure;
     status.classList.toggle('is-error',!sending && Boolean(failure));
@@ -808,6 +816,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
   }
   function restoreNewDraft(input) {
     if (!editing) return;
+    if(failures.get(convKey(conv))?.attempt?.editId===editing.id)failures.delete(convKey(conv));
     editing = null;
     input.value = drafts[convKey(conv)] || '';
     refreshDraftInput(input);
@@ -821,7 +830,32 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
   }
   function context() {
     const root = thread && messages.find(m => m.id === thread), bar = sheet.querySelector('.channel-context'), target = editing || replyTo || root;
+    refreshSendingUi();
+    const reason=editConflict();
+    if(reason){
+      const latest=editedRow(),input=sheet.querySelector('textarea');
+      const current=editing;
+      const valid=()=>bar.isConnected&&!isSending()&&current===editing;
+      paintReview(bar,{reason,latest,input,toast,
+        accept:useLatest=>{
+          if(!valid())return;
+          const message=editedRow();
+          if(!message||message.text!==latest?.text)return context();
+          editing=message;
+          if(useLatest){input.value=message.text;refreshDraftInput(input);}
+          if(failures.get(convKey(conv))?.attempt?.editId===editing.id)failures.delete(convKey(conv));
+          context();
+          input.focus({preventScroll:true});
+        },
+        cancel:()=>{
+          if(!valid())return;
+          restoreNewDraft(input);context();input.focus({preventScroll:true});
+        }
+      });
+      return;
+    }
     bar.hidden = !target;
+    if(!target){bar.replaceChildren();return;}
     if (target) bar.innerHTML = `<span>${editing ? 'Изменение' : replyTo ? 'Ответ' : 'В ветке'}: <b>${escHtml(target.name)}</b> ${escHtml(plainChatText(target.text).slice(0, 60))}</span><button type="button" data-cancel aria-label="Отменить"><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M3,3l10,10M13,3L3,13></path></svg></button>`;
     bar.querySelector('[data-cancel]')?.addEventListener('click', () => {
       if (isSending()) return;
@@ -833,7 +867,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
       else { context(); input.focus(); }
     });
   }
-  function setThread(id) { timeline?.destroy(); timeline = null; thread = id; replyTo = null; renderList({stick: true}); context(); sheet?.querySelector('textarea')?.focus(); }
+  function setThread(id) { positioning='';timeline?.destroy(); timeline = null; thread = id; replyTo = null; renderList({stick: true}); context(); sheet?.querySelector('textarea')?.focus(); }
   // «Предпросмотр» of a long or formatted message before it is sent.
   function togglePreview(force) {
     const pane = sheet.querySelector('.channel-preview'), input = sheet.querySelector('textarea'), button = sheet.querySelector('[data-preview]');
@@ -894,7 +928,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
         if (!failure.attempt?.uncertain) failures.delete(convKey(conv));
         refreshSendingUi();
       }
-      if (input.value.trim() && Date.now() - lastTyping > 3000 && conv) { lastTyping = Date.now(); call(`${base()}/typing`).catch(() => {}); }
+      if (!editing&&input.value.trim() && Date.now() - lastTyping > 3000 && conv) { lastTyping = Date.now(); call(`${base()}/typing`).catch(() => {}); }
     });
     input.addEventListener('keydown', e => {
       if (sendsNow(e, storedEnterMode())) { e.preventDefault(); form.requestSubmit(); }
@@ -916,6 +950,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
     form.addEventListener('submit', async event => {
       event.preventDefault();
       if (!conv || isSending()) return;
+      if(editConflict())return sheet.querySelector('.vn-edit-review p')?.focus({preventScroll:true});
       const current = conv;
       const target = pathOf(current);
       const destination = convKey(current), owner=store, queue=pendingSends;
@@ -936,7 +971,21 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
       refreshSendingUi();
       try {
         let ack;
-        if (retry || !historyReady) {
+        if (editId) {
+          // Validate the precise page, including edits older than the live
+          // tail. While awaiting this GET, SSE can carry a still newer value.
+          const initial=editing;
+          const published=await beforeEdit(initial,cursor=>getJson(target+'/messages'+cursor,{signal:AbortSignal.timeout(8000)}));
+          if(current!==conv||initial!==editing||owner.verified&&owner!==store)return;
+          const now=editedRow();
+          if(now&&published&&published.text!==now.text&&deliveryOrder.accepts(published,now))replace(published);
+          if(now&&!published)remove(editId);
+          if(published&&published.text===text&&editedRow()?.text===text)ack=published;
+          if(!ack&&(editConflict()||editState(initial,published))){
+            if(!editConflict())throw Error(verificationFailed);
+            return;
+          }
+        } else if (retry || !historyReady) {
           let data;
           try { data = await getJson(target+'/messages',{signal:AbortSignal.timeout(10_000)}); }
           catch { throw new Error(verificationFailed); }
@@ -1010,7 +1059,8 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
       } finally {
         queue.delete(destination);
         if (queue===pendingSends&&convKey(conv) === destination) {
-          refreshSendingUi();
+          if(current===conv&&editing)context();
+          else refreshSendingUi();
           if (current === conv && document.activeElement === document.body) input.focus();
         }
       }
