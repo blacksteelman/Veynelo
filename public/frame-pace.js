@@ -45,16 +45,22 @@ export function installFramePace({doc = document, win = window} = {}) {
   pace.installed = true; pace.focused = doc.hasFocus?.() ?? true; pace.lastInput = now();
   const rested = new Set(); let resting = false, sweep = 0;
   const KEEP = '.is-talking,.speaking,.active-speaker,.spinner,.loading,[aria-busy="true"],[data-keep-motion],.screen-player,video';
-  const endless = () => doc.getAnimations().filter(a => a.effect?.getComputedTiming?.().iterations === Infinity && !a.effect.target?.closest?.(KEEP));
+  const endless = animations => animations.filter(a => a.effect?.getComputedTiming?.().iterations === Infinity && !a.effect.target?.closest?.(KEEP));
   function apply() {
     const rest = shouldRest({focused: pace.focused, hidden: doc.hidden, idleMs: now() - pace.lastInput});
-    doc.documentElement.dataset.activity = rest ? 'resting' : 'active'; capAll();
-    if (rest) { for (const a of endless()) if (a.playState === 'running') { try { a.pause(); rested.add(a); } catch {} } }
+    const activity=rest?'resting':'active';
+    if(doc.documentElement.dataset.activity!==activity)doc.documentElement.dataset.activity=activity;
+    clearTimeout(sweep);
+    for(const a of rested)if(!a.effect?.target?.isConnected||a.playState==='idle')rested.delete(a);
+    // No animation enumeration (a synchronous style flush) in a hidden window.
+    const animations=doc.hidden?[]:doc.getAnimations();
+    for(const a of animations)cap(a);
+    if (rest) { for (const a of endless(animations)) if (a.playState === 'running') { try { a.pause(); rested.add(a); } catch {} } }
     else if (resting) { for (const a of rested) { try { if (a.playState === 'paused') a.play(); } catch {} } rested.clear(); }
     if (rest !== resting) { resting = rest; win.dispatchEvent(new Event('voxora-pace')); }
     // while resting, new endless animations (a re-rendered lobby) are caught by a slow sweep; while active, one check a
     // quarter of a minute notices that the person went away
-    clearTimeout(sweep); sweep = setTimeout(apply, rest ? 4000 : 15000);
+    if(!doc.hidden)sweep = setTimeout(apply, rest ? 4000 : 15000);
   }
   // Endless CSS animations are drawn by the browser on every frame of the monitor (144–165 a second on a gaming
   // display). Their time is made to advance in steps — 24 a second — so the picture changes, and the graphics card
@@ -62,8 +68,24 @@ export function installFramePace({doc = document, win = window} = {}) {
   const capped = new WeakSet(), STEP_FPS = 24;
   const cap = a => { try { const t = a.effect?.getComputedTiming?.(); if (!t || t.iterations !== Infinity || capped.has(a)) return; const d = Number(t.duration) || 0; if (d < 500) return;
     a.effect.updateTiming({easing: `steps(${Math.max(2, Math.round(d / 1000 * STEP_FPS))}, end)`}); capped.add(a); } catch {} };
-  const capAll = () => { for (const a of doc.getAnimations()) cap(a); };
-  doc.addEventListener('animationstart', e => { for (const a of e.target?.getAnimations?.({subtree: false}) || []) cap(a); setTimeout(capAll, 0); }, true);
+  // A logo can start several bars together. Batch that work and avoid
+  // re-enumerating every animation in the document for every single bar.
+  const targets=new Set();
+  let scheduled=false;
+  doc.addEventListener('animationstart',event=>{
+    if(doc.hidden||!event.target?.getAnimations)return;
+    targets.add(event.target);
+    if(scheduled)return;
+    scheduled=true;
+    win.requestAnimationFrame(()=>{
+      scheduled=false;
+      for(const target of targets){
+        if(!target.isConnected||doc.hidden)continue;
+        for(const a of target.getAnimations({subtree:false}))cap(a);
+      }
+      targets.clear();
+    });
+  },true);
   const input = () => { pace.lastInput = now(); if (resting) apply(); };
   win.addEventListener('focus', () => { pace.focused = true; pace.lastInput = now(); apply(); });
   win.addEventListener('blur', () => { pace.focused = false; apply(); });

@@ -102,7 +102,6 @@ import {createJoinAttempt, observeJoinResult, releaseJoinSession} from './join-a
 import {iceTtlMs,iceRefreshDelay,iceCredentialsStale,candidateType,relayTransport,createIceRefresher,createPeerSignalQueue,sendIceCandidateWithRetry} from './ice-config.js';
 import {createVoiceMeters} from './voice-meter.js';
 import {createLiveField,REACTIONS} from './live-field.js';
-import {loudness} from './voice-visual.js';
 import {bindCallToolbar, bindVoiceRail, voiceRailMarkup} from './voice-rail.js?v=17.0.41';
 import {createEventLine} from './room-events-line.js';
 import {UI_SOUNDS,playCue,clipGain,createSoundBus,createSoundPlayback,playClip} from './ui-sounds.js?v=17.0.41';
@@ -443,7 +442,18 @@ function joinRoomById(roomId, title = '', {unlisted = false} = {}) {
 } // "Терминал" palette: boot log, wrist-computer bar, mascot (decoration only)
 const voiceMeters = createVoiceMeters({onLevel: applyMeteredVoice,reported:id=>!!state.participants.get(id)?.speaking,keepLevels:()=>state.levelPeers});
 const stageDirector=stageFocus(state);
-const voiceDisplay = createVoiceDisplay({state,paintField:()=>liveField.levels()});
+const voiceDisplay = createVoiceDisplay({
+  state,paintField:()=>liveField.levels(),
+  paintInput({level,raw,gate}){
+    studio.meterValue(level/100);
+    setMeter(document.getElementById('vnDockMeter'),level/100);
+    if(state.roomView!=='field')setMeter(document.getElementById('vnSelfMeter'),level/100);
+    const meter=document.getElementById('micLevelFill');
+    if(meter&&meter.style.width!==raw+'%')meter.style.width=raw+'%';
+    const marker=document.getElementById('micThresholdMarker');
+    if(marker&&marker.style.left!==gate+'%')marker.style.left=gate+'%';
+  }
+});
 const eventLine = createEventLine({esc});
 const liveField = createLiveField({state, esc, avatarMarkup, speakingNow, setVolume, toggleMute: toggleRemoteMute, inspect: (id, anchor) => participantInspector.open(id, anchor), activityMarkup: peer => collaborationFeatures.activityMarkup(peer), onDetent: kind => { playUiTone('detent-' + kind); navigator.vibrate?.(8); }, react: sendReaction, greet: sendGreeting, linkState: fieldLinkState, linkStats: id => linkLine(state.peers.get(id)),
   moderation: {openProfile: id => { const p = participant(id); if (!p?.member) return showToast(`${p?.name || 'Участник'} зашёл без ключа устройства — профиля нет`, 'neutral'); friendsUi.openCard({member: p.member, name: p.name}); },
@@ -1906,7 +1916,7 @@ function renderLobby() {
   const roomAddress = `<div class="field room-address-field"><label for="room">Адрес комнаты</label><div class="room-field"><input id="room" maxlength="48" value="${esc(state.roomId)}" placeholder="Например, games" autocomplete="off" spellcheck="false" autocapitalize="off"><button type="button" id="newRoom" class="icon-button" title="Сгенерировать другой адрес" aria-label="Сгенерировать другой адрес">${icon('refresh')}</button></div></div>`;
   window.dispatchEvent(new Event('veynelo-room-music'));
   delete document.documentElement.dataset.voiceCall;
-  playStartSound(); document.documentElement.removeAttribute('data-self-speaking');
+  playStartSound();
   const entering = !app.querySelector('.lobby-v55');
   applyAppearance();
   const recentLabel = id => collaborationFeatures.rooms().find(r => r.id === id)?.title || (id && id.startsWith('voice-') ? 'Недавняя комната' : id);
@@ -2288,21 +2298,29 @@ function connectionModeLabel(summary, targetConnections) {
   return {title:'Связь готова', copy:'маршрут проверяется', tone:'idle'};
 }
 
+function activeSpeakerSnapshot() {
+  const current=participant(state.activeSpeakerId||currentSpeakerCandidate()?.id);
+  const live=speakingNow(current);
+  return {live,accent:safeChoice(current?.profile?.accent,PROFILE_ACCENTS,'violet'),
+    name:live?current.name:'Ожидание голоса',label:live?'СЕЙЧАС ГОВОРИТ':'СЕЙЧАС ТИХО'};
+}
 function activeSpeakerRibbonMarkup() {
-  const current = state.activeSpeakerId ? participant(state.activeSpeakerId) : currentSpeakerCandidate()?.id ? participant(currentSpeakerCandidate().id) : null;
-  const live = current && current.speaking && !current.muted;
-  const accent = safeChoice(current?.profile?.accent, PROFILE_ACCENTS, 'violet');
-  return `<div id="activeSpeakerRibbon" class="active-speaker-ribbon ${live ? 'live' : 'idle'}" data-accent="${accent}" aria-live="polite" aria-atomic="true">
+  const {live,accent,name,label}=activeSpeakerSnapshot();
+  return `<div id="activeSpeakerRibbon" class="active-speaker-ribbon ${live?'live':'idle'}" data-accent="${accent}" aria-live="polite" aria-atomic="true">
     <span class="speaker-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-    <div><small>${live ? 'СЕЙЧАС ГОВОРИТ' : 'СЕЙЧАС ТИХО'}</small><b>${live ? esc(current.name) : 'Ожидание голоса'}</b></div>
+    <div><small>${label}</small><b>${esc(name)}</b></div>
   </div>`;
 }
 function refreshActiveSpeakerRibbon() {
-  const host = document.getElementById('activeSpeakerRibbon');
-  if (!host) return;
-  const markup=activeSpeakerRibbonMarkup();if(host.dataset.markup===markup)return;
-  const box = document.createElement('div'); box.innerHTML = markup;box.firstElementChild.dataset.markup=markup;
-  host.replaceWith(box.firstElementChild);
+  const host=document.getElementById('activeSpeakerRibbon');
+  if(!host||state.backgroundVisualsPaused)return;
+  const {live,accent,name,label}=activeSpeakerSnapshot();
+  const user=host.querySelector('b'),title=host.querySelector('small');
+  if(user.textContent!==name)user.textContent=name;
+  if(title.textContent!==label)title.textContent=label;
+  if(host.dataset.accent!==accent)host.dataset.accent=accent;
+  host.classList.toggle('idle',!live);
+  host.classList.toggle('live',live);
 }
 
 function audioUnlockBanner() {
@@ -3522,14 +3540,16 @@ function applyMeteredVoice(peerId, level, speaking, rms = 0) {
   const was = speakingNow(p);
   p.meterSpeaking = Boolean(speaking);
   updateAvatarVoiceLevel(peerId, speakingNow(p) ? level : 0);
-  if (was !== speakingNow(p)) refreshSpeakingUi(peerId);
+  if (was !== speakingNow(p)) refreshSpeakingUi(peerId,true);
 }
-function refreshSpeakingUi(peerId) {
+function refreshSpeakingUi(peerId,activityOnly=false) {
+  // VAD changes do not move seats, replace profile badges or change gains.
+  if (activityOnly&&state.backgroundVisualsPaused)return;
   participantInspector.update(peerId);
   const p = participant(peerId); if (!p) return;
   const safe = CSS.escape(String(peerId || ''));
   const speaking = speakingNow(p);
-  if (peerId === state.selfId) document.documentElement.toggleAttribute('data-self-speaking', speaking && !p.muted);
+  if (peerId === state.selfId) document.querySelector('.room-shell .vx-brand')?.toggleAttribute('data-self-speaking', speaking && !p.muted);
   document.querySelectorAll(`[data-avatar-peer="${safe}"]`).forEach(el => { el.classList.toggle('is-speaking', speaking); el.classList.toggle('is-muted', Boolean(p.muted)); });
   const card = document.querySelector(`[data-peer-card="${safe}"]`);
   if (card) {
@@ -3580,7 +3600,7 @@ function refreshSpeakingUi(peerId) {
   }
   studio.refreshPerson(peerId);
   serverPresence.update(p);
-  if (!document.hidden) liveField.refresh();
+  if (!activityOnly&&!state.backgroundVisualsPaused)liveField.refresh();
   applyActiveSpeaker();
 }
 
@@ -4192,7 +4212,7 @@ function openEvents() {
     state.participants.set(data.peerId, {...p, muted: Boolean(data.muted),deafened:Boolean(data.deafened), speaking, voiceLevel,voiceUpdatedAt:performance.now()});
     if (!metered) updateAvatarVoiceLevel(data.peerId, voiceLevel);
     if (mutedChanged && data.muted) updateAvatarVoiceLevel(data.peerId,0);
-    if (mutedChanged || (speakingChanged && !p.meterSpeaking)) refreshSpeakingUi(data.peerId);
+    if (mutedChanged || (speakingChanged && !p.meterSpeaking)) refreshSpeakingUi(data.peerId,!mutedChanged);
   });
   listen('peer-music', e => {
     if (state.eventSource !== es) return;
@@ -5102,12 +5122,6 @@ function startVad(track) {
     }
     const rms = Math.sqrt(sum/data.length);
     state.inputLevel = Math.min(1, rms / 0.12);
-    if(!document.hidden){
-      const value=state.muted?0:loudness(state.inputLevel);
-      studio.meterValue(value);
-      setMeter(document.getElementById('vnDockMeter'),value);
-      if(state.roomView!=='field')setMeter(document.getElementById('vnSelfMeter'),value);
-    }
     const now = performance.now();
     if (probeAnalyser && state.muted && !state.ptt && state.phase === 'room') {
       probeAnalyser.getFloatTimeDomainData(probeData); let sum2 = 0; for (const x of probeData) sum2 += x * x;
@@ -5116,14 +5130,11 @@ function startVad(track) {
     } else heardMuted = 0;
     const result=detector.sample({rms,now,muted:state.muted||track.readyState!=='live'||!track.enabled,automatic:state.autoSensitivity,sensitivity:state.sensitivity});
     const {speaking,threshold}=result;state.voiceLevel=result.level;
-    const meter = document.visibilityState === 'visible' ? document.getElementById('micLevelFill') : null;
-    if (meter) meter.style.width = `${Math.round(state.inputLevel * 100)}%`;
-    const marker = document.visibilityState === 'visible' ? document.getElementById('micThresholdMarker') : null;
-    if (marker) marker.style.left = `${Math.min(98, Math.max(2, threshold / 0.12 * 100))}%`;
+    voiceDisplay.displayInput(state.inputLevel,threshold);
     if (speaking !== state.speaking) {
       state.speaking = speaking;
       const self = participant(state.selfId); if (self) state.participants.set(state.selfId, {...self, speaking, voiceLevel: state.voiceLevel});
-      refreshSpeakingUi(state.selfId);
+      refreshSpeakingUi(state.selfId,true);
     }
     const self=participant(state.selfId);if(self){self.speaking=speaking;self.voiceLevel=state.voiceLevel;}
     if (document.visibilityState === 'visible') updateAvatarVoiceLevel(state.selfId, state.voiceLevel);
@@ -6426,9 +6437,15 @@ function markScreenEnter() {
 }
 function setBackgroundVisualState(hidden = document.hidden) {
   state.backgroundVisualsPaused = Boolean(hidden);
-  if (hidden) {cancelMoves();voiceDisplay.stop();}
-  else if(state.phase === 'room') { voiceMeters.resume();voiceDisplay.sync(); }
   document.documentElement.dataset.background = hidden ? '1' : '0';
+  if (hidden) {cancelMoves();voiceDisplay.stop();}
+  else if(state.phase === 'room') {
+    voiceMeters.resume();
+    liveField.refresh();
+    for(const id of state.participants.keys())refreshSpeakingUi(id,true);
+    voiceDisplay.sync();
+    refreshActiveSpeakerRibbon();
+  }
   window.dispatchEvent(new Event('veynelo-background'));
 }
 async function recoverAfterWake(reason = 'wake') {

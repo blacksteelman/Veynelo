@@ -26,6 +26,7 @@
     position:absolute!important;top:0!important;left:0!important;display:flex!important;flex-flow:column nowrap!important;align-items:center!important;justify-content:center!important;
     will-change:auto!important;filter:none!important;opacity:1!important;isolation:isolate!important;
   }
+  .live-field.vn-fit-orbit .field-person:not(.is-dragging) {transition:none!important}
   .live-field .field-person:not(.is-dragging) {transition:transform var(--vn-panel-ms) var(--vn-enter)!important}
   .live-field .field-avatar {
     display:grid!important;position:relative!important;place-items:center!important;isolation:isolate!important;
@@ -34,8 +35,9 @@
     overflow:visible!important;touch-action:none!important;
   }
   .live-field .field-self {cursor:pointer!important}
+  .live-field .field-avatar::after {display:none!important;content:none!important}
   .live-field .field-avatar-media {transform:none!important;translate:none!important;filter:none!important}
-  .live-field .field-avatar::before,.live-field .field-avatar::after {
+  .live-field .field-avatar::before,.live-field .field-avatar>.vn-orbit-halo {
     content:""!important;display:block!important;position:absolute!important;border-radius:50%!important;box-sizing:border-box!important;pointer-events:none!important;
     z-index:-1!important;inset:1px!important;width:auto!important;height:auto!important;mask:none!important;background:none!important;
     opacity:1!important;transform:none!important;translate:none!important;animation:none!important;filter:none!important;
@@ -46,11 +48,11 @@
     border:1px solid var(--vn-edge)!important;
   }
   .live-field .field-self::before {border-color:var(--vn-accent)!important;box-shadow:0 0 0 4px var(--vn-accent-bg),var(--vn-mid)!important}
-  .live-field .field-person .field-avatar::after {
+  .live-field .field-person .field-avatar>.vn-orbit-halo {
     opacity:0!important;inset:0!important;border:2px solid var(--vn-success)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--vn-success) 12%,transparent)!important;
     transition:opacity var(--vn-hover-ms) ease!important;
   }
-  .live-field .field-person.is-talking .field-avatar::after {opacity:1!important;transform:scale(calc(1 + .19 * var(--lv,0)))!important}
+  .live-field .field-person.is-talking .field-avatar>.vn-orbit-halo {opacity:1!important;transform:scale(calc(1 + .19 * var(--lv,0)))!important}
   .live-field .field-person.is-talking .field-avatar::before {border-color:var(--vn-success)!important}
   .live-field .field-person:is(.is-weak,.is-reconnecting) .field-avatar::before {border:2px dashed var(--vn-caution)!important}
   .live-field .field-person .field-avatar:hover::before,.live-field .field-person.is-dragging .field-avatar::before {
@@ -117,9 +119,9 @@
   .live-field.is-low .field-hint {bottom:6px!important;max-width:96%!important;font-size:var(--vn-note)!important}
   .live-field.is-compact .field-person .field-name,.live-field.is-tight .field-person .field-name {font-size:var(--vn-sm)!important;padding:1px 4px!important}
   @media (prefers-reduced-motion:reduce) {
-    .live-field .field-person.is-talking .field-avatar::after {transform:none!important}
+    .live-field .field-person.is-talking .field-avatar>.vn-orbit-halo {transform:none!important}
   }
-  :is([data-motion=off],[data-motion-mode=minimal],[data-fx=eco]) .live-field .field-person.is-talking .field-avatar::after {transform:none!important}
+  :is([data-motion=off],[data-motion-mode=minimal],[data-fx=eco]) .live-field .field-person.is-talking .field-avatar>.vn-orbit-halo {transform:none!important}
 }
 .vn-beams path {opacity:.4!important;transition:opacity var(--vn-hover-ms) linear!important}
 
@@ -150,11 +152,11 @@
     border:1px solid var(--vn-edge)!important;background:var(--vn-panel)!important
   }
   .live-field .field-person.is-self .field-avatar:before {border-color:var(--vn-action)!important}
-  .live-field .field-person .field-avatar:after {
+  .live-field .field-person .field-avatar>.vn-orbit-halo {
     inset:-5px!important;box-shadow:none!important;border:1px solid var(--vn-action)!important;opacity:0!important;
     transition:opacity var(--vn-hover-ms),transform var(--vn-press-ms) linear!important
   }
-  .live-field .field-person.is-talking .field-avatar:after {transform:scale(calc(1 + .16 * var(--lv,0)))!important;opacity:.46!important}
+  .live-field .field-person.is-talking .field-avatar>.vn-orbit-halo {transform:scale(calc(1 + .16 * var(--lv,0)))!important;opacity:.46!important}
   .live-field .field-person.is-talking .field-avatar:before {border-color:var(--vn-accent)!important}
   .live-field .field-avatar .vn-orbit-envelope {
     width:calc(100% + 22px)!important;height:calc(100% + 22px)!important;inset:-11px!important;max-width:none!important;max-height:none!important;
@@ -189,9 +191,9 @@
   .live-field .field-person.is-weak .field-avatar:before,.live-field .field-person.is-reconnecting .field-avatar:before {border:2px dashed var(--vn-caution)!important}
   .live-field .field-avatar:focus-visible {outline-offset:10px!important}
   .live-field .field-person.is-weak .field-avatar .avatar-stage {animation:none!important}
-  [data-motion=off] .live-field .field-person .field-avatar:after,[data-motion-mode=minimal] .live-field .field-person .field-avatar:after {transform:none!important}
+  [data-motion=off] .live-field .field-person .field-avatar>.vn-orbit-halo,[data-motion-mode=minimal] .live-field .field-person .field-avatar>.vn-orbit-halo {transform:none!important}
   @media (prefers-reduced-motion:reduce) {
-    .live-field .field-person .field-avatar:after {transform:none!important}
+    .live-field .field-person .field-avatar>.vn-orbit-halo {transform:none!important}
   }
 }
 @layer vn-scenes {

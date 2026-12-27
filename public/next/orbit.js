@@ -113,7 +113,7 @@ export function captionPlan(seats,width,height,{inset=0,avoid=[]}={}){
   return result;
 }
 
-export const ringMarkup=`<svg viewBox="0 0 100 100" class="vn-orbit-envelope" fill="none" aria-hidden="true">
+export const ringMarkup=`<span class="vn-orbit-halo" aria-hidden="true"></span><svg viewBox="0 0 100 100" class="vn-orbit-envelope" fill="none" aria-hidden="true">
   <circle class="vn-orbit-rail" pathLength="100" cx="50" cy="50" r="46"/>
   <circle class="vn-orbit-level" pathLength="100" cx="50" cy="50" r="46"/>
 </svg>`;

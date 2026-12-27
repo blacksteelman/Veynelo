@@ -26,21 +26,22 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
   let host=null,root=null,canvas=null,ctx=null,layer=null,peopleEl=null,pop=null,hint=null,resizeObserver=null,themeObserver=null,barObserver=null,frame=0,idle=0,last=0;
   let W=0,H=0,dpr=1,inset=0,geo=null,dots=[],rings=[],colors={glow:1,voices:{}},dirty=true,lit=false,ready=false,adjusting=false;
   let beams=null,ink=null;
+  const asleep=()=>document.hidden||state.backgroundVisualsPaused||document.documentElement.dataset.background==='1';
   const deferred=new Set();
   function later(callback,delay) {
-    const task=setTimeout(()=>{deferred.delete(task);if(root?.isConnected&&!document.hidden)callback();},delay);
+    const task=setTimeout(()=>{deferred.delete(task);if(root?.isConnected&&!asleep())callback();},delay);
     deferred.add(task);
   }
   const eco=()=>['eco','off'].includes(document.documentElement.dataset.fx);
   const onsets=createOnsetTracker();
   const sparks=[];const fullFx=()=>document.documentElement.dataset.fx==='full'&&(!document.documentElement.dataset.motionMode||document.documentElement.dataset.motionMode==='full');
   const nodes=new Map(),emit=new Map();let popFor='',popCleanup=null,focusId='',focusSaved=new Map(),focusBar=null;const flights=[];
-  let surfaceKey='',fontSize=14;
+  let surfaceKey='',fontSize=14,finishFit=0;
   const roomKey=()=>encodeURIComponent(String(state.roomId||'').toLowerCase());
   const angleKey=p=>`voxora-field-angle:${roomKey()}:${encodeURIComponent(String(p.name||'').trim().toLocaleLowerCase('ru-RU'))}`;
   const readAngle=p=>{try{const v=Number(storage?.getItem(angleKey(p)));return Number.isFinite(v)&&storage.getItem(angleKey(p))!==null?v:null;}catch{return null;}};
   const saveAngle=(p,a)=>{try{storage?.setItem(angleKey(p),String(Math.round(a*1000)/1000));}catch{}};
-  const motionAllowed=()=>!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches&&document.documentElement.dataset.motion!=='off'&&!['minimal','disabled'].includes(document.documentElement.dataset.motionMode)&&!eco();
+  const motionAllowed=()=>!asleep()&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches&&document.documentElement.dataset.motion!=='off'&&!['minimal','disabled'].includes(document.documentElement.dataset.motionMode)&&!eco();
   const list=()=>[...state.participants.values()];
   const others=()=>list().filter(p=>p.id!==state.selfId).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ru'));
   const voiceOf=p=>colors.voices[effectiveAccent(p?.profile?.accent,p?.name)]||'170 160 232';
@@ -164,6 +165,9 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
       // Re-render around the greet chip without detaching it: a node removed mid-press loses its click.
       const sig=signature(p);if(sig!==node.sig){const focused=document.activeElement===node.el.querySelector('.field-avatar');node.sig=sig;node.accessibleVolume=volumeOf(p);for(const child of [...node.el.children])if(!child.classList.contains('field-wave'))child.remove();node.el.insertAdjacentHTML('afterbegin',personMarkup(p));node.el.classList.toggle('is-self',p.id===state.selfId);
         node.avatar=node.el.querySelector('.avatar-stage');node.link=null;
+        node.levelArc=node.el.querySelector('.vn-orbit-level');
+        node.halo=node.el.querySelector('.vn-orbit-halo');
+        node.lv=-1;
         if(focused)node.el.querySelector('.field-avatar').focus({preventScroll:true});
         if(popFor===p.id)positionPop();
       }
@@ -588,11 +592,16 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     surfaceKey=key;
     const sizing=orbitMetrics(W,H,inset,count);
     geo=sizing.geo;
-    const vars={
-      'self-size':sizing.self,'peer-size':sizing.peer,
-      'cx':geo.cx,'cy':geo.cy,'basin':Math.min(W,H-inset)*.969
-    };
-    for(const [key,value] of Object.entries(vars))root.style.setProperty('--orbit-'+key,value.toFixed(2)+'px');
+    // Only the rim depends on the absolute centre. Panning the grid
+    // shouldn't invalidate inherited variables on every person's portrait.
+    const rim=root.querySelector('.vn-acoustic-rim');
+    function sizeAt(element,key,value){
+      const name='--orbit-'+key,css=value.toFixed(2)+'px';
+      if(element.style.getPropertyValue(name)!==css)element.style.setProperty(name,css);
+    }
+    sizeAt(peopleEl,'self-size',sizing.self);
+    sizeAt(peopleEl,'peer-size',sizing.peer);
+    sizeAt(rim,'cx',geo.cx);sizeAt(rim,'cy',geo.cy);sizeAt(rim,'basin',Math.min(W,H-inset)*.969);
     root.classList.toggle('is-compact',H-inset<440||W<520);
     root.classList.toggle('is-tight',geo.outer<205);
     dirty=true;
@@ -601,7 +610,20 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     if(!root)return;// Layout size, not the painted box: a theme "power on" animation (scaleY) must not squash the field.
     const rect={width:root.offsetWidth,height:root.offsetHeight};if(!rect.width||!rect.height)return;
     // Pixel coordinates from the old canvas no longer match after a resize.
-    if (W!==rect.width||H!==rect.height){rings=[];sparks.length=0;flights.length=0;}
+    if (W!==rect.width||H!==rect.height){
+      rings=[];sparks.length=0;flights.length=0;
+      // Rebase in a single frame. Interpolating old absolute coordinates
+      // while the target sizes have already changed makes seats intersect.
+      // Gain changes and arrivals still animate in the new coordinate space.
+      if(ready){
+        root.classList.add('vn-fit-orbit');
+        cancelAnimationFrame(finishFit);
+        finishFit=requestAnimationFrame(()=>{
+          root?.classList.remove('vn-fit-orbit');
+          finishFit=0;
+        });
+      }
+    }
     W=rect.width;H=rect.height;
     dpr=backingScale(W,H,globalThis.devicePixelRatio,eco());
     if(layer.width!==Math.round(W*dpr))layer.width=Math.round(W*dpr);
@@ -621,7 +643,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     dirty=false;
   }
   function tick(now){
-    frame=0;if(!root?.isConnected||!geo||document.hidden)return;
+    frame=0;if(!root?.isConnected||!geo||asleep())return;
     const dt=Math.min(.05,(now-(last||now))/1000);last=now;
     const motion=motionAllowed(),extended=motion&&fullFx();let loudest=0,loudRgb='';const auras=[];
     for(const p of list()){
@@ -630,7 +652,12 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
       const level=node.muted?0:Math.max(0,Math.min(1,Number(avatar._voiceLevel??avatar.style.getPropertyValue('--voice-level'))||0));
       const flicker=node.link==='poor'?.6:node.link==='reconnecting'?.25:1;
       const heard=(p.id===state.selfId?1:state.deafened?0:volumeOf(p)===0?0:.3+.7*Math.min(1,volumeOf(p)/100))*flicker;
-      if(Math.abs(level-node.lv)>.008){node.lv=level;node.el.style.setProperty('--lv',level.toFixed(3));}
+      if(Math.abs(level-node.lv)>.008){
+        node.lv=level;
+        const amount=level.toFixed(3);
+        node.levelArc?.style.setProperty('--lv',amount);
+        if(motion)node.halo?.style.setProperty('--lv',amount);
+      }
       // Talking: the rotating voice ring runs only while this person actually speaks (no idle GPU cost).
       const talking=level>.06&&heard>0;
       if(node.talking!==talking){node.talking=talking;node.el.classList.toggle('is-talking',talking);}
@@ -706,17 +733,20 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     }
     // The VAD animation calls levels() with each smoothed sample. A quiet field
     // owns no timer. Only in-flight gestures/brief particles can request another tick.
-    if(!document.hidden&&(rings.length||dirty||flights.length||sparks.length)){
+    if(!asleep()&&(rings.length||dirty||flights.length||sparks.length)){
       const gap=dragging?0:frameGap(now);
       if(gap>3)idle=setTimeout(()=>{idle=0;frame=requestAnimationFrame(tick);},gap);
       else frame=requestAnimationFrame(tick);
     }
   }
-  function restart(){if(!frame&&!idle&&root?.isConnected&&!document.hidden){last=0;frame=requestAnimationFrame(tick);}}
+  function restart(){if(!frame&&!idle&&root?.isConnected&&!asleep()){last=0;frame=requestAnimationFrame(tick);}}
   const onVisible=()=>{
-    if(!document.hidden)return restart();
+    if(!asleep())return restart();
     cancelAnimationFrame(frame);clearTimeout(idle);frame=idle=last=0;
     rings=[];sparks.length=flights.length=0;
+    for(const id of deferred)clearTimeout(id);
+    deferred.clear();
+    if(lit){canvas.hidden=true;canvas.width=1;canvas.height=1;lit=false;}
   };
   const onKey=event=>{if(event.key==='Escape'&&popFor){event.stopPropagation();closePop();}};
   const onDown=event=>{if(popFor&&!event.target.closest('.field-pop,.field-person,.emoji-picker'))closePop(false);};
@@ -743,12 +773,13 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
       // A theme bar appearing or leaving the field (device tabs) changes where people may stand.
       barObserver=new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes,...r.removedNodes].some(n=>n.classList?.contains('vx-pipbar')))){watchBar();resize();restart();}});barObserver.observe(root,{childList:true});
       themeObserver=new MutationObserver(()=>{if(root){resize();restart();}});themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-color-scheme','data-design','data-density','data-motion','data-motion-mode','data-fx']});
+      window.addEventListener('veynelo-background',onVisible);
       document.addEventListener('visibilitychange',onVisible);root.addEventListener('keydown',onKey);document.addEventListener('pointerdown',onDown,true);
       resize();restart();
       // The first meter frame comes from audio. There is no synthetic onset on join.
     },
     levels(){
-      if(!root||frame||idle||document.hidden)return;
+      if(!root||frame||idle||asleep())return;
       if(!fullFx())tick(performance.now());
       else restart();
     },
@@ -760,7 +791,9 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     highlight(id,ms=2400){const n=nodes.get(id);if(!n)return false;n.el.classList.remove('is-mentioned');void n.el.offsetWidth;n.el.classList.add('is-mentioned');setTimeout(()=>n.el.classList.remove('is-mentioned'),ms);return true;},
     active(){return Boolean(root?.isConnected);},
     destroy(){
+      cancelAnimationFrame(finishFit);finishFit=0;
       if(frame)cancelAnimationFrame(frame);frame=0;if(idle)clearTimeout(idle);idle=0;resizeObserver?.disconnect();themeObserver?.disconnect();barObserver?.disconnect();resizeObserver=themeObserver=barObserver=null;
+      window.removeEventListener('veynelo-background',onVisible);
       document.removeEventListener('visibilitychange',onVisible);document.removeEventListener('pointerdown',onDown,true);
       focusId='';focusSaved.clear();focusBar=null;flights.length=0;sparks.length=0;setRoomGlow(0,'');
       popCleanup?.();popCleanup=null;clearInterval(pop?._linkTimer);

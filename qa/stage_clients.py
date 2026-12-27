@@ -34,7 +34,7 @@ LEVELS="""async(seconds)=>{
  }
  while(performance.now()-frame<seconds*1000){
    document.querySelectorAll('.person-card').forEach((el,i)=>{
-     const level=+el.querySelector('.vn-seated').style.getPropertyValue('--voice-level');
+     const level=+el.querySelector('.vn-seated .vn-vu-level').style.getPropertyValue('--voice-level');
      const r=peaks[i];
      if(el.classList.contains('speaking'))voices.add(i);
      if(el.classList.contains('stage-lead'))leads.add(i);

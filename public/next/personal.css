@@ -291,7 +291,7 @@
  .people-grid .avatar-stage:is(.frame-none,.is-speaking:not(.motion-off)) .avatar-ring {opacity:0!important}
  .people-grid .avatar-stage.motion-off :is(.avatar-voice,.vn-vu) {display:none!important}
  .people-grid .avatar-stage.motion-quiet .vn-vu-level {stroke-dasharray:75 100!important}
- .live-field .field-person .field-avatar:has(.avatar-stage:not(.motion-reactive))::after {display:none!important}
+ .live-field .field-person .field-avatar .avatar-stage:not(.motion-reactive)~.vn-orbit-halo {display:none!important}
  .live-field .field-person .field-avatar:has(.motion-off)::before {border-color:var(--vn-border)!important}
  .live-field .field-person.is-talking .field-avatar:has(.motion-quiet)::before {border-color:var(--vn-success)!important}
  .participant-inspector-bg [data-inspector-avatar] .is-muted .avatar-voice {display:none!important}

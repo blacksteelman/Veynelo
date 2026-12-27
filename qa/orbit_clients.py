@@ -47,7 +47,7 @@ TRACK="""async ms=>{
   const start=performance.now();
   while(performance.now()-start<ms){
     for(const p of peers){
-      const v=Number(p.e.style.getPropertyValue('--lv'));
+      const v=Number(p.ring.style.getPropertyValue('--lv'));
       if(Number.isFinite(v)&&v>0){p.values.add(v);p.max=Math.max(p.max,v);}
       if(p.e.classList.contains('is-talking')&&v>.06&&getComputedStyle(p.ring).opacity==='1')p.lit++;
     }
@@ -91,6 +91,27 @@ def run(f,b,where):
     save(p,where,'orbit-voice',25)
     results['envelopes']=p.evaluate(TRACK,5200)
     assert len(results['envelopes'])==3 and all(v['samples']>5 and v['visible']>0 for v in results['envelopes']),results
+    results['background']=p.evaluate("""async()=>{
+      const stats=async()=> (await __voxoraDebug.voiceStats()).reduce((total,m)=>total+m.received,0);
+      const raw=await stats();
+      window.dispatchEvent(new PageTransitionEvent('pagehide'));
+      const hidden=document.documentElement.dataset.background;
+      const watch=new MutationObserver(records=>changes+=records.length);
+      let changes=0;
+      for(const el of document.querySelectorAll('.vn-orbit-level,.vn-orbit-halo,.vn-beams path,#vnDockMeter i'))
+        watch.observe(el,{attributes:true,attributeFilter:['style']});
+      await new Promise(r=>setTimeout(r,2200));
+      const canvas=document.querySelector('.vn-dial-fx');
+      const pixels=canvas.width*canvas.height;
+      const diff=await stats()-raw;
+      watch.disconnect();
+      window.dispatchEvent(new PageTransitionEvent('pageshow'));
+      return {changes,hidden,pixels,diff};
+    }""")
+    hidden=results['background']
+    assert hidden['hidden']=='1' and hidden['changes']==0 and hidden['pixels']==1 and hidden['diff']>0,hidden
+    results['afterWake']=p.evaluate(TRACK,4400)
+    assert all(v['samples']>5 and v['visible']>0 for v in results['afterWake']),results['afterWake']
     q.click('#mute')
     p.wait_for_selector(MARK+' .field-audio-state.is-muted')
     p.wait_for_timeout(300)
@@ -160,9 +181,10 @@ def run(f,b,where):
             c.join(p.url.split('/room/')[-1])
             extras.append(c)
         until(p,"()=>document.querySelectorAll('.field-person').length===12",24000)
-        for w,h in [(1440,900),(1366,768),(1024,660),(1920,1080),(2560,1440),(390,740),(320,620)]:
+        for w,h in [(1440,900),(1366,768),(1024,660),(1920,1080),(2560,1440),(390,740),(320,620),
+                    (1920,1080),(1024,660),(1920,1080),(3840,2160),(320,620),(1920,1080)]:
             results['layouts'].append(place(p,h,w))
-            if w in [1440,1024,390]:save(p,where,'orbit-twelve-'+str(w))
+            if w in [1440,1024,390,1920]:save(p,where,'orbit-twelve-'+str(w))
     finally:
         for c in extras:
             try:c.leave()

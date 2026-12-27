@@ -33,7 +33,7 @@ RING="""async selector=>{
  let changing=0,t=performance.now(),last=-1;
  while(performance.now()-t<2800){
   if(!host?.isConnected)throw Error('avatar detached during observation');
-  const level=+host.style.getPropertyValue('--voice-level');
+  const level=+host.querySelector('.avatar-voice').style.getPropertyValue('--voice-level');
   if(last!==level)changing++;
   last=level;levels.add(level);
   await new Promise(ok=>requestAnimationFrame(ok));

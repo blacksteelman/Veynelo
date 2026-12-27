@@ -1043,12 +1043,12 @@ html[data-design=glass]:not(#v):not(#v):not(#v)[data-color-scheme=light] .modal-
 
 /* 14.0 Б2: the bars of the mark in the header move while someone in the room speaks */
 @keyframes vx-bars-live{0%{transform:scaleY(.55)}100%{transform:scaleY(1.12)}}
-html[data-self-speaking] .vx-brand .vx-mark path{transform-box:fill-box;transform-origin:50% 0;animation:vx-bars-live .42s ease-in-out infinite alternate}
-html[data-self-speaking] .vx-brand .vx-mark path:nth-child(2){animation-delay:-.12s}
-html[data-self-speaking] .vx-brand .vx-mark path:nth-child(3){animation-delay:-.31s}
-html[data-self-speaking] .vx-brand .vx-mark path:nth-child(4){animation-delay:-.07s}
-html[data-self-speaking] .vx-brand .vx-mark path:nth-child(5){animation-delay:-.24s}
-html[data-self-speaking] .vx-brand .vx-mark path:nth-child(6){animation-delay:-.38s}
+html .vx-brand[data-self-speaking] .vx-mark path{transform-box:fill-box;transform-origin:50% 0;animation:vx-bars-live .42s ease-in-out infinite alternate}
+html .vx-brand[data-self-speaking] .vx-mark path:nth-child(2){animation-delay:-.12s}
+html .vx-brand[data-self-speaking] .vx-mark path:nth-child(3){animation-delay:-.31s}
+html .vx-brand[data-self-speaking] .vx-mark path:nth-child(4){animation-delay:-.07s}
+html .vx-brand[data-self-speaking] .vx-mark path:nth-child(5){animation-delay:-.24s}
+html .vx-brand[data-self-speaking] .vx-mark path:nth-child(6){animation-delay:-.38s}
 html[data-motion=off] .vx-brand .vx-mark path{animation:none!important}
 @media(prefers-reduced-motion:reduce){.vx-brand .vx-mark path{animation:none!important}}
 
