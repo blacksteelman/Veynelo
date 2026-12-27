@@ -2,6 +2,7 @@
 from pathlib import Path
 import json,sys,time
 from local import browser,open_lobby,create,join,until,wait_audio
+from preferences_clients import pref
 from video_clients import instrumented,watch,capture
 
 screen_audio = """async()=> {
@@ -44,7 +45,16 @@ def run(origin,destination):
             join(pg,lead.url,name)
             wait_audio(pg,22000)
         until(lead,"()=>[...__qaPeers].filter(p=>p.connectionState==='connected').length===2",timeout=22000)
+        lead.click('#settings')
+        pref(lead,'share')
+        lead.select_option('#shareQualityDefault','1440')
+        lead.select_option('#shareFpsDefault','30')
+        lead.select_option('#sharePriorityDefault','motion')
+        lead.click('#closeModal')
         lead.click('#shareScreen')
+        values=[lead.locator('[data-screen-'+k+']').input_value() for k in ['quality','fps','priority']]
+        assert values==['1440','30','motion'],values
+        record('shareSettingsWithoutRestart',values)
         lead.click('[data-screen-preset="720,30,detail"]')
         assert lead.get_attribute('[data-screen-preset="720,30,detail"]','aria-pressed')=='true'
         assert not lead.is_visible('[data-system-row]')
@@ -62,6 +72,24 @@ def run(origin,destination):
         assert len(after['incoming'])==1 and after['incoming'][0]['bytes']>before['incoming'][0]['bytes']
         assert not after['muted']
         record('virtualDisplayAudio',after)
+        volume=lambda:one.eval_on_selector('#screenStage .screen-video-wrap video','v=>Math.round(v.volume*100)')
+        assert volume()==80,volume()
+        one.click('#settings')
+        pref(one,'video')
+        slider=one.locator('#shareVolumeDefault')
+        assert slider.input_value()=='80',slider.input_value()
+        slider.press('ArrowLeft')
+        assert volume()==79,volume()
+        one.click('#closeModal')
+        assert one.locator('[data-screen-volume]').input_value()=='79'
+        one.press('[data-screen-volume]','ArrowLeft')
+        assert volume()==78
+        one.click('#settings')
+        pref(one,'video')
+        assert slider.input_value()=='78'
+        one.click('#closeModal')
+        assert two.eval_on_selector('#screenStage .screen-video-wrap video','v=>v.volume')==.8
+        record('volumeBothWaysAndOtherDeviceUnchanged',True)
         one.click('[data-screen-sound]')
         until(one,"()=>document.querySelector('#screenStage video').muted")
         assert not two.evaluate(screen_audio)['muted']

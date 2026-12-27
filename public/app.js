@@ -5662,7 +5662,7 @@ function openSettings(initialSection) {
   const meterFill = wrap.querySelector('#micLevelFill'); if (meterFill) meterFill.style.width = `${Math.round(state.inputLevel*100)}%`;
   wrap.querySelector('#closeModal').addEventListener('click', close);
   // Keep the media controls mounted while switching sections.
-  restructureSettings({wrap, content, signal:controller.signal, icon, close, inRoom: state.phase === 'room', codecs: SCREEN_CODECS, mountKeys: host => mountKeymapEditor(host, {toast: (m, k) => showToast(m, k), onChange: map => { keymap = map; }}),
+  restructureSettings({wrap, content, signal:controller.signal, setProgramVolume:collaborationFeatures.setProgramVolume, icon, close, inRoom: state.phase === 'room', codecs: SCREEN_CODECS, mountKeys: host => mountKeymapEditor(host, {toast: (m, k) => showToast(m, k), onChange: map => { keymap = map; }}),
     keys: KEY_ACTIONS.map(([id, title]) => [title, keymap[id]]), keyLabel, openKeys, openAppearance, openActivity: () => collaborationFeatures.openActivity(), openMusic: () => collaborationFeatures.openMusic(),
     openServer: window.voxoraDesktop?.getConnection ? () => openDesktopServerModal() : null,
     performance: () => state.performanceMode, setPerformance: mode => { state.performanceMode = mode; saveAppearancePrefs(); applyAppearance(); },

@@ -52,7 +52,7 @@ const portable = new Set([
   'voxora-ptt', 'voxora-process-audio', 'voxora-sensitivity',
   'voxora-enter-send', 'voxora-keys', 'voxora-overlay', 'voxora-overlay-corner', 'voxora-overlay-speakers',
   'voxora-quiet-from', 'voxora-quiet-on', 'voxora-quiet-to', 'voxora-screen-options',
-  'voxora-screen-view-low', 'voxora-screen-volume', 'voxora-autojoin',
+  'voxora-screen-view-low', 'voxora-screen-volume', 'voxora-screen-layout', 'voxora-screen-position', 'voxora-autojoin',
   'voxora-event-sounds', 'voxora-notify-prefs', 'voxora-notify-sound-volume', 'voxora-ui-sound-volume',
   'voxora-start-sound', 'voxora-theme-sounds', 'voxora-tones-off', 'voxora-term-clicks', 'voxora-wrist-bright',
   'voxora-soundboard-duck-voice', 'voxora-soundboard-enabled', 'voxora-soundboard-favorites',

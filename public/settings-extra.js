@@ -1,3 +1,4 @@
+import {readShare,readVolume,volumeDefault} from './next/screen-preferences.js';
 // Section ids are also used by the native shell and by the stored last selection.
 import {categories} from './next/preferences.js';
 const escHtml = v => String(v ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
@@ -23,7 +24,7 @@ export const SETTINGS_GROUPS = {
 };
 // What «Сбросить раздел» removes for the sections added in 12.0 (merged into SETTINGS_SECTIONS of app.js).
 export const EXTRA_RESET = {
-  video: ['Видео', ['voxora-screen-view-low', 'voxora-screen-volume']],
+  video: ['Видео', ['voxora-screen-view-low', 'voxora-screen-volume', 'voxora-screen-layout', 'voxora-screen-position']],
   share: ['Трансляция', ['voxora-screen-options']],
   keys: ['Клавиши', ['voxora-keys', 'voxora-ptt']],
   performance:['Производительность',['voxora-performance-mode']],
@@ -76,7 +77,7 @@ export function applyTextScale() {
   return zoom;
 }
 export const SWITCH_DEFAULTS = {echoToggle: true, noiseToggle: true, gainToggle: true, clickGuardToggle: false, levelPeersToggle: true, autoSensitivityToggle: true, overlayToggle: false, viewLowToggle: false, autojoinToggle: false, hintsToggle: true, themeSoundsToggle: true, startSoundToggle: true, quietHoursToggle: false, enterSendToggle: true, oliveMotionToggle: true};
-export const VALUE_DEFAULTS = {noiseGateMode: 'balanced', lookPerformance: 'auto', textScale: '1', oliveScene: 'menu', shareQualityDefault: '1080', shareFpsDefault: '60', sharePriorityDefault: 'detail', shareCodecDefault: 'auto', shareVolumeDefault: '100'};
+export const VALUE_DEFAULTS = {noiseGateMode: 'balanced', lookPerformance: 'auto', textScale: '1', oliveScene: 'menu', shareQualityDefault: '1080', shareFpsDefault: '60', sharePriorityDefault: 'detail', shareCodecDefault: 'auto', shareVolumeDefault: String(volumeDefault)};
 export function markChanged(wrap) {
   for (const [id, def] of Object.entries(VALUE_DEFAULTS)) {
     const input = wrap.querySelector('#' + id), row = input?.closest('label') || (input && wrap.querySelector(`label[for="${id}"]`)); if (!input || !row) continue;
@@ -90,7 +91,7 @@ export function markChanged(wrap) {
   }
 }
 
-export function restructureSettings({wrap, content, signal, icon = () => '', close = () => {}, selectTab = () => {}, keys = [], keyLabel = c => c, openKeys = () => {}, openAppearance = () => {}, openActivity = () => {}, openMusic = () => {}, openServer = null, mountKeys = null, codecs = [],
+export function restructureSettings({wrap, setProgramVolume, content, signal, icon = () => '', close = () => {}, selectTab = () => {}, keys = [], keyLabel = c => c, openKeys = () => {}, openAppearance = () => {}, openActivity = () => {}, openMusic = () => {}, openServer = null, mountKeys = null, codecs = [],
   performance = () => 'auto', setPerformance = () => {}, toast = () => {}, storage = globalThis.localStorage, reload = () => location.reload(), inRoom = false} = {}) {
   const doc = wrap.ownerDocument, nav = wrap.querySelector('.settings-tabs');
   const get = k => { try { return storage.getItem(k); } catch { return null; } }, set = (k, v) => { try { storage.setItem(k, v); } catch {} };
@@ -125,16 +126,17 @@ export function restructureSettings({wrap, content, signal, icon = () => '', clo
     markChanged(wrap); toast(`Профиль «${title}» применён — без перезагрузки`, 'good');
   });
   // Видео
+  const currentVolume=readVolume();
   const video = section('video-settings', 'Видео', 'Как ты смотришь чужие трансляции.',
     toggle('viewLowToggle', 'Экономия трафика при просмотре', 'Трансляции сразу открываются в половинном разрешении. Остальным зрителям — без изменений.', get('voxora-screen-view-low') === '1') +
-    `<label class="settings-range"><span>Громкость трансляций <output>${Math.round(Number(get('voxora-screen-volume') ?? 100) || 0)}%</output></span><input id="shareVolumeDefault" type="range" min="0" max="100" value="${Math.round(Number(get('voxora-screen-volume') ?? 100) || 0)}"></label>`);
+    `<label class="settings-range"><span>Громкость трансляций <output>${currentVolume}%</output></span><input id="shareVolumeDefault" type="range" min="0" max="100" value="${currentVolume}"></label>`);
   video.insertAdjacentHTML('beforeend', '<ul class="settings-facts"><li><b>Качество одной трансляции</b> меняется кнопкой качества прямо на ней — на этот раз и только у тебя.</li><li><b>Во весь экран</b> — двойной щелчок по трансляции, выход — Esc.</li><li><b>Отдельное окно поверх других</b> — кнопка «вынести» на трансляции.</li></ul>');
   video.querySelector('#viewLowToggle').onchange = e => { set('voxora-screen-view-low', e.target.checked ? '1' : '0'); markChanged(wrap); };
-  video.querySelector('#shareVolumeDefault').oninput = e => { set('voxora-screen-volume', e.target.value); e.target.closest('label').querySelector('output').textContent = e.target.value + '%'; };
+  video.querySelector('#shareVolumeDefault').oninput = e => { setProgramVolume(e.target.value); e.target.closest('label').querySelector('output').textContent = e.target.value + '%'; };
   // Трансляция
-  let saved = {}; try { saved = JSON.parse(get('voxora-screen-options') || '{}') || {}; } catch {}
+  const saved = readShare();
   const opt = (v, t, cur) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${t}</option>`;
-  const share = section('share-settings', 'Трансляция', 'С чего начинается твоя трансляция экрана. В окне запуска это можно поменять на один раз.',
+  const share = section('share-settings', 'Трансляция', 'Эти параметры появятся при следующем запуске показа. Изменения в окне запуска тоже сохранятся.',
     `<div class="settings-grid"><label class="setting-label">Разрешение<select id="shareQualityDefault">${[[480, '480p · экономия'], [720, '720p'], [1080, '1080p'], [1440, '1440p (2K)'], [2160, '4K']].map(([v, t]) => opt(v, t, saved.quality || 1080)).join('')}</select></label>
      <label class="setting-label">Кадров в секунду<select id="shareFpsDefault">${[[30, '30'], [60, '60'], [120, '120 (если даст источник)']].map(([v, t]) => opt(v, t, saved.fps || 60)).join('')}</select></label>
      <label class="setting-label">Приоритет<select id="sharePriorityDefault">${[['detail', 'Чёткость · текст'], ['motion', 'Плавность · игры и видео']].map(([v, t]) => opt(v, t, saved.priority || 'detail')).join('')}</select></label>

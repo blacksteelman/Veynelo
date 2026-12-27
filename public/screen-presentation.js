@@ -25,7 +25,11 @@ export function createScreenPresentation({onChange=()=>{},notify=()=>{},desktop=
     element.classList.add('screen-expanded');element.classList.remove('screen-mini');
     events=new AbortController();const signal=events.signal;
     element.addEventListener('pointermove',reveal,{signal});element.addEventListener('pointerdown',reveal,{signal});element.addEventListener('focusin',reveal,{signal});
-    document.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();void exit();}else reveal();},{capture:true,signal});
+    document.addEventListener('keydown',event=>{if(event.key==='Escape'){
+      // Let the active child surface handle Escape and restore its own focus.
+      if(event.target?.closest?.('#vnInspection,[data-screen-more],#vnVideoReport'))return;
+      event.preventDefault();event.stopImmediatePropagation();void exit();
+    }else reveal();},{capture:true,signal});
     document.addEventListener('fullscreenchange',()=>{if(stage&&mode==='native'&&document.fullscreenElement!==stage)restore();},{signal});
     try{if(!element.requestFullscreen)throw Error('Fullscreen API unavailable');await element.requestFullscreen({navigationUI:'hide'});if(current!==generation){if(document.fullscreenElement===element)await document.exitFullscreen();return;}mode='native';}
     catch(error){

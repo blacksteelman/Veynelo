@@ -1,0 +1,21 @@
+/* A local calibration page, outside the shipped UI. Fixed 1280 × 720 viewport.
+   Fine grid and orthogonal edges make dropped details or stretching easy to see. */
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#161927;color:#f0f2f8;font:23px/1.45 Golos,system-ui,sans-serif}
+#scene{position:absolute;inset:0;cursor:grab;touch-action:none;
+  background:radial-gradient(ellipse at 50% 56%,#43405a88,#161927cc 88%),
+  linear-gradient(90deg,#65718a4a 1px,transparent 1px) center/42px 42px,
+  linear-gradient(#65718a4a 1px,transparent 1px) center/42px 42px}
+#scene:active{cursor:grabbing}
+#scene canvas{width:100%;height:100%}
+.info,.corner,output{position:absolute;display:grid;gap:5px;top:38px;left:56px}
+.corner{left:auto;right:56px}
+.info{pointer-events:none}
+.info b{font-weight:580;font-size:31px;letter-spacing:-.02em}
+output{top:auto;bottom:28px;right:56px;left:auto;color:#ffb77c;font-variant-numeric:tabular-nums}
+.info span,small,.scale span{color:#bec4d3;font-size:21px}
+button{color:#e9eaf3;font:inherit;border:1px solid #ffffff36;background:#1c1d29;padding:6px 18px;border-radius:8px;cursor:pointer}
+button[aria-pressed=true]{color:#ffb478}
+.audio{position:absolute;inset:164px 60px auto}
+.scale{display:flex;align-items:center;justify-content:space-between;margin:30px 0 16px}
+#waveform{cursor:crosshair}

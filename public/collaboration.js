@@ -1,3 +1,5 @@
+import {programVolume,readVolume,readShare} from './next/screen-preferences.js';
+import {createMultiview} from './next/multiview.js';
 import {transportLabel} from './next/glyphs.js';
 import {createShareGate,hasProgramAudio} from './next/screen-safety.js';
 import {filterRoomDirectory,inlineEntry,catalogue,catalogueRow,patchCatalogue,bindCatalogue} from './next/directory.js';
@@ -288,7 +290,7 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
   const micOutputs=new Set();
   const screenViews=new Map();
   let stageListener=false;
-  const presentation=createScreenPresentation({onChange:()=>{onStageFullscreen();document.dispatchEvent(new Event('fullscreenchange'));},notify:message=>showToast(message,'neutral')});
+  const presentation=createScreenPresentation({onChange:()=>{if(state.phase==='room')refreshScreenStage();document.dispatchEvent(new Event('fullscreenchange'));},notify:message=>showToast(message,'neutral')});
   function restoreExpanded(){void presentation.exit();}
   function viewFor(id){if(!screenViews.has(id))screenViews.set(id,{watching:id===state.selfId,mini:false});return screenViews.get(id);}
   let closeScreenMenu = null;
@@ -303,11 +305,11 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
     video.pause();video.muted=true;video.srcObject=null;
   }
   const onStageFullscreen=()=>{const slot=document.getElementById('screenStage');const button=slot?.querySelector('[data-screen-fullscreen]');if(button){const active=document.fullscreenElement===slot||slot.classList.contains('screen-expanded');button.textContent=active?'Вернуться в комнату':'На весь экран';button.setAttribute('aria-label',button.textContent);button.setAttribute('aria-pressed',String(active));playerButtons(slot);}};
-  const onScreenEscape=event=>{const slot=document.getElementById('screenStage');if(event.key==='Escape'&&slot?.classList.contains('screen-expanded')){restoreExpanded();document.dispatchEvent(new Event('fullscreenchange'));}};
+  const onScreenEscape=event=>{if(event.defaultPrevented)return;const slot=document.getElementById('screenStage');if(event.key==='Escape'&&slot?.classList.contains('screen-expanded')){restoreExpanded();document.dispatchEvent(new Event('fullscreenchange'));}};
   let sourcePickerClose = null;
   // Last used screen options are remembered on this device (resolution, frame rate, priority, codec).
   const SCREEN_STORE='voxora-screen-options';
-  const storedScreen=(()=>{try{return JSON.parse(localStorage.getItem(SCREEN_STORE)||'{}')||{};}catch{return {};}})();
+  const storedScreen=readShare();
   let screenCodec=SCREEN_CODECS.some(([id])=>id===storedScreen.codec)?storedScreen.codec:'auto';
   // Which codecs this computer encodes on the graphics card (asked once; unknown until answered).
   const hardwareEncoders={};
@@ -319,7 +321,15 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
     if (info) hardwareEncoders[name]=Boolean(info.supported && info.powerEfficient);
   }));
   let screenWanted=null,warnedSoftware='';
-  let screenQuality=screenQualityProfile({quality:storedScreen.quality||1080,fps:storedScreen.fps||60,priority:storedScreen.priority||'detail'}),screenVolume=(()=>{try{const v=Number(localStorage.getItem('voxora-screen-volume'));return v>=0&&v<=100&&localStorage.getItem('voxora-screen-volume')!==null?v:80;}catch{return 80;}})(),screenListenMuted=false,nativeAudioStop=null,activitySyncBusy=false,activityPublishError='';
+  let screenQuality=screenQualityProfile({quality:storedScreen.quality||1080,fps:storedScreen.fps||60,priority:storedScreen.priority||'detail'}),screenVolume=readVolume(),screenListenMuted=false,nativeAudioStop=null,activitySyncBusy=false,activityPublishError='';
+
+  function setProgramVolume(v){
+    screenVolume=programVolume(v);
+    try{localStorage.setItem('voxora-screen-volume',String(screenVolume));}catch{}
+    const video=document.querySelector('#screenStage .screen-video-wrap video');
+    if(video)video.volume=screenVolume/100;
+    multiview?.volume(screenVolume);
+  }
 
   function modal(className, title, copy, content) {
     const wrap = document.createElement('div');
@@ -1181,7 +1191,11 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
     const canSend=new Set((globalThis.RTCRtpSender?.getCapabilities?.('video')?.codecs||[]).map(c=>c.mimeType.split('/')[1].toUpperCase()));
     const content=projectionForm({desktop,capability,heights:SCREEN_HEIGHTS,codecs:SCREEN_CODECS.filter(([id])=>id==='auto'||canSend.has(id))});
     const view=modal('screen-options-modal','Демонстрация экрана','Выбери профиль или настрой качество вручную. Микрофон работает независимо.',content);
-    setupProjection({view,profile:screenWanted||screenQuality,codec:screenCodec,calculate:screenQualityProfile,encoders:hardwareEncoders,onStart:startScreen});
+    // Read the next broadcast's preferences at the moment the dialog opens.
+    // A change in settings must not reconfigure any active sender.
+    const latest=readShare();
+    const codec=SCREEN_CODECS.some(([id])=>id===latest.codec)?latest.codec:'auto';
+    setupProjection({view,profile:screenQualityProfile(latest),codec,calculate:screenQualityProfile,encoders:hardwareEncoders,onStart:startScreen});
   }
   async function selectProcessAudio(current) {
     const bridge = window.voxoraDesktop;
@@ -1313,7 +1327,7 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
     }
   }
   // ---- 12.0: several shares at once, marks over the picture, pause, region, snapshot, own window ----
-  let stageOwner='',sideBySide=false,drawMode=false,screenPaused=false,rawTrack=null,cropHandle=null,screenRegion=null,regionPick=false,popout=null,marksFrame=0;
+  let stageOwner='',multiview=null,drawMode=false,screenPaused=false,rawTrack=null,cropHandle=null,screenRegion=null,regionPick=false,popout=null,marksFrame=0;
   const marks=[],MARK_LIFE=4500;
   const myMarkColor=()=>'hsl('+[...String(state.selfId||'x')].reduce((n,c)=>(n*31+c.charCodeAt(0))%360,7)+' 90% 60%)';
   // Where the picture really is inside the element (object-fit contain / cover).
@@ -1496,22 +1510,54 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
       button.setAttribute('aria-pressed', String(live));
       button.title = label;
       button.setAttribute('aria-label', label);
-      button.innerHTML = `${pending ? '<svg class="vx-g" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8m0-8l-8 8"></path></svg>' : icon('screen')}<small>${live ? 'Остановить' : pending ? 'Отменить' : 'Экран'}</small>`;
+      if(button.dataset.liveLabel!==label)button.innerHTML = `${pending ? '<svg class="vx-g" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8m0-8l-8 8"></path></svg>' : icon('screen')}<small>${live ? 'Остановить' : pending ? 'Отменить' : 'Экран'}</small>`;
+      button.dataset.liveLabel=label;
     }
     const slot=document.getElementById('screenStage');if(!slot)return;
     const owners=[...state.participants.values()].filter(peer=>peer.screenSharing);
     const owner=owners.find(peer=>peer.id===stageOwner)||owners.find(peer=>peer.id!==state.selfId)||owners[0];
     stageOwner=owner?.id||'';
     if(popout&&!popout.closed&&(!owner||popout.ownerId!==owner.id)){popout.close();popout=null;}
-    if(!owner){screenMonitor.setPlayer(null);drawMode=false;regionPick=false;releasePlayer(slot);slot.hidden=true;slot.classList.remove('screen-mini','screen-pip','screen-collapsed','screen-expanded');slot.replaceChildren();return;}
-    slot.hidden=false;
-    if(slot.dataset.owner!==owner.id||!slot.querySelector('video')){
-      slot.dataset.owner=owner.id;
+    if(!owner){
+      screenMonitor.setPlayer(null);
+      drawMode=regionPick=false;
+      multiview?.destroy();multiview=null;
       releasePlayer(slot);
+      slot.hidden=true;
+      slot.className='screen-stage';
+      delete slot.dataset.owner;delete slot.dataset.stageView;
+      slot.replaceChildren();
+      return;
+    }
+    slot.hidden=false;
+    if(slot.dataset.owner!==owner.id){
+      const previous=slot.querySelector('.screen-video-wrap video');
+      closeScreenMenu?.();
+      drawMode=regionPick=false;
+      if(previous){
+        cancelFrame(previous);
+        slot.querySelector('[data-screen-play]').hidden=true;
+        previous.muted=true;
+        previous.pause();
+        previous.srcObject=null;
+        failedRoutes.delete(previous);
+        delete previous.dataset.programAudio;
+        const still=slot.querySelector('[data-screen-freeze]');
+        still.hidden=true;
+        still.width=still.height=0;
+        const layer=slot.querySelector('[data-screen-marks]');
+        layer.width=layer.height=0;
+        if(!viewFor(owner.id).watching&&presentation.active())restoreExpanded();
+      }
+      slot.dataset.owner=owner.id;
+    }
+    if(!slot.querySelector('.screen-video-wrap video')){
+      multiview?.destroy();
+      slot.classList.add('vn-air');
       slot.innerHTML=`<header class="screen-heading"><div><span class="screen-live">В ЭФИРЕ</span><b data-screen-owner></b><small data-screen-audio-status></small></div><button data-screen-watch></button></header><div class="screen-collapsed-copy"><span>${icon('screen')}</span><div><b>Трансляция доступна</b><p data-screen-collapsed-copy></p></div><button data-screen-start class="secondary-button">Смотреть трансляцию</button></div><div class="screen-video-wrap"><video autoplay playsinline muted></video><p class="screen-waiting">Ожидаем видеопоток…</p><p class="screen-pip-notice">Видео открыто в отдельном окне</p></div><div class="screen-view-controls"><button data-screen-fullscreen aria-label="На весь экран">На весь экран</button><button data-screen-pip>Картинка в картинке</button><button data-screen-mini>Мини-плеер</button></div><footer class="screen-audio-controls"><button data-screen-sound></button><label>Громкость <input data-screen-volume aria-label="Громкость трансляции" type="range" min="0" max="100" value="${screenVolume}"></label><button data-screen-play hidden>Включить просмотр</button></footer>`;
       bindVideoReport(slot);
-      const setWatching=watching=>{const view=viewFor(owner.id);view.watching=watching;view.mini=false;if(!watching)releasePlayer(slot);refreshScreenStage();};
-      slot.querySelector('[data-screen-watch]').onclick=()=>setWatching(!viewFor(owner.id).watching);
+      const setWatching=watching=>{const view=viewFor(stageOwner);view.watching=watching;view.mini=false;if(!watching)releasePlayer(slot);refreshScreenStage();};
+      slot.querySelector('[data-screen-watch]').onclick=()=>setWatching(!viewFor(stageOwner).watching);
       slot.querySelector('[data-screen-start]').onclick=()=>setWatching(true);
       slot.querySelector('[data-screen-fullscreen]').onclick=async()=>{
         if(presentation.active()){await presentation.exit();return;}
@@ -1522,14 +1568,14 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
       };
       const fit=document.createElement('button');fit.dataset.screenFit='';fit.type='button';
       slot.querySelector('.screen-view-controls').prepend(fit);
-      fit.onclick=()=>{const view=viewFor(owner.id);view.fit=view.fit==='cover'?'contain':'cover';refreshScreenStage();presentation.reveal();};
+      fit.onclick=()=>{const view=viewFor(stageOwner);view.fit=view.fit==='cover'?'contain':'cover';refreshScreenStage();presentation.reveal();};
       const eco=document.createElement('button');eco.dataset.screenEconomy='';eco.type='button';slot.querySelector('.screen-view-controls').append(eco);
-      eco.onclick=()=>{const view=viewFor(owner.id);view.economy=!view.economy;sendSignal?.(owner.id,{screenPrefer:view.economy?'low':'full'})?.catch?.(()=>{});refreshScreenStage();};
+      eco.onclick=()=>{const view=viewFor(stageOwner);view.economy=!view.economy;sendSignal?.(stageOwner,{screenPrefer:view.economy?'low':'full'})?.catch?.(()=>{});refreshScreenStage();};
       const source=document.createElement('button');source.dataset.screenSourceChange='';source.type='button';source.textContent='Сменить окно';source.title='Показать другое окно или экран, не останавливая трансляцию';slot.querySelector('.screen-view-controls').append(source);
       source.onclick=()=>changeScreenSource();
       // 12.0 controls
       const controls=slot.querySelector('.screen-view-controls'),wrap=slot.querySelector('.screen-video-wrap'),add=(name,handler)=>{const b=document.createElement('button');b.type='button';b.dataset[name]='';b.onclick=handler;controls.append(b);return b;};
-      wrap.insertAdjacentHTML('beforeend','<canvas data-screen-freeze hidden></canvas><p class="screen-paused-note" hidden>Пауза — ведущий остановил показ</p><canvas data-screen-marks></canvas><div data-screen-region-pick hidden><i></i><span>Обведи область, которую увидят зрители</span></div>');
+      wrap.insertAdjacentHTML('beforeend','<canvas data-screen-freeze hidden></canvas><p class="screen-paused-note" hidden>Показ на паузе</p><canvas data-screen-marks></canvas><div data-screen-region-pick hidden><i></i><span>Обведи область, которую увидят зрители</span></div>');
       slot.querySelector('.screen-heading').insertAdjacentHTML('afterend','<nav class="screen-tabs" data-screen-tabs hidden aria-label="Трансляции в комнате"></nav>');
       wrap.insertAdjacentHTML('afterend','<div class="screen-side" data-screen-side-list hidden></div>');
       add('screenDraw',()=>{drawMode=!drawMode;refreshScreenStage();});
@@ -1538,7 +1584,7 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
       add('screenRegion',()=>{if(screenRegion){stopRegion(true);return;}regionPick=!regionPick;drawMode=false;refreshScreenStage();});
       add('screenShot',()=>snapshot(slot,false)).textContent='Снимок кадра';
       add('screenShotChat',()=>snapshot(slot,true)).textContent='Кадр в чат';
-      add('screenPopout',()=>togglePopout(owner,owner.id===state.selfId?screenStream:remoteScreens.get(owner.id)));
+      add('screenPopout',()=>togglePopout(state.participants.get(stageOwner),stageOwner===state.selfId?screenStream:remoteScreens.get(stageOwner)));
       // Four things stay at hand; the rest lives in «Ещё» (the buttons keep their own hidden state — the menu only shows or hides them).
       const more=document.createElement('div');more.className='screen-more';more.dataset.screenMore='';more.hidden=true;more.setAttribute('role','menu');
       for(const sel of ['[data-screen-fit]','[data-screen-pip]','[data-screen-economy]','[data-screen-source-change]','[data-screen-region]','[data-screen-marks-allow]','[data-screen-shot]','[data-screen-shot-chat]','[data-screen-popout]']){const b=controls.querySelector(sel);if(b){b.setAttribute('role','menuitem');more.append(b);}}
@@ -1555,6 +1601,7 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
         if(!more.hidden)return closeMore();
         closeScreenMenu=closeMore;
         more.hidden=false;
+        multiview?.revealMore(more);
         moreToggle.setAttribute('aria-expanded','true');
         document.addEventListener('pointerdown',awayMore,true);
         more.querySelector('button:not([hidden]):not(:disabled)')?.focus();
@@ -1580,19 +1627,31 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
       });
       bindMarks(slot);bindRegionPick(slot);
       slot.querySelector('[data-screen-pip]').onclick=async()=>{const target=slot.querySelector('video');try{if(document.pictureInPictureElement===target)await document.exitPictureInPicture();else{if(presentation.active())await presentation.exit();await target.requestPictureInPicture();}}catch{showToast('Не удалось открыть отдельное окно. Попробуй мини-плеер или дождись изображения.','warn');}};
-      slot.querySelector('[data-screen-mini]').onclick=()=>{const view=viewFor(owner.id);view.mini=!view.mini;refreshScreenStage();};
+      slot.querySelector('[data-screen-mini]').onclick=()=>{const view=viewFor(stageOwner);view.mini=!view.mini;refreshScreenStage();};
       const target=slot.querySelector('video');target.ondblclick=()=>slot.querySelector('[data-screen-fullscreen]').click();target.onloadedmetadata=refreshScreenStage;target.onresize=refreshScreenStage;target.addEventListener('enterpictureinpicture',refreshScreenStage);target.addEventListener('leavepictureinpicture',refreshScreenStage);
-      slot.querySelector('[data-screen-sound]').onclick=()=>{if(owner.id===state.selfId)toggleBroadcastAudio();else{screenListenMuted=!screenListenMuted;refreshScreenStage();}};
-      slot.querySelector('[data-screen-volume]').oninput=event=>{screenVolume=Number(event.target.value);try{localStorage.setItem('voxora-screen-volume',String(screenVolume));}catch{}refreshScreenStage();};
+      slot.querySelector('[data-screen-sound]').onclick=()=>{if(stageOwner===state.selfId)toggleBroadcastAudio();else{screenListenMuted=!screenListenMuted;refreshScreenStage();}};
+      slot.querySelector('[data-screen-volume]').oninput=event=>setProgramVolume(event.target.value);
       slot.querySelector('[data-screen-play]').onclick=()=>{const video=slot.querySelector('video');video.play().then(()=>{slot.querySelector('[data-screen-play]').hidden=true;}).catch(()=>showToast('Браузер не разрешил воспроизведение. Проверь разрешения звука.','warn'));};
+      multiview=createMultiview(slot,{
+        streamFor:id=>id===state.selfId?screenStream:remoteScreens.get(id),
+        activate:id=>{
+          if(!state.participants.get(id)?.screenSharing)return;
+          stageOwner=id;
+          drawMode=regionPick=false;
+          const selected=viewFor(id);
+          selected.watching=true;selected.mini=false;
+          refreshScreenStage();
+          presentation.reveal();
+        }
+      });
     }
     slot.querySelector('[data-screen-owner]').textContent=owner.id===state.selfId?'Твой экран':owner.name;
-    const video=slot.querySelector('video'),stream=owner.id===state.selfId?screenStream:remoteScreens.get(owner.id);
+    const video=slot.querySelector('.screen-video-wrap video'),stream=owner.id===state.selfId?screenStream:remoteScreens.get(owner.id);
     const isSelf=owner.id===state.selfId;
     const view=viewFor(owner.id),pip=document.pictureInPictureElement===video;
     slot.dataset.fit=view.fit==='cover'?'cover':'contain';
     const fit=slot.querySelector('[data-screen-fit]');fit.textContent=view.fit==='cover'?'Вписать целиком':'Заполнить экран';fit.title=view.fit==='cover'?'Показать весь кадр без обрезки':'Заполнить область без полос: края изображения могут быть обрезаны';fit.setAttribute('aria-pressed',String(view.fit==='cover'));
-    slot.classList.toggle('screen-collapsed',!view.watching);slot.classList.toggle('screen-mini',view.watching&&view.mini&&!pip);slot.classList.toggle('screen-pip',pip);
+    slot.classList.toggle('screen-collapsed',!view.watching);slot.classList.toggle('screen-mini',view.watching&&view.mini&&!pip&&!presentation.active());slot.classList.toggle('screen-pip',pip);
     slot.querySelector('[data-screen-watch]').textContent=view.watching?(isSelf?'Скрыть превью':'Не смотреть'):(isSelf?'Показать превью':'Смотреть');
     slot.querySelector('[data-screen-collapsed-copy]').textContent=isSelf?'Ты продолжаешь передавать экран. Скрыто только локальное превью.':'Просмотр и звук выключены у тебя. Голосовой канал продолжает работать.';
     slot.querySelector('[data-screen-start]').textContent=isSelf?'Показать превью':'Смотреть трансляцию';
@@ -1638,17 +1697,6 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
     screenMonitor.setPlayer(slot,owner.id,isSelf,view.watching);
     { const t=slot.querySelector('[data-screen-more-toggle]'),m=slot.querySelector('[data-screen-more]'); if(t&&m){ t.hidden=!view.watching; if(!view.watching)m.hidden=true; } }
     {
-      // Tabs: whose screen is on the stage; «Рядом» puts the others next to it.
-      const tabs=slot.querySelector('[data-screen-tabs]'),key=owners.map(p=>p.id+':'+p.name).join('|')+'|'+owner.id+'|'+sideBySide;
-      tabs.hidden=owners.length<2;
-      if(tabs.dataset.key!==key){tabs.dataset.key=key;tabs.innerHTML=owners.map(p=>'<button type="button" data-screen-tab="'+esc(p.id)+'" aria-pressed="'+(p.id===owner.id)+'">'+icon('screen')+'<span>'+(p.id===state.selfId?'Твой экран':esc(p.name))+'</span></button>').join('')+'<button type="button" data-screen-side aria-pressed="'+sideBySide+'" title="Показать остальные трансляции рядом с выбранной">Рядом</button>';
-        tabs.querySelectorAll('[data-screen-tab]').forEach(b=>b.onclick=()=>{stageOwner=b.dataset.screenTab;drawMode=false;regionPick=false;viewFor(stageOwner).watching=true;refreshScreenStage();});
-        tabs.querySelector('[data-screen-side]').onclick=()=>{sideBySide=!sideBySide;refreshScreenStage();};}
-      const side=slot.querySelector('[data-screen-side-list]'),others=sideBySide&&view.watching?owners.filter(p=>p.id!==owner.id):[];
-      side.hidden=!others.length;slot.classList.toggle('screen-has-side',others.length>0);
-      const sideKey=others.map(p=>p.id).join('|');
-      if(side.dataset.key!==sideKey){side.dataset.key=sideKey;side.replaceChildren(...others.map(p=>{const b=document.createElement('button');b.type='button';b.className='screen-side-item';b.dataset.screenSideOwner=p.id;b.title='Показать крупно';b.innerHTML='<video autoplay playsinline muted></video><span></span>';b.onclick=()=>{stageOwner=p.id;refreshScreenStage();};return b;}));}
-      for(const b of side.children){const p=state.participants.get(b.dataset.screenSideOwner),st=p?.id===state.selfId?screenStream:remoteScreens.get(p?.id),v=b.querySelector('video');b.querySelector('span').textContent=p?.id===state.selfId?'Твой экран':p?.name||'';if(v.srcObject!==(st||null)){v.srcObject=st||null;if(st)v.play().catch(()=>{});}}
       // Marks.
       const allowed=isSelf||owner.screenMarks!==false,draw=slot.querySelector('[data-screen-draw]'),canvas=slot.querySelector('[data-screen-marks]');
       if(!allowed||!view.watching||regionPick)drawMode=false;
@@ -1659,8 +1707,9 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
       // Pause: the presenter's button; viewers keep the last frame under a note.
       const pause=slot.querySelector('[data-screen-pause]');pause.hidden=!isSelf;pause.disabled=Boolean(changingAudio||gate.pending()||screenBusy);transportLabel(pause,screenPaused);pause.setAttribute('aria-pressed',String(screenPaused));
       const freeze=slot.querySelector('[data-screen-freeze]'),note=slot.querySelector('.screen-paused-note'),paused=Boolean(owner.screenPaused);
-      if(paused&&freeze.hidden&&!isSelf&&video.videoWidth){freeze.width=video.videoWidth;freeze.height=video.videoHeight;freeze.getContext('2d').drawImage(video,0,0);}
-      freeze.hidden=!paused||isSelf||!freeze.width;note.hidden=!paused;note.textContent=isSelf?'Пауза — зрители видят последний кадр':'Пауза — ведущий остановил показ';
+      if(paused&&freeze.hidden&&!isSelf&&view.watching&&video.srcObject===stream&&video.readyState>=2&&video.videoWidth){freeze.width=video.videoWidth;freeze.height=video.videoHeight;freeze.getContext('2d').drawImage(video,0,0);}
+      if(!paused&&!freeze.hidden)freeze.width=freeze.height=0;
+      freeze.hidden=!paused||isSelf||!view.watching||!freeze.width;note.hidden=!paused;note.textContent=isSelf?'Показ и звук приостановлены':'Показ на паузе';
       slot.classList.toggle('screen-paused',paused);
       // Region.
       const region=slot.querySelector('[data-screen-region]');region.hidden=!isSelf;region.textContent=screenRegion?'Показать весь экран':regionPick?'Отменить выбор области':'Показать область';region.setAttribute('aria-pressed',String(Boolean(screenRegion)));
@@ -1673,10 +1722,17 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
     }
     playerButtons(slot);
     const playbackStream=view.watching?stream:null;
-    if(video.srcObject!==playbackStream){video.srcObject=playbackStream||null;}
+    if(video.srcObject!==(playbackStream||null)){video.srcObject=playbackStream||null;}
     if(!view.watching){video.muted=true;video.pause();}
-    if(playbackStream&&video.paused)video.play().then(()=>{const button=slot.querySelector('[data-screen-play]');if(button)button.hidden=true;}).catch(()=>{const button=slot.querySelector('[data-screen-play]');if(button)button.hidden=!view.watching;});
-    const track=stream?.getVideoTracks()[0];slot.classList.toggle('screen-ready',Boolean(track&&track.readyState==='live'&&!track.muted));
+    if(playbackStream&&video.paused){
+      const mark=blocked=>{
+        if(!video.isConnected||video.srcObject!==playbackStream)return;
+        const button=slot.querySelector('[data-screen-play]');
+        if(button)button.hidden=!blocked;
+      };
+      video.play().then(()=>mark(false)).catch(e=>{if(e.name!=='AbortError')mark(true);});
+    }
+    multiview?.update({items:owners,owner,self:state.selfId,view,drawing:drawMode||regionPick,volumePercent:screenVolume});
   }
   function mountRoom(retainedStage=null){
     if(!stageListener){document.addEventListener('fullscreenchange',onStageFullscreen);document.addEventListener('keydown',onScreenEscape);stageListener=true;}
@@ -1696,11 +1752,11 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
     refreshScreenStage();
   }
   function closePeer(peerId){screenMonitor.unlink(peerId);const stream=remoteScreens.get(peerId);stream?.getTracks().forEach(track=>{track.onmute=null;track.onunmute=null;track.onended=null;});remoteScreens.delete(peerId);refreshScreenStage();}
-  function cleanup(){music.leave();screenMonitor.setPlayer(null);roomSwitchClose?.(false);releasePlayer(document.getElementById('screenStage'));screenViews.clear();document.removeEventListener('fullscreenchange',onStageFullscreen);document.removeEventListener('keydown',onScreenEscape);stageListener=false;micClose?.();stopScreen(false);for(const id of remoteScreens.keys())closePeer(id);document.querySelectorAll('.game-activity-modal [data-feature-close],.room-directory-modal [data-feature-close],.screen-options-modal [data-feature-close]').forEach(button=>button.click());}
+  function cleanup(){music.leave();multiview?.destroy();multiview=null;screenMonitor.setPlayer(null);roomSwitchClose?.(false);releasePlayer(document.getElementById('screenStage'));screenViews.clear();document.removeEventListener('fullscreenchange',onStageFullscreen);document.removeEventListener('keydown',onScreenEscape);stageListener=false;micClose?.();stopScreen(false);for(const id of remoteScreens.keys())closePeer(id);document.querySelectorAll('.game-activity-modal [data-feature-close],.room-directory-modal [data-feature-close],.screen-options-modal [data-feature-close]').forEach(button=>button.click());}
   setInterval(()=>{
     if(document.hidden||!navigator.onLine)return;
     if(state.phase==='lobby'||document.querySelector('.room-directory-modal')||state.phase==='room'&&document.getElementById('inlineServerRooms')?.getClientRects().length)refreshDirectory();
   },15000);
   setInterval(syncAutomaticActivity,5000);
-  return {screenStats:screenMonitor.inspect,adaptStep:screenAdaptStep,prepareScreenTransceiver:(transceiver,_preset,options={})=>preferScreenCodecs(transceiver,options.order),tuneScreenSdp:sdp=>tuneVideoSdp(sdp,screenStartBitrate(screenQuality)),adaptNext:screenAdaptNext,rooms:()=>directory.slice(),directoryStatus:()=>({error:directoryError,loaded:directoryLoaded}),openRoom:id=>selectRoom(id),setViewerPreference,changeScreenSource,receiveMark,startRegion,stopRegion,togglePause,hardwareEncoders:()=>({...hardwareEncoders}),mountLobby,mountRoom,mountSettings,openMicCheck,openDirectory,openActivity,openMusic,currentMusic:music.current,syncMusic:()=>music.sync(true),activityMarkup,configureScreenSender,attachScreenTrack,refreshScreenStage,toggleScreen,startScreen,stopScreen,retryScreenStop,closePeer,cleanup,refreshDirectory,outputTargets:()=>[...micOutputs,document.querySelector('#screenStage video[data-program-audio]')]};
+  return {setProgramVolume,screenStats:screenMonitor.inspect,adaptStep:screenAdaptStep,prepareScreenTransceiver:(transceiver,_preset,options={})=>preferScreenCodecs(transceiver,options.order),tuneScreenSdp:sdp=>tuneVideoSdp(sdp,screenStartBitrate(screenQuality)),adaptNext:screenAdaptNext,rooms:()=>directory.slice(),directoryStatus:()=>({error:directoryError,loaded:directoryLoaded}),openRoom:id=>selectRoom(id),setViewerPreference,changeScreenSource,receiveMark,startRegion,stopRegion,togglePause,hardwareEncoders:()=>({...hardwareEncoders}),mountLobby,mountRoom,mountSettings,openMicCheck,openDirectory,openActivity,openMusic,currentMusic:music.current,syncMusic:()=>music.sync(true),activityMarkup,configureScreenSender,attachScreenTrack,refreshScreenStage,toggleScreen,startScreen,stopScreen,retryScreenStop,closePeer,cleanup,refreshDirectory,outputTargets:()=>[...micOutputs,document.querySelector('#screenStage video[data-program-audio]')]};
 }

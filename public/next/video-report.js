@@ -95,6 +95,17 @@ export function createVideoMonitor({state,stream,profile,paused,onBudget,onCpu})
     let live=label.querySelector('[data-screen-live]');
     if (!live) { live=document.createElement('span'); live.dataset.screenLive='';label.append(live); }
     const active=selected.map(([,entry])=>entry.stats);
+    // The .41 host broadcasts to the entire room. The number of outgoing
+    // RTP flows is observable, the number of people watching is not.
+    const count=slot.querySelector('[data-sent-to]');
+    if(count){
+      const enabled=isSelf&&!paused()&&active.length>0;
+      count.hidden=!enabled;
+      if(enabled){
+        text(count,String(active.length));
+        count.title='Исходящие потоки WebRTC. Клиент получателя может скрыть видео.';
+      }
+    }
     const parts = [];
     if (active.length === 1) {
       const s=active[0];
