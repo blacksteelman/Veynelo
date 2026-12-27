@@ -1,0 +1,124 @@
+/* Acoustic field */
+@layer vn-scenes {
+  :root[data-room-view=field] .room-content:not(:has(#screenStage:not([hidden]):not(.screen-mini):not(.screen-collapsed))) .live-field-host {
+    display:block!important;position:relative!important;flex:1 0 236px!important;min-height:236px!important;border:0!important;box-shadow:none!important;max-width:100%!important;padding:0!important;
+  }
+  :root[data-room-view=field] .room-content:not(:has(#screenStage:not([hidden]):not(.screen-mini):not(.screen-collapsed))) .people-grid {display:none!important}
+  :root[data-room-view=field] .room-content>.stage-invite {display:none!important}
+  .room-shell .room-content .live-field {
+    position:absolute!important;inset:0!important;padding:0!important;min-height:0!important;min-width:0!important;
+    contain:layout paint!important;isolation:isolate!important;background:none!important;box-shadow:none!important;overflow:hidden!important;
+    border:0!important;border-radius:0!important;animation:none!important;
+  }
+  .live-field>:is(.vn-dial-surface,.vn-dial-fx,.vn-beams) {
+    display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;pointer-events:none!important;
+    z-index:0!important;overflow:hidden!important;opacity:1!important;margin:0!important;padding:0!important;max-width:none!important;max-height:none!important;
+    border:0!important;filter:none!important;box-shadow:none!important;mask:none!important;
+  }
+  .live-field .vn-beams path {
+    stroke:color-mix(in srgb,var(--vn-line) 60%,var(--vn-ink))!important;stroke-width:1.6!important;
+    stroke-linecap:round!important;stroke-dasharray:1 5.4!important;
+    fill:none!important;vector-effect:non-scaling-stroke!important;
+  }
+  .live-field .vn-beams path.vn-silent {opacity:.08!important}
+  .live-field .field-people {z-index:1!important}
+  .live-field .field-person {
+    position:absolute!important;top:0!important;left:0!important;display:flex!important;flex-flow:column nowrap!important;align-items:center!important;justify-content:center!important;
+    will-change:auto!important;filter:none!important;opacity:1!important;isolation:isolate!important;
+  }
+  .live-field .field-person:not(.is-dragging) {transition:transform var(--vn-panel-ms) var(--vn-enter)!important}
+  .live-field .field-avatar {
+    display:grid!important;position:relative!important;place-items:center!important;isolation:isolate!important;
+    min-width:0!important;min-height:0!important;border:0!important;border-radius:50%!important;
+    background:none!important;backdrop-filter:none!important;padding:0!important;margin:0!important;box-shadow:none!important;filter:none!important;opacity:1!important;
+    overflow:visible!important;touch-action:none!important;
+  }
+  .live-field .field-self {cursor:pointer!important}
+  .live-field .field-avatar-media {transform:none!important;translate:none!important;filter:none!important}
+  .live-field .field-avatar::before,.live-field .field-avatar::after {
+    content:""!important;display:block!important;position:absolute!important;border-radius:50%!important;box-sizing:border-box!important;pointer-events:none!important;
+    z-index:-1!important;inset:1px!important;width:auto!important;height:auto!important;mask:none!important;background:none!important;
+    opacity:1!important;transform:none!important;translate:none!important;animation:none!important;filter:none!important;
+  }
+  .live-field .field-avatar::before {
+    box-shadow:var(--vn-mid),inset 0 1px 0 var(--vn-edge)!important;
+    background:linear-gradient(132deg,color-mix(in srgb,var(--vn-raised) 90%,var(--vn-ink)),var(--vn-canvas) 80%)!important;
+    border:1px solid var(--vn-edge)!important;
+  }
+  .live-field .field-self::before {border-color:var(--vn-accent)!important;box-shadow:0 0 0 4px var(--vn-accent-bg),var(--vn-mid)!important}
+  .live-field .field-person .field-avatar::after {
+    opacity:0!important;inset:0!important;border:2px solid var(--vn-success)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--vn-success) 12%,transparent)!important;
+    transition:opacity var(--vn-hover-ms) ease!important;
+  }
+  .live-field .field-person.is-talking .field-avatar::after {opacity:1!important;transform:scale(calc(1 + .19 * var(--lv,0)))!important}
+  .live-field .field-person.is-talking .field-avatar::before {border-color:var(--vn-success)!important}
+  .live-field .field-person:is(.is-weak,.is-reconnecting) .field-avatar::before {border:2px dashed var(--vn-caution)!important}
+  .live-field .field-person .field-avatar:hover::before,.live-field .field-person.is-dragging .field-avatar::before {
+    border-color:var(--vn-action)!important;box-shadow:0 0 0 6px var(--vn-accent-bg)!important;
+  }
+  .live-field .field-person .field-avatar:active {scale:.97!important}
+  .live-field .field-person.is-dragging .field-avatar {scale:1!important;cursor:grabbing!important}
+  .live-field .field-person .avatar-media {box-shadow:inset 0 1px 0 var(--vn-edge)!important}
+  .live-field .field-person .avatar-initials {font-weight:580!important}
+  .live-field .field-person .avatar-voice {display:none!important}
+  .live-field .field-person .field-caption {
+    display:flex!important;flex-direction:column!important;align-items:center!important;gap:1px!important;
+    min-width:0!important;font-size:var(--vn-type)!important;line-height:1.3!important;pointer-events:none!important;
+    border:0!important;filter:none!important;padding:0!important;
+  }
+  .live-field .field-person .field-name {
+    display:flex!important;gap:6px!important;align-items:center!important;max-width:var(--field-name-limit,132px)!important;
+    font-size:var(--vn-type)!important;line-height:1.3!important;font-weight:570!important;letter-spacing:normal!important;
+    padding:2px 7px!important;margin:0!important;border:0!important;border-radius:7px!important;box-shadow:none!important;
+    background:color-mix(in srgb,var(--vn-canvas) 85%,transparent)!important;
+    color:var(--vn-ink)!important;text-shadow:none!important;backdrop-filter:none!important;
+  }
+  .live-field .field-person .field-name>span {min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+  .live-field .field-person .field-name::after {display:none!important}
+  .live-field .field-person.is-self .field-name {color:var(--vn-action)!important}
+  .live-field .field-person.is-talking .field-name {color:var(--vn-success)!important}
+  .live-field .field-person .field-volume {
+    display:block!important;padding:2px 6px!important;margin:0!important;border-radius:5px!important;
+    background:color-mix(in srgb,var(--vn-canvas) 80%,transparent)!important;
+    font:500 var(--vn-note)/1.3 var(--vn-mono)!important;color:var(--vn-detail)!important;opacity:1!important;text-shadow:none!important;
+  }
+  .live-field:not(.is-crowded,.is-compact,.is-tight) .field-person .field-volume {display:inline-flex!important;visibility:visible!important;opacity:1!important}
+  .live-field:is(.is-crowded,.is-compact,.is-tight) .field-person:not(.is-dragging,.is-custom-volume,:hover,:focus-within) .field-volume {display:none!important}
+  .live-field .field-person.is-custom-volume .field-volume {color:var(--vn-action)!important}
+  .live-field .field-person.is-silenced .field-volume,.live-field .field-person .field-audio-state {background:var(--vn-raised)!important;color:var(--vn-danger)!important}
+  .live-field .field-person .field-audio-state {border:2px solid var(--vn-canvas)!important;box-shadow:var(--vn-low)!important}
+  .live-field .field-person.is-dragging .field-volume {
+    display:block!important;visibility:visible!important;opacity:1!important;background:var(--vn-accent)!important;color:var(--design-on-accent)!important;font-size:var(--vn-type)!important;
+  }
+  .live-field .field-hint {
+    position:absolute!important;display:flex!important;align-items:center!important;gap:10px!important;
+    inset:auto 0 14px!important;margin:auto!important;max-width:min(580px,calc(100% - 28px))!important;min-height:40px!important;
+    background:var(--vn-panel)!important;box-shadow:var(--vn-mid)!important;
+    border:1px solid var(--vn-edge)!important;border-radius:var(--vn-r)!important;
+    color:var(--vn-detail)!important;font-size:var(--vn-sm)!important;line-height:1.42!important;
+    transform:none!important;translate:none!important;backdrop-filter:none!important;padding:6px 6px 6px 14px!important;z-index:5!important;
+  }
+  .live-field .field-hint button,.live-field .field-invite button {
+    min-height:var(--vn-control)!important;padding:0 13px!important;border:0!important;border-radius:var(--vn-inner)!important;
+    color:var(--design-on-accent)!important;background:var(--vn-accent)!important;font-size:var(--vn-sm)!important;font-weight:590!important;
+  }
+  .live-field .field-hint button:hover,.live-field .field-invite button:hover {filter:brightness(1.08)!important}
+  .live-field .field-invite {
+    display:flex!important;align-items:center!important;justify-content:center!important;flex-flow:column nowrap!important;gap:5px!important;max-width:94%!important;
+    position:absolute!important;inset:auto 0 8%!important;margin:auto!important;min-height:0!important;transform:none!important;translate:none!important;
+    background:none!important;box-shadow:none!important;border:0!important;padding:0!important;backdrop-filter:none!important;z-index:4!important;
+  }
+  .live-field .field-invite b {color:var(--vn-ink)!important;font-size:var(--vn-type)!important;font-weight:590!important}
+  .live-field .field-invite span {color:var(--vn-muted)!important;font-size:var(--vn-sm)!important}
+  .live-field .field-invite button {margin-top:6px!important}
+  .live-field.is-alone .field-hint {display:none!important}
+  .live-field.is-low .field-invite {bottom:4%!important}
+  .live-field.is-low .field-invite :is(b,span) {display:none!important}
+  .live-field.is-low .field-hint {bottom:6px!important;max-width:96%!important;font-size:var(--vn-note)!important}
+  .live-field.is-compact .field-person .field-name,.live-field.is-tight .field-person .field-name {font-size:var(--vn-sm)!important;padding:1px 4px!important}
+  @media (prefers-reduced-motion:reduce) {
+    .live-field .field-person.is-talking .field-avatar::after {transform:none!important}
+  }
+  :is([data-motion=off],[data-motion-mode=minimal],[data-fx=eco]) .live-field .field-person.is-talking .field-avatar::after {transform:none!important}
+}
+.vn-beams path {opacity:.4!important;transition:opacity var(--vn-hover-ms) linear!important}

@@ -1,3 +1,4 @@
+import {studioControl} from './console.js';
 import {icon} from './icons.js';
 import {action,disclosure,isExpanded,escapeText as esc} from './controls.js';
 import {landscape} from './landscape.js';
@@ -22,6 +23,7 @@ export function homeHeader(state,{local,presenceCollapsed}) {
       ${state.installPrompt?`<button id="installApp" aria-label="Установить приложение" title="Установить приложение">${icon('download')}<span>Установить приложение</span></button>`:''}
       <button id="lobbyHow" aria-label="Справка" title="Справка">${icon('help')}<span>Справка</span></button>
       <button id="lobbyServer" class="v55-health" title="Подключение к серверу">${serverLabel(state,local)}</button>
+      ${studioControl()}
       <button id="lobbyPresenceToggle" class="secondary-button" type="button" aria-pressed="${!presenceCollapsed}" aria-label="Показать или скрыть статусы на сервере" title="Кто в сети на сервере">${icon('users')}</button>
     </div>
   </header>`;

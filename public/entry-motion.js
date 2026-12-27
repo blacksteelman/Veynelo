@@ -15,12 +15,10 @@ export function installEntryMotion({doc = document} = {}) {
   const facts = () => ({design: root.dataset.design, motion: root.dataset.motion, fx: root.dataset.fx || '', reduced: Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)});
   let first = true, inRoom = false, goneTimer = 0;
   function roomCard() {
-    if (root.classList.contains('vx15')) return;
-    const title = (doc.querySelector('.room-header h1,.room-header h2,.room-header .room-title')?.textContent || '').trim().slice(0, 60);
-    if (!title) return;
-    const el = doc.createElement('div'); el.className = 'vx-room-enter'; el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = '<div><i></i><b></b><small>Входим в комнату</small></div>'; el.querySelector('b').textContent = title;
-    doc.body.append(el); setTimeout(() => el.remove(), 750);
+    // Keep the room name in its header, even on a fast reconnect.
+    // A second title overlay hid both the field hint and the invite button.
+    const tile=doc.getElementById('roomCenterHeader');
+    if(tile?.animate)tile.animate([{scale:'.93'},{scale:'1'}],{duration:160,easing:'ease-out'});
   }
   function check() {
     if (first) {
@@ -36,7 +34,7 @@ export function installEntryMotion({doc = document} = {}) {
     if (entranceFor({...facts(), wasInRoom: inRoom, inRoom: true}) === 'room' && !doc.querySelector('.modal-bg')) roomCard();
     inRoom = true;
   }
-  new MutationObserver(check).observe(app, {childList: true, subtree: true});
+  new MutationObserver(check).observe(app, {childList: true});
   check();
   return {check};
 }

@@ -1,3 +1,4 @@
+import {connectBeam,engrave,backingScale,fieldColors} from './next/field.js';
 import {paintSlider} from './next/controls.js';
 import {emojiArt} from './next/emoji.js';
 import {musicService} from './music.js';
@@ -53,15 +54,22 @@ export const REACTIONS=['👋','👏','😂','❤️','🔥'];
 export function detentVolume(volume){const v=Math.round(clamp(volume,0,200));return Math.abs(v-100)<=7?100:v;}
 export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,toggleMute,inspect,activityMarkup=()=>'',onDetent=()=>{},react=()=>{},greet=()=>{},linkState=()=>'good',linkStats=()=>'',selfActions={},moderation={},storage=globalThis.localStorage}){
   let host=null,root=null,canvas=null,ctx=null,layer=null,peopleEl=null,pop=null,hint=null,resizeObserver=null,themeObserver=null,barObserver=null,frame=0,idle=0,last=0;
-  let W=0,H=0,dpr=1,geo=null,dots=[],rings=[],colors={dot:'#ffffff24',zone:'#ffffff3a',label:'#8e98aa',glow:1,voices:{}},dirty=true,needsBlit=true,lit=false,ready=false,adjusting=false;
+  let W=0,H=0,dpr=1,geo=null,dots=[],rings=[],colors={glow:1,voices:{}},dirty=true,lit=false,ready=false,adjusting=false;
+  let beams=null,ink=null;
+  const deferred=new Set();
+  function later(callback,delay) {
+    const task=setTimeout(()=>{deferred.delete(task);if(root?.isConnected&&!document.hidden)callback();},delay);
+    deferred.add(task);
+  }
+  const eco=()=>['eco','off'].includes(document.documentElement.dataset.fx);
   const onsets=createOnsetTracker();
-  const sparks=[];const fullFx=()=>document.documentElement.dataset.fx==='full';
+  const sparks=[];const fullFx=()=>document.documentElement.dataset.fx==='full'&&(!document.documentElement.dataset.motionMode||document.documentElement.dataset.motionMode==='full');
   const nodes=new Map(),emit=new Map();let popFor='',popCleanup=null,focusId='',focusSaved=new Map(),focusBar=null;const flights=[];
   const roomKey=()=>encodeURIComponent(String(state.roomId||'').toLowerCase());
   const angleKey=p=>`voxora-field-angle:${roomKey()}:${encodeURIComponent(String(p.name||'').trim().toLocaleLowerCase('ru-RU'))}`;
   const readAngle=p=>{try{const v=Number(storage?.getItem(angleKey(p)));return Number.isFinite(v)&&storage.getItem(angleKey(p))!==null?v:null;}catch{return null;}};
   const saveAngle=(p,a)=>{try{storage?.setItem(angleKey(p),String(Math.round(a*1000)/1000));}catch{}};
-  const motionAllowed=()=>!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches&&document.documentElement.dataset.motion!=='off'&&!['off','eco'].includes(document.documentElement.dataset.fx);
+  const motionAllowed=()=>!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches&&document.documentElement.dataset.motion!=='off'&&!['minimal','disabled'].includes(document.documentElement.dataset.motionMode)&&!eco();
   const list=()=>[...state.participants.values()];
   const others=()=>list().filter(p=>p.id!==state.selfId).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ru'));
   const voiceOf=p=>colors.voices[effectiveAccent(p?.profile?.accent,p?.name)]||'170 160 232';
@@ -139,10 +147,8 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
   // The room's light follows the loudest voice you hear (read by the ambient in CSS as --room-voice / --room-voice-rgb).
   let roomGlow=0,roomGlowRgb='';
   function setRoomGlow(level,rgb){
-    let glow=document.getElementById('vxRoomGlow');
-    if(!glow){glow=document.createElement('div');glow.id='vxRoomGlow';glow.setAttribute('aria-hidden','true');document.body.prepend(glow);}
-    // The device cases (Терминал wrist, Зона PDA) read it too: gauge needle, speaker and LEDs follow the voices.
-    const targets=[glow,root,document.getElementById('vxWrist'),document.getElementById('vxPdaLeds')].filter(Boolean);
+    if(!['zone','terminal'].includes(document.documentElement.dataset.design))return;
+    const targets=[document.getElementById('vxWrist'),document.getElementById('vxPdaLeds')].filter(Boolean);
     if(Math.abs(level-roomGlow)>.04||(level===0&&roomGlow!==0)){roomGlow=level;targets.forEach(t=>t.style.setProperty('--room-voice',level.toFixed(2)));}
     if(rgb&&rgb!==roomGlowRgb){roomGlowRgb=rgb;targets.forEach(t=>t.style.setProperty('--room-voice-rgb',rgb));}
   }
@@ -182,8 +188,8 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     const people=list(),wanted=new Set(people.map(p=>p.id));
     for(const [id,node] of nodes)if(!wanted.has(id)){
       // Leaving: the person dims out where they sat; the field keeps no gap.
-      if(ready&&motionAllowed()){node.el.classList.add('is-leaving');node.el.setAttribute('aria-hidden','true');setTimeout(()=>node.el.remove(),480);}else node.el.remove();
-      nodes.delete(id);emit.delete(id);onsets.forget(id);labelsDirty();if(popFor===id)closePop();
+      if(ready&&motionAllowed()){node.el.inert=true;node.el.classList.add('is-leaving');node.el.setAttribute('aria-hidden','true');setTimeout(()=>node.el.remove(),165);}else node.el.remove();
+      node.beam?.remove();nodes.delete(id);emit.delete(id);onsets.forget(id);labelsDirty();if(popFor===id)closePop();
     }
     root.classList.toggle('is-packed',people.length>8);
     root.classList.toggle('is-crowded',people.length>4);
@@ -197,7 +203,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
         if(focused)node.el.querySelector('.field-avatar').focus({preventScroll:true});
         if(popFor===p.id)positionPop();
       }
-      if(node.arriving){node.arriving=false;if(motionAllowed()){node.el.classList.add('is-arriving');setTimeout(()=>node.el.classList.remove('is-arriving'),720);const [x,y]=positionOf(p);rings.push({x,y,r:30,a:.9,rgb:voiceOf(p),speed:110,line:true});restart();}}
+      if(node.arriving){node.arriving=false;if(motionAllowed()){node.el.classList.add('is-arriving');setTimeout(()=>node.el.classList.remove('is-arriving'),230);const [x,y]=positionOf(p);if(fullFx())rings.push({x,y,r:30,a:.9,rgb:voiceOf(p),speed:110,line:true});restart();}}
     }
     // Batch the layout reads. Changing one participant's label must not force
     // the browser to lay the entire field out again before measuring the next.
@@ -263,8 +269,9 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     const link=p.id===state.selfId?'good':linkState(p.id);node.el.classList.toggle('is-weak',link==='poor');if(node.el.dataset.link!==link)node.el.dataset.link=link;node.el.classList.toggle('is-reconnecting',link==='reconnecting');const status=p.social?.status||'online';if(node.el.dataset.status!==status)node.el.dataset.status=status;
     const muted=Boolean(p.muted||p.deafened);
     // Mic switched: a short squeeze (off) or a bounce with a ring (on), so the change is noticed around the room.
-    if(node.muted!==undefined&&node.muted!==muted&&ready&&motionAllowed()){flash(node.el,muted?'is-muting':'is-unmuting',560);if(!muted){rings.push({x,y,r:(node.el.querySelector('.avatar-stage')?.offsetWidth||76)/2,a:.7,rgb:voiceOf(p),speed:130,line:true});restart();}}
+    if(node.muted!==undefined&&node.muted!==muted&&ready&&motionAllowed()){flash(node.el,muted?'is-muting':'is-unmuting',560);if(!muted&&fullFx()){rings.push({x,y,r:(node.el.querySelector('.avatar-stage')?.offsetWidth||76)/2,a:.7,rgb:voiceOf(p),speed:130,line:true});restart();}}
     node.muted=muted;const rgb=voiceOf(p);if(node.rgb!==rgb){node.rgb=rgb;node.el.style.setProperty('--speaker-rgb',rgb);}
+    if(p.id!==state.selfId)connectBeam(beams,node,x,y,geo,muted||v===0||state.deafened||link==='reconnecting');
     node.el.classList.toggle('is-muted',muted);node.el.classList.toggle('is-custom-volume',p.id!==state.selfId&&v!==100);
     const label=node.el.querySelector('.field-volume');if(label&&label.textContent!==volumeLabel(v))label.textContent=volumeLabel(v);
     const button=node.el.querySelector('.field-avatar');
@@ -284,7 +291,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     setVolume(id,Math.round(clamp(volume,0,200)),null);
     // A new distance may land on a neighbour: slide aside along the ring (not while dragging — the drag does it itself).
     const node=nodes.get(id),now=state.participants.get(id)||p;if(node&&node.dragRadius==null&&node.angle!=null&&geo){const next=separated(id,node.angle,radiusFromVolume(volumeOf(now),geo));if(next!==node.angle){node.angle=next;saveAngle(now,next);labelsDirty();arrangeCaptions(list());}}
-    place(now);if(popFor===id)syncPop();
+    place(now);if(adjusting)restart();if(popFor===id)syncPop();
   }
   function bindPerson(id,el){
     let drag=null,pending=0;
@@ -297,7 +304,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     el.addEventListener('pointermove',event=>{
       if(!drag)return;
       if(drag.self||!drag.moved&&Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<5)return;
-      if(!drag.moved){drag.moved=true;el.classList.add('is-dragging');adjusting=true;labelsDirty();closePop();dismissHint();}
+      if(!drag.moved){drag.moved=true;el.classList.add('is-dragging');adjusting=true;labelsDirty();restart();closePop();dismissHint();}
       const rect=root.getBoundingClientRect(),dx=event.clientX-rect.left-drag.offX-geo.cx,dy=event.clientY-rect.top-drag.offY-geo.cy;
       const node=nodes.get(id);let radius=clamp(Math.hypot(dx,dy),geo.near,geo.reach);
       // 13.0: the 100% ring also catches by distance (10 px), so the magnet is as easy to hit on a small field as on a large one
@@ -313,7 +320,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
       if(!pending)pending=requestAnimationFrame(()=>{
         pending=0;if(node.dragVolume!=null&&nodes.get(id)===node)applyVolume(id,node.dragVolume);
       });
-      place(state.participants.get(id));
+      place(state.participants.get(id));restart();
     });
     const end=()=>{
       if(!drag)return;const moved=drag.moved;drag=null;el.classList.remove('is-dragging');
@@ -565,7 +572,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     const bubble=document.createElement('span');bubble.className='field-sound';bubble.setAttribute('aria-hidden','true');
     bubble.innerHTML=`<i>${esc(emoji)}</i><span>${esc(title)}</span>`;
     bubble.style.transform=`translate(${x.toFixed(0)}px,${(y-half-10).toFixed(0)}px)`;root.append(bubble);setTimeout(()=>bubble.remove(),2600);
-    if(motionAllowed()){const rgb=voiceOf(p);for(let i=0;i<3;i++)setTimeout(()=>{rings.push({x,y,r:half+2,a:.75-i*.15,rgb,speed:150,line:true});restart();},i*140);}
+    if(motionAllowed()&&fullFx()){const rgb=voiceOf(p);for(let i=0;i<3;i++)later(()=>{rings.push({x,y,r:half+2,a:.75-i*.15,rgb,speed:150,line:true});restart();},i*140);}
     return true;
   }
   function burst(id,emoji){
@@ -579,7 +586,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
       root.append(s);setTimeout(()=>s.remove(),1900+i*40);
     }
     const rgb=voiceOf(p),half=(node.el.querySelector('.avatar-stage')?.offsetWidth||76)/2;
-    for(let i=0;i<2;i++)setTimeout(()=>{rings.push({x,y,r:half+2,a:.8-i*.2,rgb,speed:170,line:true});restart();},i*120);
+    if(fullFx())for(let i=0;i<2;i++)later(()=>{rings.push({x,y,r:half+2,a:.8-i*.2,rgb,speed:170,line:true});restart();},i*120);
     return true;
   }
   function offerGreeting(id){
@@ -597,7 +604,8 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
   function readColors(){
     const cs=getComputedStyle(root);
     const voices={};for(const name of ['violet','blue','cyan','green','amber','rose']){const value=cs.getPropertyValue('--voice-'+name).trim();if(value)voices[name]=value;}
-    colors={center:cs.getPropertyValue('--field-center').trim()||'',dot:cs.getPropertyValue('--field-dot').trim()||colors.dot,zone:cs.getPropertyValue('--field-zone').trim()||colors.zone,label:cs.getPropertyValue('--field-label').trim()||colors.label,glow:parseFloat(cs.getPropertyValue('--voice-glow'))||1,voices};
+    colors={glow:parseFloat(cs.getPropertyValue('--voice-glow'))||1,voices};
+    ink=fieldColors(cs);
     dirty=true;
   }
   function resize(){
@@ -605,9 +613,12 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     const rect={width:root.offsetWidth,height:root.offsetHeight};if(!rect.width||!rect.height)return;
     // Pixel coordinates from the old canvas no longer match after a resize.
     if (W!==rect.width||H!==rect.height){rings=[];sparks.length=0;flights.length=0;}
-    W=rect.width;H=rect.height;dpr=Math.min(globalThis.devicePixelRatio||1,2);
-    for(const c of [canvas,layer]){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);}
-    canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);
+    W=rect.width;H=rect.height;
+    dpr=backingScale(W,H,globalThis.devicePixelRatio,eco());
+    if(layer.width!==Math.round(W*dpr))layer.width=Math.round(W*dpr);
+    if(layer.height!==Math.round(H*dpr))layer.height=Math.round(H*dpr);
+    if(!lit&&canvas.width>1){canvas.width=1;canvas.height=1;}
+    beams.setAttribute('viewBox',`0 0 ${W} ${H}`);
     const self=root.querySelector('.field-person.is-self .avatar-stage');const bar=root.querySelector('.vx-pipbar'),inset=bar&&bar.offsetHeight?bar.offsetTop+bar.offsetHeight+18:0;
     // A low field (small window, theme bar): smaller portraits so the rings still have room.
     root.classList.toggle('is-low',H<470);   /* by the field height alone (not by the bar: the bar's own height depends on this class) */
@@ -617,53 +628,29 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
   }
   function drawStatic(){
     const c=layer.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
-    // Fade the dot field towards the edges so the room has a centre of gravity.
-    const reach=Math.max(geo.outer*1.35,Math.min(W,H)*.6);
-    c.fillStyle=colors.dot;
-    for(const [x,y] of dots){const d=Math.hypot(x-geo.cx,y-geo.cy),f=clamp(1.15-d/reach);if(f<=.05)continue;c.globalAlpha=f;c.fillRect(x-.8,y-.8,1.6,1.6);}
-    // Your spot: a soft light in the accent colour under you.
-    const halo=c.createRadialGradient(geo.cx,geo.cy,0,geo.cx,geo.cy,geo.inner*1.1);halo.addColorStop(0,colors.center||'rgba(255,138,92,.16)');halo.addColorStop(1,'rgba(0,0,0,0)');c.globalAlpha=1;c.fillStyle=halo;c.beginPath();c.arc(geo.cx,geo.cy,geo.inner*1.1,0,Math.PI*2);c.fill();
-    c.strokeStyle=colors.zone;c.lineWidth=1;c.lineCap='round';
-    c.globalAlpha=.72;c.setLineDash([2,6]);
-    c.beginPath();c.arc(geo.cx,geo.cy,geo.outer,0,TAU);c.stroke();
-    c.globalAlpha=adjusting ? 1 : .9;c.setLineDash([]);
-    c.beginPath();c.arc(geo.cx,geo.cy,geo.inner,0,TAU);c.stroke();
-    if(geo.outer>=112){
-      // Emphasize the 100% ring with ticks. A still field is painted only on changes.
-      c.beginPath();
-      for(let i=0;i<24;i++){
-        const angle=i*TAU/24,x=Math.cos(angle),y=Math.sin(angle),length=i%6===0?9:4;
-        c.moveTo(geo.cx+x*(geo.inner+1),geo.cy+y*(geo.inner+1));
-        c.lineTo(geo.cx+x*(geo.inner+length),geo.cy+y*(geo.inner+length));
-      }
-      c.stroke();
-    }
-    c.globalAlpha=1;c.fillStyle=colors.label;c.font='500 12px system-ui, sans-serif';c.textBaseline='middle';
-    // Captions are guidance for dragging; at rest the rings speak for themselves.
-    if(adjusting&&geo.outer-geo.inner>60){
-      // Ring captions go where nobody sits.
-      const a=freeAngle(),ux=Math.cos(a),uy=Math.sin(a);c.textAlign='center';
-      c.fillText('100%',geo.cx+ux*(geo.inner+14),geo.cy+uy*(geo.inner+14));c.fillText('тишина',geo.cx+ux*(geo.outer-16),geo.cy+uy*(geo.outer-16));
-      c.fillText('громче',geo.cx+ux*(geo.near+(geo.inner-geo.near)*.45),geo.cy+uy*(geo.near+(geo.inner-geo.near)*.45));
-    }
+    engrave(c,{width:W,height:H,geo,colors:ink,eco:eco(),adjusting,angle:adjusting?freeAngle():0,dots});
     dirty=false;
   }
   function tick(now){
-    frame=0;if(!root?.isConnected||!geo)return;
+    frame=0;if(!root?.isConnected||!geo||document.hidden)return;
     const dt=Math.min(.05,(now-(last||now))/1000);last=now;
-    const motion=motionAllowed();let voiced=false,loudest=0,loudRgb='';const auras=[];
+    const motion=motionAllowed(),extended=motion&&fullFx();let loudest=0,loudRgb='';const auras=[];
     for(const p of list()){
       const node=nodes.get(p.id),avatar=portrait(node);if(!avatar)continue;
       // Already on the perceptual scale and smoothed (attack/release) by the avatar animator.
       const level=node.muted?0:Math.max(0,Math.min(1,Number(avatar._voiceLevel??avatar.style.getPropertyValue('--voice-level'))||0));
-      const link=p.id===state.selfId?'good':linkState(p.id),flicker=link==='poor'?.45+.55*Math.abs(Math.sin(now/170+p.id.length)):link==='reconnecting'?.25:1;
+      const flicker=node.link==='poor'?.6:node.link==='reconnecting'?.25:1;
       const heard=(p.id===state.selfId?1:state.deafened?0:volumeOf(p)===0?0:.3+.7*Math.min(1,volumeOf(p)/100))*flicker;
       if(Math.abs(level-node.lv)>.008){node.lv=level;node.el.style.setProperty('--lv',level.toFixed(3));}
       // Talking: the rotating voice ring runs only while this person actually speaks (no idle GPU cost).
       const talking=level>.06&&heard>0;
       if(node.talking!==talking){node.talking=talking;node.el.classList.toggle('is-talking',talking);}
-      if(level>.02)voiced=true;if(p.id!==state.selfId&&level*heard>loudest){loudest=level*heard;loudRgb=voiceOf(p);}
-      if(!motion||level<.02||heard===0)continue;
+      if(node.beam){
+        const alpha=talking?Math.round((.38+level*.62)*heard*16)/16:0;
+        if(node.alpha!==alpha){node.alpha=alpha;node.beam.style.opacity=alpha?String(alpha):'';}
+      }
+      if(p.id!==state.selfId&&level*heard>loudest){loudest=level*heard;loudRgb=voiceOf(p);}
+      if(!extended||level<.02||heard===0)continue;
       const [x,y]=positionOf(p),r0=node.radius||38,rgb=voiceOf(p);
       auras.push({x,y,r0,level,heard,rgb,self:p.id===state.selfId});
       // A wave is born on each syllable; sustained loud speech adds softer echoes.
@@ -678,12 +665,17 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     if(rings.length>70)rings.splice(0,rings.length-70);
     for(const r of rings){r.r+=r.speed*dt;r.a*=Math.exp(-dt*2.1);}   // 14.0: a wave is gone after ~1.5 s — before it crosses the neighbours
     rings=rings.filter(r=>r.a>.025&&r.r<Math.max(W,H));
-    if(dirty){drawStatic();needsBlit=true;}
+    if(dirty)drawStatic();
     for(const f of flights)f.t+=dt/.7;
     for(let i=flights.length-1;i>=0;i--)if(flights[i].t>=1){const f=flights[i];rings.push({x:f.x2,y:f.y2,r:24,a:.8,rgb:f.rgb,speed:120,line:true});flights.splice(i,1);}
-    const dragging=[...nodes.entries()].find(([,n])=>n.dragRadius!=null);
+    const dragging=adjusting&&[...nodes.entries()].find(([,n])=>n.dragRadius!=null);
     if(rings.length||auras.length||flights.length||sparks.length||dragging){
-      lit=true;ctx.clearRect(0,0,W,H);ctx.drawImage(layer,0,0,W,H);
+      const scale=Math.min(1.3,dpr);
+      if(canvas.width!==Math.round(W*scale))canvas.width=Math.round(W*scale);
+      if(canvas.height!==Math.round(H*scale))canvas.height=Math.round(H*scale);
+      canvas.hidden=false;
+      ctx.setTransform(scale,0,0,scale,0,0);
+      lit=true;ctx.clearRect(0,0,W,H);
       const glow=colors.glow;
       for(const a of auras){
         const reach=a.r0+12+a.level*Math.max(70,geo.inner*.62);
@@ -717,15 +709,23 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
         for(const r of rings){const dx=x0-r.x,dy=y0-r.y,bound=r.r+36;if(Math.abs(dx)>bound||Math.abs(dy)>bound)continue;const d=Math.sqrt(dx*dx+dy*dy),diff=d-r.r;if(diff>36||diff<-36)continue;const g=Math.exp(-(diff*diff)/(2*11*11))*r.a*Math.max(0,1-r.r/260);if(g<.02)continue;e+=g;if(g>best){best=g;rgb=r.rgb;}if(d>0){ox+=dx/d*g*6;oy+=dy/d*g*6;}}
         if(e<.05)continue;e=Math.min(1,e);ctx.fillStyle=`rgb(${rgb} / ${(.14+e*.46).toFixed(3)})`;ctx.beginPath();ctx.arc(x0+ox,y0+oy,.8+e*1.3,0,Math.PI*2);ctx.fill();
       }
-    }else if(needsBlit||lit){ctx.clearRect(0,0,W,H);ctx.drawImage(layer,0,0,W,H);needsBlit=false;lit=false;}
-    if(document.hidden)return;
-    // Quiet room: poll gently instead of running at display rate.
-    // 13.0: not at the rate of the monitor — at the app's pace (30 a second, 10 when the window is not in focus). Dragging stays smooth.
-    if(rings.length||voiced||dirty||needsBlit||flights.length||sparks.length||dragging){const gap=dragging?0:frameGap(now);if(gap>3)idle=setTimeout(()=>{idle=0;frame=requestAnimationFrame(tick);},gap);else frame=requestAnimationFrame(tick);}
-    else idle=setTimeout(()=>{idle=0;last=0;frame=requestAnimationFrame(tick);},150);
+    }else if(lit){
+      canvas.hidden=true;canvas.width=1;canvas.height=1;lit=false;
+    }
+    // The VAD animation calls levels() with each smoothed sample. A quiet field
+    // owns no timer. Only in-flight gestures/brief particles can request another tick.
+    if(!document.hidden&&(rings.length||dirty||flights.length||sparks.length)){
+      const gap=dragging?0:frameGap(now);
+      if(gap>3)idle=setTimeout(()=>{idle=0;frame=requestAnimationFrame(tick);},gap);
+      else frame=requestAnimationFrame(tick);
+    }
   }
   function restart(){if(!frame&&!idle&&root?.isConnected&&!document.hidden){last=0;frame=requestAnimationFrame(tick);}}
-  const onVisible=()=>restart();
+  const onVisible=()=>{
+    if(!document.hidden)return restart();
+    cancelAnimationFrame(frame);clearTimeout(idle);frame=idle=last=0;
+    rings=[];sparks.length=flights.length=0;
+  };
   const onKey=event=>{if(event.key==='Escape'&&popFor){event.stopPropagation();closePop();}};
   const onDown=event=>{if(popFor&&!event.target.closest('.field-pop,.field-person,.emoji-picker'))closePop(false);};
   return {
@@ -733,11 +733,13 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     mount(container){
       this.destroy();host=container;if(!host)return;
       root=document.createElement('section');root.className='live-field';root.setAttribute('aria-label','Люди в комнате. Расстояние от центра — громкость');
-      root.innerHTML=`<canvas aria-hidden="true"></canvas><div class="field-people" role="list"></div><div class="field-pop" role="dialog" aria-label="Громкость участника" hidden></div>`;
+      root.innerHTML=`<canvas class="vn-dial-surface" aria-hidden="true"></canvas><svg class="vn-beams" aria-hidden="true" preserveAspectRatio="none"></svg><canvas class="vn-dial-fx" width="1" height="1" hidden aria-hidden="true"></canvas><div class="field-people" role="list"></div><div class="field-pop" role="dialog" aria-label="Громкость участника" hidden></div>`;
       let seen=false;try{seen=storage?.getItem('voxora-field-hint')==='1';}catch{}
       if(!seen){root.insertAdjacentHTML('beforeend','<div class="field-hint" role="note"><span>Перетащи друга ближе, чтобы слышать громче. Дальше — тише.</span><button type="button">Понятно</button></div>');}
       host.append(root);
-      canvas=root.querySelector('canvas');ctx=canvas.getContext('2d');layer=document.createElement('canvas');peopleEl=root.querySelector('.field-people');pop=root.querySelector('.field-pop');hint=root.querySelector('.field-hint');
+      canvas=root.querySelector('.vn-dial-fx');ctx=canvas.getContext('2d');
+      beams=root.querySelector('.vn-beams');layer=root.querySelector('.vn-dial-surface');
+      peopleEl=root.querySelector('.field-people');pop=root.querySelector('.field-pop');hint=root.querySelector('.field-hint');
       pop.addEventListener('focusout',event=>{
         const next=event.relatedTarget;
         if(next&&!pop.contains(next)&&!next.closest?.('.emoji-picker,.field-avatar'))closePop(false);
@@ -748,11 +750,16 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
       const watchBar=()=>{const bar=root.querySelector('.vx-pipbar');if(bar)resizeObserver.observe(bar);};watchBar();
       // A theme bar appearing or leaving the field (device tabs) changes where people may stand.
       barObserver=new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes,...r.removedNodes].some(n=>n.classList?.contains('vx-pipbar')))){watchBar();resize();restart();}});barObserver.observe(root,{childList:true});
-      themeObserver=new MutationObserver(()=>{if(root){readColors();restart();}});themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-color-scheme','data-design','data-motion','data-fx']});
+      themeObserver=new MutationObserver(()=>{if(root){resize();restart();}});themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-color-scheme','data-design','data-density','data-motion','data-motion-mode','data-fx']});
       document.addEventListener('visibilitychange',onVisible);root.addEventListener('keydown',onKey);document.addEventListener('pointerdown',onDown,true);
       resize();restart();
       // Entering: three soft ripples spread from you across the field.
-      if(motionAllowed())for(let i=0;i<3;i++)setTimeout(()=>{if(!geo||!root)return;rings.push({x:geo.cx,y:geo.cy,r:40,a:.85-i*.2,rgb:voiceOf(state.participants.get(state.selfId)),speed:150+i*20,line:true});restart();},250+i*260);
+      if(fullFx()&&motionAllowed())for(let i=0;i<3;i++)later(()=>{if(!geo||!root)return;rings.push({x:geo.cx,y:geo.cy,r:40,a:.85-i*.2,rgb:voiceOf(state.participants.get(state.selfId)),speed:150+i*20,line:true});restart();},250+i*260);
+    },
+    levels(){
+      if(!root||frame||idle||document.hidden)return;
+      if(!fullFx())tick(performance.now());
+      else restart();
     },
     refresh(){if(!root)return;if(focusId&&!state.participants.has(focusId))releaseFocus();sync();restart();},
     reaction(fromId,toId,emoji){reaction(fromId,toId,emoji);},
@@ -766,7 +773,11 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
       document.removeEventListener('visibilitychange',onVisible);document.removeEventListener('pointerdown',onDown,true);
       focusId='';focusSaved.clear();focusBar=null;flights.length=0;sparks.length=0;setRoomGlow(0,'');
       popCleanup?.();popCleanup=null;clearInterval(pop?._linkTimer);
-      root?.remove();root=canvas=ctx=layer=peopleEl=pop=hint=null;nodes.clear();emit.clear();rings=[];popFor='';geo=null;ready=false;
+      for(const task of deferred)clearTimeout(task);
+      deferred.clear();
+      for(const c of [layer,canvas])if(c){c.width=0;c.height=0;}
+      dots=[];adjusting=lit=false;dirty=true;
+      root?.remove();root=beams=canvas=ctx=layer=peopleEl=pop=hint=null;nodes.clear();emit.clear();rings=[];popFor='';geo=null;ready=false;
     }
   };
 }

@@ -1,3 +1,5 @@
+import {portraitContents,inkStyle} from './next/portrait.js';
+import {moveSelection} from './next/interactions.js';
 import {createMusic,musicSettings} from './music.js';
 // Local microphone round-trip, room discovery and screen sharing.
 // Process detection remains in the consent-gated desktop bridge. Microphone tests stay local.
@@ -444,12 +446,9 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
           const folder = folderOf(room.id);
           const disabled = state.phase === 'joining' || !current && (room.closed || full);
           const occupancy = room.participants ? `${room.participants} в комнате` : 'Свободна';
-          const hueOf = name => [...String(name || '')].reduce((h, ch) => (h * 31 + ch.codePointAt(0)) % 360, 7);
           const avStack = people.length
             ? `<span class="directory-entry-avatars" aria-hidden="true">${people.slice(0, 4).map(person => {
-                const ini = esc([...String(person.name || '?').trim()][0]?.toUpperCase() || '?');
-                const pic = typeof person.avatar === 'string' && /^(\/api\/|data:image\/)/.test(person.avatar) ? person.avatar : '';
-                return `<i class="${person.speaking ? 'is-speaking' : ''}" style="--av-h:${hueOf(person.name)}" title="${esc(person.name)}${person.speaking ? ' — говорит' : ''}">${pic ? `<img src="${esc(pic)}" alt="" loading="lazy" decoding="async">` : ini}</i>`;
+                return `<i class="${person.speaking ? 'is-speaking' : ''}" style="${inkStyle(person.name)}" title="${esc(person.name)}${person.speaking ? ' — говорит' : ''}">${portraitContents(person.name,person.avatar,true)}</i>`;
               }).join('')}${room.participants > Math.min(4, people.length) ? `<i class="is-more">+${room.participants - Math.min(4, people.length)}</i>` : ''}</span>`
             : '';
           const liveNote = room.speaking
@@ -726,7 +725,7 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
       discovery.querySelector('.server-directory-head')?.after(toolbar);
       const search=toolbar.querySelector('input');search.value=lobbyDirectoryQuery;
       search.addEventListener('input',()=>{lobbyDirectoryQuery=search.value;paintLobbyDirectory();});
-      toolbar.querySelectorAll('[data-lobby-directory-filter]').forEach(button=>button.onclick=()=>{lobbyDirectoryFilter=button.dataset.lobbyDirectoryFilter;paintLobbyDirectory();});
+      toolbar.querySelectorAll('[data-lobby-directory-filter]').forEach(button=>button.onclick=()=>moveSelection(button.parentElement,()=>{lobbyDirectoryFilter=button.dataset.lobbyDirectoryFilter;paintLobbyDirectory();}));
       toolbar.querySelector('[data-lobby-directory-refresh]').onclick=refreshDirectory;
       toolbar.querySelector('[data-lobby-folder-new]').onclick=event=>folderMenu(event.currentTarget,{});
       const sort=toolbar.querySelector('[data-lobby-directory-sort]');sort.value=lobbySort;sort.onchange=()=>{lobbySort=['name','people'].includes(sort.value)?sort.value:'default';try{localStorage.setItem(SORT_STORE,lobbySort);}catch{}paintLobbyDirectory();};

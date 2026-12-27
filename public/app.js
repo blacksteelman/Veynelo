@@ -34,8 +34,14 @@ import {maybeShowWhatsNew, showWhatsNew} from './whats-new.js';
 import {parseRoulette,rouletteMarkup,spinRoulette,openRouletteComposer,chatCommand} from './chat-roulette.js';
 import {icon} from './next/icons.js';
 import {homeHeader,homeNav,homeIntro,serverLabel,placeUtilities} from './next/home.js';
-import {installControls,attachSliders,paintSlider} from './next/controls.js';
+import {installControls,attachSliders,paintSlider,setMeter} from './next/controls.js';
+import {initials,inkStyle,portrait,portraitContents,installPortraits} from './next/portrait.js';
+import {viewSwitch,roomOptions,callSummary,callAccess,voiceRows,groupRoomNav} from './next/room.js';
+import {makeConsole,studioControl,studioMarkup} from './next/console.js';
+import {selectSegment} from './next/segments.js';
+import {dockInfluence} from './next/interactions.js';
 installControls();
+installPortraits();
 import {installTerminalWorld} from './terminal-world.js';
 import {installOliveWorld} from './olive-world.js';
 import {installFramePace, frameGap} from './frame-pace.js';
@@ -60,7 +66,7 @@ import {mountSettingsSectionPicker} from './settings-extra.js';
 applyTextScale();
 import {tuneVoiceSdp, createAutoLevel, effectiveVolume, createLinkWatch, linkLine, allowedPercent, LATENCY_MODES, CONNECTION_MODES, targetPlayoutMs, applyReceiverLatency} from './voice-tune.js';
 import {hasThemeCue,playThemeCue} from './theme-sounds.js';
-import {installRipple,installRoomEntrance,installSidebarToggle,installRootState} from './ui-motion.js';
+import {installRipple,installRoomEntrance,installRootState} from './ui-motion.js';
 import {markSvg,wordmarkSvg,brandLockup,roomTile,roomGlyph,roomTileStyle,roomTileInner,ROOM_MARKS,normalizeRoomMark} from './brand.js';
 import {attachCreatePreview} from './lobby-preview.js';
 import {createChatSearch,createToastCenter,highlightText,reconcileMessages,rememberMessages,chatScrollAnchor,restoreChatScroll,createParticipantInspector,bindDialog} from './conversation.js?v=17.0.41';
@@ -304,7 +310,7 @@ const microphoneSwitcher=createMicrophoneSwitcher({
 const toastCenter = createToastCenter({document});
 installExitMotion(document); // every .modal-bg closes with the same short fade
 installShortcutHints(document); // hover/focus hints with the key for dock and header actions
-installRipple(document); installRoomEntrance(document); installSidebarToggle(document); installRootState(document); // press ripple on primary buttons, dock and cards
+installRipple(document); installRoomEntrance(document); installRootState(document); // press ripple on primary buttons, dock and cards
 setTimeout(() => { if (state.phase !== 'room' && !document.querySelector('.modal-bg')) maybeShowWhatsNew({version: CLIENT_VERSION, icon}); }, 1400);
 installFramePace(); installAvatarStill({inCall: () => state.phase === 'room'}); setTimeout(warmNoise, 2500); setTimeout(() => installOpenInApp({mount:bar => { desktopOffer = bar; mountDesktopOffer(); }}).catch(() => {}), 2500); installTerminalWorld({tone: kind => playUiTone(kind)}); installOliveWorld({tone: kind => playUiTone(kind)}); installEntryMotion(); window.__voxoraClickGuard = {redelivered: 0}; installClickGuard({onRedeliver: () => { window.__voxoraClickGuard.redelivered++; }}); document.addEventListener('change', e => { if (e.target?.id !== 'autojoinToggle') return; localStorage.setItem('voxora-autojoin', e.target.checked ? '1' : '0'); showToast(e.target.checked ? 'При следующем запуске VEYNELO зайдёт в последнюю комнату' : 'Автовход выключен', 'good'); });
 const firstSteps = installFirstSteps({recentRooms: () => recentRooms(), name: () => state.name, toast: (message, tone) => showToast(message, tone)}); installAppUpdateCard({icon, inRoom: () => state.phase === 'room', toast: (message, tone) => showToast(message, tone)});
@@ -473,6 +479,42 @@ function presenceSocial(row) {
   return `${p.social.hand ? ' <span class="presence-social" title="Хочет сказать">✋</span>' : ''}${status?.icon ? ` <span class="presence-social" title="${esc(status.label)}">${status.icon}</span>` : ''}`;
 }
 const participantInspector=createParticipantInspector({state,esc,icon,avatarMarkup,activityMarkup:peer=>collaborationFeatures.activityMarkup(peer)+musicMarkup(peer.music,esc,true),setVolume,toggleMute:toggleRemoteMute,toggleSolo:toggleVoiceSolo,kick:openKickConfirm});
+// A single controller, shared by the two views. A mixer opens no new stream.
+function applyMasterLevel(direction,value) {
+  const percent=Math.max(1,Math.min(100,Math.round(Number(value)||1)));
+  const id=direction+'VoiceLevel';
+  state[id]=percent;
+  if(direction==='input')state.stream?.voxoraProcessing?.setLevel?.(percent);
+  else {
+    refreshVoiceOutputs(true);
+    if(state.outputTestAudio)state.outputTestAudio.volume=percent/100;
+    if(state.comparisonAudio)state.comparisonAudio.volume=.65*percent/100;
+  }
+  const slider=document.getElementById(id);
+  if(slider){slider.value=String(percent);paintSlider(slider);slider.previousElementSibling.value=percent+'%';}
+  try{localStorage.setItem('voxora-voice-'+direction,String(percent));}
+  catch{showToast('Уровень изменён только до перезапуска','warn',{key:'audio-storage'});}
+  studio.refresh();
+}
+function roomRoute(inCall) {
+  if(!inCall)return {
+    title:state.healthOk?'Сервер доступен':state.healthChecked?'Нет ответа':'Проверка связи',
+    detail:state.healthOk&&Number.isFinite(state.healthLatencyMs)?'Запрос к серверу · '+state.healthLatencyMs+' мс':'Диагностика подключения',
+    link:state.healthOk?'good':state.healthChecked?'weak':'busy'
+  };
+  const summary=connectionSummary();
+  const status=callHeaderStatus(summary,Math.max(0,state.participants.size-1));
+  const times=[...state.peers.values()].filter(l=>l.pc?.connectionState==='connected'&&Number.isFinite(l.rttMs)).map(l=>l.rttMs);
+  const path=[summary.direct&&summary.direct+' P2P',summary.turn&&summary.turn+' TURN',summary.checking&&'проверяем маршрут'].filter(Boolean).join(' · ');
+  const latency=times.length?(times.length===1?'RTT ':'Макс. RTT ')+Math.max(...times)+' мс':'';
+  return {title:status.text,link:status.link,detail:[path,latency].filter(Boolean).join(' · ')||'Диагностика подключения'};
+}
+const studio=makeConsole(state,{
+  route:roomRoute,volume:setVolume,master:applyMasterLevel,ptt:togglePtt,pttKey:pttKeyHint,
+  processing:applyAudioProcessing,listen:()=>collaborationFeatures.openMicCheck(),settings:openSettings,
+  speaking:speakingNow,silence:toggleRemoteMute,solo:toggleVoiceSolo,closeChat:()=>setAnduMobilePanel(''),
+  profile:(id,el)=>id===state.selfId?openAppearance('avatar'):participantInspector.open(id,el)
+});
 const chatSearch = createChatSearch({state,esc,icon,refreshMessages:refreshChatMessages,openChat:()=>setAnduMobilePanel('chat'),motionAllowed});
 const RUNTIME_ERROR_LIMIT = 8;
 function runtimeErrorMessage(value) {
@@ -669,9 +711,6 @@ let preferredOrigin;
 function roomUrl(roomId = state.roomId) {
   return new URL('/room/' + encodeURIComponent(roomId), preferredOrigin || location.origin).href;
 }
-function initials(name) {
-  return name.trim().split(/\s+/).slice(0,2).map(x => Array.from(x)[0]?.toUpperCase()).join('') || '?';
-}
 function esc(text) {
   return String(text ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 }
@@ -867,11 +906,12 @@ function applyAppearance() {
 function avatarMarkup(peer, extraClass = '') {
   const self = peer?.id === state.selfId || !peer?.id;
   const profile = normalizeProfile(peer?.profile, self);
-  const image = profile.avatarData ? `<img src="${profile.avatarData}" alt="" draggable="false">` : `<span class="avatar-initials">${initials(peer?.name || state.name || 'V')}</span>`;
+  const displayName=peer?.name||state.name||'V';
+  const image=portraitContents(displayName,profile.avatarData);
   // One ring: at rest it is the profile frame, while speaking it becomes the voice indicator.
   const speaking = peer?.previewSpeaking ?? speakingNow(peer);
   const level = speaking ? Math.max(0, Math.min(1, Number(peer?.voiceLevel) || 0)) : 0;
-  return `<div class="avatar-stage avatar-v2 frame-${profile.frame} accent-${effectiveAccent(profile.accent, peer?.name || state.name)} motion-${profile.motion} ${speaking ? 'is-speaking' : ''} ${peer?.muted ? 'is-muted' : ''} ${extraClass}" data-avatar-peer="${esc(peer?.id || '')}" style="--voice-level:${level.toFixed(3)}"><div class="avatar-media">${image}</div><span class="avatar-ring" aria-hidden="true"></span><span class="avatar-voice" aria-hidden="true"></span></div>`;
+  return `<div class="avatar-stage avatar-v2 frame-${profile.frame} accent-${effectiveAccent(profile.accent, peer?.name || state.name)} motion-${profile.motion} ${speaking ? 'is-speaking' : ''} ${peer?.muted ? 'is-muted' : ''} ${extraClass}" data-avatar-peer="${esc(peer?.id || '')}" style="--voice-level:${level.toFixed(3)};${inkStyle(displayName)}"><div class="avatar-media">${image}</div><span class="avatar-ring" aria-hidden="true"></span><span class="avatar-voice" aria-hidden="true"></span></div>`;
 }
 async function pushProfile({signal} = {}) {
   const profile = localProfile();
@@ -1740,6 +1780,7 @@ function togglePeoplePanel(event) {
     if (!document.documentElement.classList.contains('vx-presence-collapsed')) return;
   }
   const collapsed = document.documentElement.classList.toggle('vx-presence-collapsed');
+  studio.syncView();
   event.currentTarget.setAttribute('aria-pressed',String(!collapsed));
   try { localStorage.setItem('voxora-people-open', collapsed ? '0' : '1'); } catch {}
 }
@@ -1809,9 +1850,11 @@ function renderLobby() {
         </section>
         <section class="lobby-discovery-panel" aria-label="Комнаты на сервере"></section>
       </section>
+      ${studioMarkup(false)}
       <aside class="server-presence-panel" data-server-presence aria-label="Люди сервера"></aside>
     </section>
   </main>`;
+  studio.mount(app.querySelector('.v55-workspace'),false);
   const name = document.getElementById('name');
   const room = document.getElementById('room');
   const password = document.getElementById('password');
@@ -1905,6 +1948,7 @@ function renderLobby() {
   const setNav=open=>{
     document.documentElement.classList.toggle('vx-classic-nav-open',open);
     toggle.setAttribute('aria-expanded',String(open));
+    if(open)studio.hide();
   };
   setNav(false);
   toggle.onclick=()=>{
@@ -2271,7 +2315,7 @@ async function unlockRemoteAudio() {
 }
 
 function anduVoiceListMarkup(list = sortedParticipantList()) {
-  return list.map(p=>`<div class="${speakingNow(p)?'speaking':''}"><span class="andu-mini-avatar">${esc(initials(p.name))}</span><em>${esc(p.name)}${p.id===state.selfId?' · ты':''}</em><small>${p.muted?'⌁':speakingNow(p)?'●':''}</small></div>`).join('');
+  return voiceRows(list,state.selfId,speakingNow);
 }
 
 function anduMemberListMarkup(list = sortedParticipantList()) {
@@ -2280,8 +2324,18 @@ function anduMemberListMarkup(list = sortedParticipantList()) {
 
 function refreshAnduSidePanels() {
   if (state.phase !== 'room') return;
+  studio.refreshPeople();
   const list = sortedParticipantList();
-  const voices = document.getElementById('anduVoiceList'); if (voices) voices.innerHTML = anduVoiceListMarkup(list);
+  const voices=document.getElementById('anduVoiceList');
+  if(voices){
+    const key=list.map(p=>[p.id,p.name,p.muted,p.deafened,speakingNow(p),p.profile?.avatarData]).flat();
+    if(voices._stamp?.length!==key.length||key.some((v,i)=>v!==voices._stamp[i])){
+      voices._stamp=key;
+      const focus=document.activeElement?.dataset?.voicePerson;
+      voices.innerHTML=anduVoiceListMarkup(list);
+      if(focus)voices.querySelector(`[data-voice-person="${CSS.escape(focus)}"]`)?.focus({preventScroll:true});
+    }
+  }
   const members = document.getElementById('anduMemberList'); if (members) members.innerHTML = anduMemberListMarkup(list);
   const count = document.getElementById('anduMembersCount'); if (count) count.textContent = `В СЕТИ — ${list.length}`;
   const voiceCount = document.querySelector('#mainVoiceChannel small'); if (voiceCount) voiceCount.textContent = String(list.length);
@@ -2319,6 +2373,7 @@ function setAnduMobilePanel(panel = '') {
   shell.classList.toggle('mobile-channels-open', channels);
   shell.classList.toggle('mobile-members-open', members);
   shell.classList.toggle('chat-panel-open', chat);
+  studio.syncView();
   document.getElementById('mainVoiceChannel')?.classList.toggle('active', !chat);
   document.getElementById('chatRail')?.classList.toggle('active', chat);
   document.getElementById('chatToggle')?.classList.toggle('active', chat);
@@ -2835,6 +2890,7 @@ function renderRoom() {
     <aside id="workspaceChannels" class="andu-channels" aria-label="Каналы комнаты">
       <header><div class="v55-room-brand">${brandLockup()}</div><button id="closeMobileChannels" class="andu-mobile-close" aria-label="Закрыть каналы"><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M3,3l10,10M13,3L3,13></path></svg></button></header>
       <div class="andu-channel-scroll">
+        <button type="button" class="andu-channel" data-vn-unfold-nav aria-label="Развернуть навигацию" title="Развернуть навигацию">${icon('panel')}</button>
         
         <button id="mainVoiceChannel" class="andu-channel ${state.chatOpen?'':'active'}"><span>${icon('headphones')}</span><b>Голосовой<span class="channel-detail"> канал</span></b><small>${list.length}</small></button>
         <div id="anduVoiceList" class="andu-voice-list">${anduVoiceListMarkup(list)}</div>
@@ -2858,23 +2914,24 @@ function renderRoom() {
           <button type="button" id="roomConnectionCopy" title="Диагностика связи" aria-haspopup="dialog" data-link="${connection.link}">${esc(connection.text)}</button>
           <p id="roomTopicLine" class="room-topic" title="${esc(state.roomTopic || '')}" ${state.roomTopic ? '' : 'hidden'}>${esc(state.roomTopic || '')}</p>
         </div>
-        <div class="room-actions"><button id="roomMusic" type="button" title="Музыкальная активность" aria-label="Музыка">${icon('music')}</button>
+        <div class="room-actions">${roomOptions()}
+          ${studioControl()}
           <button id="roomPresenceToggle" aria-controls="serverMembers" class="room-presence-toggle" type="button" aria-pressed="${!state.chatOpen && !document.documentElement.classList.contains('vx-presence-collapsed')}" aria-label="Показать или скрыть статусы на сервере" title="Кто в сети на сервере">${icon('users')}</button>
           <button id="mobileMembersToggle" class="andu-mobile-header-button" aria-controls="serverMembers" aria-expanded="false" aria-label="Люди сервера">${icon('users')}</button>
           <button id="chatToggle" class="room-chat-toggle ${state.chatOpen?'active':''}" aria-label="Открыть чат комнаты" aria-expanded="${state.chatOpen}">${icon('chat')}<span data-chat-badge ${state.chatUnread?'':'hidden'}>${Math.min(99,state.chatUnread)}</span></button>
-          <button id="watchTogetherButton" class="room-watch-button" type="button" aria-label="Смотреть вместе" title="Смотреть вместе (W)">${icon('tv')}</button><button id="copy" class="invite-button" aria-label="Пригласить в комнату">${icon('copy')}<span>${state.copied ? 'Ссылка скопирована' : 'Пригласить'}</span></button>
+          <button id="copy" class="invite-button" aria-label="Пригласить в комнату">${icon('copy')}<span>${state.copied ? 'Ссылка скопирована' : 'Пригласить'}</span></button>
         </div>
       </header>
       <div id="versionBannerSlot">${versionMismatchBanner()}</div><div id="connectionBannerSlot">${iceBanner(summary)}</div>
       <div id="audioUnlockSlot">${audioUnlockBanner()}</div>
       <section class="room-content" tabindex="-1" aria-label="Разговор в комнате">
-        <div class="v6-stage-heading"><div class="section-title"><div><span class="v615-live-dot" aria-hidden="true"></span><h1>В разговоре</h1><b aria-label="Количество участников">${list.length}</b></div><small id="roomUptime">${roomUptimeText()} в комнате</small></div><div class="stage-view-actions">${activeSpeakerRibbonMarkup()}<button id="roomViewQuick" type="button" title="Выбрать вид комнаты" aria-label="Выбрать вид комнаты" aria-haspopup="dialog">${icon('users')}<span data-room-view-label>${roomViewName(state.roomView)}</span><span aria-hidden="true" class="vx-chevron">${icon('chevron')}</span></button></div></div>
+        <div class="v6-stage-heading"><div class="section-title"><div><span class="v615-live-dot" aria-hidden="true"></span><h1>В разговоре</h1><b aria-label="Количество участников">${list.length}</b></div><small id="roomUptime">${roomUptimeText()} в комнате</small></div><div class="stage-view-actions">${activeSpeakerRibbonMarkup()}${viewSwitch(state.roomView)}<button id="roomViewQuick" type="button" title="Выбрать вид комнаты" aria-label="Выбрать вид комнаты" aria-haspopup="dialog">${icon('users')}<span data-room-view-label>${roomViewName(state.roomView)}</span><span aria-hidden="true" class="vx-chevron">${icon('chevron')}</span></button></div></div>
         <div class="people-grid" data-count="${list.length}">${list.map(p => participantCard(p)).join('')}</div>
         <div class="live-field-host" data-live-field-host></div>
         <div class="stage-invite"><span>Ты первый в комнате</span><p>Отправь ссылку, чтобы начать разговор.</p><button id="stageInvite" type="button">Пригласить друзей</button></div>
       </section>
       <footer class="control-dock">
-        <div class="v6-call-label">${icon('headphones')}<div><b>Голосовой канал</b><span>M — микрофон · D — звук</span></div></div>
+        ${callSummary(state.ptt)}
         <div class="main-controls" role="toolbar" aria-label="Управление звонком">
           <button id="mute" data-dock-group="voice" data-state="${state.muted ? 'off' : 'on'}" class="round-control ${state.muted ? 'danger' : ''} ${state.ptt ? 'ptt-active' : ''}" title="Микрофон" aria-label="${state.muted ? 'Включить микрофон' : 'Выключить микрофон'}" aria-pressed="${state.muted}">${icon(state.muted ? 'micOff' : 'mic')}<small>${state.ptt ? 'Зажми' : state.muted ? 'Выключен' : 'Микрофон'}</small></button>
           <button id="deafen" data-dock-group="voice" data-state="${state.deafened ? 'off' : 'on'}" class="round-control ${state.deafened ? 'danger' : ''}" title="Звук" aria-label="${state.deafened ? 'Вернуть звук' : 'Не слышать участников'}" aria-pressed="${state.deafened}">${icon(state.deafened ? 'volumeOff' : 'headphones')}<small>${state.deafened ? 'Звук выкл.' : 'Наушники'}</small></button>
@@ -2884,11 +2941,13 @@ function renderRoom() {
         <button id="leave" class="leave-button" aria-label="Выйти из комнаты">${icon('leave')}<span>Выйти</span></button>
       </footer>
     </section>
+    ${studioMarkup(true)}
     <aside id="serverMembers" class="andu-members server-presence-panel" aria-label="Люди сервера"><button id="closeMobileMembers" class="andu-mobile-close" aria-label="Закрыть участников"><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M3,3l10,10M13,3L3,13></path></svg></button><section data-server-presence></section></aside>
     ${chatPanelMarkup()}
     <button id="anduMobileBackdrop" class="andu-mobile-backdrop" aria-label="Закрыть боковую панель"></button>
   </main>`;
 
+  studio.mount(app.querySelector('.room-shell'),true);
   attachSliders(app.querySelector(".people-grid"));
   bindCallToolbar(app.querySelector('.main-controls'));
   refreshVoiceRail = bindVoiceRail(app.querySelector('.voice-rail'), state, {
@@ -2963,9 +3022,13 @@ function renderRoom() {
   document.getElementById('shortcutsRail')?.addEventListener('click', openShortcuts);
   document.getElementById('leave')?.addEventListener('click', leaveRoom);
   collaborationFeatures.mountRoom(retainedStage);
+  dockInfluence(app.querySelector(".main-controls"));
   serverPresence.mount();
-  document.getElementById('appearanceRail')?.before(document.getElementById('gameActivity'));
-  document.getElementById('mainVoiceChannel')?.after(document.getElementById('roomDirectory'),document.getElementById('inlineServerRooms'));
+  groupRoomNav(app.querySelector('.room-shell'),{
+    openCommands:openCommandPalette,openPerson:(id,el)=>id===state.selfId?openAppearance('avatar'):participantInspector.open(id,el),
+    ptt:togglePtt,view:setRoomView
+  });
+  callAccess(state,pttKeyHint);
   workspaceLayoutCleanup=mountWorkspaceLayout(app.querySelector('.room-shell'),{onSaveError:()=>showToast('Вид изменён, но браузер не разрешил сохранить его','warn',{key:'workspace-save'})});
   if (openChatPosition) restoreChatScroll(document.getElementById('voxChatList'), openChatPosition);
   document.getElementById('stageInvite')?.addEventListener('click',()=>document.getElementById('copy')?.click());
@@ -2995,7 +3058,7 @@ function sortedParticipantList() {
 function bindPeerControls(root = document) {
   root.querySelectorAll?.('[data-peer-inspect]').forEach(el => el.addEventListener('click', () => participantInspector.open(el.dataset.peerInspect,el)));
   root.querySelectorAll?.('[data-volume]').forEach(slider => {
-    const avatar = slider.closest('[data-peer-card]')?.querySelector('.avatar, .peer-avatar, .avatar-v55');
+    const avatar = slider.closest('[data-peer-card]')?.querySelector('.avatar-wrap, .avatar, .peer-avatar, .avatar-v55');
     avatar?.addEventListener('wheel', event => {
       if (event.ctrlKey || !event.deltaY) return;
       event.preventDefault();
@@ -3057,7 +3120,7 @@ function iceBanner(summary) {
   if (!state.signalingOnline) return '';
   if (state.forceRelay) return '<div class="connection-banner warning"><b>Тест резервного соединения</b><span>Сейчас специально включён режим «только через сервер».</span></div>';
   if (state.iceMode === 'host-only') return '<div class="connection-banner warning"><b>Нужна настройка сети</b><span>Для разговоров через интернет серверу нужен встроенный STUN или TURN.</span></div>';
-  if (summary.turn > 0) return `<div class="connection-banner neutral"><b>Связь работает</b><span>${summary.direct} напрямую · ${summary.turn} через резервный маршрут.</span></div>`;
+  // Normal TURN use belongs to the connection readout, not a second alert.
   return '';
 }
 
@@ -3070,13 +3133,13 @@ function participantCard(p) {
   const subtitle = p.deafened ? 'Звук выключен' : p.muted ? 'Микрофон выключен' : speakingNow(p) ? 'Говорит сейчас' : self ? (owner ? 'Хозяин комнаты' : 'Это ты') : connectionSubtitle(link, cs);
   const route = self ? '' : routeBadge(link, cs);
   const badges = `${socialBadges(p)}${self ? '<small>ТЫ</small>' : ''}${owner ? '<small class="owner-tag">ХОЗЯИН</small>' : ''}${!self && (p.volume ?? 100) === 0 ? '<small class="quiet-tag">ТИХО У ТЕБЯ</small>' : ''}`;
-  return `<article data-peer-card="${p.id}" data-quality="${self ? 'local' : (link?.quality || 'checking')}" class="person-card ${p.social?.hand ? 'hand-raised' : ''} ${speakingNow(p) ? 'speaking' : ''} ${p.muted ? 'muted' : ''} ${owner ? 'owner' : ''} ${!self && (p.volume ?? 100) === 0 ? 'local-silenced' : ''}">
+  return `<article style="${inkStyle(p.name)}" data-peer-card="${esc(p.id)}" data-quality="${self ? 'local' : (link?.quality || 'checking')}" class="person-card ${p.social?.hand ? 'hand-raised' : ''} ${speakingNow(p) ? 'speaking' : ''} ${p.muted ? 'muted' : ''} ${owner ? 'owner' : ''} ${!self && (p.volume ?? 100) === 0 ? 'local-silenced' : ''}">
     <div class="person-top">
-      <div class="avatar-wrap">${avatarMarkup(p)}<span class="mic-state ${p.muted ? 'off' : ''}">${p.muted ? '×' : icon('mic')}</span>${owner ? `<span class="owner-crown">${icon('crown')}</span>` : ''}</div>
-      <div class="person-copy"><div class="person-name">${esc(p.name)}${badges}</div><div class="person-state" data-peer-state="${p.id}">${esc(subtitle)}</div><span data-person-game>${collaborationFeatures.activityMarkup(p)}</span><veynelo-profile-music compact peer="${esc(p.id)}"></veynelo-profile-music></div>
+      <div class="avatar-wrap">${avatarMarkup(p)}<button class="vn-user-hit" type="button" ${self?'data-edit-profile':'data-peer-inspect="'+esc(p.id)+'"'} aria-label="${self?'Мой профиль':'Карточка · '+esc(p.name)}" aria-haspopup="dialog"></button><span class="mic-state ${p.muted ? 'off' : ''}">${p.muted ? icon('micOff') : icon('mic')}</span>${owner ? `<span class="owner-crown">${icon('crown')}</span>` : ''}</div>
+      <div class="person-copy"><div class="person-name"><b class="vn-user-title" title="${esc(p.name)}">${esc(p.name)}</b>${badges}</div><div class="person-state" data-peer-state="${p.id}">${esc(subtitle)}</div><span data-person-game>${collaborationFeatures.activityMarkup(p)}</span><veynelo-profile-music compact peer="${esc(p.id)}"></veynelo-profile-music></div>
       ${route}
     </div>
-    ${self ? '' : `<div class="volume-row"><span>${icon('headphones')}</span><input data-volume="${p.id}" type="range" min="0" max="200" value="${p.volume ?? 100}" aria-label="Громкость ${esc(p.name)}"><b>${p.volume ?? 100}%</b><button class="peer-inspect" data-peer-inspect="${p.id}" type="button" aria-label="Настройки участника ${esc(p.name)}" title="Настройки участника" aria-haspopup="dialog">${icon('more')}</button></div>`}
+    ${self ? `<button class="vn-card-profile" type="button" data-edit-profile>${icon('profile')}Мой профиль</button>` : `<div class="volume-row"><span>${icon('headphones')}</span><input data-volume="${p.id}" type="range" min="0" max="200" value="${p.volume ?? 100}" aria-label="Громкость ${esc(p.name)}"><b>${p.volume ?? 100}%</b><button class="peer-inspect" data-peer-inspect="${p.id}" type="button" aria-label="Настройки участника ${esc(p.name)}" title="Настройки участника" aria-haspopup="dialog">${icon('more')}</button></div>`}
   </article>`;
 }
 
@@ -3107,10 +3170,11 @@ function callHeaderStatus(summary, target) {
   if (!target) return {link:'wait', text:'Ожидание участников'};
   if (summary.connected !== target) return {link:'busy', text:`Подключаем ${summary.connected}/${target}`};
   if ([...state.peers.values()].some(l => l.quality === 'poor')) return {link:'weak', text:'Связь слабая'};
-  return {link:'good', text:'Связь установлена'};
+  return {link:'good', text:summary.turn>0?(summary.direct?'Связь · P2P и TURN':'Связь · через TURN'):summary.direct?'Связь · напрямую':'Связь установлена'};
 }
 function refreshConnectionUi() {
   if (state.phase !== 'room') return;
+  studio.health();
   refreshVoiceRail?.();
   const summary = connectionSummary();
   const target = Math.max(0, state.participants.size - 1);
@@ -3127,6 +3191,7 @@ function refreshConnectionUi() {
     const {link, text} = callHeaderStatus(summary, target);
     if (roomCopy.textContent !== text) roomCopy.textContent = text;
     if (roomCopy.dataset.link !== link) roomCopy.dataset.link = link;
+    roomCopy.title='Диагностика · '+roomRoute(true).detail;
   }
   const banner = document.getElementById('connectionBannerSlot');
   if (banner && !banner.querySelector('.link-bar')) banner.innerHTML = iceBanner(summary);
@@ -3215,7 +3280,7 @@ function refreshSpeakingUi(peerId) {
     const micState = card.querySelector('.mic-state');
     if (micState) {
       micState.classList.toggle('off', Boolean(p.muted));
-      micState.innerHTML = p.muted ? '×' : icon('mic');
+      micState.innerHTML = p.muted ? icon('micOff') : icon('mic');
     }
     if (p.id === state.selfId) {
       const selfLine = card.querySelector('.self-line b');
@@ -3265,11 +3330,13 @@ function syncSoundButton(button) {
 function refreshDeafenUi() {
   if (state.phase !== 'room') return;
   refreshVoiceRail?.();
+  callAccess(state,pttKeyHint);
   const button = document.getElementById('deafen');
   if (button) syncSoundButton(button);
   refreshAudioUnlockUi();
 }
 function refreshPttUi() {
+  studio.refresh();
   // The switch itself also lives in the settings opened from the lobby; the rest below is room-only.
   const button = document.getElementById('ptt');
   if (button) {
@@ -3283,6 +3350,7 @@ function refreshPttUi() {
 function refreshLocalControlUi() {
   if (state.phase !== 'room') return;
   refreshVoiceRail?.();
+  callAccess(state,pttKeyHint);
   refreshAudioDeviceUi();
   const mute = document.getElementById('mute');
   if (mute) {
@@ -4641,7 +4709,7 @@ function toggleDeafen() {
 function togglePtt() {
   state.ptt = !state.ptt;
   try { localStorage.setItem('voxora-ptt', state.ptt ? '1' : '0'); } catch {}
-  if (state.ptt) setMuted(true, {cue:false});
+  if (state.ptt && state.phase==='room') setMuted(true, {cue:false});
   refreshPttUi();
 }
 function setVolume(peerId, volume, slider) {
@@ -4651,6 +4719,7 @@ function setVolume(peerId, volume, slider) {
     const next = {...p, volume, previousVolume: volume > 0 ? volume : (p.previousVolume || 100)};
     state.participants.set(peerId, next); savePeerVolume(next, volume);
   }
+  studio.refreshPerson(peerId);
   const audio = state.audios.get(peerId); if (audio) updateVoiceVolume(audio,voiceOut(peerId).percent).catch(error=>showToast('Не удалось включить усиление: '+error.message,'warn'));
   const safe = CSS.escape(String(peerId || ''));
   const card = document.querySelector(`[data-peer-card="${safe}"]`);
@@ -4675,6 +4744,7 @@ function toggleVoiceSolo(peerId = '') {
   if (state.phase !== 'room') return;
   if (peerId && (peerId === state.selfId || !state.participants.has(peerId))) return;
   state.voiceSoloId = state.voiceSoloId === peerId ? '' : peerId;
+  studio.refreshPeople();
   refreshVoiceOutputs(true);
   refreshVoiceRail?.();
   participantInspector.refresh();
@@ -4726,6 +4796,7 @@ function stepVoiceLevels(now) {
     if (!settled) moving = true; else if (target === 0) voiceTargets.delete(id);
   }
   // 13.0: at the app's pace, not at the rate of the monitor (the smoothing uses real time, so it looks the same)
+  liveField.levels();
   if (moving && !document.hidden) { const gap = frameGap(now); if (gap > 3) { voiceFrame = -1; setTimeout(() => { voiceFrame = requestAnimationFrame(stepVoiceLevels); }, gap); } else voiceFrame = requestAnimationFrame(stepVoiceLevels); }
 }
 
@@ -4808,6 +4879,11 @@ function startVad(track) {
     for (const x of data) sum += x*x;
     const rms = Math.sqrt(sum/data.length);
     state.inputLevel = Math.min(1, rms / 0.12);
+    if(!document.hidden){
+      const value=state.muted?0:loudness(state.inputLevel);
+      studio.meterValue(value);
+      setMeter(document.getElementById('vnDockMeter'),value);
+    }
     const now = performance.now();
     if (probeAnalyser && state.muted && !state.ptt && state.phase === 'room') {
       probeAnalyser.getFloatTimeDomainData(probeData); let sum2 = 0; for (const x of probeData) sum2 += x * x;
@@ -4846,6 +4922,7 @@ function audioDeviceStatus(message,tone='neutral') {
   const status=document.getElementById('audioDeviceStatus');if(status){status.textContent=message;status.dataset.tone=tone;}
 }
 function refreshAudioDeviceUi(){
+  studio.refresh();
   for(const [id,devices,selected,kind] of [['micSelect',state.devices,state.selectedMic,'input'],['outputSelect',state.outputDevices,outputRouter.preferred(),'output']]){
     const select=document.getElementById(id);if(!select)continue;
     const markup=deviceOptions(devices,selected,kind,esc);if(select.dataset.options!==markup){select.innerHTML=markup;select.dataset.options=markup;}
@@ -5017,7 +5094,7 @@ function roomMoodName(value) {
   return ({aurora:'Aurora',nebula:'Nebula',horizon:'Horizon',grid:'Digital Grid',void:'Pure Void'})[value] || value;
 }
 function roomViewName(value) {
-  return ({field:'Поле',grid:'Разговор',stage:'Сцена',compact:'Компактно'})[value] || value;
+  return ({field:'Поле',grid:'Плитки',stage:'Сцена',compact:'Список'})[value] || value;
 }
 
 function openAppearance(focus = '') {
@@ -5432,19 +5509,7 @@ function openSettings(initialSection) {
   for (const direction of ['input','output']) {
     const id = direction + 'VoiceLevel';
     const slider = audioPanel.querySelector('#' + id);
-    slider.addEventListener('input', () => {
-      const percent = slider.valueAsNumber;
-      state[id] = percent;
-      slider.previousElementSibling.value = percent + '%';
-      if (direction === 'input') state.stream?.voxoraProcessing?.setLevel(percent);
-      else {
-        refreshVoiceOutputs(true);
-        if (state.outputTestAudio) state.outputTestAudio.volume = percent/100;
-        if (state.comparisonAudio) state.comparisonAudio.volume = .65*percent/100;
-      }
-      try { localStorage.setItem('voxora-voice-' + direction, String(percent)); }
-      catch { audioDeviceStatus('Уровень изменён только на этот запуск. Нет доступа к хранилищу.', 'warn'); }
-    });
+    slider.addEventListener('input',()=>applyMasterLevel(direction,slider.valueAsNumber));
   }
   wrap.querySelector('#exportSettings')?.addEventListener('click', exportSettings);
   wrap.querySelector('#aboutWhatsNew')?.addEventListener('click', () => { if (!showWhatsNew({version: CLIENT_VERSION, icon})) showToast('Для этой версии список ещё не написан', 'neutral'); });
@@ -5825,6 +5890,8 @@ function runRoomViewTransition(change) {
 }
 function setRoomView(value) {
   const next=safeChoice(value,ROOM_VIEW_MODES,'grid');
+  if(state.roomView===next)return;
+  selectSegment(document.getElementById('vnViews'),next);
   runRoomViewTransition(() => {
     state.roomView = next; state.compactRoom = next === 'compact';
     saveAppearancePrefs(); applyAppearance(); mountLiveFieldIfNeeded(); applyStageLead();
@@ -5836,7 +5903,7 @@ function setRoomView(value) {
 function openRoomView() {
   if(document.querySelector('.room-view-dialog'))return;
   const trigger=document.activeElement,wrap=document.createElement('div');wrap.className='modal-bg';
-  const descriptions={field:'Люди вокруг тебя. Ближе — громче, дальше — тише',grid:'Участники и громкость в одном списке',stage:'Акцент на активном говорящем',compact:'Плотный список — больше места для контента'};
+  const descriptions={field:'Люди вокруг тебя. Ближе — громче, дальше — тише',grid:'Плитки с индивидуальными регуляторами громкости',stage:'Акцент на активном говорящем',compact:'Плотный список — больше места для контента'};
   wrap.innerHTML=`<section class="modal room-view-dialog" role="dialog" aria-modal="true" aria-labelledby="roomViewTitle"><header><div><h3 id="roomViewTitle">Вид комнаты</h3><p>Меняется только у тебя. Разговор не прерывается.</p></div><button data-view-close aria-label="Закрыть"><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M3,3l10,10M13,3L3,13></path></svg></button></header><div class="room-layout-options">${ROOM_VIEW_MODES.map(mode=>`<button type="button" data-layout-pick="${mode}" aria-pressed="${state.roomView===mode}"><span class="layout-preview layout-${mode}" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>${roomViewName(mode)}</b><small>${descriptions[mode]}</small></button>`).join('')}</div><footer><span>Настройка сохраняется на этом устройстве.</span><button data-view-done type="button">Готово</button></footer></section>`;
   const close=()=>{wrap.remove();if(trigger?.isConnected)trigger.focus({preventScroll:true});};
   document.body.append(wrap);bindDialog(wrap,close,wrap.querySelector('[aria-pressed=true]'));
@@ -6491,6 +6558,7 @@ function updatePreflight() {
 function paintLobbyHealth() {
   const server=app.querySelector('.lobby-v55 #lobbyServer');
   if(!server)return;
+  studio.health();
   server.innerHTML=serverLabel(state,isLocalAddress());
   server.setAttribute('aria-label',state.healthOk?'Сервер доступен':'Нет связи с сервером');
   const me=app.querySelector('#lobbySidebarProfile small');

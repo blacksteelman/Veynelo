@@ -7,15 +7,21 @@ export function chatWidthLimit(viewport,navWidth=224) {return Math.max(280,Math.
 // Local layout only. No media, focus, chat DOM or server state is replaced.
 export function mountWorkspaceLayout(root,{storage=localStorage,onSaveError=()=>{}}={}) {
   const key='voxora-workspace-v1',toggle=root.querySelector('#workspaceNavigation'),handle=root.querySelector('#chatResizeHandle');
-  let settings;try{settings=normalizeWorkspace(JSON.parse(storage.getItem(key)||'{}'));}catch{settings=normalizeWorkspace();}
-  const events=new AbortController();let drag=null;
-  const save=()=>{try{storage.setItem(key,JSON.stringify(settings));}catch{onSaveError();}};
+  let settings;
+  try {
+    const saved=JSON.parse(storage.getItem(key)||'{}');
+    const old=storage.getItem('voxora-nav-collapsed');
+    if(old!==null&&saved.collapsed===undefined)saved.collapsed=old==='1';
+    settings=normalizeWorkspace(saved);
+  }catch{settings=normalizeWorkspace();}
+  const events=new AbortController();let drag=null;let update=0;
+  const save=()=>{try{storage.setItem(key,JSON.stringify(settings));storage.setItem('voxora-nav-collapsed',settings.collapsed?'1':'0');}catch{onSaveError();}};
   function sync(){
-    const expanded=innerWidth>760&&!settings.collapsed;
-    root.classList.toggle('navigation-collapsed',innerWidth>760&&settings.collapsed);
+    const expanded=innerWidth>900&&!settings.collapsed;
+    root.classList.toggle('navigation-collapsed',innerWidth>900&&settings.collapsed);
     toggle.setAttribute('aria-expanded',String(expanded));
     toggle.setAttribute('aria-label',expanded?'Свернуть боковую панель':'Развернуть боковую панель');toggle.title=toggle.getAttribute('aria-label');
-    const navWidth=innerWidth>760&&!settings.collapsed?(innerWidth>=1500?240:innerWidth>1050?224:200):0;
+    const navWidth=expanded?(root.querySelector('#workspaceChannels')?.offsetWidth||240):0;
     const max=chatWidthLimit(innerWidth,navWidth),width=Math.min(settings.chatWidth,max);
     root.style.setProperty('--workspace-chat-width',width+'px');
     handle.setAttribute('aria-valuenow',String(width));handle.setAttribute('aria-valuemin','280');handle.setAttribute('aria-valuemax',String(max));
@@ -52,7 +58,11 @@ export function mountWorkspaceLayout(root,{storage=localStorage,onSaveError=()=>
   },{signal:events.signal});
   window.addEventListener('keydown',event=>{if(drag&&event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();stop();}},{capture:true,signal:events.signal});
   window.addEventListener('blur',()=>stop(),{signal:events.signal});
-  window.addEventListener('resize',()=>{stop();sync();},{signal:events.signal});
+  const schedule=()=>{if(!update)update=requestAnimationFrame(()=>{update=0;sync();});};
+  window.addEventListener('resize',()=>{stop();schedule();},{signal:events.signal});
+  const nav=root.querySelector('#workspaceChannels');
+  const observer=nav&&typeof ResizeObserver!=='undefined'?new ResizeObserver(schedule):null;
+  if(observer)observer.observe(nav);
   sync();
-  return ()=>{stop();events.abort();};
+  return ()=>{stop();events.abort();observer?.disconnect();cancelAnimationFrame(update);};
 }

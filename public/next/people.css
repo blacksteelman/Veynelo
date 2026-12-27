@@ -1,0 +1,39 @@
+
+@layer vn-scenes {
+ .vn-segments {
+    display:inline-flex!important;position:relative!important;isolation:isolate!important;min-width:0!important;max-width:100%!important;align-items:center!important;
+    border-radius:var(--vn-inner)!important;padding:3px!important;gap:2px!important;border:1px solid var(--vn-border)!important;background:var(--vn-tint)!important;touch-action:pan-y!important;
+  }
+ .vn-segments button {
+    display:inline-flex!important;position:relative!important;isolation:isolate!important;justify-content:center!important;align-items:center!important;gap:6px!important;
+    min-width:0!important;min-height:30px!important;height:auto!important;width:auto!important;padding:5px 10px!important;white-space:nowrap!important;letter-spacing:normal!important;
+    font-size:var(--vn-sm)!important;font-weight:510!important;line-height:1.3!important;cursor:pointer!important;color:var(--vn-muted)!important;
+    background:none!important;border:0!important;border-radius:var(--vn-small)!important;box-shadow:none!important;backdrop-filter:none!important;
+  }
+ .vn-segments button svg {width:16px!important;height:16px!important;flex:none!important}
+ .vn-segments button:is(:hover,[data-over]) {color:var(--vn-ink)!important;background:var(--vn-hover)!important}
+ .vn-segments button[aria-checked=true] {color:var(--vn-action)!important;background:var(--vn-accent-bg)!important;box-shadow:var(--vn-low)!important}
+ .vn-segments button .vn-running-line {border-radius:inherit!important;inset:0!important;z-index:-1!important;height:100%!important;background:var(--vn-hover)!important}
+ .vn-user-hit {position:absolute!important;inset:0!important;border-radius:50%!important;z-index:3!important;width:100%!important;height:100%!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;cursor:pointer!important}
+ .vn-card-profile {display:inline-flex!important;align-items:center!important;gap:6px!important;padding:5px 8px!important;background:none!important;border:0!important;color:var(--vn-muted)!important;font-size:var(--vn-sm)!important}
+ .vn-card-profile:hover {color:var(--vn-ink)!important;background:var(--vn-hover)!important}
+ .vn-card-profile svg {width:16px!important;height:16px!important}
+}
+@layer vn-responsive {
+ @container vn-call (min-width:590px) {
+   .v6-stage-heading #roomViewQuick {display:none!important}
+ }
+ @container vn-call (max-width:996px) {
+   .v6-stage-heading #activeSpeakerRibbon.idle {display:none!important}
+ }
+ @container vn-call (max-width:872px) {
+   #vnViews button span {display:none!important}
+   #vnViews button {width:var(--vn-control)!important}
+ }
+ @container vn-call (max-width:772px) {
+   .v6-stage-heading #activeSpeakerRibbon {display:none!important}
+ }
+ @container vn-call (max-width:589.99px) {
+   .v6-stage-heading #vnViews {display:none!important}
+ }
+}

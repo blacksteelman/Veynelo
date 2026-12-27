@@ -16,17 +16,6 @@ export function installRipple(doc = document) {
 }
 
 // Entering a room: the stage settles in (field zooms from slightly small, dock rises, side panels slide).
-export function installSidebarToggle(doc = document) {
-  const apply = () => { const shell = doc.querySelector('#app .room-shell'), btn = doc.getElementById('workspaceNavigation'); if (!shell || !btn) return;
-    let collapsed = false; try { collapsed = localStorage.getItem('voxora-nav-collapsed') === '1'; } catch {}
-    shell.classList.toggle('navigation-collapsed', collapsed); btn.setAttribute('aria-expanded', String(!collapsed));
-    btn.title = btn.ariaLabel = collapsed ? 'Показать боковую панель' : 'Свернуть боковую панель'; };
-  doc.addEventListener('click', e => { if (!e.target.closest?.('#workspaceNavigation')) return;
-    let collapsed = false; try { collapsed = localStorage.getItem('voxora-nav-collapsed') === '1'; localStorage.setItem('voxora-nav-collapsed', collapsed ? '0' : '1'); } catch {}
-    apply(); });
-  new MutationObserver(apply).observe(doc.getElementById('app') || doc.body, {childList: true});
-  apply();
-}
 export function installRoomEntrance(doc = document) {
   let inRoom = false;
   const check = () => {

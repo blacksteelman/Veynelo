@@ -2,6 +2,9 @@ import {LUCIDE} from '../vendor/icons/lucide.js';
 const UI_ICONS = {more:"ellipsis",arrow:"arrow-right",clock:"clock",mic:"mic",headphones:"headphones",settings:"settings",copy:"copy",leave:"log-out",lock:"lock",spark:"sparkles",link:"link",share:"share-2",shield:"shield-check",crown:"crown",unlock:"lock-open",userx:"user-x",users:"users",palette:"palette",image:"image",grid:"layout-grid",check:"check",music:"music",gamepad:"gamepad-2",volume:"volume-2",chat:"message-square-text",send:"send",reply:"reply",screen:"monitor-up",expand:"maximize",game:"gamepad-2",edit:"pencil",trash:"trash-2",search:"search",refresh:"refresh-cw",smile:"smile",poll:"chart-bar",pin:"pin",tv:"tv",dice:"dices",menu:"menu",chevron:"chevron-down",micOff:"mic-off",login:"log-in",userPlus:"user-plus",userMinus:"user-minus",volumeOff:"volume-x",star:"star",monitor:"monitor",hash:"hash",plus:"plus",globe:"globe"};
 // Icons that are not in the vendored set — drawn here in the same 24-px line style.
 const EXTRA_ICONS = {
+  orbit:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9"/><path d="M3 5l2 2M19 17l2 2"/>',
+  tiles:'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+  stage:'<rect x="2" y="4" width="20" height="16" rx="3"/><path d="M16 4v16M16 12h6"/><circle cx="9" cy="12" r="3"/>',
   help:'<circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 5 2.25c-1.3 1-2 1.25-2 2.5M12 17v.01"/>',
   sliders:'<path d="M4 5h4m4 0h8M4 12h9m4 0h3M4 19h2m4 0h10"/><circle cx="10" cy="5" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="19" r="2"/>',
   close:'<path d="m6 6 12 12M6 18 18 6"/>',
