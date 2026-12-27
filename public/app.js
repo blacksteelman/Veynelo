@@ -70,6 +70,7 @@ import {installTouchGestures} from './touch-gestures.js';
 
 import {VIEWS_KEY, readViews, rememberView, viewFor} from './room-views.js';
 installLobbyKeys(); installNavWidth();
+let workspaceLayoutCleanup=null;
 import {installAvatarStill} from './avatar-still.js';
 import {loadRoomDraft, saveRoomDraft} from './room-drafts.js';
 import {plainMessage} from './plain-error.js';
@@ -1846,6 +1847,7 @@ function togglePeoplePanel(event) {
   try { localStorage.setItem('voxora-people-open', collapsed ? '0' : '1'); } catch {}
 }
 function renderLobby() {
+  workspaceLayoutCleanup?.();workspaceLayoutCleanup=null;
   if (document.documentElement.dataset.addressPending==='deferred')queueMicrotask(()=>resumePendingAddress());
   const addressMode = state.lobbyRoomIntent === 'address';
   const creating = state.lobbyRoomIntent === 'create';
@@ -2084,6 +2086,7 @@ function renderLobby() {
   collaborationFeatures.mountLobby();
   mountDesktopOffer();
   serverPresence.mount();
+  workspaceLayoutCleanup=mountWorkspaceLayout(app.querySelector('.v55-workspace'),{onSaveError:()=>showToast('Раскладка не сохранена. Проверь доступ к хранилищу','warn',{key:'workspace-save'})});
   app.querySelector('.v55-connect-form')?.setAttribute('aria-busy',String(state.phase==='joining'));
   if(state.phase==='joining')app.querySelectorAll('button:not(#cancelJoin),input,select').forEach(control=>{control.disabled=true;});
   document.getElementById('cancelJoin')?.addEventListener('click',()=>currentJoinAttempt?.cancel());
@@ -3006,7 +3009,7 @@ function wireChatPanel(root = document) {
 }
 
 
-let deferredFullscreenRender=false,workspaceLayoutCleanup=null;
+let deferredFullscreenRender=false;
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&deferredFullscreenRender){deferredFullscreenRender=false;renderRoom();}});
 let refreshVoiceRail;
 function renderRoom() {

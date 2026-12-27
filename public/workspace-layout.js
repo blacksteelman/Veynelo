@@ -1,68 +1,211 @@
-export const DEFAULT_CHAT_WIDTH=340;
-export function normalizeWorkspace(value={}) {
-  return {collapsed:value?.collapsed===true,chatWidth:Math.round(Math.max(280,Math.min(480,Number(value?.chatWidth)||DEFAULT_CHAT_WIDTH)))};
-}
-export function chatWidthLimit(viewport,navWidth=224) {return Math.max(280,Math.min(480,Math.floor(viewport-navWidth-400)));}
+import {NAV_KEY,NAV_MIN,NAV_FOLDED,NAV_MAX,navLimit,savedNavigation,setNavigation,clampNav} from './nav-width.js';
 
-// Local layout only. No media, focus, chat DOM or server state is replaced.
-export function mountWorkspaceLayout(root,{storage=localStorage,onSaveError=()=>{}}={}) {
-  const key='voxora-workspace-v1',toggle=root.querySelector('#workspaceNavigation'),handle=root.querySelector('#chatResizeHandle');
-  let settings;
-  try {
-    const saved=JSON.parse(storage.getItem(key)||'{}');
-    const old=storage.getItem('voxora-nav-collapsed');
-    if(old!==null&&saved.collapsed===undefined)saved.collapsed=old==='1';
-    settings=normalizeWorkspace(saved);
-  }catch{settings=normalizeWorkspace();}
-  const events=new AbortController();let drag=null;let update=0;
-  const save=()=>{try{storage.setItem(key,JSON.stringify(settings));storage.setItem('voxora-nav-collapsed',settings.collapsed?'1':'0');}catch{onSaveError();}};
-  function sync(){
-    const expanded=innerWidth>900&&!settings.collapsed;
-    root.classList.toggle('navigation-collapsed',innerWidth>900&&settings.collapsed);
-    toggle.setAttribute('aria-expanded',String(expanded));
-    toggle.setAttribute('aria-label',expanded?'Свернуть боковую панель':'Развернуть боковую панель');toggle.title=toggle.getAttribute('aria-label');
-    const navWidth=expanded?(root.querySelector('#workspaceChannels')?.offsetWidth||240):0;
-    const max=chatWidthLimit(innerWidth,navWidth),width=Math.min(settings.chatWidth,max);
-    root.style.setProperty('--workspace-chat-width',width+'px');
-    handle.setAttribute('aria-valuenow',String(width));handle.setAttribute('aria-valuemin','280');handle.setAttribute('aria-valuemax',String(max));
-    handle.setAttribute('aria-valuetext',`${width} пикселей`);
+export const DEFAULT_CHAT_WIDTH=340;
+const WORKSPACE_KEY='voxora-workspace-v1';
+const clamp=(n,min,max)=>Math.max(min,Math.min(max,Math.round(n)));
+const width=(n,min,max,fallback=null)=>Number.isFinite(n)&&n>0?clamp(n,min,max):fallback;
+export function normalizeWorkspace(value={}) {
+  return {
+    collapsed:value?.collapsed===true,
+    chatWidth:width(Number(value?.chatWidth),280,630,DEFAULT_CHAT_WIDTH),
+    mixWidth:width(value?.mixWidth,260,450),
+    presenceWidth:width(value?.presenceWidth,242,450),
+    navWidth:width(value?.navWidth,NAV_FOLDED,NAV_MAX)
+  };
+}
+export function chatWidthLimit(viewport,navWidth=224){
+  return Math.max(280,Math.min(630,Math.floor(viewport-navWidth-432)));
+}
+export function dimensions(settings,view,room,dense){
+  // These match the automatic grid tracks in home.css. Keep the saved sizes
+  // untouched when a smaller display or a different DPI constrains the view.
+  const navFallback=dense?222:clamp(view*.178,240,310);
+  const folded=settings.navWidth===NAV_FOLDED;
+  const nav=settings.navWidth==null?navFallback:clampNav(settings.navWidth,view);
+  const usedNav=view<=900||room&&settings.collapsed?0:nav;
+  const maxSide=Math.floor(view-usedNav-(room?432:480));
+  const side=(s,min,max,flex)=>[min,Math.max(min,Math.min(max,maxSide)),clamp(s??flex,min,Math.max(min,Math.min(max,maxSide)))];
+  return {
+    navWidth:[NAV_FOLDED,navLimit(view),folded?NAV_FOLDED:nav],
+    chatWidth:[280,chatWidthLimit(view,usedNav),Math.min(settings.chatWidth,chatWidthLimit(view,usedNav))],
+    mixWidth:side(settings.mixWidth,260,450,clamp(view*.21,278,356)),
+    presenceWidth:side(settings.presenceWidth,242,450,clamp(view*.20,252,340))
+  };
+}
+export function stepWidth(key,value,dir,min,max,step=12){
+  if(key==='Home')return min;
+  if(key==='End')return max;
+  const proposed=value+(key==='ArrowLeft'?-1:1)*dir*step;
+  if(min===NAV_FOLDED&&(proposed<NAV_MIN||value===NAV_FOLDED))
+    return proposed>value?NAV_MIN:NAV_FOLDED;
+  return clamp(proposed,min,max);
+}
+function load(storage){
+  let pref={};
+  try{
+    const saved=JSON.parse(storage.getItem(WORKSPACE_KEY)||'{}');
+    if(saved&&typeof saved==='object'&&!Array.isArray(saved))pref=saved;
+    if(pref.collapsed===undefined)pref.collapsed=storage.getItem('voxora-nav-collapsed')==='1';
+    const old=savedNavigation(storage);
+    if(old!=null)pref.navWidth=old;
+  }catch{}
+  const normalized=normalizeWorkspace(pref);
+  if(normalized.navWidth!=null)normalized.navWidth=clampNav(normalized.navWidth);
+  return normalized;
+}
+const defs=[
+  ['navWidth','navResizeHandle','#workspaceChannels,#vnLobbyNav','Навигация',1,900],
+  ['chatWidth','chatResizeHandle','#workspaceChat','Чат комнаты',-1,1050],
+  ['mixWidth','mixResizeHandle','#vnMix','Пульт звука',-1,1339],
+  ['presenceWidth','presenceResizeHandle','#serverMembers,aside[data-server-presence]','Люди сервера',-1,980]
+];
+function separator(panel,id,label,axis){
+  const grip=panel.querySelector('#'+id)||document.createElement('div');
+  grip.id=id;
+  grip.classList.add('vn-splitter');
+  grip.dataset.side=axis===1?'left':'right';
+  grip.tabIndex=0;
+  if(!panel.id)panel.id='lobbyPresence';
+  grip.setAttribute('role','separator');
+  grip.setAttribute('aria-label',label+' · ширина');
+  grip.setAttribute('aria-controls',panel.id);
+  grip.setAttribute('aria-orientation','vertical');
+  grip.setAttribute('aria-description','Стрелки меняют ширину, Shift ускоряет, Ctrl задаёт шаг в один пиксель. Двойной щелчок или Delete восстанавливает автоматический размер.');
+  grip.title=label+' · потяни за край. Двойной щелчок — вернуть ширину';
+  if(!grip.parentElement)panel.append(grip);
+  return grip;
+}
+
+// Attach directly to the separators, never inspect bounding boxes on global
+// pointermove. No media nodes or list items are replaced during a resize.
+export function mountWorkspaceLayout(root,{storage=localStorage,onSaveError=()=>{}}={}){
+  if(!root)return ()=>{};
+  const toggle=root.querySelector('#workspaceNavigation');
+  const room=!!toggle,html=document.documentElement,settings=load(storage);
+  const events=new AbortController(),{signal}=events;
+  const tracks=[];
+  let drag=null,frame=0,limits={};
+  const save=()=>{
+    try{
+      storage.setItem(WORKSPACE_KEY,JSON.stringify(settings));
+      storage.setItem('voxora-nav-collapsed',settings.collapsed?'1':'0');
+      if(settings.navWidth==null)storage.removeItem(NAV_KEY);
+      else storage.setItem(NAV_KEY,String(settings.navWidth));
+    }catch{onSaveError();}
+  };
+  const write=(node,key,value)=>{
+    const s=String(value);
+    if(node.getAttribute(key)!==s)node.setAttribute(key,s);
+  };
+  function render(){
+    cancelAnimationFrame(frame);frame=0;
+    if(!root.isConnected)return;
+    const view=window.innerWidth;
+    limits=dimensions(settings,view,room,html.dataset.density==='dense');
+    if(drag&&drag.next!=null){
+      const [min,max]=limits[drag.track.key];
+      settings[drag.track.key]=drag.track.dir===1?clampNav(drag.next,view):clamp(drag.next,min,max);
+      limits=dimensions(settings,view,room,html.dataset.density==='dense');
+    }
+    setNavigation(html,settings.navWidth,view);
+    if(toggle){
+      const expanded=view>900&&!settings.collapsed;
+      root.classList.toggle('navigation-collapsed',view>900&&settings.collapsed);
+      write(toggle,'aria-expanded',expanded);
+      write(toggle,'aria-label',expanded?'Свернуть боковую панель':'Развернуть боковую панель');
+      write(toggle,'title',toggle.getAttribute('aria-label')+' · Ctrl + \\');
+      write(toggle,'aria-keyshortcuts','Control+\\');
+    }
+    for(const [key,prop] of [['presenceWidth','--vn-presence'],['mixWidth','--vn-mix-width'],['chatWidth','--workspace-chat-width']]){
+      const value=limits[key][2]+'px';
+      if(root.style.getPropertyValue(prop)!==value)root.style.setProperty(prop,value);
+    }
+    for(const t of tracks){
+      const [min,max,current]=limits[t.key];
+      const disabled=view<=t.breakpoint;
+      if(t.grip.hidden!==disabled)t.grip.hidden=disabled;
+      write(t.grip,'aria-valuemin',min);
+      write(t.grip,'aria-valuemax',max);
+      write(t.grip,'aria-valuenow',current);
+      write(t.grip,'aria-valuetext',current===NAV_FOLDED?'Только значки':current+' пикселей');
+    }
   }
-  function stop(commit=false){
-    if(!drag)return;const active=drag;drag=null;
-    if(!commit)settings.chatWidth=active.before;
+  const queue=()=>{if(!frame)frame=requestAnimationFrame(render);};
+  function end(commit){
+    if(!drag)return;
+    const {track,id,before}=drag;
+    if(commit)render();
+    else settings[track.key]=before;
+    drag=null;
     root.classList.remove('workspace-resizing');
-    try{if(handle.hasPointerCapture(active.id))handle.releasePointerCapture(active.id);}catch{}
-    sync();if(commit)save();
+    delete track.grip.dataset.active;
+    try{if(track.grip.hasPointerCapture(id))track.grip.releasePointerCapture(id);}catch{}
+    if(commit)save();
+    else render();
   }
-  toggle.addEventListener('click',()=>{settings.collapsed=!settings.collapsed;sync();save();},{signal:events.signal});
-  handle.addEventListener('pointerdown',event=>{
-    if(event.button!==0||innerWidth<=1050)return;
-    event.preventDefault();handle.focus();drag={id:event.pointerId,x:event.clientX,width:Number(handle.getAttribute('aria-valuenow')),before:settings.chatWidth};
-    try{handle.setPointerCapture(event.pointerId);}catch{drag=null;return;}
-    root.classList.add('workspace-resizing');
-  },{signal:events.signal});
-  handle.addEventListener('pointermove',event=>{
-    if(!drag||event.pointerId!==drag.id)return;
-    settings.chatWidth=Math.round(Math.max(280,Math.min(Number(handle.getAttribute('aria-valuemax')),drag.width+drag.x-event.clientX)));sync();
-  },{signal:events.signal});
-  handle.addEventListener('pointerup',()=>stop(true),{signal:events.signal});
-  handle.addEventListener('pointercancel',()=>stop(),{signal:events.signal});
-  handle.addEventListener('lostpointercapture',()=>stop(),{signal:events.signal});
-  handle.addEventListener('dblclick',()=>{settings.chatWidth=DEFAULT_CHAT_WIDTH;sync();save();},{signal:events.signal});
-  handle.addEventListener('keydown',event=>{
-    if(drag||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
-    event.preventDefault();event.stopPropagation();
-    const current=Number(handle.getAttribute('aria-valuenow')),max=Number(handle.getAttribute('aria-valuemax'));
-    settings.chatWidth=event.key==='Home'?280:event.key==='End'?max:Math.max(280,Math.min(max,current+(event.key==='ArrowLeft'?1:-1)*(event.shiftKey?40:20)));
-    sync();save();
-  },{signal:events.signal});
-  window.addEventListener('keydown',event=>{if(drag&&event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();stop();}},{capture:true,signal:events.signal});
-  window.addEventListener('blur',()=>stop(),{signal:events.signal});
-  const schedule=()=>{if(!update)update=requestAnimationFrame(()=>{update=0;sync();});};
-  window.addEventListener('resize',()=>{stop();schedule();},{signal:events.signal});
-  const nav=root.querySelector('#workspaceChannels');
-  const observer=nav&&typeof ResizeObserver!=='undefined'?new ResizeObserver(schedule):null;
-  if(observer)observer.observe(nav);
-  sync();
-  return ()=>{stop();events.abort();observer?.disconnect();cancelAnimationFrame(update);};
+  function reset(track){
+    settings[track.key]=track.key==='chatWidth'?DEFAULT_CHAT_WIDTH:null;
+    render();save();
+  }
+  for(const [key,id,selector,label,dir,bp] of defs){
+    const panel=root.querySelector(selector);
+    if(!panel)continue;
+    const grip=separator(panel,id,label,dir);
+    const breakpoint=key==='presenceWidth'&&!room?1120:bp;
+    const track={key,dir,grip,breakpoint};
+    tracks.push(track);
+    grip.addEventListener('pointerdown',event=>{
+      if(drag||event.button!==0||!event.isPrimary||innerWidth<=breakpoint)return;
+      event.preventDefault();
+      grip.focus({preventScroll:true});
+      try{grip.setPointerCapture(event.pointerId);}catch{return;}
+      drag={track,id:event.pointerId,before:settings[key],initial:limits[key][2],x:event.clientX};
+      root.classList.add('workspace-resizing');
+      grip.dataset.active='1';
+    },{signal});
+    grip.addEventListener('pointermove',event=>{
+      if(drag?.id!==event.pointerId||drag.track!==track)return;
+      drag.next=drag.initial+dir*(event.clientX-drag.x);
+      queue();
+    },{signal,passive:true});
+    for(const type of ['pointerup','pointercancel','lostpointercapture']){
+      grip.addEventListener(type,event=>{
+        if(event.pointerId===drag?.id&&drag.track===track)end(type==='pointerup');
+      },{signal});
+    }
+    grip.addEventListener('dblclick',e=>{e.preventDefault();reset(track);},{signal});
+    grip.addEventListener('keydown',e=>{
+      if(drag)return;
+      if(e.key==='Delete'||e.key==='Backspace'){
+        e.preventDefault();e.stopPropagation();reset(track);return;
+      }
+      const [min,max,current]=limits[key];
+      if(e.key==='Enter'&&dir===1)settings.navWidth=current===NAV_FOLDED?null:NAV_FOLDED;
+      else if(['Home','End','ArrowLeft','ArrowRight'].includes(e.key))
+        settings[key]=stepWidth(e.key,current,dir,min,max,e.ctrlKey?1:e.shiftKey?36:12);
+      else return;
+      e.preventDefault();e.stopPropagation();render();save();
+    },{signal});
+  }
+  toggle?.addEventListener('click',()=>{end(false);settings.collapsed=!settings.collapsed;render();save();},{signal});
+  root.addEventListener('click',e=>{
+    const expand=e.target.closest('[data-vn-unfold-nav]'),fold=e.target.closest('[data-vn-fold-nav]');
+    if(!expand&&!fold)return;
+    settings.navWidth=expand?null:NAV_FOLDED;
+    render();save();
+    root.querySelector(expand?'#vnGoHome,#mainVoiceChannel':'[data-vn-unfold-nav]')?.focus({preventScroll:true});
+  },{signal});
+  window.addEventListener('keydown',e=>{
+    if(drag&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();end(false);return;}
+    if(room&&e.code==='Backslash'&&e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&!e.repeat&&innerWidth>900&&
+      !e.target.closest?.('input,textarea,[contenteditable],select')&&!document.querySelector('.modal-bg,[role=dialog]:not([hidden]).field-pop')){
+      e.preventDefault();e.stopImmediatePropagation();toggle.click();toggle.focus({preventScroll:true});
+    }
+  },{capture:true,signal});
+  window.addEventListener('blur',()=>end(false),{signal});
+  window.addEventListener('resize',()=>{end(false);queue();},{signal});
+  const observer=new MutationObserver(queue);
+  observer.observe(html,{attributes:true,attributeFilter:['data-density']});
+  render();
+  return ()=>{end(false);events.abort();observer.disconnect();cancelAnimationFrame(frame);};
 }

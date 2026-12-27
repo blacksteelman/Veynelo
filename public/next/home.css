@@ -10,7 +10,7 @@
   --vn-width:clamp(1032px,74vw,1560px);
 }
 :root[data-density=dense] {--vn-nav:var(--vn-nav-user,222px);--vn-me:58px;--vn-bar:50px;--vn-space:clamp(12px,1.8vw,32px)}
-:root.vx-nav-folded {--vn-nav:66px}
+:root.vx-nav-folded {--vn-nav:64px}
 @layer vn-scenes {
   html:not([data-design=olive],[data-design=terminal],[data-design=zone]) .classic-lobby {
     position:relative!important; display:flex!important; flex-flow:column nowrap!important; height:100dvh!important; padding:0!important; min-height:0!important; gap:0!important;
@@ -63,7 +63,7 @@
   }
   .vx-presence-collapsed .classic-lobby .v55-workspace {grid-template-columns:var(--vn-nav) minmax(0,1fr)!important}
   .classic-lobby .v55-sidebar {
-    display:flex!important;flex-direction:column!important;grid-area:1/1!important;position:static!important;
+    display:flex!important;flex-direction:column!important;grid-area:1/1!important;position:relative!important;
     width:100%!important;height:100%!important;max-width:none!important;min-width:0!important;min-height:0!important;
     margin:0!important;padding:0!important;gap:0!important;border:0!important;border-right:1px solid var(--vn-border)!important;
     border-radius:0!important;background:var(--vn-sidebar)!important;backdrop-filter:none!important;overflow:hidden!important;

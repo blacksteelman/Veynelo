@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {normalizeWorkspace,dimensions,stepWidth} from '../public/workspace-layout.js';
+import {clampNav,navLimit,NAV_FOLDED,savedNavigation} from '../public/nav-width.js';
+test('old chat and folded rail migrate independently',()=>{
+  const orig={collapsed:true,chatWidth:403};
+  assert.deepEqual(normalizeWorkspace(orig),{...orig,mixWidth:null,presenceWidth:null,navWidth:null});
+  assert.equal(savedNavigation({getItem:()=>'64'}),NAV_FOLDED);
+  assert.equal(savedNavigation({getItem:()=>{throw Error()}}),null);
+  assert.equal(savedNavigation({getItem:()=>'208'}),null);
+  assert.equal(savedNavigation({getItem:()=>'broken'}),null);
+  assert.equal(clampNav(321.7,1440),322);
+  assert.equal(clampNav(129,1920),NAV_FOLDED);
+  assert.equal(clampNav(330,960),navLimit(960));
+});
+test('a narrow window constrains dimensions without corrupting the wide preference',()=>{
+  const pref=normalizeWorkspace({navWidth:360,mixWidth:420,chatWidth:625,presenceWidth:420});
+  for(const w of [981,1051,1121,1280,1440,1920,2560,3840]){
+    const d=dimensions(pref,w,true,false);
+    for(const [k,[min,max,value]] of Object.entries(d)){
+      assert(value>=min&&value<=max);
+      if(k==='navWidth')continue;
+      if(k==='chatWidth'&&w<=1050||k==='mixWidth'&&w<=1339)continue;
+      assert(w-value-d.navWidth[2]>=432,JSON.stringify({w,d,k}));
+    }
+  }
+  assert.equal(pref.chatWidth,625);
+  assert.equal(dimensions(pref,3840,true,false).chatWidth[2],625);
+  assert.equal(dimensions(pref,1920,true,false).presenceWidth[2],420);
+  assert.equal(normalizeWorkspace(null).chatWidth,340);
+  assert.equal(normalizeWorkspace({chatWidth:'Infinity'}).chatWidth,340);
+});
+test('separator arrows work in the same physical direction on both edges',()=>{
+  assert.equal(stepWidth('ArrowRight',350,1,64,360,1),351);
+  assert.equal(stepWidth('ArrowRight',350,-1,280,520,1),349);
+  assert.equal(stepWidth('ArrowLeft',176,1,64,360),64);
+  assert.equal(stepWidth('ArrowRight',64,1,64,360),176);
+  assert.equal(stepWidth('Home',320,-1,280,520),280);
+  assert.equal(stepWidth('End',320,-1,280,520),520);
+});
