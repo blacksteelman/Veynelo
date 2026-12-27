@@ -93,8 +93,11 @@ def run(options):
             'signed_release':False,'windows_executed':False,'installer_kept':bool(options.out),
             'preflight_test_runtime':'Windows .NET' if os.name=='nt' else 'Mono (Linux)',
             'checked_preflight':['valid new installation','same public key','other installed public key rejected',
-                'different public key rejected before first installation','4 altered payloads rejected'],
-            'checked_file_recovery':['replace','remove new file','restore missing file','keep backup on incomplete recovery'],
+                'different public key rejected before first installation','4 altered payloads rejected',
+                'changed staged binary before commit rejected','changed key while waiting rejected'],
+            'checked_file_recovery':['replace','remove new file','restore missing file','keep backup on incomplete recovery',
+                'fresh install and update place all five files','address utility identical after install',
+                'rollback restores all five previous files or removes them on a fresh install'],
         }
         text=json.dumps(report,indent=2)
         print(text)

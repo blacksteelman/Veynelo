@@ -328,6 +328,22 @@ internal static class LegacySetup
     internal static void PrepareVerifiedStage(string stage, string parent)
     {
         StagePayload(stage);
+        VerifyPayload(stage, parent);
+    }
+
+    private static void CheckInstalledKey(string stage, string parent)
+    {
+        string existingKey = Path.Combine(parent, KeyName);
+        if (File.Exists(existingKey) && (File.GetAttributes(existingKey) & FileAttributes.ReparsePoint) != 0)
+            throw new InvalidOperationException("Файл ключа обновлений является ссылкой.");
+        if (!Embedded && File.Exists(existingKey) &&
+            !String.Equals(File.ReadAllText(existingKey).Trim(), File.ReadAllText(Path.Combine(stage, KeyName)).Trim(),
+                StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("В папке используется другой ключ обновлений.");
+    }
+
+    private static void VerifyPayload(string stage, string parent)
+    {
         using (var sha = SHA256.Create())
         {
             for (int i = 0; i < PayloadDigests.Length; i++)
@@ -341,11 +357,7 @@ internal static class LegacySetup
                 }
             }
         }
-        string existingKey = Path.Combine(parent, KeyName);
-        if (!Embedded && File.Exists(existingKey) &&
-            !String.Equals(File.ReadAllText(existingKey).Trim(), File.ReadAllText(Path.Combine(stage, KeyName)).Trim(),
-                StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("В папке используется другой ключ обновлений.");
+        CheckInstalledKey(stage, parent);
     }
 
     // Keep any unrecovered .old files in the private staging directory.
@@ -380,6 +392,41 @@ internal static class LegacySetup
         return complete;
     }
 
+    // No service, autorun or scheduled task. --restore is a user-invoked
+    // operation and remains available even when the network is offline.
+    internal static void CommitPayload(string stage, string target, List<Tuple<string, string>> changed)
+    {
+        string parent = Path.GetDirectoryName(target);
+        // Waiting for the previous instance may take time. Recheck every
+        // payload immediately before moving the first file.
+        VerifyPayload(stage, parent);
+        foreach (string name in new[] { Audio, Loader, AddressUpgrade, KeyName, Client })
+        {
+            if (Embedded && name == KeyName) continue;
+            string destination = name == Client ? target : Path.Combine(parent, name);
+            string backup = Path.Combine(stage, name + ".old");
+            string candidate = Path.Combine(stage, name);
+            if (name == AddressUpgrade)
+            {
+                // Run only the original verified copy from the private stage.
+                // Keep an identical recovery utility in the installation folder.
+                string recovery = Path.Combine(stage, name + ".install");
+                File.Copy(candidate, recovery);
+                candidate = recovery;
+            }
+            if (File.Exists(destination))
+            {
+                File.Replace(candidate, destination, backup);
+                changed.Add(Tuple.Create(destination, backup));
+            }
+            else
+            {
+                File.Move(candidate, destination);
+                changed.Add(Tuple.Create(destination, (string)null));
+            }
+        }
+    }
+
     private static void Install(string target, bool restart)
     {
         CheckWebView();
@@ -398,28 +445,12 @@ internal static class LegacySetup
                     throw new InvalidOperationException("Уже установлена более новая версия VEYNELO.");
                 WaitForExit(target);
             }
-            foreach (var helperName in new[] { Audio, Loader })
+            foreach (var helperName in new[] { Audio, Loader, AddressUpgrade })
             {
                 string helperPath = Path.Combine(parent, helperName);
                 if (File.Exists(helperPath)) WaitForExit(helperPath);
             }
-            foreach (string name in new[] { Audio, Loader, KeyName, Client })
-            {
-                if (Embedded && name == KeyName) continue;
-                string destination = name == Client ? target : Path.Combine(parent, name);
-                string backup = Path.Combine(stage, name + ".old");
-                string candidate = Path.Combine(stage, name);
-                if (File.Exists(destination))
-                {
-                    File.Replace(candidate, destination, backup);
-                    changed.Add(Tuple.Create(destination, backup));
-                }
-                else
-                {
-                    File.Move(candidate, destination);
-                    changed.Add(Tuple.Create(destination, (string)null));
-                }
-            }
+            CommitPayload(stage, target, changed);
             // The existing client is closed, the key is verified and all
             // replacement files have arrived. Do this before profile loading.
             UpgradeOfficialAddress(stage);

@@ -2,6 +2,7 @@
 // No process launch, shortcuts, registry or access to installed user profiles.
 using System;
 using System.IO;
+using System.Linq;
 using System.Collections.Generic;
 
 internal class InstallerProbe {
@@ -71,6 +72,45 @@ internal class InstallerProbe {
         changed.Add(Tuple.Create(held,retained));
         Assert(!LegacySetup.RestoreFiles(changed, failures.Add));
         Assert(failures.Count==1 && File.ReadAllText(retained)=="must-survive" && !File.Exists(added));
+        // Exercise the product file operation without launching any executable.
+        foreach (bool replacing in new[]{false, true}) {
+            var install = Folder();
+            var stage = Folder();
+            var recovery = "veynelo-address.exe";
+            var files = new[]{"VEYNELO.exe","Voxora.ProcessAudio.exe","WebView2Loader.dll",recovery,"update-public-key.txt"};
+            if (replacing) {
+                foreach(string name in files)
+                    File.WriteAllText(Path.Combine(install,name),name=="update-public-key.txt"?expected:"old "+name);
+            }
+            LegacySetup.PrepareVerifiedStage(stage,install);
+            changed.Clear();
+            LegacySetup.CommitPayload(stage,Path.Combine(install,files[0]),changed);
+            Assert(changed.Count==files.Length && File.Exists(Path.Combine(stage,recovery)));
+            foreach(string name in files) {
+                Assert(File.ReadAllBytes(Path.Combine(install,name)).SequenceEqual(File.ReadAllBytes(Path.Combine(Root,name))));
+            }
+            Assert(LegacySetup.RestoreFiles(changed,failures.Add));
+            foreach(string name in files) {
+                string path=Path.Combine(install,name);
+                Assert(replacing ? File.ReadAllText(path)==(name=="update-public-key.txt"?expected:"old "+name) : !File.Exists(path));
+            }
+        }
+        var dest = Folder();
+        var prepared = Folder();
+        LegacySetup.PrepareVerifiedStage(prepared,dest);
+        var rootKey = Path.Combine(dest,"update-public-key.txt");
+        File.WriteAllText(rootKey,Alternate(expected));
+        changed.Clear();
+        bool keyConflict = false;
+        try { LegacySetup.CommitPayload(prepared,Path.Combine(dest,"VEYNELO.exe"),changed); }
+        catch (InvalidOperationException) { keyConflict=true; }
+        Assert(keyConflict && changed.Count==0 && File.ReadAllText(rootKey)==Alternate(expected));
+        File.Delete(rootKey);
+        File.AppendAllText(Path.Combine(prepared,"veynelo-address.exe"),"qa");
+        bool declined = false;
+        try { LegacySetup.CommitPayload(prepared,Path.Combine(dest,"VEYNELO.exe"),changed); }
+        catch (InvalidDataException) { declined=true; }
+        Assert(declined && changed.Count==0 && Directory.GetFiles(dest).Length==0);
         Console.WriteLine("InstallerProbe OK");
     }
 }

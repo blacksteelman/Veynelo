@@ -2,8 +2,8 @@
 
 All Playwright requests are answered by a disposable Rust process on loopback,
 including requests shown to Chromium as coming from the old IP and the domain.
-No requests to actual servers, no TLS overrides or proxy; this checks application
-behaviour, not the remote TLS chain. No profile content is written to disk.
+A closed loopback proxy blocks any unhandled browser request. No TLS overrides.
+This checks application behaviour, not the remote TLS chain. No profile content is written to disk.
 """
 import argparse,json,socket
 from pathlib import Path

@@ -1,0 +1,26 @@
+{
+  "target": "x86_64-pc-windows-gnu",
+  "runtime": "wine-10.0 (Debian 10.0~repack-6)",
+  "noNetworkCLIOnly": true,
+  "installerExecuted": false,
+  "addressSHA256": "357502c5e5cba060246810deec2b0f3e0e09becc5640e4099bf3a43599795de4",
+  "testSHA256": "d2c12c423cb19161171aad0ba0480f052101417d71ede13dd17fa8263c8ab25b",
+  "tests": [
+    "carry_forward_read_positions_and_custom_server_names",
+    "concurrent_save_or_restore_cannot_overwrite_edits",
+    "continue_after_interrupted_write",
+    "domain_proof_must_match",
+    "failed_verification_cannot_touch_profile",
+    "ipv4_literal_in_name_does_not_redirect_an_independent_server",
+    "no_partial_migration_of_damaged_profiles",
+    "one_verification_per_startup_with_no_implicit_retries",
+    "reject_ambiguous_profiles_or_readiness",
+    "seen_accepts_root_slash_without_losing_unfamiliar_values",
+    "shared_endpoint_contract",
+    "upgrades_mixed_profiles_then_restores_exact_bytes"
+  ],
+  "readOnlyPlanUnicodePath": true,
+  "subsequentEditsProtected": true,
+  "exactAndIdempotentRestore": true,
+  "brokenFileDeclined": true
+}
