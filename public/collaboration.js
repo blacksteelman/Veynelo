@@ -1,4 +1,4 @@
-import {filterRoomDirectory,catalogue,catalogueRow,patchCatalogue,bindCatalogue} from './next/directory.js';
+import {filterRoomDirectory,inlineEntry,catalogue,catalogueRow,patchCatalogue,bindCatalogue} from './next/directory.js';
 import {cropSource} from './next/crop.js';
 import {projectionForm,setupProjection,playerButtons} from './next/projection.js';
 import {createVideoMonitor,bindVideoReport} from './next/video-report.js';
@@ -635,13 +635,15 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
   }
   function paintInlineDirectory(){
     const inline=document.getElementById('inlineServerRooms');
-    if(inline){const markup=directoryError?'<p>Нет связи с каталогом</p>':directory.map(room=>`<button type="button" data-directory-room="${esc(room.id)}" ${room.closed||room.participants>=room.maxParticipants?'disabled':''} class="${room.id===state.roomId?'current':''}"><span class="inline-room-tile">${roomTile(room,{size:'s',active:room.participants>0,lock:room.protected})}</span><span><b>${esc(room.title)}</b><small>${room.id===state.roomId&&state.phase==='room'?`${state.participants.size} в разговоре`:room.participants?`${room.participants} в разговоре`:'Пока пусто'}</small></span></button>`).join('');if(directoryMarkupByList.get(inline)!==markup){
-        const active=document.activeElement;
-        const focused=inline.contains(active)&&active.dataset.directoryRoom;
-        directoryMarkupByList.set(inline,markup);
-        inline.innerHTML=markup;bindDirectory(inline);
-        if(focused)[...inline.querySelectorAll('[data-directory-room]')].find(el=>el.dataset.directoryRoom===focused)?.focus({preventScroll:true});
-      }}
+    if(!inline)return;
+    const markup=directoryError?'<p>Нет связи с каталогом</p>':directory.map(room=>inlineEntry(room,state)).join('');
+    if(directoryMarkupByList.get(inline)===markup)return;
+    const active=document.activeElement;
+    const focused=inline.contains(active)&&active.dataset.directoryRoom;
+    directoryMarkupByList.set(inline,markup);
+    inline.innerHTML=markup;
+    bindDirectory(inline);
+    if(focused)[...inline.querySelectorAll('[data-directory-room]')].find(el=>el.dataset.directoryRoom===focused)?.focus({preventScroll:true});
   }
   // Compare the markup we produced. Browser serialization and tooltip attributes differ.
   const directoryMarkupByList = new WeakMap();

@@ -31,6 +31,15 @@ export function wordmarkSvg({height = 20, title = 'VEYNELO'} = {}) {
   return `<svg class="vx-wordmark" style="--vx-w:${w}px;--vx-h:${h}px" width="${w}" height="${h}" viewBox="0 0 ${WORDMARK_BASE.width} ${WORDMARK_BASE.height}" shape-rendering="crispEdges" role="img" aria-label="${title}"><defs>${warm(id)}</defs><g class="vx-wordmark-ink" fill="currentColor">${dots}</g><g class="vx-wordmark-accent" fill="url(#${id})">${accent}</g></svg>`;
 }
 
+// Small workspace variant. Keep all original bars and the matrix O.
+// The original full dot-matrix artwork remains on boot and in heritage skins.
+export function studioBrand({badge=''}={}){
+  const last=MATRIX.O.split(',').flatMap((row,r)=>[...row].map((bit,c)=>bit==='1'?`<rect x="${c*3}" y="${r*3}" width="2" height="2"/>`:'')).join('');
+  return `<span class="vx-brand vn-sign">${markSvg({size:29})}
+    <b class="vx-name" aria-label="VEYNELO"><span class="vn-display-name" aria-hidden="true">VEYNEL<svg viewBox="0 0 14 20" width="14" height="20" fill="currentColor">${last}</svg></span>${wordmarkSvg()}</b>
+    ${badge?`<small>${escText(badge)}</small>`:''}</span>`;
+}
+
 // Full lockup for headers.
 export function brandLockup({mark = 26, word = 17, badge = ''} = {}) {
   return `<span class="vx-brand">${markSvg({size: mark})}<b class="vx-name" aria-label="VEYNELO">${wordmarkSvg({height: word})}</b>${badge ? `<small>${badge}</small>` : ''}</span>`;

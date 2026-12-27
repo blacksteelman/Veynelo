@@ -84,7 +84,7 @@ applyTextScale();
 import {tuneVoiceSdp, createAutoLevel, effectiveVolume, createLinkWatch, linkLine, allowedPercent, LATENCY_MODES, CONNECTION_MODES, applyReceiverLatency} from './voice-tune.js';
 import {hasThemeCue,playThemeCue} from './theme-sounds.js';
 import {installRipple,installRootState} from './ui-motion.js';
-import {markSvg,wordmarkSvg,brandLockup,roomTile,roomGlyph,roomTileStyle,roomTileInner,ROOM_MARKS,normalizeRoomMark} from './brand.js';
+import {markSvg,wordmarkSvg,studioBrand,roomTile,roomGlyph,roomTileStyle,roomTileInner,ROOM_MARKS,normalizeRoomMark} from './brand.js';
 import {attachCreatePreview} from './lobby-preview.js';
 import {createChatSearch,createToastCenter,highlightText,reconcileMessages,rememberMessages,chatScrollAnchor,restoreChatScroll,createParticipantInspector,bindDialog} from './conversation.js?v=17.0.41';
 import {createOutputRouter,createMicrophoneSwitcher,deviceOptions,microphoneErrorText,mountDeviceChecks,measureMicrophone} from './audio-devices.js?v=17.0.41';
@@ -2335,6 +2335,8 @@ function setAnduMobilePanel(panel = '') {
   shell.classList.toggle('chat-panel-open', chat);
   studio.syncView();
   document.getElementById('mainVoiceChannel')?.classList.toggle('active', !chat);
+  document.getElementById('mainVoiceChannel')?.setAttribute('aria-pressed',String(!chat));
+  document.getElementById('chatRail')?.setAttribute('aria-pressed',String(chat));
   document.getElementById('chatRail')?.classList.toggle('active', chat);
   document.getElementById('chatToggle')?.classList.toggle('active', chat);
   channelsToggle?.setAttribute('aria-expanded', String(channels));
@@ -3031,7 +3033,9 @@ function renderRoom() {
   app.innerHTML = `
   <main class="room-shell andu-shell voxora-v5 voxora-v55 workspace-v6 product-v7 ${state.chatOpen?'chat-panel-open':''}">
     <aside id="workspaceChannels" class="andu-channels" aria-label="Каналы комнаты">
-      <header><div class="v55-room-brand">${brandLockup()}</div><button id="closeMobileChannels" class="andu-mobile-close" aria-label="Закрыть каналы"><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M3,3l10,10M13,3L3,13></path></svg></button></header>
+      <header><div class="v55-room-brand">${studioBrand()}</div>
+        <button class="vn-nav-fold" data-vn-fold-nav type="button" aria-label="Свернуть до значков" data-vn-hint="Только значки">${icon('panelFold')}</button>
+        <button id="closeMobileChannels" class="andu-mobile-close" aria-label="Закрыть каналы"><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M3,3l10,10M13,3L3,13></path></svg></button></header>
       <div class="andu-channel-scroll">
         <button type="button" class="andu-channel" data-vn-unfold-nav aria-label="Развернуть навигацию" title="Развернуть навигацию">${icon('panel')}</button>
         
@@ -3041,7 +3045,7 @@ function renderRoom() {
         <button id="chatRail" class="andu-channel ${state.chatOpen?'active':''}"><span>${icon('chat')}</span><b>Чат комнаты</b><small data-chat-badge ${state.chatUnread?'':'hidden'}>${Math.min(99,state.chatUnread)}</small></button>
         <button id="appearanceRail" class="andu-channel"><span>${icon('palette')}</span><b>Оформление</b></button><div class="channels-nav" data-channels-nav></div><div class="channels-nav friends-nav" data-friends-nav></div><details class="room-more-tools"><summary>Дополнительно</summary><button id="eventsRail" class="andu-channel"><span>${icon('clock')}</span><b>События комнаты</b></button></details>
         <div class="andu-category room-control-category"><span>УПРАВЛЕНИЕ</span></div>
-        ${state.selfId === state.roomOwnerId ? `<button id="roomAccess" class="andu-channel sidebar-room-action ${state.roomClosed ? 'closed' : ''}" aria-label="${state.roomClosed ? 'Открыть вход в комнату' : 'Закрыть вход в комнату'}"><span data-room-access-icon>${icon(state.roomClosed ? 'unlock' : 'lock')}</span><b>Вход в комнату</b><small data-room-access-label>${state.roomClosed ? 'Закрыт' : 'Открыт'}</small></button>` : ''}
+        ${state.selfId === state.roomOwnerId ? `<button id="roomAccess" class="andu-channel sidebar-room-action ${state.roomClosed ? 'closed' : ''}" aria-label="${state.roomClosed ? 'Открыть вход в комнату' : 'Закрыть вход в комнату'}"><span data-room-access-icon>${icon(state.roomClosed ? 'lock' : 'unlock')}</span><b>Вход в комнату</b><small data-room-access-label>${state.roomClosed ? 'Закрыт' : 'Открыт'}</small></button>` : ''}
       </div>
       ${voiceRailMarkup(icon)}
       <footer><button id="sidebarProfile" class="sidebar-profile-button" type="button" title="Изменить профиль и аватар">${avatarMarkup({id:state.selfId,name:state.name,speaking:state.speaking,voiceLevel:state.voiceLevel,profile:localProfile()}, 'dock-avatar')}<div><b>${esc(state.name)}</b><small id="anduSelfSidebarStatus">${state.muted?'Без микрофона':state.speaking?'Говорит':'В сети'}</small></div></button><button id="channelMute" aria-label="Микрофон">${icon('mic')}</button><button id="settingsRail" aria-label="Настройки">${icon('settings')}</button></footer>
@@ -3168,7 +3172,7 @@ function renderRoom() {
   watchTogether.restore();
   dockInfluence(app.querySelector(".main-controls"));
   serverPresence.mount();
-  groupRoomNav(app.querySelector('.room-shell'),{
+  const disposeTools=groupRoomNav(app.querySelector('.room-shell'),{
     openCommands:openCommandPalette,openPerson:(id,el)=>id===state.selfId?openAppearance('avatar'):participantInspector.open(id,el),
     ptt:togglePtt,view:setRoomView
   });
@@ -3179,7 +3183,7 @@ function renderRoom() {
     settings:()=>openSettings('audio')
   });
   const dropSplitters=mountWorkspaceLayout(app.querySelector('.room-shell'),{onSaveError:()=>showToast('Вид изменён, но браузер не разрешил сохранить его','warn',{key:'workspace-save'})});
-  workspaceLayoutCleanup=()=>{dropDevices();dropSplitters();};
+  workspaceLayoutCleanup=()=>{dropDevices();dropSplitters();disposeTools();};
   if (openChatPosition) restoreChatScroll(document.getElementById('voxChatList'), openChatPosition);
   document.getElementById('stageInvite')?.addEventListener('click',()=>document.getElementById('copy')?.click());
   applyDesign(state.design,state.roomDesign,true);
@@ -6040,7 +6044,7 @@ function refreshRoomAccessUi() {
     button.setAttribute('aria-label', state.roomClosed ? 'Открыть вход в комнату' : 'Закрыть вход в комнату');
     const iconSlot = button.querySelector('[data-room-access-icon]');
     const label = button.querySelector('[data-room-access-label]');
-    if (iconSlot) iconSlot.innerHTML = icon(state.roomClosed ? 'unlock' : 'lock');
+    if (iconSlot) iconSlot.innerHTML = icon(state.roomClosed ? 'lock' : 'unlock');
     if (label) label.textContent = state.roomClosed ? 'Закрыт' : 'Открыт';
   }
 }

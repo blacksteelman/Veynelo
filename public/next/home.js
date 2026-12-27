@@ -2,7 +2,7 @@ import {studioControl} from './console.js';
 import {icon} from './icons.js';
 import {action,disclosure,isExpanded,escapeText as esc} from './controls.js';
 import {landscape} from './landscape.js';
-import {brandLockup,roomTile} from '../brand.js';
+import {studioBrand,roomTile} from '../brand.js';
 
 export function serverLabel(state,local) {
   const copy=window.voxoraDesktop?.desktop
@@ -13,7 +13,7 @@ export function serverLabel(state,local) {
 export function homeHeader(state,{local,presenceCollapsed}) {
   return `<header class="v55-topbar">
     <button id="classicNavToggle" class="secondary-button classic-nav-toggle" type="button" aria-label="Меню и друзья" aria-controls="vnLobbyNav" aria-expanded="false">${icon('menu')}</button>
-    <button id="lobbyConnectNav" class="v55-brand" aria-label="VEYNELO — к списку комнат">${brandLockup({badge:window.voxoraDesktop?.desktop?'Desktop':''})}</button>
+    <button id="lobbyConnectNav" class="v55-brand" aria-label="VEYNELO — к списку комнат">${studioBrand({badge:window.voxoraDesktop?.desktop?'Desktop':''})}</button>
     <div class="lobby-utility-group" aria-label="Инструменты сервера и профиля">
       <button id="lobbyMusic" type="button" aria-label="Музыка" title="Музыка">${icon('music')}<span>Музыка</span></button>
       <button id="lobbyOwner" type="button" aria-label="Мой сервер" title="Мой сервер">${icon('crown')}<span>Мой сервер</span></button>

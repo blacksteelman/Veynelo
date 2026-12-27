@@ -120,3 +120,24 @@ export function bindCatalogue(wrap,{query,search,filter,refresh}){
   };
   field.focus({preventScroll:true});
 }
+
+// Use the live participant map for the current call. The discovery list can
+// lag behind SSE and an in-room lock must never look like a free room.
+export function inlineEntry(room,state){
+  const current=room.id===state.roomId&&state.phase==='room';
+  const count=current?state.participants.size:Math.max(0,Math.trunc(Number(room.participants))||0);
+  const cap=Math.max(0,Math.trunc(Number(room.maxParticipants))||0);
+  const seats=cap?`${count} из ${cap}`:String(count);
+  const full=cap>0&&count>=cap;
+  const locked=current?state.roomClosed:room.closed;
+  const note=locked?'Вход закрыт':full?'Мест нет':room.protected?'По паролю':current?'Ты здесь':'';
+  const detail=`${room.title}, ${note?note+', ':''}участников ${seats}`;
+  const showStatus=Boolean(note||count);
+  const status=note&&note!=='Ты здесь'?note:(current?'В разговоре':'В комнате');
+  return `<button type="button" data-directory-room="${esc(room.id)}" ${(locked||full)&&!current?'disabled':''}
+      class="${current?'current':''}" aria-label="${esc(detail)}" title="${esc(detail)}"${current?' aria-current="location"':''}>
+    <span class="inline-room-tile">${roomTile(room,{size:'s',active:count>0,lock:room.protected||locked})}</span>
+    <span class="vn-inline-room-label"><b>${esc(room.title)}</b>${showStatus?`<small>${status} <span>${count}${cap?'/'+cap:''}</span></small>`:''}</span>
+    ${!showStatus&&cap?`<span class="vn-room-seats">${count}/${cap}</span>`:''}
+  </button>`;
+}

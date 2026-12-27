@@ -8,6 +8,7 @@ export function normalizeWorkspace(value={}) {
   return {
     collapsed:value?.collapsed===true,
     chatWidth:width(Number(value?.chatWidth),280,630,DEFAULT_CHAT_WIDTH),
+    channelWidth:width(Number(value?.channelWidth),304,680),
     mixWidth:width(value?.mixWidth,260,450),
     presenceWidth:width(value?.presenceWidth,242,450),
     navWidth:width(value?.navWidth,NAV_FOLDED,NAV_MAX)
@@ -23,11 +24,13 @@ export function dimensions(settings,view,room,dense){
   const folded=settings.navWidth===NAV_FOLDED;
   const nav=settings.navWidth==null?navFallback:clampNav(settings.navWidth,view);
   const usedNav=view<=900||room&&settings.collapsed?0:nav;
-  const maxSide=Math.floor(view-usedNav-(room?432:480));
+  const tools=room&&view>=1340&&!dense?64:0;
+  const maxSide=Math.floor(view-tools-usedNav-(room?432:480));
   const side=(s,min,max,flex)=>[min,Math.max(min,Math.min(max,maxSide)),clamp(s??flex,min,Math.max(min,Math.min(max,maxSide)))];
   return {
     navWidth:[NAV_FOLDED,navLimit(view),folded?NAV_FOLDED:nav],
-    chatWidth:[280,chatWidthLimit(view,usedNav),Math.min(settings.chatWidth,chatWidthLimit(view,usedNav))],
+    chatWidth:[280,chatWidthLimit(view-tools,usedNav),Math.min(settings.chatWidth,chatWidthLimit(view-tools,usedNav))],
+    channelWidth:side(settings.channelWidth,304,680,clamp(view*.3,372,630)),
     mixWidth:side(settings.mixWidth,260,450,clamp(view*.21,278,356)),
     presenceWidth:side(settings.presenceWidth,242,450,clamp(view*.20,252,340))
   };
@@ -59,6 +62,12 @@ const defs=[
   ['mixWidth','mixResizeHandle','#vnMix','Пульт звука',-1,1339],
   ['presenceWidth','presenceResizeHandle','#serverMembers,aside[data-server-presence]','Люди сервера',-1,980]
 ];
+// Channel sheets live outside the voice UI and survive re-rendering it.
+// Keep one owner of dimensions and one grip per mounted sheet.
+const readers=new WeakMap();
+export function connectSheet(root,sheet){
+  return readers.get(root)?.(sheet);
+}
 function separator(panel,id,label,axis){
   const grip=panel.querySelector('#'+id)||document.createElement('div');
   grip.id=id;
@@ -123,6 +132,14 @@ export function mountWorkspaceLayout(root,{storage=localStorage,onSaveError=()=>
     for(const t of tracks){
       const [min,max,current]=limits[t.key];
       const disabled=view<=t.breakpoint;
+      if(t.key==='channelWidth'){
+        for(const el of [root,t.grip.parentElement]){
+          const prop='--vn-reading-width';
+          if(!el)continue;
+          if(disabled)el.style.removeProperty(prop);
+          else if(el.style.getPropertyValue(prop)!==current+'px')el.style.setProperty(prop,current+'px');
+        }
+      }
       if(t.grip.hidden!==disabled)t.grip.hidden=disabled;
       write(t.grip,'aria-valuemin',min);
       write(t.grip,'aria-valuemax',max);
@@ -147,9 +164,8 @@ export function mountWorkspaceLayout(root,{storage=localStorage,onSaveError=()=>
     settings[track.key]=track.key==='chatWidth'?DEFAULT_CHAT_WIDTH:null;
     render();save();
   }
-  for(const [key,id,selector,label,dir,bp] of defs){
-    const panel=root.querySelector(selector);
-    if(!panel)continue;
+  function installGrip(panel,key,id,label,dir,bp,signal){
+    if(!panel)return;
     const grip=separator(panel,id,label,dir);
     const breakpoint=key==='presenceWidth'&&!room?1120:bp;
     const track={key,dir,grip,breakpoint};
@@ -186,7 +202,28 @@ export function mountWorkspaceLayout(root,{storage=localStorage,onSaveError=()=>
       else return;
       e.preventDefault();e.stopPropagation();render();save();
     },{signal});
+    return track;
   }
+  for(const [key,id,selector,label,dir,bp] of defs){
+    installGrip(root.querySelector(selector),key,id,label,dir,bp,signal);
+  }
+  if(room)readers.set(root,sheet=>{
+    sheet.id=sheet.id||'vnVoiceConversation';
+    const life=new AbortController();
+    const track=installGrip(sheet,'channelWidth','channelResizeHandle','Каналы и переписка',-1,1059,life.signal);
+    render();
+    const detach=()=>{
+      if(life.signal.aborted)return;
+      if(drag?.track===track)end(false);
+      life.abort();
+      tracks.splice(tracks.indexOf(track),1);
+      track.grip.remove();
+      signal.removeEventListener('abort',detach);
+      for(const el of [root,sheet])el.style.removeProperty('--vn-reading-width');
+    };
+    signal.addEventListener('abort',detach,{once:true});
+    return detach;
+  });
   toggle?.addEventListener('click',()=>{end(false);settings.collapsed=!settings.collapsed;render();save();},{signal});
   root.addEventListener('click',e=>{
     const expand=e.target.closest('[data-vn-unfold-nav]'),fold=e.target.closest('[data-vn-fold-nav]');
@@ -207,5 +244,5 @@ export function mountWorkspaceLayout(root,{storage=localStorage,onSaveError=()=>
   const observer=new MutationObserver(queue);
   observer.observe(html,{attributes:true,attributeFilter:['data-density']});
   render();
-  return ()=>{end(false);events.abort();observer.disconnect();cancelAnimationFrame(frame);};
+  return ()=>{end(false);readers.delete(root);events.abort();observer.disconnect();cancelAnimationFrame(frame);};
 }

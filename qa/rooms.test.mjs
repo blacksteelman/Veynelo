@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {optionWriter,timedInvitation} from '../public/next/room-admin.js';
-import {filterRoomDirectory} from '../public/next/directory.js';
+import {filterRoomDirectory,inlineEntry} from '../public/next/directory.js';
 
 test('Options run serially and a new session is independent of a late response',async()=>{
   const state={phase:'room',roomId:'a',selfId:'one',roomOwnerId:'one'};
@@ -54,4 +54,17 @@ test('Directory respects privacy even if a protected record contains stale peopl
   for(const q of ['тест','павел'])assert.equal(filterRoomDirectory(list,q).length,0);
   assert.deepEqual(filterRoomDirectory(list,'teSt Алена ёлка'),[open]);
   assert.deepEqual(filterRoomDirectory(list,'','saved',new Set(['a'])),[isPrivate]);
+});
+
+test('current seat totals come from the active call, never from a stale directory',()=>{
+  const room={id:'a',title:'<Гости>',maxParticipants:12,participants:0,closed:false};
+  const state={phase:'room',roomId:'a',roomClosed:true,participants:new Set(['a','b','c'])};
+  const markup=inlineEntry(room,state);
+  assert.match(markup,/3\/12/);
+  assert.match(markup,/Вход закрыт/);
+  assert.match(markup,/aria-current="location"/);
+  assert.doesNotMatch(markup,/<Гости>/);
+  assert.doesNotMatch(markup,/ disabled/);
+  assert.match(inlineEntry({...room,id:'b',participants:12},state),/ disabled/);
+  assert.match(inlineEntry({...room,id:'b',protected:true},state),/По паролю/);
 });

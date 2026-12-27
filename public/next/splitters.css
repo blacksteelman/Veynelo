@@ -3,22 +3,22 @@
   @media(min-width:1121px) {
     .classic-lobby .v55-workspace>aside[data-server-presence] {position:relative!important}
   }
-  #app .vn-splitter:not([hidden]) {
+  :is(#app,.channel-sheet[data-dock=call]) .vn-splitter:not([hidden]) {
     position:absolute!important;display:flex!important;inset:0 0 0 auto!important;align-items:center!important;justify-content:center!important;
     z-index:41!important;width:9px!important;max-width:9px!important;min-width:9px!important;height:auto!important;flex:none!important;touch-action:none!important;user-select:none!important;
     border:0!important;border-radius:0!important;cursor:col-resize!important;padding:0!important;margin:0!important;background:none!important;outline:none!important;box-shadow:none!important;
     transition:background var(--vn-hover-ms) ease!important;transform:none!important;
   }
-  #app .vn-splitter[hidden] {display:none!important}
-  #app .vn-splitter[data-side=right] {inset:0 auto 0 0!important}
-  #app .vn-splitter:not([hidden])::after {
+  :is(#app,.channel-sheet[data-dock=call]) .vn-splitter[hidden] {display:none!important}
+  :is(#app,.channel-sheet[data-dock=call]) .vn-splitter[data-side=right] {inset:0 auto 0 0!important}
+  :is(#app,.channel-sheet[data-dock=call]) .vn-splitter:not([hidden])::after {
     content:""!important;display:block!important;position:static!important;width:2px!important;height:28px!important;flex:none!important;opacity:.5!important;
     background:var(--vn-edge)!important;border-radius:3px!important;transform:none!important;
     transition:background var(--vn-hover-ms),opacity var(--vn-hover-ms),transform var(--vn-hover-ms)!important;
   }
-  #app .vn-splitter:not([hidden]):is(:hover,:focus-visible,[data-active]) {background:var(--vn-accent-bg)!important}
-  #app .vn-splitter:not([hidden]):is(:hover,:focus-visible,[data-active])::after {background:var(--vn-action)!important;opacity:1!important;transform:scaleY(1.6)!important}
-  #app .vn-splitter:not([hidden]):focus-visible {box-shadow:inset 0 0 0 1.5px var(--vn-action)!important}
+  :is(#app,.channel-sheet[data-dock=call]) .vn-splitter:not([hidden]):is(:hover,:focus-visible,[data-active]) {background:var(--vn-accent-bg)!important}
+  :is(#app,.channel-sheet[data-dock=call]) .vn-splitter:not([hidden]):is(:hover,:focus-visible,[data-active])::after {background:var(--vn-action)!important;opacity:1!important;transform:scaleY(1.6)!important}
+  :is(#app,.channel-sheet[data-dock=call]) .vn-splitter:not([hidden]):focus-visible {box-shadow:inset 0 0 0 1.5px var(--vn-action)!important}
   #app .workspace-resizing,#app .workspace-resizing * {user-select:none!important;cursor:col-resize!important}
   #app .workspace-resizing :is(.field-person,.person-card,.vn-splitter,.andu-channel-scroll,.vn-dial-face) {transition:none!important}
 }

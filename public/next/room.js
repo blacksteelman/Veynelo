@@ -58,6 +58,8 @@ export function groupRoomNav(root,{openCommands,openPerson,ptt,view}) {
     nav.before(rooms.block);
   }
   const details=root.querySelector('.room-more-tools');
+  const more=details.querySelector('summary');
+  more.innerHTML=`<span>${icon('more')}</span>Инструменты${icon('arrow')}`;
   for(const id of ['appearanceRail','gameActivity'])if(get(id))details.append(get(id));
   const access=get('roomAccess');
   if(access)details.before(access);
@@ -69,6 +71,16 @@ export function groupRoomNav(root,{openCommands,openPerson,ptt,view}) {
   find.title='Поиск и команды';
   find.onclick=openCommands;
   current.before(find);
+  const channels=document.createElement('div');
+  channels.className='vn-call-sections';
+  channels.setAttribute('role','group');
+  channels.setAttribute('aria-label','Общение в комнате');
+  current.before(channels);
+  channels.append(current,chat);
+  current.querySelector('b').textContent='Голос';
+  chat.querySelector('b').textContent='Чат';
+  current.setAttribute('aria-pressed',String(current.classList.contains('active')));
+  chat.setAttribute('aria-pressed',String(chat.classList.contains('active')));
   current.setAttribute('aria-label','Голосовой канал');
   chat.setAttribute('aria-label','Чат комнаты');
   scroller.querySelector('.rail-divider')?.remove();
@@ -96,6 +108,59 @@ export function groupRoomNav(root,{openCommands,openPerson,ptt,view}) {
   root.addEventListener('keydown',e=>{
     if(e.key==='Escape'&&actions.classList.contains('vn-pop-visible')){e.preventDefault();e.stopPropagation();close(true);}
   },true);
+  return dockRoomTools(root,close);
+}
+
+// Preserve the mounted controls and native event handlers across width changes.
+// The right edge is a work area, no navigation split across hidden duplicates.
+function dockRoomTools(root,close){
+  const media=matchMedia('(min-width:1340px)');
+  const rail=document.createElement('nav');
+  rail.className='vn-tool-bay';rail.hidden=true;
+  rail.setAttribute('aria-label','Инструменты комнаты');
+  root.append(rail);
+  const stations=[
+    ['vnMixButton','Пульт'],['chatToggle','Чат'],['roomPresenceToggle','Люди'],
+    ['roomMusic','Музыка'],['watchTogetherButton','Вместе']
+  ].flatMap(([id,label])=>{
+    const button=root.querySelector('#'+id);
+    if(!button)return [];
+    const slot=document.createComment(id);
+    button.before(slot);button.dataset.station=label;
+    return [{button,slot}];
+  });
+  function adapt(){
+    const enabled=media.matches&&document.documentElement.dataset.density!=='dense';
+    if(enabled===!rail.hidden)return;
+    const focus=document.activeElement;
+    close();
+    rail.hidden=!enabled;
+    // At intermediate container widths the compact menu would otherwise
+    // remain reachable even after all its items moved to the right.
+    root.querySelector('#vnRoomMore').hidden=enabled;
+    root.classList.toggle('vn-tools-docked',enabled);
+    for(const {button,slot} of stations){
+      if(enabled)rail.append(button);
+      else slot.after(button);
+    }
+    const more=root.querySelector('#vnRoomMore');
+    if(stations.some(x=>x.button===focus)){
+      (focus.getClientRects().length?focus:more).focus({preventScroll:true});
+    }else if(enabled&&focus===more)stations[0]?.button.focus({preventScroll:true});
+  }
+  rail.addEventListener('keydown',e=>{
+    if(!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return;
+    const items=stations.map(s=>s.button).filter(b=>!b.disabled&&!b.hidden);
+    if(!items.length)return;
+    const index=items.indexOf(e.target);
+    const next=e.key==='Home'?0:e.key==='End'?items.length-1:(index+items.length+(e.key==='ArrowUp'?-1:1))%items.length;
+    e.stopPropagation();e.preventDefault();items[next].focus();
+  });
+  media.addEventListener('change',adapt);
+  const observer=new MutationObserver(adapt);
+  observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-density']});
+  adapt();
+  return ()=>{observer.disconnect();media.removeEventListener('change',adapt);};
 }
 
 export function roomOptions() {
