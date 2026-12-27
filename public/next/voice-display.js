@@ -75,9 +75,10 @@ export function createVoiceDisplay({state,paintField}) {
     timer = raf = 0;
     levels.clear();
   }
-  function sync() {
+  function sync(onlyId) {
     if (stopped()) return;
     for (const p of state.participants.values()) {
+      if (onlyId && onlyId!==p.id)continue;
       const current = levels.get(p.id);
       if (current) current.nodes = null;
       else if (!p.voiceLevel || p.muted) {

@@ -194,45 +194,132 @@ export function bindDialog(wrap, close, initial) {
   initial?.focus({preventScroll:true});
 }
 
-export function createParticipantInspector({state,esc,icon,avatarMarkup,activityMarkup,setVolume,toggleMute,toggleSolo,kick}) {
-  let wrap=null,peerId='',trigger=null;
-  function close(restore=true){wrap?.remove();wrap=null;peerId='';if(restore&&trigger?.isConnected)trigger.focus({preventScroll:true});trigger=null;}
-  function refresh(){
-    if(!wrap)return;
-    const peer=state.participants.get(peerId);
-    if(!peer||state.phase!=='room'){close(false);return;}
-    wrap.querySelector('[data-inspector-name]').textContent=peer.name;
-    const avatar=wrap.querySelector('[data-inspector-avatar]'),markup=avatarMarkup(peer);
-    if(avatar.dataset.markup!==markup){avatar.innerHTML=markup;avatar.dataset.markup=markup;}
-    wrap.querySelector('[data-inspector-activity]').innerHTML=activityMarkup(peer);
-    const range=wrap.querySelector('input');range.value=String(peer.volume??100);paintSlider(range);
-    range.setAttribute('aria-label',`Громкость ${peer.name}`);
-    wrap.querySelector('output').textContent=`${peer.volume??100}%`;
-    const mute=wrap.querySelector('[data-inspector-mute]');
-    mute.textContent=(peer.volume??100)===0?'Вернуть звук':'Заглушить у себя';mute.setAttribute('aria-pressed',String((peer.volume??100)===0));
-    const solo=wrap.querySelector('[data-inspector-solo]');
-    const listening=state.voiceSoloId===peerId;
-    solo.textContent=listening?'Слушать всех':'Слушать только';
-    solo.setAttribute('aria-pressed',String(listening));
-    wrap.querySelector('[data-inspector-kick]').hidden=state.selfId!==state.roomOwnerId;
-    wrap.querySelector('[data-inspector-status]').textContent=peer.deafened?'Звук выключен':peer.muted?'Микрофон выключен':peer.speaking?'Говорит сейчас':'В голосовой комнате';
+export function createParticipantInspector({
+  state,avatarMarkup,activityMarkup,setVolume,toggleMute,toggleSolo,kick,openProfile,syncLevels
+}) {
+  let wrap=null,peerId='',trigger=null,view=null,previous=null;
+  function close(restore=true) {
+    wrap?.remove();wrap=null;peerId='';view=previous=null;
+    if(restore&&trigger?.isConnected)trigger.focus({preventScroll:true});
+    trigger=null;
   }
-  function open(id,button){
+  const text=(node,value)=>{if(node.textContent!==value)node.textContent=value;};
+  function flag(node,active,label) {
+    if(node.getAttribute('aria-pressed')!==String(active))node.setAttribute('aria-pressed',String(active));
+    text(node.querySelector('span'),label);
+  }
+  function unit(n,suffix=' мс'){
+    if(!Number.isFinite(n)||n<0)return '—';
+    const v=n===0&&suffix===' мс'?'<1':Number(n.toFixed(n<1?1:0));
+    return v+suffix;
+  }
+  // Receives updates from the existing shared stats pass. Opening the inspector
+  // creates neither a timer nor a second peer connection or getStats request.
+  function update(id) {
+    if(!view||id!==peerId)return;
+    const peer=state.participants.get(id);
+    if (!peer)return close(false);
+    const link=state.peers.get(id);
+    const cs=link?.pc?.connectionState;
+    const live=cs==='connected';
+    const route=live?(link.route==='turn'?'Ретранслятор':link.route==='direct'?'Напрямую':'Соединение установлено'):
+        cs==='failed'||cs==='disconnected'?'Восстановление связи':'Подключение';
+    text(view.route,route);
+    const status=peer.deafened?'Звук выключен':peer.muted?'Микрофон выключен':
+      peer.speaking||peer.meterSpeaking?'Говорит сейчас':live?'Микрофон включён':'Ожидание звука';
+    text(view.status,status);
+    text(view.rtt,unit(live?link.rttMs:null));
+    text(view.jitter,unit(live?link.jitterMs:null));
+    text(view.loss,unit(live?link.lossPct:null,'%'));
+    const quality=live?link.quality||'checking':'checking';
+    if (wrap.dataset.quality!==quality)wrap.dataset.quality=quality;
+  }
+  function refresh() {
+    if(!view)return;
+    const peer=state.participants.get(peerId);
+    if(!peer||state.phase!=='room')return close(false);
+    text(view.name,peer.name);
+    text(view.role,peer.id===state.roomOwnerId?'Владелец комнаты':peer.canSpeak===false?'Слушатель':'Участник');
+    // Avatar data may be megabytes. Compare immutable profile references, never
+    // voice samples, volume or serialized DOM in a data attribute.
+    if(previous?.profile!==peer.profile||previous?.name!==peer.name||!view.photo.firstChild){
+      view.photo.innerHTML=avatarMarkup(peer,'vn-inspected');
+      syncLevels?.(peerId);
+    }
+    if(!previous||previous.activity!==peer.activity||previous.music!==peer.music){
+      const activity=activityMarkup(peer);
+      if(view.activity.innerHTML!==activity)view.activity.innerHTML=activity;
+    }
+    previous={profile:peer.profile,name:peer.name,activity:peer.activity,music:peer.music};
+    const v=peer.volume??100;
+    if(view.gain!==v) {
+      view.gain=v;
+      view.range.value=String(v);paintSlider(view.range);
+      text(view.value,v+'%');
+      view.range.setAttribute('aria-valuetext',v+'%');
+      view.reset.disabled=v===100;
+    }
+    view.range.setAttribute('aria-label',`Громкость ${peer.name}`);
+    flag(view.mute,v===0,v===0?'Вернуть звук':'Заглушить');
+    const solo=state.voiceSoloId===peerId;
+    flag(view.solo,solo,solo?'Слушать всех':'Только этот голос');
+    view.kick.hidden=state.selfId!==state.roomOwnerId;
+    view.profile.hidden=!peer.member||!openProfile;
+    update(peerId);
+  }
+  function open(id,button) {
     if(!state.participants.has(id)||id===state.selfId)return;
     close(false);peerId=id;trigger=button;
     wrap=document.createElement('div');wrap.className='modal-bg participant-inspector-bg';
-    wrap.innerHTML=`<section class="modal participant-inspector" role="dialog" aria-modal="true" aria-labelledby="participantInspectorName"><button class="inspector-close" type="button" aria-label="Закрыть карточку участника"><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M3,3l10,10M13,3L3,13></path></svg></button><div class="inspector-identity"><div data-inspector-avatar></div><span>УЧАСТНИК КОМНАТЫ</span><h3 id="participantInspectorName" data-inspector-name></h3><p data-inspector-status></p><div data-inspector-activity></div></div><div class="inspector-audio"><label for="participantVolume">Громкость для тебя <output for="participantVolume"></output></label><input id="participantVolume" type="range" min="0" max="200"><p>До 200% только у тебя. Усиление может сделать шум громче; начни со 100%.</p><button data-inspector-mute type="button"></button></div><button data-inspector-kick type="button">${icon('userx')} Убрать из комнаты</button></section>`;
+    wrap.innerHTML=`<section class="modal participant-inspector" role="dialog" aria-modal="true" aria-labelledby="participantInspectorName">
+      <header><span data-role></span><button class="inspector-close" type="button" data-close aria-label="Закрыть карточку участника">${symbol('close')}</button></header>
+      <div class="inspector-identity">
+        <div data-inspector-avatar></div>
+        <div><h3 id="participantInspectorName" dir="auto" data-inspector-name></h3><p data-inspector-status></p>
+          <button type="button" data-inspector-profile>Открыть профиль ${symbol('chevronRight')}</button></div>
+      </div>
+      <div data-inspector-activity></div>
+      <div class="inspector-audio">
+        <div class="vn-level-head"><label for="participantVolume">Громкость у тебя</label>
+          <output for="participantVolume"></output>
+          <button type="button" data-inspector-reset title="Сбросить на 100%" aria-label="Сбросить на 100%">${symbol('rotate')}</button>
+        </div>
+        <input id="participantVolume" type="range" min="0" max="200" aria-describedby="vnGainNote">
+        <p id="vnGainNote">Усиление выше 100% может сделать шум громче.</p>
+        <div class="inspector-buttons">
+          <button data-inspector-mute type="button">${symbol('volumeOff')}<span></span></button>
+          <button data-inspector-solo type="button">${symbol('headphones')}<span></span></button>
+        </div>
+      </div>
+      <section class="vn-participant-link" aria-label="Голосовая связь">
+        <b>${symbol('signal')}<span data-route></span></b>
+        <dl>
+          <div><dt title="Время до собеседника и обратно">RTT</dt><dd data-rtt></dd></div>
+          <div><dt>Джиттер</dt><dd data-jitter></dd></div>
+          <div><dt>Потери</dt><dd data-loss></dd></div>
+        </dl>
+      </section>
+      <button data-inspector-kick type="button" hidden>${symbol('userx')}Убрать из комнаты</button>
+    </section>`;
+    const $=s=>wrap.querySelector(s),part=s=>$('[data-inspector-'+s+']');
+    view={
+      role:$('[data-role]'),photo:part('avatar'),name:part('name'),activity:part('activity'),profile:part('profile'),
+      status:part('status'),range:$('#participantVolume'),value:$('output'),mute:part('mute'),reset:part('reset'),
+      solo:part('solo'),kick:part('kick'),route:$('[data-route]'),rtt:$('[data-rtt]'),jitter:$('[data-jitter]'),loss:$('[data-loss]')
+    };
     document.body.append(wrap);
-    wrap.querySelector('.inspector-close').onclick=()=>close();
-    wrap.querySelector('input').oninput=event=>{setVolume(peerId,Number(event.target.value));refresh();};
-    wrap.querySelector('input').ondblclick=()=>{setVolume(peerId,100);refresh();};
-    const reset=document.createElement('button');reset.type='button';reset.textContent='Сбросить на 100%';reset.dataset.inspectorReset='';reset.onclick=()=>{setVolume(peerId,100);refresh();};const mute=wrap.querySelector('[data-inspector-mute]'),row=document.createElement('div');row.className='inspector-buttons';mute.before(row);row.append(mute,reset);
-    const solo=document.createElement('button');solo.type='button';solo.dataset.inspectorSolo='';
-    solo.onclick=()=>toggleSolo(peerId);
-    row.append(solo);refresh();
-    wrap.querySelector('[data-inspector-mute]').onclick=()=>{toggleMute(peerId);refresh();};
-    wrap.querySelector('[data-inspector-kick]').onclick=()=>{const id=peerId;close();kick(id);};
-    bindDialog(wrap,()=>close(),wrap.querySelector('.inspector-close'));
+    $('.inspector-close').onclick=()=>close();
+    view.range.oninput=e=>setVolume(peerId,Number(e.target.value));
+    view.range.ondblclick=view.reset.onclick=()=>setVolume(peerId,100);
+    view.solo.onclick=()=>toggleSolo(peerId);
+    view.mute.onclick=()=>toggleMute(peerId);
+    view.kick.onclick=()=>{const id=peerId;close();kick(id);};
+    view.profile.onclick=()=>{
+      const member=state.participants.get(peerId)?.member;
+      if(member){close();openProfile(member);}
+    };
+    refresh();
+    bindDialog(wrap,()=>close(),$('.inspector-close'));
   }
-  return {open,close,refresh};
+  return {open,close,refresh,update};
 }

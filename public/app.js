@@ -82,7 +82,7 @@ import {markSvg,wordmarkSvg,brandLockup,roomTile,roomGlyph,roomTileStyle,roomTil
 import {attachCreatePreview} from './lobby-preview.js';
 import {createChatSearch,createToastCenter,highlightText,reconcileMessages,rememberMessages,chatScrollAnchor,restoreChatScroll,createParticipantInspector,bindDialog} from './conversation.js?v=17.0.41';
 import {createOutputRouter,createMicrophoneSwitcher,deviceOptions,microphoneErrorText,mountDeviceChecks,measureMicrophone} from './audio-devices.js?v=17.0.41';
-import {avatarStorage,validAvatarSource} from './avatar-storage.js';
+import {avatarStorage,validAvatarSource,readAvatar} from './avatar-storage.js';
 import {captureProcessed, warmNoise} from './noise-processing.js?v=17.0.41';
 import {setVoicePlayback,updateVoiceVolume,releaseVoicePlayback} from './voice-playback.js';
 import {mountWorkspaceLayout} from './workspace-layout.js';
@@ -491,7 +491,7 @@ function presenceSocial(row) {
   const status = STATUSES[p.social.status];
   return `${p.social.hand ? ' <span class="presence-social" title="Хочет сказать">✋</span>' : ''}${status?.icon ? ` <span class="presence-social" title="${esc(status.label)}">${status.icon}</span>` : ''}`;
 }
-const participantInspector=createParticipantInspector({state,esc,icon,avatarMarkup,activityMarkup:peer=>collaborationFeatures.activityMarkup(peer)+musicMarkup(peer.music,esc,true),setVolume,toggleMute:toggleRemoteMute,toggleSolo:toggleVoiceSolo,kick:openKickConfirm});
+const participantInspector=createParticipantInspector({state,avatarMarkup,syncLevels:voiceDisplay.sync,openProfile:member=>friendsUi.openCard({member}),activityMarkup:peer=>collaborationFeatures.activityMarkup(peer)+musicMarkup(peer.music,esc,true),setVolume,toggleMute:toggleRemoteMute,toggleSolo:toggleVoiceSolo,kick:openKickConfirm});
 installContextMenus({
   state,profile:()=>openAppearance('avatar'),peer:participantInspector.open,
   volume:setVolume,mute:toggleRemoteMute,solo:toggleVoiceSolo,copy:copyText,roomUrl,toast:showToast
@@ -852,7 +852,6 @@ function saveAppearancePrefs() {
   localStorage.setItem('voxora-ui-accent', state.uiAccent);
   localStorage.setItem('voxora-avatar-frame', state.avatarFrame);
   localStorage.setItem('voxora-avatar-motion', state.avatarMotion);
-  localStorage.removeItem('voxora-avatar-data');
   localStorage.setItem('voxora-glow', String(state.glowIntensity));
   localStorage.setItem('voxora-compact-room', state.roomView === 'compact' ? '1' : '0');
   localStorage.setItem('voxora-room-view', state.roomView);
@@ -3426,6 +3425,7 @@ function applyMeteredVoice(peerId, level, speaking, rms = 0) {
   if (was !== speakingNow(p)) refreshSpeakingUi(peerId);
 }
 function refreshSpeakingUi(peerId) {
+  participantInspector.update(peerId);
   const p = participant(peerId); if (!p) return;
   const safe = CSS.escape(String(peerId || ''));
   const speaking = speakingNow(p);
@@ -4475,6 +4475,7 @@ async function handleSignal(fromPeer, signal, queued) {
 }
 
 function onPeerConnectionState(peerId) {
+  participantInspector.update(peerId);
   const link = state.peers.get(peerId);
   if (!link) return;
   const cs = link.pc.connectionState;
@@ -4648,6 +4649,7 @@ async function inspectPeerPath(peerId) {
     const poorCount = link.qualitySamples.filter(x => x === 'poor').length;
     const fairCount = link.qualitySamples.filter(x => x === 'fair').length;
     link.quality = poorCount >= 2 ? 'poor' : (poorCount + fairCount >= 2 ? 'fair' : sampleQuality);
+    participantInspector.update(peerId);
     const rx = link.voiceReceiver || voice.receiver;
     if (rx) {
       link.voiceReceiver = rx;
@@ -5220,7 +5222,7 @@ function roomViewName(value) {
 }
 
 function openAppearance(focus = '') {
-  openAppearanceStudio({state, esc, icon, avatarMarkup, avatarFileToData, pushProfile, avatarStorage, api, auth, applyRoomMeta, applyAppearance, saveAppearancePrefs, renderRoom, renderLobby, showToast, resolvedPerformanceMode, PROFILE_ACCENTS, ROOM_EMBLEMS}, typeof focus === 'string' ? focus : '');
+  openAppearanceStudio({state, esc, icon, syncLevels:voiceDisplay.sync, avatarMarkup, avatarFileToData, pushProfile, avatarStorage, api, auth, applyRoomMeta, applyAppearance, saveAppearancePrefs, renderRoom, renderLobby, showToast, resolvedPerformanceMode, PROFILE_ACCENTS, ROOM_EMBLEMS}, typeof focus === 'string' ? focus : '');
 }
 
 // Palette rows use the same icon set as the rest of the app (glyphs stay as a fallback).
@@ -6738,7 +6740,8 @@ async function loadHealth() {
 // Read-only support hook: the same text as «Посмотреть отчёт» (no secrets).
 Object.defineProperty(window, 'voxoraDiagnostics', {value: () => diagnosticsText(), configurable: true});
 async function bootstrap() {
-  try{const saved=await avatarStorage();if(typeof saved==='string'&&(!saved||validAvatarSource(saved)))state.avatarData=saved;else if(state.avatarData)await avatarStorage(state.avatarData);}catch{console.warn('Avatar storage unavailable; using legacy profile');}
+  try {state.avatarData=await readAvatar(localStorage);}
+  catch {console.warn('Avatar storage unavailable. Keeping the local profile.');}
   await setupPowerAwareness();
   await refreshMicrophonePermission();
   setBackgroundVisualState(document.hidden);

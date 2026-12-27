@@ -65,3 +65,26 @@ test('import cannot replace settings when a call started while the user selected
   assert.equal(await transfer.importSettings(file,{ask:false}),-1);
   assert.ok(warning.includes('разговор'));
 });
+
+import {readAvatar} from '../public/avatar-storage.js';
+test('legacy avatar is only removed after the media transaction succeeds',async()=>{
+  const png='data:image/png;base64,ABCD';
+  const jpg='data:image/jpeg;base64,1234';
+  const fresh=()=>({value:png,getItem(){return this.value;},removeItem(){this.value=null;}});
+  const store=fresh();
+  await assert.rejects(readAvatar(store,async()=>{throw new Error('blocked');}));
+  assert.equal(store.value,png);
+  await assert.rejects(readAvatar(store,async data=>{if(data)throw new Error('quota');}));
+  assert.equal(store.value,png);
+  let moved;
+  assert.equal(await readAvatar(store,async data=>{
+    if(data){assert.equal(store.value,png);moved=data;}
+  }),png);
+  assert.equal(store.value,null);
+  assert.equal(moved,png);
+  const concurrent=fresh();
+  assert.equal(await readAvatar(concurrent,async data=>{if(data)concurrent.value=jpg;}),png);
+  assert.equal(concurrent.value,jpg);
+  assert.equal(await readAvatar(fresh(),async()=>''),'');
+  assert.equal(await readAvatar(fresh(),async()=>jpg),jpg);
+});
