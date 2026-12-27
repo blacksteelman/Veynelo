@@ -88,3 +88,21 @@ test('legacy avatar is only removed after the media transaction succeeds',async(
   assert.equal(await readAvatar(fresh(),async()=>''),'');
   assert.equal(await readAvatar(fresh(),async()=>jpg),jpg);
 });
+
+import {dialFraction,unwrapDelta,dialControl} from '../public/next/dials.js';
+test('mixer keeps native range, maps to 270° extent and unwraps the 180° seam',()=>{
+  assert.equal(dialFraction(1),0);
+  assert.equal(dialFraction(50.5),.5);
+  assert.equal(dialFraction(180),1);
+  assert.equal(dialFraction(NaN),0);
+  const deg=Math.PI/180;
+  assert.ok(Math.abs(unwrapDelta(-179*deg,179*deg)-2*deg)<1e-5);
+  assert.ok(Math.abs(unwrapDelta(179*deg,-179*deg)+2*deg)<1e-5);
+  assert.match(dialControl('vnInput','Голос','mic'),/type="range".*min="1" max="100"/);
+});
+test('control format is portable but never imports an unknown setting',()=>{
+  const restored=parseSettingsBackup(JSON.stringify({voxoraSettings:1,data:{
+    'veynelo-mix-linear':'1','veynelo-mix-call':'0','veynelo-mix-home':'wrong','veynelo-mix-other':'1'
+  }}));
+  assert.deepEqual(restored.data,{'veynelo-mix-linear':'1','veynelo-mix-call':'0'});
+});

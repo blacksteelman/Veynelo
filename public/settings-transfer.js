@@ -64,7 +64,7 @@ function transferable(key, value) {
   if (typeof value !== 'string' || value.length >= MAX_VALUE_LENGTH) return false;
   if(['/','__proto__','constructor','prototype'].includes(key))return false;
   if(/^veynelo-fold-(recent|rooms|channels|friends|events|schedule|servers|voice)$/.test(key))return ['open','closed'].includes(value);
-  if(['voxora-people-open','veynelo-mix-home','veynelo-mix-call','voxora-ptt','voxora-noise','voxora-gain','voxora-echo','voxora-click-guard','voxora-level-peers','voxora-auto-sensitivity'].includes(key))return value==='1'||value==='0';
+  if(['voxora-people-open','veynelo-mix-home','veynelo-mix-call','veynelo-mix-linear','voxora-ptt','voxora-noise','voxora-gain','voxora-echo','voxora-click-guard','voxora-level-peers','voxora-auto-sensitivity'].includes(key))return value==='1'||value==='0';
   if(/^voxora-voice-(input|output)$/.test(key))return /^\d{1,3}$/.test(value)&&Number(value)>=1&&Number(value)<=100;
   if(key==='voxora-latency-mode')return ['low','balanced','stable'].includes(value);
   if(key==='voxora-connection-mode')return ['auto','direct-prefer','relay'].includes(value);

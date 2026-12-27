@@ -28,7 +28,7 @@ export const EXTRA_RESET = {
   keys: ['Клавиши', ['voxora-keys', 'voxora-ptt']],
   performance:['Производительность',['voxora-performance-mode']],
   themes:['Темы',[]],
-  look: ['Внешний вид', ['voxora-theme-sounds','voxora-start-sound','voxora-olive-motion','voxora-olive-scene','voxora-text-scale','voxora-enter-send']],
+  look: ['Внешний вид', ['veynelo-mix-linear','veynelo-mix-home','veynelo-mix-call','voxora-theme-sounds','voxora-start-sound','voxora-olive-motion','voxora-olive-scene','voxora-text-scale','voxora-enter-send']],
   app: ['Приложение', ['voxora-overlay', 'voxora-overlay-corner', 'voxora-overlay-speakers', 'voxora-autojoin', 'voxora-hints-12', 'voxora-hints']],
 };
 

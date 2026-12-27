@@ -1,0 +1,70 @@
+/* A circular and linear rendering of the same native controls. */
+.vn-mixer .vn-console-levels h3 {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.vn-console-levels [data-dial-mode] {width:30px;height:30px;min-height:0;margin-block:-5px;color:var(--vn-detail);border-radius:7px}
+.vn-console-levels [data-dial-mode]:hover {color:var(--vn-action);background:var(--vn-hover)}
+.vn-knob {min-width:0}
+.vn-knob-body {position:relative}
+.vn-fader>.vn-knob-title {font:530 var(--vn-sm)/1.3 var(--vn-ui);display:flex;align-items:center;gap:6px;color:var(--vn-detail)}
+.vn-knob-title svg {width:16px;height:16px}
+.vn-console-levels[data-linear=true] .vn-knob-body {display:contents}
+.vn-console-levels[data-linear=true] .vn-scale-wrap {display:none}
+.vn-console-levels[data-linear=false] {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto 6px;gap:14px 9px}
+.vn-mixer .vn-console-levels[data-linear=false] h3 {grid-area:1/1/2/-1;margin:0}
+.vn-console-levels[data-linear=false] #vnInputMeter {grid-area:3/1/4/-1;margin:0}
+.vn-console-levels[data-linear=false] .vn-knob {display:flex;flex-flow:column;align-items:center;gap:6px;padding:0;margin:0;height:auto}
+.vn-console-levels[data-linear=false] .vn-knob-body {
+  width:100%;max-width:140px;display:block;aspect-ratio:1;margin:0;padding:0;order:-1;
+  --dial-midtone:color-mix(in srgb,var(--vn-panel) 88%,var(--vn-ink));
+  --dial-shadow:color-mix(in srgb,var(--vn-shadow) 76%,transparent);
+  --dial-light:color-mix(in srgb,var(--vn-elevated) 86%,white);
+  --dial-low:color-mix(in srgb,var(--vn-canvas) 86%,black);
+}
+.vn-console-levels[data-linear=false] .vn-knob-body:has(input:focus-visible) .vn-scale-wrap {outline:2px solid var(--vn-action);outline-offset:1px;border-radius:50%}
+.vn-console-levels[data-linear=false] .vn-knob-body output {
+  position:absolute;inset:84.6% 0 auto 0;display:flex;justify-content:center;align-items:center;
+  font:600 var(--vn-sm)/1 var(--vn-mono);letter-spacing:-.03em;color:var(--vn-ink);width:100%;margin:0
+}
+.vn-console-levels[data-linear=false] .vn-scale-wrap,.vn-knob-body svg.vn-scale {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;margin:0;display:block;color:var(--vn-muted);overflow:visible}
+.vn-knob-body svg.vn-scale path:first-child {opacity:.58}
+.vn-knob-body svg.vn-scale circle {stroke-width:3;stroke-linecap:round;transform-origin:60px 60px;transform:rotate(135deg);fill:none}
+.vn-knob-body .vn-scale-track {stroke:var(--vn-edge);stroke-dasharray:75 100}
+.vn-knob-body .vn-scale-fill {stroke:var(--vn-accent);stroke-dasharray:calc(var(--turn) * 75) 100}
+.vn-knob-body .vn-knob-edge {
+  display:block;position:absolute;inset:17%;border-radius:50%;padding:2px;
+  background:conic-gradient(from -22deg,var(--dial-light),var(--dial-midtone) 15%,var(--dial-low) 36%,var(--vn-detail) 52%,var(--dial-low) 64%,var(--dial-midtone) 76%,var(--dial-light));
+  box-shadow:0 1px 0 2px var(--dial-low),0 4px 9px var(--dial-shadow),inset 0 1px color-mix(in srgb,white 46%,transparent);
+  transition:scale var(--vn-press-ms) var(--vn-ease)
+}
+.vn-knob-grip {
+  display:block;inset:4%;position:absolute;border-radius:50%;
+  background:radial-gradient(ellipse at 33% 2%,color-mix(in srgb,var(--dial-light) 68%,transparent),transparent 58%),
+    linear-gradient(150deg,var(--dial-midtone),var(--vn-raised) 64%,var(--vn-canvas));
+  box-shadow:inset 0 1px 1px color-mix(in srgb,var(--vn-ink) 32%,transparent),inset 0 -2px 4px color-mix(in srgb,black 20%,transparent)
+}
+.vn-knob-grip:after {content:"";position:absolute;inset:4px;border:1px solid var(--vn-tint);border-radius:inherit}
+.vn-knob-body .vn-pointer {position:absolute;inset:17%;border-radius:50%;transform:rotate(calc((var(--turn) - .5) * 270deg));pointer-events:none}
+.vn-knob-body .vn-pointer:before {
+  content:"";position:absolute;left:calc(50% - 1.5px);top:8%;height:25%;width:3px;border-radius:3px;
+  background:var(--vn-action);box-shadow:0 0 0 1px var(--vn-canvas)
+}
+.vn-knob-body:hover .vn-knob-edge {scale:1.028}
+.vn-knob-body.vn-gripped .vn-knob-edge {scale:.978}
+.vn-console-levels[data-linear=false] .vn-knob-body:is(.vn-gripped,:hover) output {color:var(--vn-action)}
+.vn-console-levels[data-linear=false]:not(:has(.vn-meter)) {grid-template-rows:auto auto}
+.vn-console-levels[data-linear=true] .vn-fader {grid-template-columns:minmax(0,1fr) auto}
+.vn-console-levels[data-linear=true] .vn-knob-body input[type=range] {grid-area:range}
+.vn-console-levels[data-linear=false] .vn-knob-title {white-space:nowrap}
+.vn-console-levels[data-linear=false] .vn-scale-wrap {position:absolute;inset:0}
+.vn-console-levels[data-linear=false] .vn-knob-body {isolation:isolate}
+@layer vn-access {
+  .vn-console-levels[data-linear=false] .vn-knob-body input[type=range] {
+    position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;touch-action:none!important;margin:0!important;
+    cursor:grab!important;opacity:0!important;z-index:4!important;transform:none!important;outline:none!important;appearance:none!important;user-select:none!important
+  }
+  .vn-console-levels[data-linear=false] .vn-knob-body input:active {cursor:grabbing!important}
+}
+@media (forced-colors:active) {
+  .vn-knob-body .vn-pointer:before,.vn-knob-body .vn-knob-edge {forced-color-adjust:none;background:CanvasText}
+  .vn-knob-body .vn-knob-grip {forced-color-adjust:none;background:Canvas}
+  .vn-knob-body .vn-scale-fill {stroke:Highlight}
+}

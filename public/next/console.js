@@ -1,3 +1,4 @@
+import {connectDials,dialControl,reflectDial} from './dials.js';
 import {action,escapeText as esc,meter,setMeter,paintSlider} from './controls.js';
 import {icon} from './icons.js';
 import {portrait} from './portrait.js';
@@ -6,11 +7,6 @@ const label=(node,text)=>{if(node&&node.textContent!==text)node.textContent=text
 const write=(node,key,val)=>{if(node&&node.getAttribute(key)!==String(val))node.setAttribute(key,String(val));};
 const gain=(value,max)=>Math.min(max,Math.max(max===100?1:0,Math.round(Number(value)||0)));
 
-export function fader(id,text,value,graphic,max=100) {
-  return `<label class="vn-fader vn-range" for="${id}"><span>${icon(graphic)}${esc(text)}</span>
-    <input type="range" id="${id}" min="${max===100?1:0}" max="${max}" step="1" value="${gain(value,max)}">
-    <output for="${id}">${gain(value,max)}%</output></label>`;
-}
 function buttonSwitch(id,title,glyph,pressed,detail='') {
   return `<button type="button" class="vn-switch" id="${id}" role="switch" aria-checked="${!!pressed}">
     ${icon(glyph)}<span>${esc(title)}${detail}</span><i aria-hidden="true"></i></button>`;
@@ -41,10 +37,10 @@ export function studioMarkup(room) {
         <button id="vnListenLabel" type="button" class="vn-button" aria-haspopup="dialog">Проверить микрофон ${icon('arrow')}</button>
         <p>Услышь свой голос после обработки</p>
       </section>`}
-      <section class="vn-console-levels"><h3>Громкость</h3>
-        ${fader('vnInput','Мой голос',100,'mic')}
+      <section class="vn-console-levels"><h3>Уровни<button class="vn-button vn-icon" aria-label="Линейные регуляторы" data-dial-mode type="button"></button></h3>
+        ${dialControl('vnInput','Мой голос','mic','Микрофон')}
         ${room?meter('Уровень сигнала микрофона','vnInputMeter'):''}
-        ${fader('vnOutput','Голоса участников',100,'headphones')}
+        ${dialControl('vnOutput','Приём','headphones','Голоса участников')}
       </section>
       <section class="vn-console-options"><h3>Передача голоса</h3>
         ${buttonSwitch('vnHold','По нажатию','keyboard',false,'<kbd></kbd>')}
@@ -68,6 +64,7 @@ function valueTo(slider,v) {
   const out=slider.parentElement.querySelector('output');
   if(out&&out.value!==n+'%')out.value=n+'%';
   write(slider,'aria-valuetext',n+'%');
+  if(slider.parentElement.classList.contains("vn-knob-body"))reflectDial(slider);
   paintSlider(slider);
 }
 
@@ -221,6 +218,7 @@ export function makeConsole(state,actions) {
       refresh();
     };
     for(const button of panel.querySelectorAll('#vnListen,#vnListenLabel'))button.onclick=actions.listen;
+    connectDials(panel);
     panel.addEventListener('input',mixInput);
     group?.addEventListener('click',event=>{
       const row=event.target.closest('[data-mix-user]'),id=row?.dataset.mixUser;

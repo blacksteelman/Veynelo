@@ -2,8 +2,8 @@
 // partial copy or a mixed deployment. Trust still comes from HTTPS and the
 // original native update channel, not from a checksum in a JavaScript file.
 /* generated-shell */
-const CACHE = 'voxora-v17.0.41-next.1-5dd9f885497c861a42b3';
-const FILES_HASH = 'sha256-exLlmCIPMmmSoDj/fkdA/zMioMCsimRc2DedYAgBOs0=';
+const CACHE = 'voxora-v17.0.41-next.1-c3407842a40bf11c356b';
+const FILES_HASH = 'sha256-4JNvNkg8gVDh/U43Z9LSbXk1FLpYzQAlgHcXZYMqfDk=';
 const HASHES = [
   "sha256-jgaGcr5ya+AyeweMFLzp5iXxHykLHFwEp7Tr0/Vw8Vg=",
   "sha256-sJ3lnqxbwMaA8w7oNq9gOmkrSOLAW//cLkAmENs/A0E=",
@@ -46,7 +46,7 @@ const HASHES = [
   "sha256-qA+d8mFs9sBPOH20n1OFMEKc4JyHUgekq9ChC5BgzXg=",
   "sha256-g94iRR6usXuFWqNpjQoCXMpCCczCjDyuFrH0Vpaof5w=",
   "sha256-FTsmVZqf24ynKwr40urVbGlAussSeB9i4yJyEVTqBqs=",
-  "sha256-2+lrH76fErysJLtvPT0kkPuN8tG4LojjCRDpyd4MSO8=",
+  "sha256-V6wRWbyoNhq/JmTnhrym5y1ai8nawWd/CbfNHL5LFdY=",
   "sha256-LKJg9qSczJA8LQyJpw/fNuDdBem4Em4E6faMB7pewBU=",
   "sha256-sUgpcvUByfHW3pHTetUPSBOSQmKYB/DncKrz+qJ89vE=",
   "sha256-bUSF5+nJHfmgeYyloLnjnOi5EqfOjs4HfaE+XnEuCR8=",
@@ -70,7 +70,7 @@ const HASHES = [
   "sha256-vMwV9Uuzpx2bjWilAFibFkpaZq9xN6ty71xaHZ51e9U=",
   "sha256-G5ig+9CmKsjTkVh3DF8400TgqjpeqkxtzV/ZErCu0mk=",
   "sha256-8nthUaFH0S1w5xBEKcbXbIHYwovnyx9ViEO/kUeb630=",
-  "sha256-s+zesHrL9oVBZQwJgMaFCPaLuamCgoGAfMJiOxZxaNA=",
+  "sha256-IVwWAAIPnl59AWCwtY0MwC824S+hO5pslnqAhBlJER0=",
   "sha256-mVLpfw5xlmgzYnfWjadc5n41MJcQRBtHHUeNG9Mt03M=",
   "sha256-+NNrVg1meArxOolbXl3Tc39KYDQAmAnsfR7waizfzq0=",
   "sha256-K4iulujt1joIrYuCju5KLs0ZS1NLffquc/JG7iudX2g=",
@@ -79,6 +79,8 @@ const HASHES = [
   "sha256-kjFmOfW7U0viIn6u1BTZboffL2cpE2yFXdFRlUy/Tik=",
   "sha256-Yg8Pet1gyRXleeITcXiNOQ7nuC84udN70h3f2FM3BqI=",
   "sha256-haBVWQx3NGAA52n0ybOQf5edhSy937W/ycQhwX10fhk=",
+  "sha256-vqBlT23XyL1O7hS8PytSu66PsppYlX6Nu3rP86QilrA=",
+  "sha256-92kw8qYrnznJmIxvGm2rv2zu1XVqG/X5mjbih4brw7Y=",
   "sha256-xhExFERRZPwLy7BScUNCvN8FmYmQ0vM97SeObh0vf+Y=",
   "sha256-AzkjbH80YWadv30vHSbt9iac/LUtlq/kqm9AP0xGHoQ=",
   "sha256-cocvQzLfWU7Z3qAK2Wvi5YLwu608pYmRc7CUXFjYWHM=",
@@ -160,8 +162,8 @@ const HASHES = [
   "sha256-/yKXdHc9Eq2Li0zJd9/e99URKZldXZtdvDMGN0XpFtQ=",
   "sha256-5kIiCeIPR/TBMXzFIou3tQoUHzI541mntVIHuS0TJXY=",
   "sha256-cmq73OrUZZaDNss7b/fhs/6tceP9eHgA+7mUqxKvbVk=",
-  "sha256-CRAYEubTiBnkg2MdoQ7qmiFnLSIQfYo2bML2K08gCwU=",
-  "sha256-IIvNAgSwp/S49rkX72IFu6Zsut/VdOGal71khloeTPY=",
+  "sha256-kflbNPzrHljwnJYuDSUQOmM1TiEhgGSM2YGjjrYhFaU=",
+  "sha256-j3XKAuyxxsjKixeFaa8pSjXhp91+TmnwpWFs3CdlALY=",
   "sha256-3nW8EeD1QG4EmeZNCK73EBoyxReTmaBebf4oQbODv+Y=",
   "sha256-lg0SVGbYi2rfDWOJOt5+qdRi8CFGE/wu//iYa7SqrdM=",
   "sha256-MJl0mOPAdCrMkeTzODQG3uxbX5YKDeHqfrDBp0KPgLw=",
