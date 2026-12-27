@@ -461,7 +461,8 @@ function sendGreeting(peerId) {
   playUiTone('greet');
   return true;
 }
-const watchTogether = createWatchTogether({api, auth, esc, notify: showToast});
+const watchTogether=createWatchTogether({api,auth,notify:showToast,bindDialog,
+  memberKey:()=>channelsUi.memberKey(),getName:()=>state.name});
 const CHEERS = ['👏','🔥','😂','❤️','🎉'];
 let lastCheerAt = 0; const cheerSeen = new Map();
 function sendCheer(emoji) {
@@ -2687,6 +2688,14 @@ function bindChatActions(root = document) {
   root.querySelectorAll?.('[data-chat-save]').forEach(button => button.addEventListener('click', () => { const m = state.chatMessages.find(x => x.id === button.dataset.chatSave); if (m) { channelsUi.toggleSaved(m, roomPlace()); const on = channelsUi.isSaved(m.id); button.setAttribute('aria-pressed', String(on)); button.title = on ? 'Убрать из сохранённого' : 'Сохранить себе'; } }));
   { const listBox = root.getElementById?.('voxChatList') || (root.matches?.('#voxChatList,[data-chat-message]') ? root : null); if (listBox) fillPreviews(listBox, channelsUi.memberKey()).catch(() => {}); }
   root.querySelectorAll?.('.chat-spoiler').forEach(el => { const show = () => el.classList.add('is-open'); el.addEventListener('click', show); el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(); } }); });
+  for(const clip of root.querySelectorAll?.('[data-chat-message] .chat-file-media video')||[]){
+    if(clip.parentElement.querySelector('[data-watch-clip]'))continue;
+    const button=document.createElement('button');
+    button.type='button';button.dataset.watchClip='';
+    button.innerHTML=icon('tv')+'Смотреть вместе';
+    button.onclick=()=>{clip.pause();watchTogether.play(clip.src);};
+    clip.after(button);
+  }
   root.querySelectorAll?.('[data-chat-watch]').forEach(button => button.addEventListener('click', () => watchTogether.play(button.dataset.chatWatch)));
   root.querySelectorAll?.('[data-chat-pin]').forEach(button => button.addEventListener('click', () => pinChatMessage(state.chatPinnedId === button.dataset.chatPin ? '' : button.dataset.chatPin)));
   root.querySelectorAll?.('[data-poll-spin]').forEach(button => button.addEventListener('click', () => {
@@ -2998,6 +3007,7 @@ function renderRoom() {
   if(document.fullscreenElement?.id==='screenStage'||document.querySelector('#screenStage.screen-expanded')){deferredFullscreenRender=true;refreshParticipantGrid();return;}
   workspaceLayoutCleanup?.();workspaceLayoutCleanup=null;
   const retainedStage=document.getElementById('screenStage');
+  watchTogether.preserve();
   const openChatPosition = state.chatOpen ? chatScrollAnchor(document.getElementById('voxChatList')) : null;
   applyAppearance();
   const list = sortedParticipantList();
@@ -3141,6 +3151,7 @@ function renderRoom() {
   document.getElementById('shortcutsRail')?.addEventListener('click', openShortcuts);
   document.getElementById('leave')?.addEventListener('click', leaveRoom);
   collaborationFeatures.mountRoom(retainedStage);
+  watchTogether.restore();
   dockInfluence(app.querySelector(".main-controls"));
   serverPresence.mount();
   groupRoomNav(app.querySelector('.room-shell'),{
@@ -4101,6 +4112,7 @@ function openEvents() {
     document.querySelectorAll('[data-chat-pin]').forEach(b => { const on = b.dataset.chatPin === state.chatPinnedId; b.title = on ? 'Открепить' : 'Закрепить'; });
   });
   es.addEventListener('watch', e => {
+    if(state.eventSource!==es)return;
     const data = JSON.parse(e.data || '{}');
     const was = watchTogether.active();
     watchTogether.sync(data.watch || null);
