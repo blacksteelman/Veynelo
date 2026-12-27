@@ -48,9 +48,14 @@ def read_trials(folder):
             loss=sum(v['packetsLost'] for v in a)
             rec=sum(v['packetsReceived'] for v in a)
             frames=s['videoConfig']
+            # Spacing covers n−1 successful requestVideoFrameCallback events.
+            # Window boundaries differ slightly from getStats; label this as
+            # a rate of callbacks, never as ground truth display scan-out.
+            spacing=s['rvfcSpacingMs']['n']
+            callbacks=round((spacing+1)/r['seconds'],2) if spacing else None
             rows.append(dict(id=path.stem,variant=ver+('-'+codec[0] if codec else ''),policy=policy,
               step=stage,stack=data['browser'],requested=data['codec'],codec=r['codec'],viewerReadyWithUI=data['viewerReadyMsIncludingControls'],
-              seconds=r['seconds'],width=r['width'],height=r['height'],fps=r['fps'],mbps=r['mbps'],
+              seconds=r['seconds'],width=r['width'],height=r['height'],fps=r['fps'],callbacks=callbacks,mbps=r['mbps'],
               rtt=r['rttMs'],received=r['packets'],lost=r['lost'],lossPercent=pc(r['lost'],r['lost']+r['packets']),
               decoderDropped=r['droppedFrames'],playerDropped=r['renderDropped'],frozenMs=r.get('freezeMs'),
               medianMs=r.get('captureToPresentationMsMedian'),p95Ms=r.get('captureToPresentationMsP95'),
@@ -67,12 +72,12 @@ def read_trials(folder):
               voiceBufferMs=median([v.get('jitterBufferMs') for v in a]),
               cpu=cost['cpu'],gpuProcessCpu=cost['gpuCpu'],pssMiB=cost['pssMiB']))
     return rows
-PRESETS=['old','prev','post']
+PRESETS=['old','prev','post','guarded']
 def aggregate(rows,policy,variant,step):
     items=[x for x in rows if x['policy']==policy and x['variant']==variant and x['step']==step]
     if not items:return None
     rec={'n':len(items),'policy':policy,'variant':variant,'step':step}
-    for k in ('fps','mbps','lossPercent','rtt','medianMs','p95Ms','frameSpacingP95','frozenMs','estimatedOffsetMs',
+    for k in ('fps','callbacks','mbps','lossPercent','rtt','medianMs','p95Ms','frameSpacingP95','frozenMs','estimatedOffsetMs',
           'absoluteOffsetMs','contrast1','contrast2','contrast4','voiceLossPercent','concealedPercent','voiceBufferMs',
           'decoderDropped','playerDropped','cpu','pssMiB','gpuProcessCpu','jitterBufferMs','overflow','viewerReadyWithUI'):
         rec[k]=median(x[k] for x in items)
@@ -116,15 +121,16 @@ def render(rows,summary):
         'P95 обозначает медиану 95-х процентилей интервалов, рассчитанных для доступных браузеру кадров. '
         'Размеры перечислены по последнему кадру каждого интервала. '
         'Сигнал означает число голосовых дорожек с измеренным звуком на клиенте из числа проверенных. '
-        'Прочерк означает отсутствие измерения.']
+        'rVFC/с оценивает частоту вызовов requestVideoFrameCallback на плеере. Границы этого интервала и getStats немного различаются. '
+        'Это наблюдение в браузере, без проверки физического дисплея. Прочерк означает отсутствие измерения.']
     for network,desc in [('tight','750 кбит/с'),('base','1450 кбит/с')]:
         doc.extend(['',f'## Канал с ограничением {desc}'])
         items=[x for x in summary if x['policy']==network and x['variant'] in PRESETS and x['step'] in STAGES[1:5]]
         items.sort(key=lambda x:(STAGES.index(x['step']),PRESETS.index(x['variant'])))
-        table(doc,items,['step','variant','n','heights','fps','range','mbps','rtt','lossPercent','medianMs','p95Ms','frozenMs'],
-              ['Участок','Версия','N','Высота','Кадр/с','Разброс','Мбит/с','RTT, мс','Потери, %','Кадр, мс','P95, мс','Пауза, мс'])
+        table(doc,items,['step','variant','n','heights','fps','range','callbacks','mbps','rtt','lossPercent','medianMs','p95Ms','frozenMs'],
+              ['Участок','Версия','N','Высота','Декодер, кадр/с','Разброс','rVFC/с','Мбит/с','RTT, мс','Потери, %','Кадр, мс','P95, мс','Пауза, мс'])
         table(doc,items,['step','variant','frameSpacingP95','decoderDropped','playerDropped','absoluteOffsetMs','coverage','voiceLossPercent','concealedPercent','voiceBufferMs','voice'],
-              ['Участок','Версия','Такт p95, мс','Декодер','Плеер','Сдвиг A/V, мс','Пары','Потери голоса, %','Маскирование, %','Буфер голоса, мс','Сигнал'])
+              ['Участок','Версия','Интервал p95, мс','Пропуски декодера','Пропуски плеера','Сдвиг A/V, мс','Пары','Потери голоса, %','Маскирование, %','Буфер голоса, мс','Сигнал'])
         doc.append('### Сопоставление режимов на десятисекундном участке')
         cases=[x for x in summary if x['step']=='sustained' and x['policy']==network]
         table(doc,cases,['variant','codec','n','heights','fps','p95Ms','frozenMs','contrast2','contrast4','cpu','pssMiB'],
