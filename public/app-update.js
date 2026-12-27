@@ -42,6 +42,24 @@ export function updateReport(diag) {
   }, null, 2);
 }
 
+export function installerPath(url,version,base=globalThis.location?.origin) {
+  if(typeof version!=='string'||!/^17\.\d{1,8}\.\d{1,8}$/.test(version))return '/download';
+  const expected=['Voxora','Veynelo','VEYNELO'].map(name=>`/updates/${name}-Setup-${version}-x64.exe`);
+  if(!url)return expected[0];
+  try{
+    const link=new URL(url,base);
+    if(link.origin===base&&!link.username&&!link.password&&!link.hash&&!link.search&&expected.includes(link.pathname))return link.pathname;
+  }catch{}
+  return '/download';
+}
+function manifestHost(url){
+  if(!url)return '';
+  try {
+    const parsed=new URL(url);
+    return parsed.protocol==='https:'?' · '+esc(parsed.host):'';
+  } catch {return '';}
+}
+const percent=value=>Math.round(Math.min(1,Math.max(0,Number(value)||0))*100);
 const preferenceChange = new WeakMap();
 
 export function installAppUpdateCard({desktop = globalThis.voxoraDesktop, icon = () => '', inRoom = () => false, toast = () => {}, grace = 5000} = {}) {
@@ -95,6 +113,7 @@ export function installAppUpdateCard({desktop = globalThis.voxoraDesktop, icon =
         shown = '';
       });
       card.querySelector('[data-up-setup]')?.addEventListener('click', () => {
+        if(inRoom())return toast('Дождись завершения разговора','neutral');
         const path = card.querySelector('[data-up-setup]')?.dataset.upSetup || '/download';
         desktop.openUpdateInstaller?.(path)?.catch(err => toast(err.message || 'Не удалось открыть установщик', 'warn'));
       });
@@ -162,7 +181,7 @@ export function installAppUpdateCard({desktop = globalThis.voxoraDesktop, icon =
     if (s?.status === 'needs-setup' && /^17\.\d+\.\d+$/.test(s.version)) {
       clearInterval(timer);
       timer = 0;
-      const installerUrl = esc(s.installerUrl || `/updates/Voxora-Setup-${s.version}-x64.exe`);
+      const installerUrl = esc(installerPath(s.installerUrl,s.version));
       const act = desktop.openUpdateInstaller
         ? `<button type="button" class="primary" data-up-setup="${installerUrl}">Открыть установщик</button>`
         : `<a href="${installerUrl}" download>Скачать установщик</a>`;
@@ -188,6 +207,10 @@ export function installAppUpdateCard({desktop = globalThis.voxoraDesktop, icon =
         'downloading'
       );
     }
+    if(s?.status==='installing') {
+      clearInterval(timer);timer=0;
+      return paint(`<span class="app-update-mark">${icon('download')}</span><div><b>Устанавливаем VEYNELO ${esc(s.version)}</b><small>Приложение перезапустится автоматически</small></div>`,'install'+s.version,'installing');
+    }
     if (!s || (s.status !== 'downloading' && s.status !== 'ready')) {
       clearInterval(timer);
       timer = 0;
@@ -197,7 +220,7 @@ export function installAppUpdateCard({desktop = globalThis.voxoraDesktop, icon =
       return;
     }
     if (s.status === 'downloading') {
-      const pct = Math.round((s.progress || 0) * 100);
+      const pct = percent(s.progress);
       const sz = s.size ? ` · ${fmtSize(s.downloaded || 0)} / ${fmtSize(s.size)}` : '';
       shown = '';
       return paint(
@@ -244,7 +267,7 @@ export function mountUpdateSettingsPanel(host, {
   const badgeText = s => {
     switch (s?.status) {
       case 'checking': return ['Проверяю…', 'neutral'];
-      case 'downloading': return [`Загрузка ${Math.round((s.progress || 0) * 100)}%`, 'neutral'];
+      case 'downloading': return [`Загрузка ${percent(s.progress)}%`, 'neutral'];
       case 'verifying': return ['Проверка подписи…', 'neutral'];
       case 'ready': return [`Готова v${s.version}`, 'ok'];
       case 'installing': return ['Установка…', 'neutral'];
@@ -260,7 +283,7 @@ export function mountUpdateSettingsPanel(host, {
     const s = diag?.state || {};
     const current = diag?.currentVersion || globalThis.veyneloNative?.version || clientVersion || '—';
     const [badge, tone] = badgeText(s);
-    const pct = Math.round((s.progress || 0) * 100);
+    const pct = percent(s.progress);
     const history = Array.isArray(diag?.history) ? diag.history : [];
     const roomActive = Boolean(inRoom());
     const report = updateReport(diag);
@@ -283,7 +306,7 @@ export function mountUpdateSettingsPanel(host, {
         <div class="vx-updater-head">
           <div>
             <b>Автообновление Windows-клиента</b>
-            <small>Текущая версия: ${esc(current)}${diag?.manifestUrl ? ` · ${esc(new URL(diag.manifestUrl).host)}` : ''}</small>
+            <small>Текущая версия: ${esc(current)}${manifestHost(diag?.manifestUrl)}</small>
           </div>
           <span class="mini-status ${tone === 'ok' ? 'ok' : tone === 'bad' ? 'bad' : ''}">${esc(badge)}</span>
         </div>
@@ -294,7 +317,7 @@ export function mountUpdateSettingsPanel(host, {
           <button type="button" class="primary" data-vx-check ${busy || ['checking','downloading','verifying','installing'].includes(s.status) ? 'disabled' : ''}>Проверить обновления</button>
           ${s.status === 'ready' ? `<button type="button" class="secondary-button" data-vx-install ${roomActive ? 'disabled title="Доступно после выхода из комнаты"' : ''}>Установить и перезапустить</button>` : ''}
           ${s.status === 'error' ? `<button type="button" class="secondary-button" data-vx-retry>Повторить</button>` : ''}
-          ${s.status === 'needs-setup' ? `<button type="button" class="secondary-button" data-vx-setup="${esc(s.installerUrl || '/download')}">Открыть установщик</button>` : ''}
+          ${s.status === 'needs-setup' ? `<button type="button" class="secondary-button" data-vx-setup="${esc(installerPath(s.installerUrl,s.version))}">Открыть установщик</button>` : ''}
         </div>
         <details class="about-licenses vx-updater-history">
           <summary>Отчёт об обновлении</summary>
@@ -316,9 +339,18 @@ export function mountUpdateSettingsPanel(host, {
     host.querySelector('[data-vx-check]')?.addEventListener('click', runCheck);
     host.querySelector('[data-vx-retry]')?.addEventListener('click', runCheck);
     host.querySelector('[data-vx-install]')?.addEventListener('click', async () => {
-      try { await desktop.installUpdate?.(); } catch (err) { toast(err.message || 'Не удалось запустить установку', 'warn'); }
+      if(inRoom()||disposed||diag?.state?.status!=='ready'){
+        toast('Установить обновление можно после выхода из комнаты','neutral');return;
+      }
+      if(busy)return;
+      busy=true;
+      try {
+        if(!desktop.installUpdate||await desktop.installUpdate()===false)toast('Не удалось запустить установку','warn');
+      } catch(err){toast(err.message||'Не удалось запустить установку','warn');}
+      finally {busy=false;}
     });
     host.querySelector('[data-vx-setup]')?.addEventListener('click', e => {
+      if(inRoom())return toast('Дождись завершения разговора','neutral');
       desktop.openUpdateInstaller?.(e.currentTarget.dataset.vxSetup || '/download')?.catch(err => toast(err.message, 'warn'));
     });
     host.querySelector('[data-vx-copy-log]')?.addEventListener('click', async () => {

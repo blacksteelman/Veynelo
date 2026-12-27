@@ -1,3 +1,4 @@
+import {linkOrigin,serverAddress} from './next/address.js';
 import {mountCallHealth, callReport, previewReport, recordCallEvent} from '/call-health.js?v=17.0.41';
 import {mountSupportReport} from '/support-report.js';
 import {createSettingsTransfer} from './settings-transfer.js';
@@ -313,7 +314,7 @@ installShortcutHints(document); // hover/focus hints with the key for dock and h
 installRipple(document); installRoomEntrance(document); installRootState(document); // press ripple on primary buttons, dock and cards
 setTimeout(() => { if (state.phase !== 'room' && !document.querySelector('.modal-bg')) maybeShowWhatsNew({version: CLIENT_VERSION, icon}); }, 1400);
 installFramePace(); installAvatarStill({inCall: () => state.phase === 'room'}); setTimeout(warmNoise, 2500); setTimeout(() => installOpenInApp({mount:bar => { desktopOffer = bar; mountDesktopOffer(); }}).catch(() => {}), 2500); installTerminalWorld({tone: kind => playUiTone(kind)}); installOliveWorld({tone: kind => playUiTone(kind)}); installEntryMotion(); window.__voxoraClickGuard = {redelivered: 0}; installClickGuard({onRedeliver: () => { window.__voxoraClickGuard.redelivered++; }}); document.addEventListener('change', e => { if (e.target?.id !== 'autojoinToggle') return; localStorage.setItem('voxora-autojoin', e.target.checked ? '1' : '0'); showToast(e.target.checked ? 'При следующем запуске VEYNELO зайдёт в последнюю комнату' : 'Автовход выключен', 'good'); });
-const firstSteps = installFirstSteps({recentRooms: () => recentRooms(), name: () => state.name, toast: (message, tone) => showToast(message, tone)}); installAppUpdateCard({icon, inRoom: () => state.phase === 'room', toast: (message, tone) => showToast(message, tone)});
+const firstSteps = installFirstSteps({recentRooms: () => recentRooms(), name: () => state.name, toast: (message, tone) => showToast(message, tone)}); installAppUpdateCard({icon, inRoom: updateBlocked, toast: (message, tone) => showToast(message, tone)});
 installDialogKeys(document);
 // Own window frame (desktop on Windows): the top strip drags the window, the window buttons take the theme's ink.
 if (window.voxoraDesktop?.ownFrame) {
@@ -709,7 +710,7 @@ function rememberRoom(roomId) {
 }
 let preferredOrigin;
 function roomUrl(roomId = state.roomId) {
-  return new URL('/room/' + encodeURIComponent(roomId), preferredOrigin || location.origin).href;
+  return new URL('/room/' + encodeURIComponent(roomId), linkOrigin(location.origin,preferredOrigin)).href;
 }
 function esc(text) {
   return String(text ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -719,16 +720,21 @@ function versionMismatchBanner() {
   if (!state.versionMismatch) return '';
   return `<div class="version-banner"><div><span>${icon('spark')}</span><div><b>Доступно обновление интерфейса</b><small>Сервер ${esc(state.serverVersion || 'новее')} · клиент ${CLIENT_VERSION}</small></div></div><button id="refreshClientBuild" type="button">Обновить</button></div>`;
 }
+function updateBlocked() {
+  return state.phase!=='lobby'||Boolean(state.selfId||state.screenStream||currentJoinAttempt);
+}
 async function refreshClientBuild() {
+  if (updateBlocked()) {
+    showToast('Интерфейс обновится после разговора','neutral');
+    reloadWhenFree();return;
+  }
   try {
     const registrations = await navigator.serviceWorker?.getRegistrations?.() || [];
     await Promise.all(registrations.map(reg => reg.update().catch(() => {})));
-    if ('caches' in window) {
-      const keys = await caches.keys();
-      await Promise.all(keys.filter(key => key.startsWith('voxora-')).map(key => caches.delete(key)));
-    }
-  } catch {}
-  location.reload();
+    // The worker atomically activates its complete shell. Never evict
+    // working caches while checking for updates on an unstable network.
+  } catch { showToast('Не удалось проверить обновление интерфейса','warn');return; }
+  reloadWhenFree();
 }
 
 function microphonePermissionLabel() {
@@ -2127,7 +2133,7 @@ async function openDesktopServerModal() {
   serverPanel.insertBefore(preferencesTitle, preferences);
   document.body.appendChild(wrap);
   const input = wrap.querySelector('#desktopServerUrl');
-  input.value = connection.mode === 'remote' ? connection.url || '' : connection.preferredUrl || '';
+  input.value = serverAddress(connection.mode === 'remote' ? connection.url || '' : connection.preferredUrl || '');
   const errorBox = wrap.querySelector('#desktopServerError');
   const remoteButton = wrap.querySelector('#desktopConnectRemote');
   const localButton = wrap.querySelector('#desktopUseLocal');
@@ -2136,11 +2142,11 @@ async function openDesktopServerModal() {
   async function paintServers() {
     if (!serverList) return; const data = await bridge.getServers().catch(() => null); if (!data) return;
     const rows = [{url: data.local.url, name: 'Локальное ядро (этот компьютер)', active: data.local.active, local: true}, ...data.servers];
-    serverList.innerHTML = '<b class="desktop-server-list-title">Мои серверы</b>' + rows.map(row => `<div class="desktop-server-row ${row.active ? 'is-active' : ''}" data-server-url="${esc(row.url)}" ${row.local ? 'data-server-local="1"' : ''}><span class="desktop-server-row-icon">${icon(row.local ? 'monitor' : 'server')}${row.unread ? '<i title="Есть новые сообщения в каналах"></i>' : ''}</span><span class="desktop-server-row-text"><b>${esc(row.name)}</b><small>${row.local ? 'работает только на этом компьютере' : esc(row.url.replace(/^https?:\/\//, ''))}</small></span>${row.active ? '<em>сейчас здесь</em>' : `<button type="button" class="secondary-button" data-server-go>Перейти</button>`}${row.local ? '' : `<button type="button" class="desktop-server-tool" data-server-rename aria-label="Переименовать" title="Переименовать">${icon('edit')}</button><button type="button" class="desktop-server-tool" data-server-remove aria-label="Убрать из списка" title="Убрать из списка">${icon('trash')}</button>`}</div>`).join('') + (data.servers.length ? '' : '<small class="desktop-server-list-note">Подключись к серверу по адресу ниже — он появится в этом списке, и между серверами можно будет переключаться одним нажатием. У каждого сервера свой профиль, тема и переписка.</small>');
+    serverList.innerHTML = '<b class="desktop-server-list-title">Мои серверы</b>' + rows.map(row => `<div class="desktop-server-row ${row.active ? 'is-active' : ''}" data-server-url="${esc(row.url)}" ${row.local ? 'data-server-local="1"' : ''}><span class="desktop-server-row-icon">${icon(row.local ? 'monitor' : 'server')}${row.unread ? '<i title="Есть новые сообщения в каналах"></i>' : ''}</span><span class="desktop-server-row-text"><b>${esc(row.name)}</b><small>${row.local ? 'работает только на этом компьютере' : esc(serverAddress(row.url).replace(/^https?:\/\//, ''))}</small></span>${row.active ? '<em>сейчас здесь</em>' : `<button type="button" class="secondary-button" data-server-go>Перейти</button>`}${row.local ? '' : `<button type="button" class="desktop-server-tool" data-server-rename aria-label="Переименовать" title="Переименовать">${icon('edit')}</button><button type="button" class="desktop-server-tool" data-server-remove aria-label="Убрать из списка" title="Убрать из списка">${icon('trash')}</button>`}</div>`).join('') + (data.servers.length ? '' : '<small class="desktop-server-list-note">Подключись к серверу по адресу ниже — он появится в этом списке, и между серверами можно будет переключаться одним нажатием. У каждого сервера свой профиль, тема и переписка.</small>');
   }
   serverList?.addEventListener('click', async event => {
     const row = event.target.closest('[data-server-url]'); if (!row) return; const url = row.dataset.serverUrl;
-    if (event.target.closest('[data-server-go]')) { const result = await (row.dataset.serverLocal ? bridge.useLocalServer() : bridge.connectToServer(url)); if (result && !result.ok) showToast(result.error || 'Сервер не отвечает', 'warn'); return; }
+    if (event.target.closest('[data-server-go]')) { const result = await (row.dataset.serverLocal ? bridge.useLocalServer() : bridge.connectToServer(serverAddress(url))); if (result && !result.ok) showToast(result.error || 'Сервер не отвечает', 'warn'); return; }
     if (event.target.closest('[data-server-remove]')) { await bridge.removeServer(url); return paintServers(); }
     if (event.target.closest('[data-server-rename]')) {
       const text = row.querySelector('.desktop-server-row-text'), old = text.querySelector('b').textContent;
@@ -2187,7 +2193,7 @@ async function openDesktopServerModal() {
     if (!value) { setError('Введи адрес, например https://voice.example.com'); input.focus(); return; }
     remoteButton.disabled = true; localButton.disabled = true; remoteButton.textContent = 'Проверяю сервер…';
     try {
-      const result = await bridge.connectToServer(value);
+      const result = await bridge.connectToServer(serverAddress(value));
       if (!result?.ok) throw new Error(result?.error || 'Не удалось подключиться');
       remoteButton.textContent = 'Подключаю…';
     } catch (error) {
@@ -5416,7 +5422,7 @@ function openSettings(initialSection) {
   });
   const {stop:stopNetworkPanel,refresh:refreshLiveNetwork} = mountCallHealth(wrap,state,CLIENT_VERSION);
   const unmountUpdates = mountUpdateSettingsPanel(wrap.querySelector('[data-app-updates-panel]'), {
-    clientVersion: CLIENT_VERSION, inRoom: () => state.phase === 'room', toast: (message, tone) => showToast(message, tone),
+    clientVersion: CLIENT_VERSION, inRoom: updateBlocked, toast: (message, tone) => showToast(message, tone),
   });
   const close = () => {stopNetworkPanel();unmountUpdates?.();closeMicComparison?.();controller.abort();wrap.remove();restoreFocus(previousFocus);};
   for(const [title,before,action] of [['Оформление','interface',()=>openAppearance('interface')],['Активность','diagnostics',()=>collaborationFeatures.openActivity()]]){const button=document.createElement('button');button.type='button';button.innerHTML=icon(title==='Активность'?'game':'palette')+esc(title);button.onclick=()=>{close();action();};wrap.querySelector(`[data-settings-tab="${before}"]`).before(button);}
@@ -5851,7 +5857,7 @@ function copyInvite() {
     submit.disabled=true; result.textContent='Создаём ссылку…';
     try {
       const made = await api('/api/invite/create', {...auth(), hours, uses});
-      const link = new URL(made.path, preferredOrigin || location.origin).href, field = wrap.querySelector('#expiringInviteUrl');
+      const link = new URL(made.path, linkOrigin(location.origin,preferredOrigin)).href, field = wrap.querySelector('#expiringInviteUrl');
       if(!wrap.isConnected)return;
       field.value = link; field.closest('label').hidden = false;
       if(!await copyField(field))return;
@@ -6167,9 +6173,18 @@ function cleanupAll({keepMicrophone = false} = {}) {
 
 // 13.0: a new version of the page is applied when it does not cut a conversation (a reload also means a new
 // microphone prompt on a phone).
+let reloadTimer=0;
 function reloadWhenFree() {
-  if (state.phase !== 'room' && state.phase !== 'joining') return void setTimeout(() => location.reload(), 450);
-  const timer = setInterval(() => { if (state.phase !== 'room' && state.phase !== 'joining') { clearInterval(timer); location.reload(); } }, 3000);
+  if(reloadTimer)return;
+  const check=()=>{
+    reloadTimer=0;
+    if(updateBlocked()||document.querySelector('.modal-bg,[data-pending-send]')){
+      reloadTimer=setTimeout(check,2500);
+      return;
+    }
+    location.reload();
+  };
+  reloadTimer=setTimeout(check,450);
 }
 // 13.0: the room appears in one soft step after the lobby (the lobby has its own entrance), instead of a hard cut.
 function markScreenEnter() {
@@ -6617,6 +6632,9 @@ async function bootstrap() {
     navigator.serviceWorker.register('/sw.js', {updateViaCache:'none'}).then(registration => registration.update().catch(() => {})).catch(() => {});
   }
   await restoration;
+  if(document.documentElement.dataset.addressPending==='true'&&state.phase==='lobby'){
+    showToast('Подключиться к veynelo.ru не удалось. Адрес сохранён. Повтори попытку в меню «Сервер».','warn');
+  }
   void openPushTarget(location.href, true);
 }
 window.voxoraDesktop?.onTrayAction?.(handleDesktopTrayAction);

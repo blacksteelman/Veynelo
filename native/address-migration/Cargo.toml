@@ -1,0 +1,12 @@
+[package]
+name = "veynelo-address"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+description = "Scoped one-time migration for verified VEYNELO endpoints"
+publish = false
+
+[dependencies]
+serde_json = { version = "1.0", features = ["preserve_order","arbitrary_precision"] }
+tempfile = { version = "3.23", default-features = false }
+ureq = { version = "=3.6.1", default-features = false, features = ["native-tls-no-default"] }

@@ -1,3 +1,4 @@
+import {migrateEndpoint,serverAddress} from './next/address.js';
 // 13.0 part В1: a person who opens an invitation in a browser on a computer is offered the app.
 //  • «Открыть в приложении» hands the same server and room to the installed app (voxora://join?server=…&room=…);
 //  • «Скачать приложение» gives the installer this server holds for auto-update — it already knows this server;
@@ -11,7 +12,11 @@ const roomPattern = /^[\p{L}\p{N}_-]{1,48}$/u;
 
 // Parse, never navigate. Short links are resolved only on the current server.
 export function readRoomAddress(value, origin) {
-  const raw = value.trim();
+  const input=value.trim();
+  // Only the verified official destination accepts historical invitations.
+  const trusted=(migrateEndpoint(origin)||origin)==='https://veynelo.ru';
+  const raw=trusted?serverAddress(input):input;
+  if(trusted)origin='https://veynelo.ru';
   if (!raw || raw.length > 2048 || /[\s\\#\x00-\x1f]/.test(raw)) throw Error(invalid);
   const direct = roomPattern.test(raw);
   if (!direct && !/^(?:https?:\/\/|(?:voxora|veynelo):\/\/join\?|\/(?:room|i)\/)/i.test(raw)) throw Error(invalid);
@@ -97,6 +102,7 @@ export function bindRoomAddress({field, status, button, retry, rooms, onChange, 
 }
 // Pure, unit-tested.
 export function appLinks({origin = '', room = '', invite = '', latest = null} = {}) {
+  origin=migrateEndpoint(origin)||origin;
   if (!/^https:\/\/[^\s/]+$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return null;
   const invitation = room && /^[a-f0-9]{24}$/.test(invite) ? '&invite=' + invite : '';
   const open = `veynelo://join?server=${encodeURIComponent(origin)}${room ? '&room=' + encodeURIComponent(room) : ''}${invitation}`;
@@ -108,6 +114,7 @@ export function shouldOffer({desktopApp = false, platform = '', coarse = false, 
   return !desktopApp && !coarse && !dismissed && /win/i.test(platform);
 }
 export async function verifiedInstaller(origin, fetchImpl = fetch) {
+  if(migrateEndpoint(origin))return null;
   const options = {cache:'no-store', redirect:'error', signal:AbortSignal.timeout(5000)};
   const response = await fetchImpl('/updates/latest.json', options);
   if (!response.ok) return null;

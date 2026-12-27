@@ -1,3 +1,5 @@
+import {upgradeAtStartup} from './next/address.js';
+import {readSession} from './room-session.js';
 window.veyneloClient17 = true;
 const version = '17.0.41';
 const versioned = path => path + '?v=' + version;
@@ -70,4 +72,20 @@ if (window.veyneloNative?.chooseServer) {
   });
   observer.observe(document.body, {subtree: true, childList: true});
 }
-await import(versioned('/app.js'));
+// Resolve a saved official address before opening an SSE channel, starting
+// the update watch or requesting the microphone. A resumable call goes first.
+const outcome=await upgradeAtStartup({
+  page:location,desktop:window.voxoraDesktop,
+  busy:()=>Boolean(document.querySelector('.room-shell')||readSession())
+});
+if(outcome==='switching') {
+  const splash=document.querySelector('.vx-boot');
+  if(splash) {
+    const note=document.createElement('p');
+    note.textContent='Подключение к veynelo.ru…';
+    splash.append(note);
+  }
+} else {
+  if(outcome==='failed')document.documentElement.dataset.addressPending='true';
+  await import(versioned('/app.js'));
+}
