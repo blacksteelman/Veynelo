@@ -1,3 +1,4 @@
+import {preferenceOf,syncMotion} from './next/move.js';
 import {applyPalette} from './next/color.js';
 import {motionAllowed,stopEntranceMotion} from './motion.js';
 // Shared, allow-listed design schema. No arbitrary CSS, remote URLs or HTML.
@@ -48,7 +49,7 @@ export function normalizeDesign(value={}) {
   const atmosphere=LEGACY_ATMOSPHERE[value.atmosphere]||value.atmosphere;
   return {mode:choice(value.mode,['dark','light','system'],'dark'),surface:choice(value.surface,Object.keys(SCHEMES),'glass'),accent:hex(value.accent,'#ff9c62'),density:choice(value.density,['comfortable','balanced','dense'],'balanced'),
     atmosphere:choice(atmosphere,ATMOSPHERES.map(([id])=>id),'void'),intensity:number(value.intensity??40,0,100,40),
-    textSize:number(value.textSize??14,12,18,14),radius:number(value.radius??14,4,24,14),motion:value.motion!==false,followRoom:value.followRoom!==false};
+    textSize:number(value.textSize??14,12,18,14),radius:number(value.radius??14,4,24,14),motion:preferenceOf(value)!=='disabled',motionMode:preferenceOf(value),followRoom:value.followRoom!==false};
 }
 export function loadDesign(){
   try{
@@ -82,7 +83,7 @@ export function accentTextColor(value) {
 export function applyDesign(value,roomValue,active=false){
   const settings=normalizeDesign(value),room=normalizeRoomDesign(roomValue),root=document.documentElement;
   let accent=active&&settings.followRoom&&room.accent?room.accent:settings.accent;
-  root.dataset.density=settings.density;root.dataset.motion=settings.motion?'on':'off';root.dataset.design=settings.surface;
+  root.dataset.density=settings.density;syncMotion(root,settings.motionMode);root.dataset.design=settings.surface;
   root.dataset.atmosphere=settings.intensity===0?'void':settings.atmosphere;
   root.style.setProperty('--ambient-strength',String(settings.intensity/100));
   const light=settings.mode==='light'||settings.mode==='system'&&globalThis.matchMedia?.('(prefers-color-scheme: light)').matches;

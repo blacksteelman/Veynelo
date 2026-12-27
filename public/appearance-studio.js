@@ -1,3 +1,4 @@
+import {motionLabels,reveal} from './next/move.js';
 import {normalizeRoomDesign,normalizeDesign,applyDesign,saveDesign,DESIGN_PRESETS,ATMOSPHERES,bannerData,palettes} from './design.js';
 import {bindDropZone} from './ui-hints.js';
 import {roomTile,roomMarkLabel} from './brand.js';
@@ -63,7 +64,7 @@ export function openAppearanceStudio(ctx,focus=''){
     <section class="studio-section"><h4>Атмосфера</h4><div class="studio-options four">${ATMOSPHERES.map(([id,title,hint])=>`<button type="button" class="studio-option" data-ambient-pick="${id}" ${pressed(d().atmosphere===id)}><span class="ambient-sample" data-atmosphere="${id}" style="--ambient-strength:1"></span><b>${title}</b><small>${hint}</small></button>`).join('')}</div>
       <label class="studio-range"><span>Интенсивность</span><output data-design-value="intensity">${d().intensity}%</output><input aria-label="Интенсивность атмосферы" type="range" min="0" max="100" data-design="intensity" value="${d().intensity}" ${d().atmosphere==='void'?'disabled':''}></label></section>
     <section class="studio-section"><h4>Поведение</h4>
-      <label class="studio-toggle"><span><b>Анимации интерфейса</b><small>Системная настройка «уменьшить движение» учитывается всегда</small></span><input type="checkbox" data-design="motion" ${d().motion?'checked':''}><i></i></label>
+      <label class="studio-toggle vn-motion-choice"><span><b>Движение интерфейса</b><small>Системное ограничение движения имеет приоритет.</small></span><select data-design="motionMode">${Object.entries(motionLabels).map(([value,title])=>`<option value="${value}">${title}</option>`).join('')}</select></label>
       <label class="studio-toggle"><span><b>Выделять говорящего</b><small>Активный говорящий заметнее в списке</small></span><input id="focusToggle" type="checkbox" ${draft.focus?'checked':''}><i></i></label>
       <label class="studio-toggle"><span><b>Оформление комнаты</b><small>Принимать общий акцент и обложку, которые задал хозяин</small></span><input type="checkbox" data-design="followRoom" ${d().followRoom?'checked':''}><i></i></label>
       <div class="studio-inline"><span><b>Эффекты</b><small data-performance-status>${esc(PERFORMANCE_COPY[resolvedPerformanceMode(draft.performance)]||'')} сейчас</small></span><div class="studio-segmented small">${Object.entries(PERFORMANCE_COPY).map(([id,title])=>`<button type="button" data-performance-pick="${id}" ${pressed(draft.performance===id)}>${title}</button>`).join('')}</div></div></section>
@@ -112,7 +113,7 @@ export function openAppearanceStudio(ctx,focus=''){
     content.innerHTML=draft.tab==='room'?roomMarkup():draft.tab==='interface'?interfaceMarkup():profileMarkup();content.scrollTop=0;
     const details=content.querySelector('.studio-details');
     if(details)details.open=detailsOpen;
-    bindContent();syncControls();
+    bindContent();syncControls();reveal(content);
   };
   const syncControls=()=>{
     wrap.querySelectorAll('[data-frame-pick]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.framePick===draft.frame)));
@@ -199,7 +200,7 @@ export function openAppearanceStudio(ctx,focus=''){
     content.querySelector('.studio-accents')?.addEventListener('keydown',e=>{const step={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];if(!step)return;e.preventDefault();const i=(PROFILE_ACCENTS.indexOf(draft.accent)+step+PROFILE_ACCENTS.length)%PROFILE_ACCENTS.length;draft.accent=PROFILE_ACCENTS[i];profileChanged();content.querySelector(`[data-accent-pick="${draft.accent}"]`)?.focus();});
     qa('[data-design-mode]').forEach(el=>el.addEventListener('click',()=>setDesign({mode:el.dataset.designMode})));
     qa('[data-ambient-pick]').forEach(el=>el.addEventListener('click',()=>setDesign({atmosphere:el.dataset.ambientPick,intensity:el.dataset.ambientPick!=='void'&&d().intensity===0?40:d().intensity})));
-    qa('[data-design]').forEach(el=>el.addEventListener('input',()=>{const key=el.dataset.design;const patch={[key]:el.type==='checkbox'?el.checked:el.value};if(key==='intensity'&&Number(el.value)===0)patch.atmosphere='void';setDesign(patch);}));
+    qa('[data-design]').forEach(el=>el.addEventListener('input',()=>{const key=el.dataset.design;const patch={[key]:el.type==='checkbox'?el.checked:el.value};if(key==='motionMode')patch.motion=el.value!=='disabled';if(key==='intensity'&&Number(el.value)===0)patch.atmosphere='void';setDesign(patch);}));
     qa('[data-design-preset]').forEach(el=>el.addEventListener('click',()=>setDesign(DESIGN_PRESETS[el.dataset.designPreset])));
     qa('[data-performance-pick]').forEach(el=>el.addEventListener('click',()=>{draft.performance=el.dataset.performancePick;syncControls();previewTheme();}));
     q('#focusToggle')?.addEventListener('change',e=>{draft.focus=e.target.checked;previewTheme();});
@@ -221,6 +222,7 @@ export function openAppearanceStudio(ctx,focus=''){
     restore();document.removeEventListener('keydown',onKey);wrap.remove();if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});
   };
   const onKey=e=>{
+    if(e.defaultPrevented||[...document.querySelectorAll('.modal-bg')].at(-1)!==wrap)return;
     if(e.key==='Escape'){e.preventDefault();close();return;}
     if(e.key!=='Tab')return;
     const controls=[...wrap.querySelectorAll('button,input,select,textarea,summary,[tabindex]')].filter(el=>!el.disabled&&el.tabIndex>=0&&el.getClientRects().length);
@@ -259,12 +261,25 @@ export function openAppearanceStudio(ctx,focus=''){
           const result = await api('/api/room/options', {...auth(), mood:draft.roomMood, emblem:draft.roomEmblem,design:draft.roomDesign}, {signal});
           applyRoomMeta(result.room); roomUpdated = true;
         }
-        state.name=String(draft.name||'').trim().slice(0,28)||'Guest'; state.uiAccent=draft.accent; state.avatarFrame=draft.frame; state.avatarMotion=draft.motion; state.avatarData=draft.avatarData; state.performanceMode=draft.performance; state.focusSpeaker=draft.focus;
+        const changed=['name','avatarData','frame','motion','accent'].some(k=>draft[k]!==original[k]);
+        state.name=changed ? String(draft.name||'').trim().slice(0,28)||original.name||(state.phase==='room'?'Гость':'') : original.name; state.uiAccent=draft.accent; state.avatarFrame=draft.frame; state.avatarMotion=draft.motion; state.avatarData=draft.avatarData; state.performanceMode=draft.performance; state.focusSpeaker=draft.focus;
         state.design=normalizeDesign(draft.design);
-        applyAppearance(); await pushProfile({signal});await avatarStorage(state.avatarData||''); localStorage.setItem('voxora-name', state.name); saveAppearancePrefs(); saveDesign(state.design); applied = true;
-        if (state.phase === 'room') renderRoom(); else renderLobby();
-        document.removeEventListener('keydown', onKey); wrap.remove();
-        if (returnFocus?.isConnected) returnFocus.focus({preventScroll:true});
+        applyAppearance();
+        // The palette belongs to this device. It must still save when
+        // signalling is recovering, without reposting the name or avatar.
+        if (changed) {
+          await pushProfile({signal});
+          if(draft.avatarData!==original.avatarData)await avatarStorage(state.avatarData||'');
+          localStorage.setItem('voxora-name', state.name);
+        }
+        saveAppearancePrefs();saveDesign(state.design);applied=true;
+        if(changed||roomUpdated||draft.focus!==original.focus){
+          if (state.phase === 'room') renderRoom(); else renderLobby();
+        }
+        document.removeEventListener('keydown',onKey);
+        wrap.remove();
+        const dest=returnFocus?.isConnected?returnFocus:document.getElementById(returnFocus?.id);
+        dest?.focus({preventScroll:true});
         showToast(roomUpdated ? 'Профиль и общий стиль комнаты сохранены' : 'Профиль VEYNELO сохранён', 'good');
       } catch (error) {
         state.name=original.name; state.uiAccent=original.accent; state.avatarFrame=original.frame; state.avatarMotion=original.motion; state.avatarData=original.avatarData; state.performanceMode=original.performance; state.focusSpeaker=original.focus;

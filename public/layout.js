@@ -33,7 +33,7 @@ designSystem.rel = 'stylesheet';
 designSystem.href = versioned('/veynelo-ds.css');
 document.head.append(designSystem);
 
-for(const sheet of ['system','home','studio','room','field','people','chat','video']) {
+for(const sheet of ['system','home','studio','room','field','people','chat','video','movement','surfaces']) {
   const link=document.createElement('link');
   link.rel='stylesheet';
   link.href='/next/'+sheet+'.css';

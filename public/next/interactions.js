@@ -1,9 +1,7 @@
 // Browser adapters. Licences live in public/vendor/notices.
-import {curves} from './curves.js';
+import {move,easing,modeFor,milliseconds} from './move.js';
 
-const still=()=>document.hidden||document.documentElement.dataset.motion==='off'||
-  ['minimal','disabled'].includes(document.documentElement.dataset.motionMode)||
-  matchMedia('(prefers-reduced-motion: reduce)').matches;
+const still=()=>!milliseconds('layout');
 
 // SmoothUI · use-active-tab-indicator.ts. Offsets relative to a positioned
 // tablist work while its parent translates. Each underline remains attached
@@ -31,11 +29,10 @@ export function moveSelection(list,change,selector='[aria-pressed="true"]') {
   element.className='vn-running-line';
   element.setAttribute('aria-hidden','true');
   next.tab.append(element);
-  const animation=element.animate([{transform:`translateX(${x}px) scaleX(${w/next.width})`},{transform:'none'}],
-    {duration:190,easing:CSS.supports('animation-timing-function',curves.settle)?curves.settle:'ease-out'});
-  markers.set(list,{element,animation});
   const clear=()=>{element.remove();if(markers.get(list)?.element===element)markers.delete(list);};
-  animation.onfinish=animation.oncancel=clear;
+  const animation=move(element,'selection',[{transform:`translateX(${x}px) scaleX(${w/next.width})`},{transform:'none'}],
+    {kind:'panel',curve:easing.settle,done:clear});
+  if(animation)markers.set(list,{element,animation});
 }
 
 // SmoothUI · dock/index.tsx. Limit affected neighbours and keep hit areas fixed.
@@ -53,7 +50,7 @@ export function dockInfluence(dock) {
   }
   function project(){
     frame=0;
-    if(!dock.isConnected||still()||document.documentElement.dataset.fx==='eco')return clear();
+    if(!dock.isConnected||modeFor()!=='full')return clear();
     if(!boxes)boxes=[...dock.querySelectorAll('.round-control:enabled')].map(item=>{
       const rect=item.getBoundingClientRect();return {item,mid:rect.left+rect.width/2};
     });
@@ -64,7 +61,7 @@ export function dockInfluence(dock) {
     }
   }
   dock.addEventListener('pointermove',event=>{
-    if(event.pointerType!=='mouse'||event.buttons)return;
+    if(event.pointerType!=='mouse'||event.buttons||modeFor()!=='full')return;
     x=event.clientX;
     if(!frame)frame=requestAnimationFrame(project);
   },{passive:true});

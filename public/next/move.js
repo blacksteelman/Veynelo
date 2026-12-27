@@ -5,6 +5,7 @@ import {iconSpring} from './inks.js';
 
 const active = new Set();
 const jobs = new WeakMap();
+const modes=['full','balanced','minimal','disabled'];
 const reduce = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 const ease = value => globalThis.CSS?.supports?.('animation-timing-function',value) ? value : 'cubic-bezier(.2,.72,.2,1)';
 export const easing = Object.freeze({
@@ -14,7 +15,7 @@ export const easing = Object.freeze({
 export const times=Object.freeze({hover:100,press:80,menu:148,panel:194,dialog:218,leave:134,layout:210,icon:166});
 export function modeFor(root=globalThis.document?.documentElement) {
   if (!root || root.ownerDocument?.hidden || root.dataset.background==='1' ||
-      root.dataset.motion==='off' || root.dataset.motionMode==='disabled' || reduce?.matches) return 'disabled';
+      (root.dataset.motion==='off'&&root.dataset.motionEffective!=='minimal'&&root.dataset.motionMode!=='minimal') || root.dataset.motionMode==='disabled' || reduce?.matches) return 'disabled';
   if (root.dataset.fx==='eco' || root.dataset.motionMode==='minimal') return 'minimal';
   return root.dataset.motionMode==='full'?'full':'balanced';
 }
@@ -84,3 +85,49 @@ export function afterMove(before,nodes,key=node=>node) {
 }
 reduce?.addEventListener?.('change',cancelMoves);
 globalThis.document?.addEventListener('visibilitychange',()=>{if(document.hidden)cancelMoves();});
+
+export const motionLabels = Object.freeze({
+  full:'Полное', balanced:'Сбалансированное', minimal:'Минимальное', disabled:'Выключено'
+});
+export const motionHints = Object.freeze({
+  full:'Пружины, последовательное появление элементов и реакция пульта на курсор.',
+  balanced:'Короткие переходы между экранами и плавная индикация голоса.',
+  minimal:'Только короткое затухание при смене панелей. Индикаторы показывают текущий уровень.',
+  disabled:'Мгновенная смена состояний. Измерители громкости и прогресса продолжают работать.'
+});
+export function preferenceOf(value={}) {
+  const mode=value?.motionMode;
+  if(value?.motion===false)return 'disabled';
+  if(modes.includes(mode))return mode;
+  return 'balanced';
+}
+export function syncMotion(root,chosen) {
+  const mode=modes.includes(chosen)?chosen:'balanced';
+  const effective=reduce?.matches||mode==='disabled'?'disabled':root.dataset.fx==='eco'?'minimal':mode;
+  if(root.dataset.motionMode!==mode)root.dataset.motionMode=mode;
+  if(root.dataset.motionEffective!==effective){
+    root.dataset.motionEffective=effective;
+    // Existing theme painters rely on this boolean. Never briefly start them
+    // when accessibility or the low-overhead mode has disabled motion.
+    root.dataset.motion=['minimal','disabled'].includes(effective)?'off':'on';
+    for(const name of ['hover','press','menu','dialog','panel'])
+      root.style.setProperty('--vn-'+name+'-ms',milliseconds(name,effective)+'ms');
+    if(['minimal','disabled'].includes(effective))cancelMoves();
+  }
+  return effective;
+}
+export function reveal(node,kind='panel',side='bottom') {
+  const mode=modeFor();
+  const duration=milliseconds(kind,mode);
+  if (!node||!duration)return;
+  const distance=kind==='menu'?4:8;
+  const delta={top:'0 -'+distance+'px',bottom:'0 '+distance+'px',left:'-'+distance+'px 0',right:distance+'px 0'}[side];
+  const frames=mode==='minimal'?[{opacity:.65},{opacity:1}]:
+    [{opacity:.32,translate:delta,scale:kind==='dialog'?'.978':'.992'},{opacity:1,translate:'0px 0px',scale:'1'}];
+  return move(node,'reveal',frames,{mode,kind,duration,curve:kind==='dialog'?easing.settle:easing.out});
+}
+export const scrolling=()=>milliseconds('layout')?'smooth':'auto';
+reduce?.addEventListener?.('change',()=>{
+  const root=globalThis.document?.documentElement;
+  if(root?.dataset.motionMode)syncMotion(root,root.dataset.motionMode);
+});

@@ -1,3 +1,5 @@
+import {icon as symbol} from './next/icons.js';
+import {move,reveal,modeFor,beforeMove,afterMove,easing} from './next/move.js';
 import {paintSlider} from './next/controls.js';
 // Local-only search of the server-provided, bounded chat history.
 const literalPattern = value => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -126,16 +128,20 @@ export function createChatSearch({state, esc, icon, refreshMessages, openChat, m
 
 export function createToastCenter({document, setTimer=setTimeout, clearTimer=clearTimeout}) {
   const entries = new Map();
-  // Leaving toasts fade/slide out and collapse, so the rest of the stack glides instead of jumping.
-  // The entry is forgotten immediately (queue logic unchanged); only the element lingers ~220 ms.
-  const moving = () => {const root=document.documentElement,view=document.defaultView;return root.dataset.motion!=='off'&&!view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches&&!document.hidden;};
   const remove = key => {
-    const item=entries.get(key);if(!item)return;entries.delete(key);clearTimer(item.timer);
-    const el=item.element;if(!moving()||!el.animate){el.remove();return;}
-    el.classList.remove('visible');el.classList.add('is-leaving');el.setAttribute('aria-hidden','true');el.inert=true;
-    const h=el.offsetHeight;
-    el.animate([{opacity:1,transform:'none',height:h+'px',marginBottom:'0px'},{opacity:0,transform:'translateX(14px) scale(.98)',height:'0px',marginBottom:'-8px',paddingTop:'0px',paddingBottom:'0px'}],{duration:220,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'}).finished.then(()=>el.remove(),()=>el.remove());
-    setTimeout(()=>el.remove(),400); // a window that paints no frames never finishes animations
+    const item=entries.get(key);if(!item)return;
+    entries.delete(key);clearTimer(item.timer);
+    const el=item.element,mode=modeFor(document.documentElement);
+    if(!el.animate||!['balanced','full'].includes(mode)){el.remove();return;}
+    const rest=Array.from(entries.values(),entry=>entry.element);
+    const before=beforeMove(rest);
+    const rect=el.getBoundingClientRect();
+    el.setAttribute('aria-hidden','true');el.inert=true;
+    el.classList.add('is-leaving');
+    el.style.left=rect.left+'px';el.style.top=rect.top+'px';el.style.width=rect.width+'px';
+    move(el,'toast-out',[{opacity:1,translate:'0px'},{opacity:0,translate:'12px'}],
+      {kind:'leave',curve:easing.close,done:()=>el.remove()});
+    afterMove(before,rest);
   };
   function show(message, tone='neutral', options={}) {
     const text=String(message||'').slice(0,400), key=options.key || `${tone}:${text}`;
@@ -145,9 +151,12 @@ export function createToastCenter({document, setTimer=setTimeout, clearTimer=cle
     if(!item){
       while(entries.size>=3)remove(entries.keys().next().value);
       const element=document.createElement('div');element.className='voxora-toast visible';
-      element.innerHTML='<i aria-hidden="true"></i><span role="status" aria-live="polite"></span><button type="button" aria-label="Закрыть уведомление"><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M3,3l10,10M13,3L3,13></path></svg></button><b class="toast-timer" aria-hidden="true"></b>';
-      item={element,timer:null,paused:false};entries.set(key,item);host.append(element);
-      if(moving()&&element.animate)element.animate([{opacity:0,transform:'translateY(10px) scale(.98)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)'});
+      element.innerHTML=`<i aria-hidden="true"></i><span role="status" aria-live="polite"></span><button type="button" aria-label="Закрыть уведомление">${symbol('close')}</button><b class="toast-timer" aria-hidden="true"></b>`;
+      item={element,timer:null,paused:false};
+      const rest=Array.from(entries.values(),entry=>entry.element);
+      const before=beforeMove(rest);
+      entries.set(key,item);host.append(element);item.rest=rest;item.before=before;
+      reveal(element,'panel','right');
       element.querySelector('button').onclick=()=>remove(key);
       element.addEventListener('mouseenter',()=>{item.paused=true;clearTimer(item.timer);});
       element.addEventListener('mouseleave',()=>{item.paused=false;schedule();});
@@ -156,6 +165,9 @@ export function createToastCenter({document, setTimer=setTimeout, clearTimer=cle
     }
     clearTimer(item.timer);item.tone=tone;item.duration=Math.max(2000,Math.min(10000,Number(options.duration)|| (tone==='warn'?6000:3200)));item.element.dataset.tone=['good','warn','neutral'].includes(tone)?tone:'neutral';
     item.element.querySelector('span').textContent=text;
+    item.element.querySelector('i').innerHTML=symbol(tone==='warn'?'warning':tone==='good'?'check':'info');
+    if(item.before)afterMove(item.before,item.rest);
+    item.before=item.rest=null;
     function schedule(){
       clearTimer(item.timer);
       if(entries.get(key)!==item||item.paused||item.element.contains(document.activeElement))return;

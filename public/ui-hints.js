@@ -1,3 +1,4 @@
+import {anchorSurface} from './next/anchor.js';
 // Small interaction helpers: shortcut tooltips and file drop zones with clear feedback.
 
 // Keyboard shortcuts that already exist in the app (see the keydown handler in app.js).
@@ -18,22 +19,19 @@ export const SHORTCUTS = Object.freeze([
 export function installShortcutHints(doc = document) {
   if (doc.__shortcutHints) return; doc.__shortcutHints = true;
   const tip = doc.createElement('div'); tip.className = 'shortcut-tip'; tip.setAttribute('role', 'tooltip'); tip.id = 'shortcutTip'; tip.hidden = true; doc.body.append(tip);
-  let timer = 0, target = null, pending = null;
+  let timer = 0, target = null, pending = null, detach = null;
   const describe = el => {
     if(el.dataset.vnHint)return {label:el.dataset.vnHint,key:el.dataset.vnKey||''};
     for (const [selector, label, key] of SHORTCUTS) if (el.matches(selector)) return {label, key};
     return null;
   };
-  const hide = () => { clearTimeout(timer); timer = 0; pending = null; if (target) target.setAttribute('aria-describedby',(target.getAttribute('aria-describedby')||'').replace(/\s*\bshortcutTip\b/,'').trim()); target = null; tip.hidden = true; };
+  const hide = () => { detach?.();detach=null; clearTimeout(timer); timer = 0; pending = null; if (target) target.setAttribute('aria-describedby',(target.getAttribute('aria-describedby')||'').replace(/\s*\bshortcutTip\b/,'').trim()); target = null; tip.hidden = true; };
   const show = el => {
     const info = describe(el); if (!info || doc.hidden || !el.isConnected || !el.getClientRects().length) return;
     target = el; tip.innerHTML = `<span></span>${info.key ? '<kbd></kbd>' : ''}`;
     tip.querySelector('span').textContent = info.label; if (info.key) tip.querySelector('kbd').textContent = info.key;
     tip.hidden = false;
-    const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, view = doc.documentElement;
-    let top = r.top - h - 8; if (top < 8) top = r.bottom + 8;
-    const left = Math.max(8, Math.min(view.clientWidth - w - 8, r.left + r.width / 2 - w / 2));
-    tip.style.transform = `translate(${Math.round(left)}px,${Math.round(top)}px)`;
+    detach=anchorSurface(tip,el,{placement:'top',gap:8,detached:hide});
     el.setAttribute('aria-describedby', ((el.getAttribute('aria-describedby')||'')+' shortcutTip').trim());
     // A restored focus on the local avatar must not cover the next speaker.
     if (el.matches('.field-self')) timer = setTimeout(hide, 3200);
@@ -83,7 +81,7 @@ export function bindDropZone(zone, {accept = ['image/png', 'image/jpeg', 'image/
 export function installDialogKeys(doc = document) {
   const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
   const top = () => { const all = doc.querySelectorAll('.modal-bg'); return all[all.length - 1] || null; };
-  const items = m => [...m.querySelectorAll(FOCUSABLE)].filter(el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+  const items = m => [...m.querySelectorAll(FOCUSABLE)].filter(el => el.tabIndex>=0 && !el.closest('[inert],[hidden]') && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
   const CLOSERS = '#closeModal,#closeInvite,#closeAnduInfo,#closeShortcuts,#closeRoomEvents,[data-close],[data-whats-new-ok],.modal-close,button[aria-label="Закрыть"]';
   doc.addEventListener('keydown', e => {
     const m = top(); if (!m) return;
@@ -100,10 +98,32 @@ export function installDialogKeys(doc = document) {
     else if (e.shiftKey && at === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
   });
+  // Keep nested focus scopes separate. Restore only if the component has
+  // not already directed focus to another valid control on close.
+  const openers=new WeakMap();
+  let last=null;
+  doc.addEventListener('focusin',event=>{
+    const bg=event.target.closest?.('.modal-bg');
+    if(bg&&!openers.has(bg))openers.set(bg,event.relatedTarget||last);
+    if(event.target!==doc.body)last=event.target;
+  },true);
   new MutationObserver(records => {
-    for (const r of records) for (const n of r.addedNodes) {
-      if (!n.classList?.contains('modal-bg')) continue;
-      setTimeout(() => { if (n.isConnected && !n.contains(doc.activeElement)) { const list = items(n); (n.querySelector('[autofocus]') || list.find(el => !el.matches(CLOSERS)) || list[0])?.focus({preventScroll: true}); } }, 60);
+    for (const r of records) {
+      for (const n of r.removedNodes) {
+        if (!n.classList?.contains('modal-bg')||n.isConnected)continue;
+        const old=openers.get(n);
+        if (!old?.isConnected||old.disabled||old.closest?.('[inert]'))continue;
+        if (top()&&!top().contains(old))continue;
+        if (!doc.activeElement||doc.activeElement===doc.body)old.focus?.({preventScroll:true});
+      }
+      for (const n of r.addedNodes) {
+        if (!n.classList?.contains('modal-bg')||!n.isConnected)continue;
+        if(!openers.has(n))openers.set(n,doc.activeElement===doc.body?last:doc.activeElement);
+        if(n===top()&&!n.contains(doc.activeElement)){
+          const first=n.querySelector('[autofocus]')||items(n).find(el=>!el.matches(CLOSERS))||items(n)[0];
+          first?.focus({preventScroll:true});
+        }
+      }
     }
   }).observe(doc.body, {childList: true});
 }

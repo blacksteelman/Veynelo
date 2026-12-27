@@ -1,4 +1,6 @@
-import {beforeMove,afterMove} from './next/move.js';
+import {installContextMenus} from './next/menus.js';
+import {audioGlyph,switchGlyph} from './next/glyphs.js';
+import {beforeMove,afterMove,cancelMoves,reveal} from './next/move.js';
 import {stageFocus,activityScale,participantTile,arrangeSeats,resetSeats} from './next/people.js';
 import {updateVoiceRow} from './next/room.js';
 import {speechOf, readSpeech, nextPlayout, stalledSpeech, budgetSpeech, programSpeech} from './next/voice-link.js';
@@ -66,7 +68,6 @@ import {installAvatarStill} from './avatar-still.js';
 import {loadRoomDraft, saveRoomDraft} from './room-drafts.js';
 import {plainMessage} from './plain-error.js';
 import {micRecoveryPlan, longAway, offerMicrophone, withdrawMicrophoneOffer, showIosTipsOnce, createRoomWakeLock} from './mobile-call.js';
-import {installEntryMotion} from './entry-motion.js';
 import {installFirstSteps} from './first-steps.js';
 import {installClickGuard} from './click-guard.js';
 import {applyTextScale, restructureSettings, SETTINGS_GROUPS, EXTRA_RESET} from './settings-extra.js';
@@ -74,7 +75,7 @@ import {mountSettingsSectionPicker} from './settings-extra.js';
 applyTextScale();
 import {tuneVoiceSdp, createAutoLevel, effectiveVolume, createLinkWatch, linkLine, allowedPercent, LATENCY_MODES, CONNECTION_MODES, applyReceiverLatency} from './voice-tune.js';
 import {hasThemeCue,playThemeCue} from './theme-sounds.js';
-import {installRipple,installRoomEntrance,installRootState} from './ui-motion.js';
+import {installRipple,installRootState} from './ui-motion.js';
 import {markSvg,wordmarkSvg,brandLockup,roomTile,roomGlyph,roomTileStyle,roomTileInner,ROOM_MARKS,normalizeRoomMark} from './brand.js';
 import {attachCreatePreview} from './lobby-preview.js';
 import {createChatSearch,createToastCenter,highlightText,reconcileMessages,rememberMessages,chatScrollAnchor,restoreChatScroll,createParticipantInspector,bindDialog} from './conversation.js?v=17.0.41';
@@ -318,9 +319,9 @@ const microphoneSwitcher=createMicrophoneSwitcher({
 const toastCenter = createToastCenter({document});
 installExitMotion(document); // every .modal-bg closes with the same short fade
 installShortcutHints(document); // hover/focus hints with the key for dock and header actions
-installRipple(document); installRoomEntrance(document); installRootState(document); // press ripple on primary buttons, dock and cards
+installRipple(document); installRootState(document); // press ripple on primary buttons, dock and cards
 setTimeout(() => { if (state.phase !== 'room' && !document.querySelector('.modal-bg')) maybeShowWhatsNew({version: CLIENT_VERSION, icon}); }, 1400);
-installFramePace(); installAvatarStill({inCall: () => state.phase === 'room'}); setTimeout(()=>{if(state.noiseSuppression&&!document.hidden)warmNoise();},2500); setTimeout(() => installOpenInApp({mount:bar => { desktopOffer = bar; mountDesktopOffer(); }}).catch(() => {}), 2500); installTerminalWorld({tone: kind => playUiTone(kind)}); installOliveWorld({tone: kind => playUiTone(kind)}); installEntryMotion(); window.__voxoraClickGuard = {redelivered: 0}; installClickGuard({onRedeliver: () => { window.__voxoraClickGuard.redelivered++; }}); document.addEventListener('change', e => { if (e.target?.id !== 'autojoinToggle') return; localStorage.setItem('voxora-autojoin', e.target.checked ? '1' : '0'); showToast(e.target.checked ? 'При следующем запуске VEYNELO зайдёт в последнюю комнату' : 'Автовход выключен', 'good'); });
+installFramePace(); installAvatarStill({inCall: () => state.phase === 'room'}); setTimeout(()=>{if(state.noiseSuppression&&!document.hidden)warmNoise();},2500); setTimeout(() => installOpenInApp({mount:bar => { desktopOffer = bar; mountDesktopOffer(); }}).catch(() => {}), 2500); installTerminalWorld({tone: kind => playUiTone(kind)}); installOliveWorld({tone: kind => playUiTone(kind)}); window.__voxoraClickGuard = {redelivered: 0}; installClickGuard({onRedeliver: () => { window.__voxoraClickGuard.redelivered++; }}); document.addEventListener('change', e => { if (e.target?.id !== 'autojoinToggle') return; localStorage.setItem('voxora-autojoin', e.target.checked ? '1' : '0'); showToast(e.target.checked ? 'При следующем запуске VEYNELO зайдёт в последнюю комнату' : 'Автовход выключен', 'good'); });
 const firstSteps = installFirstSteps({recentRooms: () => recentRooms(), name: () => state.name, toast: (message, tone) => showToast(message, tone)}); installAppUpdateCard({icon, inRoom: updateBlocked, toast: (message, tone) => showToast(message, tone)});
 installDialogKeys(document);
 // Own window frame (desktop on Windows): the top strip drags the window, the window buttons take the theme's ink.
@@ -489,6 +490,10 @@ function presenceSocial(row) {
   return `${p.social.hand ? ' <span class="presence-social" title="Хочет сказать">✋</span>' : ''}${status?.icon ? ` <span class="presence-social" title="${esc(status.label)}">${status.icon}</span>` : ''}`;
 }
 const participantInspector=createParticipantInspector({state,esc,icon,avatarMarkup,activityMarkup:peer=>collaborationFeatures.activityMarkup(peer)+musicMarkup(peer.music,esc,true),setVolume,toggleMute:toggleRemoteMute,toggleSolo:toggleVoiceSolo,kick:openKickConfirm});
+installContextMenus({
+  state,profile:()=>openAppearance('avatar'),peer:participantInspector.open,
+  volume:setVolume,mute:toggleRemoteMute,solo:toggleVoiceSolo,copy:copyText,roomUrl,toast:showToast
+});
 // A single controller, shared by the two views. A mixer opens no new stream.
 function applyMasterLevel(direction,value) {
   const percent=Math.max(1,Math.min(100,Math.round(Number(value)||1)));
@@ -2782,7 +2787,7 @@ function refreshChatMessages(scrollToEnd = false) {
   reconcileMessages(list,state.chatMessages,chatMessageMarkup,bindChatActions);
   startRouletteSpins(list);
   const pinned = document.getElementById('chatPinnedBar');
-  if (pinned) { const html = pinnedBarMarkup(); if (pinned.innerHTML !== html) { pinned.innerHTML = html; pinned.querySelector('[data-chat-jump-message]')?.addEventListener('click', e => document.querySelector(`[data-chat-message="${CSS.escape(e.currentTarget.dataset.chatJumpMessage)}"]`)?.scrollIntoView({block:'center', behavior:'smooth'})); } }
+  if (pinned) { const html = pinnedBarMarkup(); if (pinned.innerHTML !== html) { pinned.innerHTML = html; pinned.querySelector('[data-chat-jump-message]')?.addEventListener('click', e => document.querySelector(`[data-chat-message="${CSS.escape(e.currentTarget.dataset.chatJumpMessage)}"]`)?.scrollIntoView({block:'center', behavior:motionAllowed()?'smooth':'auto'})); } }
   if(!state.chatMessages.length)list.innerHTML=`<div class="vox-chat-empty"><span>${icon('chat')}</span><b>Нет сообщений</b><p>Напиши первое сообщение в комнате.</p></div>`;
   const typing = document.getElementById('chatTyping'); if (typing) typing.textContent = chatTypingCopy();
   if (!chatSearch.query && (scrollToEnd || nearEnd)) { list.scrollTop = list.scrollHeight; state.chatNewBelow = 0; }
@@ -3091,8 +3096,8 @@ function renderRoom() {
       <footer class="control-dock">
         ${callSummary(state.ptt)}
         <div class="main-controls" role="toolbar" aria-label="Управление звонком">
-          <button id="mute" data-dock-group="voice" data-state="${state.muted ? 'off' : 'on'}" class="round-control ${state.muted ? 'danger' : ''} ${state.ptt ? 'ptt-active' : ''}" title="Микрофон" aria-label="${state.muted ? 'Включить микрофон' : 'Выключить микрофон'}" aria-pressed="${state.muted}">${icon(state.muted ? 'micOff' : 'mic')}<small>${state.ptt ? 'Зажми' : state.muted ? 'Выключен' : 'Микрофон'}</small></button>
-          <button id="deafen" data-dock-group="voice" data-state="${state.deafened ? 'off' : 'on'}" class="round-control ${state.deafened ? 'danger' : ''}" title="Звук" aria-label="${state.deafened ? 'Вернуть звук' : 'Не слышать участников'}" aria-pressed="${state.deafened}">${icon(state.deafened ? 'volumeOff' : 'headphones')}<small>${state.deafened ? 'Звук выкл.' : 'Наушники'}</small></button>
+          <button id="mute" data-dock-group="voice" data-state="${state.muted ? 'off' : 'on'}" class="round-control ${state.muted ? 'danger' : ''} ${state.ptt ? 'ptt-active' : ''}" title="Микрофон" aria-label="${state.muted ? 'Включить микрофон' : 'Выключить микрофон'}" aria-pressed="${state.muted}">${audioGlyph('mic',state.muted)}<small>${state.ptt ? 'Зажми' : state.muted ? 'Выключен' : 'Микрофон'}</small></button>
+          <button id="deafen" data-dock-group="voice" data-state="${state.deafened ? 'off' : 'on'}" class="round-control ${state.deafened ? 'danger' : ''}" title="Звук" aria-label="${state.deafened ? 'Вернуть звук' : 'Не слышать участников'}" aria-pressed="${state.deafened}">${audioGlyph('headphones',state.deafened)}<small>${state.deafened ? 'Звук выкл.' : 'Наушники'}</small></button>
           <button id="soundboard" data-dock-group="extra" class="round-control soundboard-control" title="Саундборд" aria-label="Открыть саундборд">${icon('music')}<small>Звуки</small></button>
           <button id="settings" data-dock-group="extra" class="round-control" title="Устройства, шумоподавление и проверка микрофона" aria-label="Настройки">${icon('settings')}<small>Настройки</small></button>
         </div>
@@ -3493,7 +3498,7 @@ function syncSoundButton(button) {
   const next = state.deafened ? 'off' : 'on';
   if (button.dataset.state !== next) {
     button.dataset.state = next;
-    button.querySelector('svg').outerHTML = icon(state.deafened ? 'volumeOff' : 'headphones');
+    switchGlyph(button,'headphones',state.deafened);
   }
   button.classList.toggle('danger', state.deafened);
   button.setAttribute('aria-pressed', String(state.deafened));
@@ -3536,7 +3541,7 @@ function refreshLocalControlUi() {
     const next = locked ? 'locked' : state.muted ? 'off' : 'on';
     if (mute.dataset.state !== next) {
       mute.dataset.state = next;
-      mute.querySelector('svg').outerHTML = icon(locked || state.muted ? 'micOff' : 'mic');
+      switchGlyph(mute,'mic',locked || state.muted);
     }
     mute.classList.toggle('is-locked', locked);
     mute.title = locked ? 'Хозяин комнаты ещё не дал тебе слово — подними руку' : state.ptt ? `Говорить по нажатию: удерживай ${pttKeyHint()} или эту кнопку` : 'Микрофон';
@@ -6307,12 +6312,11 @@ function reloadWhenFree() {
 }
 // 13.0: the room appears in one soft step after the lobby (the lobby has its own entrance), instead of a hard cut.
 function markScreenEnter() {
-  const main = app.querySelector(':scope > main'); if (!main || document.documentElement.dataset.motion === 'off') return;
-  main.classList.add('screen-enter'); setTimeout(() => main.classList.remove('screen-enter'), 420);
+  reveal(document.getElementById('roomCenterHeader'),'panel','top');
 }
 function setBackgroundVisualState(hidden = document.hidden) {
   state.backgroundVisualsPaused = Boolean(hidden);
-  if (hidden) voiceDisplay.stop();
+  if (hidden) {cancelMoves();voiceDisplay.stop();}
   else if(state.phase === 'room') { voiceMeters.resume();voiceDisplay.sync(); }
   document.documentElement.dataset.background = hidden ? '1' : '0';
 }
