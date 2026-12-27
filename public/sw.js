@@ -2,7 +2,7 @@
 // partial copy or a mixed deployment. Trust still comes from HTTPS and the
 // original native update channel, not from a checksum in a JavaScript file.
 /* generated-shell */
-const CACHE = 'voxora-v17.0.41-next.1-dbd11bc2bafcc45ab4d1';
+const CACHE = 'voxora-v17.0.41-next.1-0c3410d3e55793a0e1fd';
 const FILES_HASH = 'sha256-Dv3bEoL8cFs6AZKgc9G1xrauVN08YPTOXhs4MGECnaI=';
 const HASHES = [
   "sha256-jgaGcr5ya+AyeweMFLzp5iXxHykLHFwEp7Tr0/Vw8Vg=",
@@ -51,7 +51,7 @@ const HASHES = [
   "sha256-sUgpcvUByfHW3pHTetUPSBOSQmKYB/DncKrz+qJ89vE=",
   "sha256-BbkZLEfXuq5bS0bMBm4sTbmAwO3xmrg4//RGY3Z6jSg=",
   "sha256-yTbu1dJnKGOJblQMG6UDVG22hUYohA8p51gN5Hx2taE=",
-  "sha256-zzb6Esa3dtxZQ3DyZ9EVGGbNfWcuoXxvpSJrAHnhdDI=",
+  "sha256-6fGTzL5JFXBB1R0jvsfVo1lMfsCdyNo8itLmCViRIh0=",
   "sha256-qvdwNOV9P4kU/G1Fr4bBNdsrPtRPEd2hlxaUtXXKwBo=",
   "sha256-dXccPbpaoy3z2kxK1PDI1g2kShOl034Qga8JTCOpIpo=",
   "sha256-gfn5rXqWJjESvNPmLtDPeIFqH8qIHMmRInHuWKpKlXM=",
@@ -102,8 +102,8 @@ const HASHES = [
   "sha256-7OB8IQXeMYtVNiMPB3oG9Fu7uIFVgFSecUibPq1oCM4=",
   "sha256-0/yGKjWXBCueUCrSEDKecG0ZNNG1PjNIaNWU1FLNZyA=",
   "sha256-dfbzw7e0uRCqywTMFjwc/NVQQ7S0G4jvTV3DlGvVnio=",
-  "sha256-p1gf/UeAf6L3LY5OiGUsNe+miblPhFWzt23AXZMqgmc=",
-  "sha256-rMPZ8soMtwAjM/cC5rDivYpDBcXxj/XsitKlpEiJfGU=",
+  "sha256-uovD65f1PUVxkXpskw8v/1rqxtvFr4mI2rwfDqk8esI=",
+  "sha256-vXu1Nk7r/exWxwrKBFxomNcT0ykI7iPAZ5VZ+QQ1ghU=",
   "sha256-z6zDF7AR29yedOm6Q2sJyU7hGyaoW4HcCmOK4CGttdY=",
   "sha256-0R3wlqyBlLGSzed7B426MeyBNXGkSGWzfhCbnVvTE+0=",
   "sha256-yNzJDaEOpJJYCG6DqOsUZYVl2w0COvb9t9FGvJbeVZs=",

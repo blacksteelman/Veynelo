@@ -124,8 +124,8 @@ export function engrave(c,{width,height,geo,colors,eco,adjusting,angle,dots}) {
   c.restore();
 }
 
-// UI Layouts' quadratic join, tied to the true gain radius. Never measure DOM
-// in the audio loop. The only property changing during speech is opacity.
+// UI Layouts' quadratic join, tied to the true gain radius. Geometry is
+// computed only on layout changes. Never read SVG layout in the audio loop.
 export function connectBeam(svg,node,x,y,geo,muted,selfRadius=44){
   if(!svg)return;
   const dx=geo.cx-x,dy=geo.cy-y,r=Math.hypot(dx,dy);
@@ -135,18 +135,75 @@ export function connectBeam(svg,node,x,y,geo,muted,selfRadius=44){
     path=document.createElementNS(svgNS,'path');
     path.setAttribute('fill','none');
     path.setAttribute('pathLength','100');
-    svg.append(path);node.beam=path;
+    const trace=document.createElementNS(svgNS,'path');
+    trace.classList.add('vn-line-levels');
+    svg.append(path,trace);node.beam=path;node.trace=trace;
   }
   const edge=Math.min((node.radius||30)+6,r*.45),center=Math.min(selfRadius+5,r*.5);
   const key=[x,y,edge,center,geo.cx,geo.cy].map(n=>Math.round(n*10)).join(' ');
   if(node.track!==key){
     node.track=key;
     const padding=dx/r* Math.min(34,r*.21);
-    path.setAttribute('d',beamPath(x+dx*edge/r,y+dy*edge/r,geo.cx-dx*center/r,geo.cy-dy*center/r,padding));
+    const x0=x+dx*edge/r, y0=y+dy*edge/r, x1=geo.cx-dx*center/r,y1=geo.cy-dy*center/r;
+    path.setAttribute('d',beamPath(x0,y0,x1,y1,padding));
+    node.samples=levelContour(x0,y0,x1,y1,padding);
+    clearContour(node);
   }
   if(node.beamRgb!==node.rgb) {
     node.beamRgb=node.rgb;
     path.style.setProperty('--vn-line','rgb('+node.rgb+')');
+    node.trace.style.setProperty('--vn-line','rgb('+node.rgb+')');
   }
   path.classList.toggle('vn-silent',muted);
+  if(muted)clearContour(node);
+}
+
+// Short, local history of the smoothed received level. The newest value
+// is next to its speaker. No FFT, audio buffer, synthetic input or own clock.
+export function levelContour(x0,y0,x1,y1,bend) {
+  const dx=x1-x0,dy=y1-y0,len=Math.hypot(dx,dy);
+  if(!Number.isFinite(len)||len<54)return null;
+  const count=Math.min(16,Math.floor((len-14)/5));
+  const ticks=[];
+  for(let i=0;i<count;i++){
+    const t=(i+1)/(count+1),slope=dy-2*bend*(1-2*t);
+    const by=Math.hypot(dx,slope)||1;
+    const reach=Math.min(12,len*.096)*Math.min(1,3.6*t,3.6*(1-t));
+    ticks.push({x:x0+t*dx,y:y0+t*dy-2*t*(1-t)*bend,nx:-slope/by*reach,ny:dx/by*reach});
+  }
+  return {ticks,bins:new Uint8Array(count),last:-1};
+}
+
+export function recordContour(samples,level,time){
+  const stamp=Math.floor(time*16/1000);
+  const {bins,ticks,last}=samples;
+  const peak=Math.round(clamp(level)*16);
+  if(last===stamp){
+    bins[0]=Math.max(bins[0],peak);
+    return;
+  }
+  const delta=Math.max(1,Math.min(bins.length,stamp-last));
+  if(last<0||delta===bins.length)bins.fill(0);
+  else {bins.copyWithin(delta,0);bins.fill(0,0,delta);}
+  samples.last=stamp;
+  bins[0]=peak;
+  let path='';
+  for(let i=0;i<bins.length;i++){
+    if(!bins[i])continue;
+    const {x,y,nx,ny}=ticks[i],scale=bins[i]/16;
+    const ax=nx*scale,ay=ny*scale;
+    path+=`M${(x-ax).toFixed(1)} ${(y-ay).toFixed(1)}L${(x+ax).toFixed(1)} ${(y+ay).toFixed(1)}`;
+  }
+  return path;
+}
+
+export function clearContour(node){
+  if(node.samples?.last>=0){node.samples.last=-1;node.samples.bins.fill(0);}
+  if(node.drawn){node.trace.removeAttribute('d');node.drawn='';}
+}
+
+export function showContour(node,level,time){
+  if(!node.samples||!level){clearContour(node);return;}
+  const d=recordContour(node.samples,level,time);
+  if(d!=null&&d!==node.drawn){node.trace.setAttribute('d',d);node.drawn=d;}
 }

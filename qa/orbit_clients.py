@@ -87,10 +87,38 @@ def run(f,b,where):
     join(r,p.url,'Кирилл')
     for page in clients:
         until(page,"""async()=>(await __voxoraDebug.voiceStats()).filter(c=>c.state==='connected'&&c.sent>0&&c.received>10).length===2""",36000)
+    p.bring_to_front()
     p.wait_for_selector('.field-person:not(.is-self).is-talking',timeout=18000)
-    save(p,where,'orbit-voice',25)
+    until(p,"()=>[...document.querySelectorAll('.vn-line-levels')].some(e=>e.getAttribute('d')?.length>134)",15000)
+    save(p,where,'orbit-voice',0)
     results['envelopes']=p.evaluate(TRACK,5200)
     assert len(results['envelopes'])==3 and all(v['samples']>5 and v['visible']>0 for v in results['envelopes']),results
+    results['speechContours']=p.evaluate('''async()=>{
+      const roots=[...document.querySelectorAll('.vn-beams path:not(.vn-line-levels)')];
+      const seen=roots.map(()=>({dims:new Set(),paths:new Set(),bars:0}));
+      const start=performance.now();
+      const stats=async()=> (await __voxoraDebug.voiceStats()).map(m=>m.received);
+      const pre=await stats(),modes=new Set();
+      let reads=0;
+      do {
+        reads++;
+        const dataset=document.documentElement.dataset;
+        modes.add([dataset.motionMode,dataset.motionEffective,dataset.background,dataset.fx,document.hidden].join('/'));
+        for(const [i,path] of roots.entries()){
+          const r=seen[i],trace=path.nextElementSibling,d=trace.getAttribute('d');
+          r.dims.add(Number(getComputedStyle(path).opacity).toFixed(1));
+          if(!d)continue;
+          r.paths.add(d);
+          r.bars=Math.max(r.bars,d.split('M').length-1);
+        }
+        await new Promise(done=>setTimeout(done,33));
+      }while(performance.now()-start<6000);
+      const post=await stats();
+      return seen.map((r,i)=>({levels:r.dims.size,patterns:r.paths.size,longest:r.bars,
+        connected:roots[i].isConnected,received:post[i]-pre[i],reads,modes:[...modes]}));
+    }''')
+    print('Contour counts',results['speechContours'],flush=True)
+    assert len(results['speechContours'])==2 and all(r['connected'] and r['received']>50 and r['reads']>20 and r['levels']>1 and r['patterns']>2 and 1<r['longest']<=16 for r in results['speechContours'])
     results['background']=p.evaluate("""async()=>{
       const stats=async()=> (await __voxoraDebug.voiceStats()).reduce((total,m)=>total+m.received,0);
       const raw=await stats();
@@ -99,17 +127,18 @@ def run(f,b,where):
       const watch=new MutationObserver(records=>changes+=records.length);
       let changes=0;
       for(const el of document.querySelectorAll('.vn-orbit-level,.vn-orbit-halo,.vn-beams path,#vnDockMeter i'))
-        watch.observe(el,{attributes:true,attributeFilter:['style']});
+        watch.observe(el,{attributes:true,attributeFilter:['style','d']});
       await new Promise(r=>setTimeout(r,2200));
       const canvas=document.querySelector('.vn-dial-fx');
       const pixels=canvas.width*canvas.height;
       const diff=await stats()-raw;
+      const remaining=document.querySelectorAll('.vn-line-levels[d]').length;
       watch.disconnect();
       window.dispatchEvent(new PageTransitionEvent('pageshow'));
-      return {changes,hidden,pixels,diff};
+      return {changes,hidden,pixels,diff,remaining};
     }""")
     hidden=results['background']
-    assert hidden['hidden']=='1' and hidden['changes']==0 and hidden['pixels']==1 and hidden['diff']>0,hidden
+    assert hidden['hidden']=='1' and hidden['changes']==0 and hidden['pixels']==1 and hidden['remaining']==0 and hidden['diff']>0,hidden
     results['afterWake']=p.evaluate(TRACK,4400)
     assert all(v['samples']>5 and v['visible']>0 for v in results['afterWake']),results['afterWake']
     q.click('#mute')
@@ -117,6 +146,7 @@ def run(f,b,where):
     p.wait_for_timeout(300)
     assert p.locator(MARK+'.is-talking').count()==0
     results['mutedStopsTalking']=True
+    assert p.locator('.vn-line-levels[d]').count()<2
     q.click('#mute')
     p.wait_for_selector(MARK+' .field-audio-state.is-muted',state='detached')
     mark(p).press('Home')
@@ -169,7 +199,7 @@ def run(f,b,where):
     mark(p).press('Control+ArrowLeft')
     p.wait_for_timeout(310)
     results['reducedMotion']=p.evaluate("""()=>({animating:document.querySelector('.live-field').getAnimations({subtree:true}).filter(a=>a.playState==='running').length,
-                                                   canvas:!document.querySelector('.vn-dial-fx').hidden})""")
+                                                   contours:document.querySelectorAll('.vn-line-levels[d]').length,canvas:!document.querySelector('.vn-dial-fx').hidden})""")
     assert not any(results['reducedMotion'].values()),results['reducedMotion']
     p.emulate_media(reduced_motion='no-preference')
     for w,h in [(1440,900),(1280,720),(1024,660),(992,560),(390,740)]:
@@ -181,6 +211,9 @@ def run(f,b,where):
             c.join(p.url.split('/room/')[-1])
             extras.append(c)
         until(p,"()=>document.querySelectorAll('.field-person').length===12",24000)
+        p.wait_for_timeout(350)
+        results['crowdedContours']=p.locator('.vn-line-levels[d]').count()
+        assert not results['crowdedContours']
         for w,h in [(1440,900),(1366,768),(1024,660),(1920,1080),(2560,1440),(390,740),(320,620),
                     (1920,1080),(1024,660),(1920,1080),(3840,2160),(320,620),(1920,1080)]:
             results['layouts'].append(place(p,h,w))

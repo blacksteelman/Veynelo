@@ -1,5 +1,5 @@
 import {move} from './next/move.js';
-import {connectBeam,engrave,backingScale,fieldColors} from './next/field.js';
+import {connectBeam,showContour,clearContour,engrave,backingScale,fieldColors} from './next/field.js';
 import {volumeFromRadius,radiusFromVolume,fieldGeometry,orbitMetrics,distributeAngles,nearAngle,captionPlan,touches,ringMarkup} from './next/orbit.js';
 export {volumeFromRadius,radiusFromVolume,fieldGeometry};
 import {paintSlider} from './next/controls.js';
@@ -155,7 +155,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     for(const [id,node] of nodes)if(!wanted.has(id)){
       // Leaving: the person dims out where they sat; the field keeps no gap.
       if(ready&&motionAllowed()){node.el.inert=true;node.el.classList.add('is-leaving');node.el.setAttribute('aria-hidden','true');setTimeout(()=>node.el.remove(),165);}else node.el.remove();
-      node.beam?.remove();nodes.delete(id);emit.delete(id);onsets.forget(id);labelsDirty();if(popFor===id)closePop();
+      node.beam?.remove();node.trace?.remove();nodes.delete(id);emit.delete(id);onsets.forget(id);labelsDirty();if(popFor===id)closePop();
     }
     root.classList.toggle('is-packed',people.length>8);
     root.classList.toggle('is-crowded',people.length>4);
@@ -659,12 +659,14 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
         node.levelArc?.style.setProperty('--lv',amount);
         if(motion)node.halo?.style.setProperty('--lv',amount);
       }
-      // Talking: the rotating voice ring runs only while this person actually speaks (no idle GPU cost).
+      // The visible arc measures the voice envelope. It does not run at idle.
       const talking=level>.06&&heard>0;
       if(node.talking!==talking){node.talking=talking;node.el.classList.toggle('is-talking',talking);}
       if(node.beam){
         const alpha=talking?Math.round((.38+level*.62)*heard*16)/16:0;
         if(node.alpha!==alpha){node.alpha=alpha;node.beam.style.opacity=alpha?String(alpha):'';}
+        const contour=motion&&nodes.size<=6&&!adjusting&&!state.deafened&&node.link!=='reconnecting';
+        showContour(node,contour&&talking?level:0,now);
       }
       if(p.id!==state.selfId&&level*heard>loudest){loudest=level*heard;loudRgb=voiceOf(p);}
       if(!extended||level<.02||heard===0)continue;
@@ -705,7 +707,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
         ctx.fillStyle=g;ctx.beginPath();ctx.arc(a.x,a.y,reach,0,Math.PI*2);ctx.fill();
       }
       // Sound beams: light flows from each voice you hear to you, thicker and brighter when louder.
-      for(const a of auras){ if(a.self||a.level<.05)continue;
+      for(const a of auras){ if(nodes.size<=6||a.self||a.level<.05)continue;
         const dx=geo.cx-a.x,dy=geo.cy-a.y,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len;
         const hub=nodes.get(state.selfId)?.radius||44;
         const sx=a.x+ux*a.r0,sy=a.y+uy*a.r0,ex=geo.cx-ux*hub,ey=geo.cy-uy*hub,mx=(sx+ex)/2-uy*len*.12,my=(sy+ey)/2+ux*len*.12;
@@ -745,6 +747,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     if(!asleep())return restart();
     cancelAnimationFrame(frame);clearTimeout(idle);frame=idle=last=0;
     rings=[];sparks.length=flights.length=0;
+    for(const node of nodes.values())clearContour(node);
     for(const id of deferred)clearTimeout(id);
     deferred.clear();
     if(lit){canvas.hidden=true;canvas.width=1;canvas.height=1;lit=false;}

@@ -68,3 +68,42 @@ test('name placement observes portraits, theme bar, focus and hint without movin
     }
   }
 });
+
+import {levelContour,recordContour,showContour,clearContour} from '../public/next/field.js';
+
+test('the incoming envelope contains at most one second of measured values and no interpolated silence',()=>{
+  const s=levelContour(0,0,215,0,0);
+  assert.equal(s.bins.length,16);
+  assert.equal(recordContour(s,0,0),'');
+  assert.equal(recordContour(s,.5,31),undefined);
+  assert.equal(recordContour(s,.3,45),undefined);
+  assert.equal(s.bins[0],8);
+  const path=recordContour(s,.75,251);
+  assert.deepEqual([...s.bins.slice(0,5)],[12,0,0,0,8]);
+  assert.equal(path.split('M').length,3);
+  assert.equal(recordContour(s,0,1252),'');
+  assert.equal(levelContour(0,0,33,0,0),null);
+  assert.equal(levelContour(0,0,NaN,0,0),null);
+});
+
+test('repeated samples do not rewrite the same path and hidden contours retain no geometry or peak data',()=>{
+  let paints=0,commands='';
+  const node={samples:levelContour(50,31,125,290,28),trace:{
+    setAttribute(key,d){assert.equal(key,'d');commands=d;paints++;},
+    removeAttribute(){commands='';}
+  }};
+  showContour(node,.8,126);
+  showContour(node,.8,152);
+  assert.equal(paints,1);
+  assert.equal(commands.includes('NaN'),false);
+  showContour(node,.7,198);
+  assert.equal(paints,2);
+  showContour(node,0,199);
+  assert.equal(commands,'');
+  assert.equal(node.samples.bins.some(Boolean),false);
+  showContour(node,.5,200);
+  assert.equal(commands.split('M').length-1,1);
+  clearContour(node);
+  assert.equal(commands,'');
+  assert.equal(node.samples.last,-1);
+});

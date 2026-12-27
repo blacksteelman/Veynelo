@@ -266,7 +266,9 @@
       "count": 12,
       "shortest": 115.99996948242188,
       "hidden": 0,
-      "ellipsis": [],
+      "ellipsis": [
+        4
+      ],
       "issues": []
     },
     {
@@ -305,46 +307,71 @@
   "envelopes": [
     {
       "self": true,
-      "samples": 40,
-      "visible": 113,
+      "samples": 38,
+      "visible": 88,
       "peak": 0.825
     },
     {
       "self": false,
-      "samples": 32,
-      "visible": 101,
+      "samples": 43,
+      "visible": 107,
       "peak": 0.825
     },
     {
       "self": false,
-      "samples": 42,
-      "visible": 97,
+      "samples": 39,
+      "visible": 89,
       "peak": 0.825
+    }
+  ],
+  "speechContours": [
+    {
+      "levels": 7,
+      "patterns": 71,
+      "longest": 13,
+      "connected": true,
+      "received": 301,
+      "reads": 160,
+      "modes": [
+        "balanced/balanced/0/full/false"
+      ]
+    },
+    {
+      "levels": 7,
+      "patterns": 76,
+      "longest": 13,
+      "connected": true,
+      "received": 301,
+      "reads": 160,
+      "modes": [
+        "balanced/balanced/0/full/false"
+      ]
     }
   ],
   "background": {
     "changes": 0,
     "hidden": "1",
     "pixels": 1,
-    "diff": 220
+    "diff": 222,
+    "remaining": 0
   },
   "afterWake": [
     {
       "self": true,
-      "samples": 39,
-      "visible": 86,
+      "samples": 36,
+      "visible": 73,
       "peak": 0.825
     },
     {
       "self": false,
-      "samples": 37,
-      "visible": 99,
+      "samples": 35,
+      "visible": 74,
       "peak": 0.825
     },
     {
       "self": false,
-      "samples": 39,
-      "visible": 77,
+      "samples": 35,
+      "visible": 72,
       "peak": 0.825
     }
   ],
@@ -357,7 +384,9 @@
   },
   "reducedMotion": {
     "animating": 0,
+    "contours": 0,
     "canvas": false
   },
+  "crowdedContours": 0,
   "faults": []
 }
