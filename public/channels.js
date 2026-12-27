@@ -1,6 +1,6 @@
 import {createAuthors} from './next/authors.js';
 import {dockConversation} from './next/chat-pane.js';
-import {ordered, mergeHistory, prepareAttempt, findConfirmation, canVerify, fingerprint, uncertain, verificationFailed, offlineDraft, unconfirmed} from './next/delivery.js';
+import {ordered, mergeHistory, prepareAttempt, postHeaders, findConfirmation, canVerify, fingerprint, uncertain, verificationFailed, offlineDraft, unconfirmed} from './next/delivery.js';
 import {createTimeline} from './next/timeline.js';
 import {portrait} from './next/portrait.js';
 import {validAvatarSource} from './avatar-storage.js';
@@ -101,8 +101,9 @@ export function createChannels({getName, getLocalFace=()=>"", icon, toast = () =
   let blocked = new Set();   // device ids of people in my block list: their messages are not shown
   const base = () => pathOf(conv);
   const body = extra => JSON.stringify({memberKey: key, name: getName() || 'Гость', ...extra});
-  async function call(path, extra = {}, {signal = AbortSignal.timeout(15_000)} = {}) {
-    const res = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: body(extra), signal});
+  async function call(path, extra = {}, {signal = AbortSignal.timeout(15_000),attempt} = {}) {
+    const wire=body(extra);
+    const res = await fetch(path, {method:'POST', headers:postHeaders(path,wire,attempt), body:wire, signal});
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw Object.assign(new Error(data.error || 'Не получилось'), {status:res.status});
     if (/^\/api\/account\/(login|register|link|logout)$/.test(path)) refresh();
@@ -699,7 +700,7 @@ export function createChannels({getName, getLocalFace=()=>"", icon, toast = () =
         }
         if (!ack) {
           try {
-            const result = await call(target + (editId ? '/edit' : '/send'),payload,{signal:AbortSignal.timeout(15_000)});
+            const result = await call(target + (editId ? '/edit' : '/send'),payload,{signal:AbortSignal.timeout(15_000),attempt});
             if (!result.message?.id && result.ok !== true) throw unconfirmed();
             ack = result.message;
           } catch (error) {
@@ -778,7 +779,8 @@ export function createChannels({getName, getLocalFace=()=>"", icon, toast = () =
         history:()=>messages,
         snapshot:()=>getJson(target+'/messages',{signal:AbortSignal.timeout(6000)}),
         replyToId:topic,
-        send:(body,signal)=>call(target+'/send',body,{signal}),
+        send:(body,signal,attempt)=>call(target+'/send',body,{signal,attempt}),
+        reconcile:()=>refreshOpenHistory(),
         commit:ack=>arrive(ack,true)
       }));
     };

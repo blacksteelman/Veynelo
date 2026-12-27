@@ -7,7 +7,7 @@ import {stageFocus,activityScale,participantTile,arrangeSeats,resetSeats} from '
 import {updateVoiceRow} from './next/room.js';
 import {speechOf, readSpeech, nextPlayout, stalledSpeech, budgetSpeech, programSpeech} from './next/voice-link.js';
 import {samplePeer,selectedPair} from './next/rtc-stats.js';
-import {ordered, visibleMessage, prepareAttempt, findConfirmation, uncertain, unconfirmed, deliveryUnknown, offlineDraft} from './next/delivery.js';
+import {ordered, visibleMessage, prepareAttempt, postHeaders, findConfirmation, uncertain, unconfirmed, deliveryUnknown, offlineDraft} from './next/delivery.js';
 import {optionWriter} from './next/room-admin.js';
 import {inviteSheet} from './next/invite.js';
 import {linkOrigin,upgradeAtStartup} from './next/address.js';
@@ -1050,10 +1050,11 @@ function friendlyHttpError(status) {
   if (status >= 500) return 'На сервере что-то пошло не так — попробуй ещё раз';
   return `Не получилось (код ${status})`;
 }
-async function api(path, body, {signal} = {}) {
+async function api(path, body, {signal,attempt} = {}) {
   let res;
   try {
-    res = await fetch(path, {method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body), signal});
+    const wire = JSON.stringify(body);
+    res = await fetch(path, {method:'POST', headers:postHeaders(path,wire,attempt), body:wire, signal});
   } catch (error) {
     if (error?.name === 'AbortError') throw error;
     const offline = new Error(navigator.onLine ? 'Сервер не отвечает — проверь интернет или адрес сервера' : 'Нет интернета — VEYNELO переподключится сама, когда он появится');
@@ -2657,7 +2658,8 @@ function roomActionSender() {
     owner:m=>m.peerId===peer,
     history:()=>state.chatMessages,
     snapshot:async()=>state.signalingOnline?{messages:state.chatMessages,more:state.chatMessages.length>=150}:null,
-    send:(payload,signal)=>api('/api/chat/send',{...auth(),...payload},{signal}),
+    send:(payload,signal,attempt)=>api('/api/chat/send',{...auth(),...payload},{signal,attempt}),
+    reconcile:()=>{ if(state.signalingOnline)openEvents(); },
     commit:message=>receiveRoomMessage(normalizeChatMessage(message))
   });
 }
@@ -2862,7 +2864,7 @@ async function sendChatMessage(imageFile = null) {
         } else {
           const image = imageFile ? await prepareChatImage(imageFile) : undefined;
           if (!current()) return;
-          result = await api('/api/chat/send', {...credentials, text, files, image, replyToId}, {signal});
+          result = await api('/api/chat/send', {...credentials, text, files, image, replyToId}, {signal,attempt});
         }
         if (result.ok !== true && !result.message?.id) throw unconfirmed();
       } catch (error) {
@@ -2871,6 +2873,11 @@ async function sendChatMessage(imageFile = null) {
         if (!confirmation()) throw unconfirmed();
       }
       if (!current()) return;
+      if (result?.duplicate && !confirmation() && state.signalingOnline && state.selfId===owner) {
+        // .41 has no room-history GET. A fresh SSE subscription supplies a
+        // room-state snapshot without dropping the established RTP sessions.
+        openEvents();
+      }
       if (result?.message?.id) {
         const message = normalizeChatMessage(result.message);
         if (editing) {

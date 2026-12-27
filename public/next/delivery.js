@@ -36,6 +36,34 @@ export function fingerprint({text, replyToId, replyTo, files, image, messageId})
     replyToId || replyTo?.id || '', fileIds(files), Boolean(image)]);
 }
 
+// Optional protection in the local guarded host. The original 17.0.41
+// ignores the header, so history confirmation remains the first line of defence.
+// Only one attempt can reuse a receipt. Neither the body nor its UUID is logged,
+// put in localStorage or shared with another conversation or browser session.
+const receipts = new WeakMap();
+const sendRoute = /^\/api\/(?:chat|(?:channels|group|dm)\/[^/?#]+)\/send$/;
+export function operationId(source = globalThis.crypto) {
+  if (typeof source?.randomUUID === 'function') return source.randomUUID();
+  if (!source?.getRandomValues) return '';
+  const bytes = source.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  return Array.from(bytes, (value,i) => ([4,6,8,10].includes(i) ? '-' : '') + value.toString(16).padStart(2,'0')).join('');
+}
+export function postHeaders(path, wireBody, attempt) {
+  const headers = {'Content-Type':'application/json'};
+  if (!attempt || attempt.editId || !sendRoute.test(path) || typeof wireBody !== 'string') return headers;
+  let entry = receipts.get(attempt);
+  // Rotated credentials, an altered attachment or a name change also count as
+  // a different request to the server, even when the visible draft is unchanged.
+  if (!entry || entry.path !== path || entry.body !== wireBody) {
+    entry = {path,body:wireBody,operation:operationId()};
+    if (entry.operation) receipts.set(attempt, entry);
+  }
+  if (entry.operation) headers['X-Veynelo-Operation'] = entry.operation;
+  return headers;
+}
+
 export function prepareAttempt(payload, history) {
   const last = history.at(-1);
   const at = Number(last?.at) || 0;

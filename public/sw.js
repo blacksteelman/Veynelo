@@ -2,12 +2,12 @@
 // partial copy or a mixed deployment. Trust still comes from HTTPS and the
 // original native update channel, not from a checksum in a JavaScript file.
 /* generated-shell */
-const CACHE = 'voxora-v17.0.41-next.1-c324c0e034db7b4ae94e';
+const CACHE = 'voxora-v17.0.41-next.1-5dd9f885497c861a42b3';
 const FILES_HASH = 'sha256-exLlmCIPMmmSoDj/fkdA/zMioMCsimRc2DedYAgBOs0=';
 const HASHES = [
   "sha256-jgaGcr5ya+AyeweMFLzp5iXxHykLHFwEp7Tr0/Vw8Vg=",
   "sha256-sJ3lnqxbwMaA8w7oNq9gOmkrSOLAW//cLkAmENs/A0E=",
-  "sha256-EgpEmuu2bQWATXPEFaxcjyOJE8m7TWG/7mYwgGp8+ac=",
+  "sha256-qthkNHLoU1HKjH0baxvt1uek552Vq31JjR9vuwmmW3I=",
   "sha256-ISxX1npxpxBSIAd1R56kLqPw4fUALBTJAPwogvH/qnI=",
   "sha256-704W/oQHQTrGV3281xlKTF52m8UTOE3VCaPb2ri+WLI=",
   "sha256-QVEn/PX2cYZJkvfVByWdW5aYkI8zPOCrXXF7PKJghtA=",
@@ -19,7 +19,7 @@ const HASHES = [
   "sha256-G2DgfKHByN4m9/Y0WV6WSbqcyQ50T4VyZnF17D9TGao=",
   "sha256-eJx8TrWC+7+5kr42WOKC7i6kXwDCHpVO1abu13/kdtE=",
   "sha256-OulsML/svoKeogKpHhbU2LaQk2w03HBhRDJ6YND8dnY=",
-  "sha256-Rs60aOTsuX7soj18mcHg9geTzkP9NpShBKJjL9+ltLE=",
+  "sha256-2CX6trNj4pEQmhNwn192YGk/Sih7Z8FoX3v5AHeHJlw=",
   "sha256-o7yAkgYN8Ei2T883X9fL7wLx9gIhPXwB6AOXnEwDjMU=",
   "sha256-9IF/Zw+WMSQLrsumY0aEAAZW3Y7bY/WZZwUU4TuyDeA=",
   "sha256-9IF/Zw+WMSQLrsumY0aEAAZW3Y7bY/WZZwUU4TuyDeA=",
@@ -62,7 +62,7 @@ const HASHES = [
   "sha256-sZsz7LzG/DC2tAJ35cI2G+2NNsdKljzRCj1fbbyfLKQ=",
   "sha256-OT1+udxuP/6RiYjidX3Nv2GiWbJPx9BiACw0xam4OXc=",
   "sha256-/FoNYFtVizFRpLPXhnXrENNRHUCmVzR/t20X+sJ36lU=",
-  "sha256-kgN9bIaQzVTDiJCMlDdvZqos/2IYeYfYP9nf/na+goY=",
+  "sha256-6FGzKqkHIiDDFA5fYa4isHWphgNcKzuq4zwBlD2pTKY=",
   "sha256-dYlk1kz7YMQNQNIFzqn2vsBVGFDLqjxncwc/dDqyrW8=",
   "sha256-IyECsyf+Kf/IjbMsnl0Cy5x1TE7V3p0Ku/68W5arqmM=",
   "sha256-kXAunh/YLtmyeE4ICHNiPpguK3kD1OQjJKIoFPlr7/Y=",
@@ -75,7 +75,7 @@ const HASHES = [
   "sha256-+NNrVg1meArxOolbXl3Tc39KYDQAmAnsfR7waizfzq0=",
   "sha256-K4iulujt1joIrYuCju5KLs0ZS1NLffquc/JG7iudX2g=",
   "sha256-uNXUTlHHAAqSGdZcp+P3EZKJdnFJciFL/c7bQOTRN58=",
-  "sha256-2FM/o+dYCnpL745TXcPe1Rgbn02J/kDK/1S6yGoeAcs=",
+  "sha256-27oxBPYn3jlfDzBww+EGbRsADivWF2LGH38uuBpx3VI=",
   "sha256-kjFmOfW7U0viIn6u1BTZboffL2cpE2yFXdFRlUy/Tik=",
   "sha256-Yg8Pet1gyRXleeITcXiNOQ7nuC84udN70h3f2FM3BqI=",
   "sha256-haBVWQx3NGAA52n0ybOQf5edhSy937W/ycQhwX10fhk=",

@@ -4,7 +4,7 @@
 import {prepareAttempt,findConfirmation,canVerify,uncertain,unconfirmed,verificationFailed} from './delivery.js';
 import {anchorSurface} from './anchor.js';
 
-export function actionSender({current,history,owner,snapshot,send,commit,replyToId=''}) {
+export function actionSender({current,history,owner,snapshot,send,commit,reconcile,replyToId=''}) {
   let prior=null,busy=false;
   return async text=>{
     if(!current())throw Error('Переписка уже закрыта.');
@@ -29,7 +29,8 @@ export function actionSender({current,history,owner,snapshot,send,commit,replyTo
       }
       if(!ack){
         try{
-          const result=await send(payload,AbortSignal.timeout(15000));
+          const result=await send(payload,AbortSignal.timeout(15000),attempt);
+          if(result?.duplicate&&current()&&!confirmed(history()))reconcile?.();
           ack=result?.message;
           if(!ack?.id && result?.ok!==true)throw unconfirmed();
         }catch(error){

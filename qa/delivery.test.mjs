@@ -93,3 +93,31 @@ test('per-message account ID overrides device mapping after switching accounts',
   assert.equal(authors.mine(next,'desk'),true);
   assert.equal(authors.mine({peerId:'desk'},'desk'),true);
 });
+
+import {postHeaders,operationId} from '../public/next/delivery.js';
+const op=(where,body,attempt)=>postHeaders(where,body,attempt)['X-Veynelo-Operation'];
+const v4=/^[a-f\d]{8}-[a-f\d]{4}-4[a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i;
+test('only message submission carries a UUID, stable for the same attempt and exact bytes',()=>{
+  const record=prepareAttempt({text:'Сообщение'},[]);
+  const where='/api/channels/general/send';
+  const first=op(where,'one',record);
+  assert.match(first,v4);
+  assert.equal(op(where,'one',record),first);
+  assert.notEqual(op(where,'ONE',record),first);
+  assert.notEqual(op(where,'one',prepareAttempt({text:'Сообщение'},[])),first);
+  for(const path of ['/api/chat/send','/api/dm/user/send','/api/group/room/send']){
+    assert.match(op(path,'message',record),v4);
+    assert.notEqual(op(path,'message',record),first);
+  }
+  for(const path of ['/api/group/user/edit','/api/chat/delete','/api/chat/typing','/api/rooms/send','/api/dm/p/send/extra','https://other.invalid/api/chat/send']){
+    assert.equal(op(path,'message',record),undefined);
+  }
+  assert.equal(op(where,'message',undefined),undefined);
+  assert.equal(op(where,'message',prepareAttempt({messageId:'edited',text:'Сообщение'},[])),undefined);
+  assert.equal(JSON.stringify(record).includes('X-Veynelo-Operation'),false);
+});
+test('UUID uses Web Crypto with a compatibility path for HTTP and is optional without it',()=>{
+  assert.match(operationId({getRandomValues:b=>globalThis.crypto.getRandomValues(b)}),v4);
+  assert.equal(operationId({}),'');
+  assert.equal(operationId(null),'');
+});
