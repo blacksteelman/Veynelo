@@ -1,0 +1,84 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Controlled target</title>
+<style>
+* { box-sizing:border-box }
+html,body { margin:0; overflow:hidden; background:#101012; width:100%; height:100% }
+img { display:block; width:100vw; height:100vh; object-fit:cover }
+article { position:absolute; inset:0 0 auto; will-change:transform }
+canvas { position:fixed; top:0; left:0; width:100vw; height:5.555556vh }
+</style>
+<article><img src="first.png"><img src="second.png"><img src="first.png"></article>
+<canvas width="1280" height="40"></canvas>
+<script>
+// For an isolated, named QA tab only. The page contains two unmodified
+// local screenshots and a reference strip. Only WebRTC delivers it to the viewer.
+const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
+const article=document.querySelector('article');
+let active=false,started, cue, last=-1;
+const step=1.5;
+const stamps=[];
+function mark(n){
+  ctx.fillStyle='#111';ctx.fillRect(0,0,1280,40);
+  for(let i=0;i<8;i++){
+    ctx.fillStyle=n&(1<<i)?'#fff':'#000';
+    ctx.fillRect(i*36,0,36,40);
+  }
+  ctx.fillStyle='#fff';
+  ctx.font='600 17px sans-serif';
+  ctx.fillText('Звуковая метка · '+String(n).padStart(2,'0'),302,26);
+  ctx.font='13px sans-serif';
+  ctx.fillText('Передача экрана. Синхронизация звука и видео',540,24);
+  // High-contrast 1, 2 and 4 px strokes for observing scaling and quantisation.
+  for(const [i,step] of [1,2,4].entries()){
+    const x=880+i*132;
+    ctx.fillStyle='#000';ctx.fillRect(x,0,128,40);
+    ctx.fillStyle='#fff';for(let n=0;n<128;n+=2*step)ctx.fillRect(x+n,0,step,40);
+  }
+}
+mark(0);
+let scrolling=false;
+const clock=()=>performance.now()+performance.timeOrigin;
+window.startBoard=async count=>{
+  await Promise.all([...document.images].map(img=>img.decode()));
+  const audio=new AudioContext({latencyHint:'interactive'});
+  window.testAudio=audio;
+  await audio.resume();
+  // Short broadband timing clicks. No music or recorded personal audio.
+  const duration=Math.round(.088*audio.sampleRate);
+  const signal=audio.createBuffer(1,duration,audio.sampleRate);
+  let s=131;
+  const data=signal.getChannelData(0);
+  for(let i=0;i<duration;i++){
+    s=(s*48271)%2147483647;
+    data[i]=(s/2147483647-.5)*.31*Math.min(1,i/40,(duration-i)/200);
+  }
+  started=audio.currentTime;
+  for(let i=1;i<=count;i++){
+    const click=audio.createBufferSource();
+    click.buffer=signal;
+    click.connect(audio.destination);
+    click.start(started+i*step);
+  }
+  cue=clock();
+  active=true;
+  const frame=()=>{
+    if(!active)return;
+    const t=audio.currentTime-started;
+    const index=Math.min(count,Math.floor(t/step));
+    if(index!==last){
+      if(index>0)stamps.push({index,video:clock(),tone:clock()-(t-index*step)*1000});
+      last=index;mark(index);
+    }
+    if(scrolling)article.style.transform='translate3d(0,'+(-((clock()-scrolling)*.171%1440)/7.2)+'vh,0)';
+    requestAnimationFrame(frame);
+  };
+  frame();return {cue,sampleRate:audio.sampleRate,latencyMs:audio.baseLatency*1000};
+};
+window.moveBoard=enabled=>{
+  if(enabled&&!scrolling)scrolling=clock();
+  else if(!enabled){scrolling=false;article.style.transform='none';}
+};
+window.cues=()=>stamps;
+window.stopBoard=async()=>{active=false;await testAudio.close();};
+</script>

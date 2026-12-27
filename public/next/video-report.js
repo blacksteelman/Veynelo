@@ -162,7 +162,7 @@ export function createVideoMonitor({state,stream,profile,paused,onBudget,onCpu})
           if (result) {
             const s=result.stats;
             const budget=link.videoBudget ||= createBudget();
-            const ceiling=videoCeilings(profile(),budget,link.screenPrefer==='low');
+            const ceiling=videoCeilings(profile(),budget,link.screenPrefer==='low',link.screenSender.track?.getSettings?.());
             if (updateBudget(budget,s,ceiling)) pending.push(link);
             s.adapted=budget.reason;
             s.economy=link.screenPrefer==='low';
