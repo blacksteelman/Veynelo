@@ -1,0 +1,140 @@
+{
+  "test": "Loopback HTTP + SSE, one IPv4, no media or WebRTC",
+  "requestedClients": 24,
+  "joinIntervalMs": 1000,
+  "readConcurrency": 6,
+  "direct": {
+    "serverVersion": "17.0.41",
+    "heartbeatMs": 20000,
+    "before": {
+      "server": {
+        "rssMiB": 5.67,
+        "cpuSeconds": 0.0,
+        "fileDescriptors": 11
+      },
+      "supervisor": {
+        "rssMiB": 2.64,
+        "cpuSeconds": 0.01,
+        "fileDescriptors": 12
+      }
+    },
+    "livePeers": 24,
+    "liveRooms": 4,
+    "openStreams": 48,
+    "rampSeconds": 23.29,
+    "channelDeliveries": 48,
+    "roomDeliveries": 24,
+    "roomStreamsWithHeartbeat": 24,
+    "channelAckAndAllSseMs": [
+      38.49,
+      10.36
+    ],
+    "roomAckAndAllSseMs": [
+      3.36,
+      5.91,
+      8.09,
+      3.09
+    ],
+    "connected": {
+      "server": {
+        "rssMiB": 7.51,
+        "cpuSeconds": 0.07,
+        "fileDescriptors": 60
+      },
+      "supervisor": {
+        "rssMiB": 2.64,
+        "cpuSeconds": 0.01,
+        "fileDescriptors": 12
+      }
+    },
+    "durationSeconds": 43.48,
+    "httpMs": {
+      "samples": 174,
+      "p50": 2.08,
+      "p95": 12.04,
+      "max": 34.0
+    },
+    "joinMs": {
+      "samples": 24,
+      "p50": 3.45,
+      "p95": 9.64,
+      "max": 10.3
+    },
+    "historyMs": {
+      "samples": 96,
+      "p50": 2.13,
+      "p95": 15.66,
+      "max": 22.38
+    },
+    "non200": 0,
+    "peersAfterLeave": 0,
+    "cleanShutdown": true
+  },
+  "guarded": {
+    "serverVersion": "17.0.41",
+    "heartbeatMs": 20000,
+    "before": {
+      "server": {
+        "rssMiB": 5.6,
+        "cpuSeconds": 0.0,
+        "fileDescriptors": 11
+      },
+      "supervisor": {
+        "rssMiB": 2.67,
+        "cpuSeconds": 0.0,
+        "fileDescriptors": 14
+      }
+    },
+    "livePeers": 24,
+    "liveRooms": 4,
+    "openStreams": 48,
+    "rampSeconds": 23.51,
+    "channelDeliveries": 48,
+    "roomDeliveries": 24,
+    "roomStreamsWithHeartbeat": 24,
+    "channelAckAndAllSseMs": [
+      13.13,
+      15.77
+    ],
+    "roomAckAndAllSseMs": [
+      8.73,
+      4.61,
+      2.76,
+      8.78
+    ],
+    "connected": {
+      "server": {
+        "rssMiB": 7.47,
+        "cpuSeconds": 0.08,
+        "fileDescriptors": 60
+      },
+      "supervisor": {
+        "rssMiB": 4.73,
+        "cpuSeconds": 0.06,
+        "fileDescriptors": 110
+      }
+    },
+    "durationSeconds": 43.71,
+    "httpMs": {
+      "samples": 174,
+      "p50": 4.42,
+      "p95": 30.56,
+      "max": 43.87
+    },
+    "joinMs": {
+      "samples": 24,
+      "p50": 6.25,
+      "p95": 15.24,
+      "max": 29.39
+    },
+    "historyMs": {
+      "samples": 96,
+      "p50": 4.98,
+      "p95": 35.64,
+      "max": 43.87
+    },
+    "non200": 0,
+    "peersAfterLeave": 0,
+    "cleanShutdown": true
+  }
+}

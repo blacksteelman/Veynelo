@@ -1,0 +1,167 @@
+{
+  "browser": "156.0.8078.79",
+  "serverVersion": "17.0.41",
+  "fixture": "Guarded HTTP/SSE, loopback TURN/TCP, Chromium virtual devices, flite 48 kHz",
+  "joinToTwoWayMs": 13365,
+  "before": [
+    {
+      "voiceEnabled": true,
+      "rate": 48000,
+      "noiseSuppression": true,
+      "agc": true,
+      "aec": true,
+      "sendCodec": "audio/opus",
+      "recvCodec": "audio/opus",
+      "fec": true,
+      "route": "relay",
+      "sendCeiling": 80000,
+      "target": 20,
+      "packetsSent": 268,
+      "packetsReceived": 271,
+      "packetsLost": 0,
+      "energy": 0.17567242,
+      "concealed": 0,
+      "silentConcealed": 0,
+      "samples": 254880,
+      "concealmentEvents": 0,
+      "seconds": 5.31,
+      "inserted": 0,
+      "removed": 4034,
+      "intervalSec": 6.45,
+      "sentKbps": 52.0,
+      "receivedKbps": 52.9,
+      "jitterMs": 8.0,
+      "rttMs": 4.0,
+      "jitterBufferMs": 136.58,
+      "jitterBufferTargetMs": 75.39
+    },
+    {
+      "voiceEnabled": true,
+      "rate": 48000,
+      "noiseSuppression": true,
+      "agc": true,
+      "aec": true,
+      "sendCodec": "audio/opus",
+      "recvCodec": "audio/opus",
+      "fec": true,
+      "route": "relay",
+      "sendCeiling": 80000,
+      "target": 20,
+      "packetsSent": 274,
+      "packetsReceived": 269,
+      "packetsLost": 0,
+      "energy": 0.08855116,
+      "concealed": 0,
+      "silentConcealed": 0,
+      "samples": 257760,
+      "concealmentEvents": 0,
+      "seconds": 5.37,
+      "inserted": 0,
+      "removed": 861,
+      "intervalSec": 6.53,
+      "sentKbps": 53.0,
+      "receivedKbps": 51.6,
+      "jitterMs": 10.0,
+      "rttMs": 9.0,
+      "jitterBufferMs": 120.15,
+      "jitterBufferTargetMs": 91.11
+    }
+  ],
+  "crashToReadyMs": 407,
+  "crashToTwoSessionsMs": 5364,
+  "signaling": [
+    [
+      [
+        "/api/resume",
+        401
+      ],
+      [
+        "/api/join",
+        200
+      ]
+    ],
+    [
+      [
+        "/api/resume",
+        401
+      ],
+      [
+        "/api/join",
+        200
+      ]
+    ]
+  ],
+  "transport": [
+    "rebuild",
+    "rebuild"
+  ],
+  "after": [
+    {
+      "voiceEnabled": true,
+      "rate": 48000,
+      "noiseSuppression": true,
+      "agc": true,
+      "aec": true,
+      "sendCodec": "audio/opus",
+      "recvCodec": "audio/opus",
+      "fec": true,
+      "route": "relay",
+      "sendCeiling": 80000,
+      "target": 20,
+      "packetsSent": 283,
+      "packetsReceived": 284,
+      "packetsLost": 0,
+      "energy": 0.22490815,
+      "concealed": 0,
+      "silentConcealed": 0,
+      "samples": 272640,
+      "concealmentEvents": 0,
+      "seconds": 5.68,
+      "inserted": 0,
+      "removed": 0,
+      "intervalSec": 6.7,
+      "sentKbps": 53.7,
+      "receivedKbps": 58.0,
+      "jitterMs": 8.0,
+      "rttMs": 2.0,
+      "jitterBufferMs": 94.4,
+      "jitterBufferTargetMs": 65.85
+    },
+    {
+      "voiceEnabled": true,
+      "rate": 48000,
+      "noiseSuppression": true,
+      "agc": true,
+      "aec": true,
+      "sendCodec": "audio/opus",
+      "recvCodec": "audio/opus",
+      "fec": true,
+      "route": "relay",
+      "sendCeiling": 80000,
+      "target": 20,
+      "packetsSent": 282,
+      "packetsReceived": 281,
+      "packetsLost": 0,
+      "energy": 0.06471404,
+      "concealed": 0,
+      "silentConcealed": 0,
+      "samples": 262560,
+      "concealmentEvents": 0,
+      "seconds": 5.47,
+      "inserted": 0,
+      "removed": 5522,
+      "intervalSec": 6.67,
+      "sentKbps": 58.3,
+      "receivedKbps": 53.3,
+      "jitterMs": 7.0,
+      "rttMs": 6.0,
+      "jitterBufferMs": 186.25,
+      "jitterBufferTargetMs": 83.86
+    }
+  ],
+  "pageErrors": [
+    0,
+    0
+  ],
+  "cleanShutdown": true
+}
