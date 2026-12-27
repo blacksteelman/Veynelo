@@ -1,3 +1,4 @@
+import {ordered, visibleMessage, prepareAttempt, findConfirmation, uncertain, unconfirmed, deliveryUnknown, offlineDraft} from './next/delivery.js';
 import {linkOrigin,serverAddress} from './next/address.js';
 import {mountCallHealth, callReport, previewReport, recordCallEvent} from '/call-health.js?v=17.0.41';
 import {mountSupportReport} from '/support-report.js';
@@ -24,7 +25,7 @@ import {prepareChatImage,chatImageMarkup,openImageViewer} from './chat-media.js'
 import {createWatchTogether} from './watch-together.js';
 import {linkifyHtml,formatChatHtml,plainChatText,youtubeCardMarkup} from './chat-links.js';
 import {richChatHtml,bindCodeCopy} from './chat-rich.js';
-import {createAttachTray,filesMarkup,bindGallery,previewSlot,fillPreviews} from './chat-files.js?v=17.0.41';
+import {safeUrl,createAttachTray,filesMarkup,bindGallery,previewSlot,fillPreviews} from './chat-files.js?v=17.0.41';
 import {installAppUpdateCard, mountUpdateSettingsPanel} from './app-update.js';
 import {createChannels} from './channels.js?v=17.0.41';
 import {createFriends} from './friends.js';
@@ -2409,6 +2410,60 @@ function setAnduMobilePanel(panel = '') {
   if (restoreChannelsFocus) channelsToggle?.focus({preventScroll: true});
 }
 
+function restoreRoomHistory(chat, recovering = false) {
+  if (!Array.isArray(chat)) return;
+  const last = state.chatMessages.at(-1);
+  const before = new Set(state.chatMessages.map(message => message.id));
+  const page = ordered(chat.map(normalizeChatMessage),150);
+  state.chatMessages = page;
+  if (!recovering) return;
+  const fresh = page.filter(m => m.peerId !== state.selfId && !before.has(m.id) && (!last || m.at >= last.at));
+  if (fresh.length) {
+    if (!state.chatOpen || document.hidden) {
+      if (!state.chatUnread) state.chatFirstUnreadId = fresh[0].id;
+      state.chatUnread += fresh.length;
+    } else state.chatNewBelow += fresh.length;
+    refreshChatBadge();
+  }
+  refreshChatMessages();
+}
+function receiveRoomMessage(message) {
+  if (!message.id || (!message.text && !message.image && !message.files?.length) || state.chatMessages.some(item => item.id === message.id)) return;
+  const chatList = document.getElementById('voxChatList');
+  const readingHistory = Boolean(state.chatOpen && chatList && chatList.scrollHeight-chatList.scrollTop-chatList.clientHeight >= 90);
+  if (message.at >= (state.chatMessages.at(-1)?.at || 0)) {
+    state.chatMessages.push(message);
+    if (state.chatMessages.length > 150) state.chatMessages.shift();
+  } else state.chatMessages = ordered([...state.chatMessages,message],150);
+  if (readingHistory && message.peerId !== state.selfId) state.chatNewBelow += 1;
+  const mentioned = mentionedIds(message.text, state.participants.values());
+  for (const id of mentioned) liveField.highlight(id);
+  const mentionsMe = message.peerId !== state.selfId && mentioned.includes(state.selfId);
+  if (mentionsMe) { playUiTone('mention'); eventLine.announce({kind:'mention', title:`${message.name} зовёт тебя`, detail:message.text.replace(/\s+/g,' ').slice(0,60)}); }
+  if (message.peerId !== state.selfId) {
+    const shouldUnread = !state.chatOpen || document.hidden;
+    if (shouldUnread) {
+      if (!state.chatUnread) state.chatFirstUnreadId = message.id;
+      state.chatUnread += 1;
+      if (!mentionsMe) playUiTone('message');
+    }
+    notifyDesktopMessage(message);
+  }
+  refreshChatBadge(); refreshChatMessages(false);
+}
+function editRoomMessage(message) {
+  const index = state.chatMessages.findIndex(item => item.id === message.id);
+  if (index < 0 || !visibleMessage(message) || message.editedAt < state.chatMessages[index].editedAt) return;
+  state.chatMessages[index] = message;
+  if (state.chatReplyTo?.id === message.id) state.chatReplyTo = {id:message.id,name:message.name,text:message.text.slice(0,180)};
+  refreshChatMessages(false); refreshChatComposerContext(false);
+}
+function deleteRoomMessage(messageId) {
+  if (!state.chatMessages.some(m => m.id === messageId)) return;
+  state.chatMessages = state.chatMessages.filter(item => item.id !== messageId);
+  if (state.chatReplyTo?.id === messageId || state.chatEditingId === messageId) cancelChatComposerContext({restoreDraft:state.chatEditingId === messageId});
+  refreshChatMessages(false);
+}
 function normalizeChatMessage(value) {
   const source = value && typeof value === 'object' ? value : {};
   const replySource = source.replyTo && typeof source.replyTo === 'object' ? source.replyTo : null;
@@ -2418,7 +2473,7 @@ function normalizeChatMessage(value) {
     at:Number(source.at || Date.now()), editedAt:Math.max(0,Number(source.editedAt || 0)),
     image:source.image?.id ? {id:String(source.image.id), w:Number(source.image.w)||1, h:Number(source.image.h)||1} : null,
     // 12.0: uploaded files (any type) and the «переслано от» mark.
-    files:(Array.isArray(source.files) ? source.files : []).slice(0,10).filter(f => f && /^[0-9a-f-]{36}$/.test(String(f.id)) && /^\/api\/files\//.test(String(f.url))).map(f => ({id:String(f.id), name:String(f.name || 'файл').slice(0,120), size:Number(f.size)||0, type:String(f.type || ''), w:Number(f.w)||0, h:Number(f.h)||0, url:String(f.url)})),
+    files:(Array.isArray(source.files) ? source.files : []).slice(0,10).filter(f => f && /^[0-9a-f-]{36}$/.test(String(f.id)) && safeUrl(f)).map(f => ({id:String(f.id), name:String(f.name || 'файл').slice(0,120), size:Number(f.size)||0, type:String(f.type || ''), w:Number(f.w)||0, h:Number(f.h)||0, url:String(f.url)})),
     forwardFrom:String(source.forwardFrom || '').slice(0,28),
     replyTo:replySource ? {id:String(replySource.id || ''),name:String(replySource.name || 'Участник').slice(0,28),text:String(replySource.text || '').slice(0,180)} : null,
     reactions:normalizeReactions(source.reactions)
@@ -2438,7 +2493,22 @@ function roomChatInline(escaped) {
   return formatChatHtml(linkifyHtml(highlightMentions(marked, state.participants.values(), state.selfId, esc)));
 }
 let roomTray = null;
-function chatMessageMarkup(message) {
+const roomMarkup = new WeakMap();
+function chatMessageMarkup(message,index) {
+  const prev = index > 0 ? state.chatMessages[index - 1] : null;
+  const author = participant(message.peerId);
+  const stamp = JSON.stringify([prev?.id,state.chatUnreadFrom === message.id,state.selfId,state.roomOwnerId,
+    state.chatReactPicker === message.id,chatSearch.query,channelsUi.isSaved(message.id),state.chatPinnedId === message.id,
+    author?.profile?.accent,state.uiAccent,author?.member && friendsUi.isBlockedMember(author.member),
+    message.text.includes('@') ? Array.from(state.participants.values(),p => [p.id,p.name]) : null,
+    spunRoulettes.has(message.id)]);
+  const cached = roomMarkup.get(message);
+  if (cached && cached.stamp === stamp) return cached.html;
+  const html = renderChatMessage(message,prev);
+  roomMarkup.set(message,{html,stamp});
+  return html;
+}
+function renderChatMessage(message,prev) {
   // A person from my block list: the message is folded away (one quiet line, no text).
   { const author = participant(message.peerId); if (author?.member && friendsUi.isBlockedMember(author.member)) return `<article class="vox-chat-message is-hidden-author" data-chat-message="${esc(message.id)}"><small>Сообщение скрыто: автор в твоём чёрном списке</small></article>`; }
   const own = message.peerId === state.selfId;
@@ -2451,9 +2521,8 @@ function chatMessageMarkup(message) {
   const jumbo = jumboEmoji(message.text), poll = parsePoll(message.text), roulette = !poll && parseRoulette(message.text);
   const divider = state.chatUnreadFrom === message.id ? '<div class="chat-unread-divider" role="separator"><span>Новые сообщения</span></div>' : '';
   // Several messages in a row from one person within five minutes read as one group (no repeated avatar and name).
-  const index = state.chatMessages.indexOf(message), prev = index > 0 ? state.chatMessages[index - 1] : null;
   const cont = Boolean(prev && !divider && !message.replyTo?.id && prev.peerId === message.peerId && message.at - prev.at < 300000);
-  return `<article class="vox-chat-message ${own?'own':''} ${cont?'is-cont':''} ${mentionsMe?'mentions-me':''} ${jumbo?'is-jumbo':''}" data-chat-message="${esc(message.id)}" style="--who:rgb(var(--voice-${who}))">${divider}<div class="vox-chat-avatar">${cont?`<time class="vox-chat-cont-time">${esc(chatTime(message.at))}</time>`:esc(initials(message.name))}</div><div class="vox-chat-bubble"><header><b>${highlightText(message.name,chatSearch.query,esc)}${own?' · ты':''}</b><time>${esc(chatTime(message.at))}</time>${message.editedAt?'<em>изменено</em>':''}<span class="vox-chat-actions"><button type="button" data-chat-reply="${esc(message.id)}" aria-label="Ответить на сообщение">${icon('reply')}</button><button type="button" data-chat-react-open="${esc(message.id)}" aria-label="Реакция на сообщение" aria-expanded="${state.chatReactPicker===message.id}">${icon('smile')}</button><button type="button" data-chat-copy="${esc(message.id)}" aria-label="Копировать сообщение">${icon('copy')}</button><button type="button" data-chat-forward="${esc(message.id)}" aria-label="Переслать сообщение" title="Переслать в канал или в личку">${icon('forward')}</button><button type="button" data-chat-save="${esc(message.id)}" aria-label="${channelsUi.isSaved(message.id)?'Убрать из сохранённого':'Сохранить себе'}" aria-pressed="${channelsUi.isSaved(message.id)}" title="${channelsUi.isSaved(message.id)?'Убрать из сохранённого':'Сохранить себе'}">${icon('bookmark')}</button>${state.selfId===state.roomOwnerId?`<button type="button" data-chat-pin="${esc(message.id)}" aria-label="${state.chatPinnedId===message.id?'Открепить':'Закрепить'} сообщение" title="${state.chatPinnedId===message.id?'Открепить':'Закрепить'}">${icon('pin')}</button>`:''}${own?`<button type="button" data-chat-edit="${esc(message.id)}" aria-label="Редактировать сообщение">${icon('edit')}</button>`:''}${canDelete?`<button type="button" data-chat-delete="${esc(message.id)}" aria-label="Удалить сообщение">${icon('trash')}</button>`:''}</span></header>${reply}${message.forwardFrom?`<div class="chat-forwarded">${icon('forward')}<span>Переслано от <b>${esc(message.forwardFrom)}</b></span></div>`:''}${roulette?rouletteMarkup(message,roulette,esc,!spunRoulettes.has(message.id)&&Date.now()-message.at<9000):poll?pollMarkup(message,poll,state.selfId,esc):message.text?`<div class="chat-rich">${richChatHtml(message.text,roomChatInline)}</div>${youtubeCardMarkup(message.text,esc)}${previewSlot(message.text)}`:''}${chatImageMarkup(message,esc)}${filesMarkup(message.files,icon)}${reactionsMarkup(poll?{...message,reactions:(message.reactions||[]).filter(x=>!POLL_KEYS.includes(x.emoji))}:message,state.selfId,esc)}${state.chatReactPicker===message.id?reactionPickerMarkup(message.id,esc):''}</div></article>`;
+  return `<article class="vox-chat-message ${own?'own':''} ${cont?'is-cont':''} ${mentionsMe?'mentions-me':''} ${jumbo?'is-jumbo':''}" data-chat-message="${esc(message.id)}" style="--who:rgb(var(--voice-${who}))">${divider}<div class="vox-chat-avatar">${cont?`<time class="vox-chat-cont-time">${esc(chatTime(message.at))}</time>`:portrait(message.name)}</div><div class="vox-chat-bubble"><header><b>${highlightText(message.name,chatSearch.query,esc)}${own?' · ты':''}</b><time>${esc(chatTime(message.at))}</time>${message.editedAt?'<em>изменено</em>':''}<span class="vox-chat-actions"><button type="button" data-chat-reply="${esc(message.id)}" aria-label="Ответить на сообщение">${icon('reply')}</button><button type="button" data-chat-react-open="${esc(message.id)}" aria-label="Реакция на сообщение" aria-expanded="${state.chatReactPicker===message.id}">${icon('smile')}</button><button type="button" data-chat-copy="${esc(message.id)}" aria-label="Копировать сообщение">${icon('copy')}</button><button type="button" data-chat-forward="${esc(message.id)}" aria-label="Переслать сообщение" title="Переслать в канал или в личку">${icon('forward')}</button><button type="button" data-chat-save="${esc(message.id)}" aria-label="${channelsUi.isSaved(message.id)?'Убрать из сохранённого':'Сохранить себе'}" aria-pressed="${channelsUi.isSaved(message.id)}" title="${channelsUi.isSaved(message.id)?'Убрать из сохранённого':'Сохранить себе'}">${icon('bookmark')}</button>${state.selfId===state.roomOwnerId?`<button type="button" data-chat-pin="${esc(message.id)}" aria-label="${state.chatPinnedId===message.id?'Открепить':'Закрепить'} сообщение" title="${state.chatPinnedId===message.id?'Открепить':'Закрепить'}">${icon('pin')}</button>`:''}${own?`<button type="button" data-chat-edit="${esc(message.id)}" aria-label="Редактировать сообщение">${icon('edit')}</button>`:''}${canDelete?`<button type="button" data-chat-delete="${esc(message.id)}" aria-label="Удалить сообщение">${icon('trash')}</button>`:''}</span></header>${reply}${message.forwardFrom?`<div class="chat-forwarded">${icon('forward')}<span>Переслано от <b>${esc(message.forwardFrom)}</b></span></div>`:''}${roulette?rouletteMarkup(message,roulette,esc,!spunRoulettes.has(message.id)&&Date.now()-message.at<9000):poll?pollMarkup(message,poll,state.selfId,esc):message.text?`<div class="chat-rich">${richChatHtml(message.text,roomChatInline)}</div>${youtubeCardMarkup(message.text,esc)}${previewSlot(message.text)}`:''}${chatImageMarkup(message,esc)}${filesMarkup(message.files,icon)}${reactionsMarkup(poll?{...message,reactions:(message.reactions||[]).filter(x=>!POLL_KEYS.includes(x.emoji))}:message,state.selfId,esc)}${state.chatReactPicker===message.id?reactionPickerMarkup(message.id,esc):''}</div></article>`;
 }
 function chatTypingCopy() {
   const active = [...state.chatTypers.values()].filter(item => Date.now() - item.at < 5000).map(item => item.name);
@@ -2482,7 +2551,7 @@ function chatPanelMarkup() {
     <header><div><span>${icon('chat')}</span><div><b id="roomChatHeading" tabindex="-1">Чат комнаты</b><small title="${esc(state.roomTitle || state.roomId)}">${esc(state.roomTitle || state.roomId)}</small></div></div><div class="chat-header-actions"><button id="chatSearchToggle" type="button" aria-label="Найти сообщение" title="Поиск · Ctrl+F" aria-expanded="${chatSearch.opened}">${icon('search')}</button><button id="closeChatPanel" type="button" aria-label="Вернуться к звонку" title="Вернуться к звонку"><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d="M13 8H3m5-5L3 8l5 5"></path></svg><span>К звонку</span></button></div></header>
     ${chatSearch.markup()}
     <div id="chatPinnedBar"></div>
-    <div id="voxChatList" class="vox-chat-list" aria-live="polite">${state.chatMessages.length?state.chatMessages.map(chatMessageMarkup).join(''):`<div class="vox-chat-empty"><span>${icon('chat')}</span><b>Нет сообщений</b><p>Напиши первое сообщение в комнате.</p></div>`}</div>
+    <div id="voxChatList" class="vox-chat-list" aria-live="polite">${!state.chatOpen?'':state.chatMessages.length?state.chatMessages.map(chatMessageMarkup).join(''):`<div class="vox-chat-empty"><span>${icon('chat')}</span><b>Нет сообщений</b><p>Напиши первое сообщение в комнате.</p></div>`}</div>
     <button id="chatJumpLatest" class="vox-chat-jump" type="button" ${state.chatNewBelow?'':'hidden'}>${esc(chatNewBelowLabel())} <span><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M8,3v10M4,9l4,4l4,-4></path></svg></span></button><div id="chatTyping" class="vox-chat-typing">${esc(chatTypingCopy())}</div>
     <div id="chatAttachments" class="room-attachments" hidden></div><form id="chatForm" class="vox-chat-composer has-tools"><div id="chatComposeContext" class="vox-chat-compose-context" ${state.chatReplyTo||state.chatEditingId?'':'hidden'}>${chatComposerContextMarkup()}</div><textarea id="chatComposer" maxlength="1000" rows="1" placeholder="${state.chatEditingId?'Измени сообщение':'Написать в чат…'}" aria-label="Сообщение в чат" aria-describedby="chatSendStatus">${esc(state.chatDraft)}</textarea><button type="button" class="chat-emoji-button" data-chat-attach aria-label="Прикрепить файлы" title="Файлы и картинки — можно несколько, можно перетащить или вставить (Ctrl+V)">${icon('image')}</button><input type="file" multiple data-chat-file hidden><button type="button" class="chat-emoji-button" data-chat-roulette aria-label="Рулетка" title="Рулетка — случайный выбор для всех">${icon('dice')}</button><button type="button" class="chat-emoji-button" data-chat-poll aria-label="Создать опрос" title="Опрос">${icon('poll')}</button><button type="button" class="chat-emoji-button" data-chat-emoji aria-label="Эмодзи" title="Эмодзи">${icon('smile')}</button><button type="submit" aria-label="${state.chatEditingId?'Сохранить изменения':'Отправить сообщение'}" aria-disabled="${Boolean(state.chatSending)}">${state.chatEditingId?icon('edit'):icon('send')}</button><div id="chatSendStatus" class="chat-send-status" role="status"></div><small><span id="chatCounter">${state.chatDraft.length}</span>/1000 · Enter отправляет, Shift+Enter — новая строка</small></form></aside>`;
 }
@@ -2601,7 +2670,10 @@ function refreshChatComposerContext(focus = true) {
     const counter = document.getElementById('chatCounter'); if (counter) counter.textContent = String(state.chatDraft.length);
   }
   if (submit) { submit.innerHTML = state.chatEditingId ? icon('edit') : icon('send'); submit.setAttribute('aria-label',state.chatEditingId?'Сохранить изменения':'Отправить сообщение'); }
-  if (focus) setTimeout(() => { input?.focus(); if(state.chatEditingId) input?.setSelectionRange(input.value.length,input.value.length); },20);
+  if (focus && input?.isConnected) {
+    input.focus({preventScroll:true});
+    if (state.chatEditingId) input.setSelectionRange(input.value.length,input.value.length);
+  }
 }
 function startChatReply(messageId) {
   const message = state.chatMessages.find(item => item.id === String(messageId || ''));
@@ -2632,7 +2704,7 @@ function bindChatActions(root = document) {
   const roomPlace = () => ({kind: 'room', id: state.roomId, title: 'Чат комнаты «' + (state.roomTitle || state.roomId) + '»'});
   root.querySelectorAll?.('[data-chat-forward]').forEach(button => button.addEventListener('click', () => { const m = state.chatMessages.find(x => x.id === button.dataset.chatForward); if (m) channelsUi.forwardDialog(m, roomPlace()); }));
   root.querySelectorAll?.('[data-chat-save]').forEach(button => button.addEventListener('click', () => { const m = state.chatMessages.find(x => x.id === button.dataset.chatSave); if (m) { channelsUi.toggleSaved(m, roomPlace()); const on = channelsUi.isSaved(m.id); button.setAttribute('aria-pressed', String(on)); button.title = on ? 'Убрать из сохранённого' : 'Сохранить себе'; } }));
-  { const listBox = root.getElementById?.('voxChatList') || (root.matches?.('#voxChatList') ? root : null); if (listBox) fillPreviews(listBox, channelsUi.memberKey()).catch(() => {}); }
+  { const listBox = root.getElementById?.('voxChatList') || (root.matches?.('#voxChatList,[data-chat-message]') ? root : null); if (listBox) fillPreviews(listBox, channelsUi.memberKey()).catch(() => {}); }
   root.querySelectorAll?.('.chat-spoiler').forEach(el => { const show = () => el.classList.add('is-open'); el.addEventListener('click', show); el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(); } }); });
   root.querySelectorAll?.('[data-chat-watch]').forEach(button => button.addEventListener('click', () => watchTogether.play(button.dataset.chatWatch)));
   root.querySelectorAll?.('[data-chat-pin]').forEach(button => button.addEventListener('click', () => pinChatMessage(state.chatPinnedId === button.dataset.chatPin ? '' : button.dataset.chatPin)));
@@ -2656,7 +2728,16 @@ function bindChatActions(root = document) {
 async function toggleChatReaction(messageId, emoji) {
   if (!messageId || !emoji) return;
   state.chatReactPicker = '';
-  try { await api('/api/chat/react', {...auth(), messageId, emoji}); }
+  const self = state.selfId;
+  const original = state.chatMessages.find(item => item.id === messageId);
+  try {
+    const response = await api('/api/chat/react', {...auth(), messageId, emoji}, {signal:AbortSignal.timeout(12_000)});
+    const index = state.chatMessages.indexOf(original);
+    if (self === state.selfId && index >= 0 && response.message?.id === messageId) {
+      state.chatMessages[index] = {...original,reactions:normalizeReactions(response.message.reactions)};
+    }
+    if (self === state.selfId) refreshChatMessages();
+  }
   catch (error) { showToast(error.message || 'Реакция не дошла', 'warn'); refreshChatMessages(false); }
 }
 function refreshChatJump() {
@@ -2665,11 +2746,13 @@ function refreshChatJump() {
   button.innerHTML = `${esc(chatNewBelowLabel())} <span><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M8,3v10M4,9l4,4l4,-4></path></svg></span>`;
 }
 function refreshChatMessages(scrollToEnd = false) {
+  if (!state.chatOpen) return;
   const list = document.getElementById('voxChatList');
   if (!list) return;
   const nearEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 90;
   const previousTop = list.scrollTop;
-  const anchor=[...list.children].find(element=>element.getBoundingClientRect().bottom>list.getBoundingClientRect().top);
+  const listTop=list.getBoundingClientRect().top;
+  const anchor=nearEnd?null:[...list.children].find(element=>element.getBoundingClientRect().bottom>listTop);
   const anchorId=anchor?.dataset.chatMessage, anchorTop=anchor?.getBoundingClientRect().top;
   reconcileMessages(list,state.chatMessages,chatMessageMarkup,bindChatActions);
   startRouletteSpins(list);
@@ -2689,7 +2772,10 @@ function announceChatTyping(active) {
   if (!state.selfId || !state.signalingOnline) return;
   api('/api/chat/typing', {...auth(),active:Boolean(active)}).catch(() => {});
 }
-let chatSendFeedback = null;
+let chatSendFeedback = null, lastRoomAttempt = null;
+function resetRoomRetry() {
+  chatSendFeedback = lastRoomAttempt = null;
+}
 function setChatSendFeedback(message) {
   chatSendFeedback = message ? {peerId:state.selfId, message} : null;
   refreshChatSendingUi();
@@ -2707,7 +2793,16 @@ function refreshChatSendingUi() {
     const failed = chatSendFeedback?.peerId === state.selfId ? chatSendFeedback.message : '';
     const message = sending ? 'Отправляем…' : failed;
     status.classList.toggle('is-error', Boolean(failed) && !sending);
-    if (status.textContent !== message) status.textContent = message;
+    status.replaceChildren();
+    if (message) status.append(document.createTextNode(message));
+    if (failed && !sending) {
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'vn-room-retry';
+      retry.textContent = lastRoomAttempt?.attempt?.uncertain ? 'Проверить и повторить' : 'Повторить';
+      retry.addEventListener('click', () => sendChatMessage(lastRoomAttempt?.imageFile));
+      status.append(retry);
+    }
   }
 }
 
@@ -2737,6 +2832,15 @@ async function sendChatMessage(imageFile = null) {
   }
   const credentials = auth();
   const roomId = state.roomId;
+  const previous = lastRoomAttempt;
+  const retry = previous && previous.roomId === roomId && previous.draft === draft && previous.replyToId === replyToId &&
+    previous.editing === editing && previous.files.join() === files.join() && previous.imageFile === imageFile;
+  if (retry) text = previous.text;
+  const payload = editing ? {messageId:editing,text} : {text,files,replyToId,image:Boolean(imageFile)};
+  const attempt = retry ? previous.attempt : prepareAttempt(payload, state.chatMessages);
+  lastRoomAttempt = {roomId, draft, editing, replyToId, files, text, imageFile, attempt, peerId:retry ? previous.peerId : state.selfId};
+  const owner = lastRoomAttempt.peerId;
+  const confirmation = () => findConfirmation(attempt,state.chatMessages,m => m.peerId === owner);
   const sending = {};
   const current = () => state.phase === 'room' && state.chatSending === sending;
   state.chatSending = sending;
@@ -2744,20 +2848,40 @@ async function sendChatMessage(imageFile = null) {
   if (!editing) saveRoomDraft(roomId, draft);
   refreshChatSendingUi();
   try {
-    let result;
-    const signal = AbortSignal.timeout(imageFile ? 30_000 : 15_000);
-    if (editing) {
-      result = await api('/api/chat/edit', {...credentials, messageId: editing, text}, {signal});
-    } else {
-      const image = imageFile ? await prepareChatImage(imageFile) : undefined;
+    if (!navigator.onLine) return setChatSendFeedback(offlineDraft);
+    let result = attempt.uncertain && confirmation() ? {ok:true} : null;
+    if (!result && attempt.uncertain && !state.signalingOnline) {
+      return setChatSendFeedback('Ждём восстановления истории. Текст остался в поле.');
+    }
+    if (!result && attempt.uncertain && attempt.tail && !state.chatMessages.some(m => m.id === attempt.tail)) {
+      return setChatSendFeedback('Это сообщение уже за пределами истории комнаты. Проверь переписку перед новой отправкой.');
+    }
+    if (!result) {
+      const signal = AbortSignal.timeout(imageFile ? 30_000 : 15_000);
+      const original = editing && state.chatMessages.find(m => m.id === editing);
+      try {
+        if (editing) {
+          result = await api('/api/chat/edit', {...credentials, messageId:editing,text}, {signal});
+        } else {
+          const image = imageFile ? await prepareChatImage(imageFile) : undefined;
+          if (!current()) return;
+          result = await api('/api/chat/send', {...credentials, text, files, image, replyToId}, {signal});
+        }
+        if (result.ok !== true && !result.message?.id) throw unconfirmed();
+      } catch (error) {
+        if (!uncertain(error)) throw error;
+        attempt.uncertain = true;
+        if (!confirmation()) throw unconfirmed();
+      }
       if (!current()) return;
-      result = await api('/api/chat/send', {...credentials, text, files, image, replyToId}, {signal});
+      if (result?.message?.id) {
+        const message = normalizeChatMessage(result.message);
+        if (editing) {
+          if (original && state.chatMessages.includes(original)) editRoomMessage(message);
+        } else receiveRoomMessage(message);
+      }
     }
-    if (!current()) return;
-    if (result.ok !== true && !result.message?.id) {
-      setChatSendFeedback('Подтверждение отправки не пришло. Проверь чат перед повтором.');
-      return;
-    }
+    lastRoomAttempt = null;
     if (files.length) tray?.removeReady(files);
     if (state.chatDraft === draft && state.chatEditingId === editing && (state.chatReplyTo?.id || '') === replyToId) {
       if (!editing) {
@@ -2769,9 +2893,7 @@ async function sendChatMessage(imageFile = null) {
     }
   } catch (error) {
     if (!current()) return;
-    const message = error.network
-      ? 'Подтверждение отправки не пришло. Проверь чат перед повтором'
-      : error.message || 'Не удалось отправить сообщение';
+    const message = uncertain(error) ? deliveryUnknown : error.message || 'Не удалось отправить сообщение';
     setChatSendFeedback(draft ? `${message.replace(/[.!?]$/, '')}. Текст остался в поле.` : message);
   } finally {
     if (current()) {
@@ -2812,7 +2934,11 @@ function pinnedBarMarkup() {
 }
 async function deleteChatMessage(messageId) {
   if (!messageId) return;
-  try { await api('/api/chat/delete', {...auth(),messageId}); }
+  const self = state.selfId;
+  try {
+    const result = await api('/api/chat/delete', {...auth(),messageId}, {signal:AbortSignal.timeout(12_000)});
+    if (self === state.selfId && result.ok && result.messageId === messageId) deleteRoomMessage(messageId);
+  }
   catch (error) { showToast(error.message || 'Не удалось удалить сообщение', 'warn'); }
 }
 function wireChatPanel(root = document) {
@@ -2856,6 +2982,7 @@ function wireChatPanel(root = document) {
     if (sendsNow(event, storedEnterMode())) { event.preventDefault(); sendChatMessage(); }
   });
   input?.addEventListener('input', () => {
+    if (chatSendFeedback && !state.chatSending) setChatSendFeedback('');
     state.chatDraft = input.value.slice(0,1000);
     if (!state.chatEditingId) saveRoomDraft(state.roomId, state.chatDraft);   // 13.0: an unsent text survives leaving the room and a restart
     input.style.height = 'auto'; input.style.height = `${Math.min(132,input.scrollHeight)}px`;
@@ -3488,7 +3615,7 @@ function applyJoinData(joined) {
       }
     }, 600);
   }
-  state.chatMessages = (joined.chat || []).map(normalizeChatMessage).filter(item => item.id && (item.text || item.image));
+  restoreRoomHistory(joined.chat || [],reconnecting);
   state.chatPinnedId = String(joined.pinnedId || '');
   queueMicrotask(() => watchTogether.sync(joined.watch || null));
   state.chatNewBelow = 0;
@@ -3571,6 +3698,7 @@ async function recoverSignalingSession() {
       applyIceServers(resumed);
       state.builtinStun = Boolean(resumed.builtinStun);
       applyRoomMeta(resumed.room);
+      restoreRoomHistory(resumed.chat,true);
       applyLocalSpeakPermission(resumed.selfCanSpeak ?? resumed.peer?.canSpeak);
       openEvents();
       return;
@@ -3799,7 +3927,7 @@ function openEvents() {
     const data = JSON.parse(e.data);
     applyRoomMeta(data.room);
     applyLocalSpeakPermission(data.selfCanSpeak);
-    if (Array.isArray(data.chat)) state.chatMessages = data.chat.map(normalizeChatMessage).filter(item => item.id && (item.text || item.image));
+    restoreRoomHistory(data.chat,true);
     if ('pinnedId' in data) state.chatPinnedId = String(data.pinnedId || '');
     if ('watch' in data) watchTogether.sync(data.watch || null);
     await syncRoomState(data.peers || []);
@@ -3926,39 +4054,13 @@ function openEvents() {
     else if (effect.startsWith('custom:')) { const id=effect.slice(7); const item=(state.customSounds||[]).find(x=>String(x.id)===id); liveField.soundEvent(String(data.peerId||''), '♫', `${String(data.name||'Участник')} · ${item?.name||String(data.soundName||'свой звук')}`); if (!social.dnd()) playCustomSound(id, String(data.name || 'Участник')); addRoomEvent('sound',`${String(data.name||'Участник')} · свой звук`,item?.name||String(data.soundName||'Свой звук'),'♫'); }
   });
   es.addEventListener('chat-message', e => {
-    const data = JSON.parse(e.data || '{}');
-    const message = normalizeChatMessage(data.message);
-    if (!message.id || (!message.text && !message.image && !message.files?.length) || state.chatMessages.some(item => item.id === message.id)) return;
-    const chatList = document.getElementById('voxChatList');
-    const readingHistory = Boolean(state.chatOpen && chatList && chatList.scrollHeight-chatList.scrollTop-chatList.clientHeight >= 90);
-    state.chatMessages.push(message);
-    if (state.chatMessages.length > 150) state.chatMessages.splice(0,state.chatMessages.length-150);
-    if (readingHistory && message.peerId !== state.selfId) state.chatNewBelow += 1;
-    const mentioned = mentionedIds(message.text, state.participants.values());
-    for (const id of mentioned) liveField.highlight(id);
-    const mentionsMe = message.peerId !== state.selfId && mentioned.includes(state.selfId);
-    if (mentionsMe) { playUiTone('mention'); eventLine.announce({kind:'mention', title:`${message.name} зовёт тебя`, detail:message.text.replace(/\s+/g,' ').slice(0,60)}); }
-    if (message.peerId !== state.selfId) {
-      const shouldUnread = !state.chatOpen || document.hidden;
-      if (shouldUnread) {
-        if (!state.chatUnread) state.chatFirstUnreadId = message.id;
-        state.chatUnread += 1;
-        if (!mentionsMe) playUiTone('message');
-      }
-      notifyDesktopMessage(message);
-    }
-    refreshChatBadge(); refreshChatMessages(false);
+    if (state.eventSource === es) receiveRoomMessage(normalizeChatMessage(JSON.parse(e.data || '{}').message));
   });
   es.addEventListener('chat-edited', e => {
-    const data = JSON.parse(e.data || '{}');
-    const message = normalizeChatMessage(data.message);
-    const index = state.chatMessages.findIndex(item => item.id === message.id);
-    if (index < 0 || !message.text) return;
-    state.chatMessages[index] = message;
-    if (state.chatReplyTo?.id === message.id) state.chatReplyTo = {id:message.id,name:message.name,text:message.text.slice(0,180)};
-    refreshChatMessages(false); refreshChatComposerContext(false);
+    if (state.eventSource === es) editRoomMessage(normalizeChatMessage(JSON.parse(e.data || '{}').message));
   });
   es.addEventListener('chat-reacted', e => {
+    if (state.eventSource !== es) return;
     const data = JSON.parse(e.data || '{}');
     const message = normalizeChatMessage(data.message);
     const index = state.chatMessages.findIndex(item => item.id === message.id);
@@ -3983,11 +4085,7 @@ function openEvents() {
     if (was && !data.watch) eventLine.announce({kind:'status', title:'Совместный просмотр закончен', detail:''});
   });
   es.addEventListener('chat-deleted', e => {
-    const data = JSON.parse(e.data || '{}');
-    const messageId = String(data.messageId || '');
-    state.chatMessages = state.chatMessages.filter(item => item.id !== messageId);
-    if (state.chatReplyTo?.id === messageId || state.chatEditingId === messageId) cancelChatComposerContext({restoreDraft:state.chatEditingId === messageId});
-    refreshChatMessages(false);
+    if (state.eventSource === es) deleteRoomMessage(String(JSON.parse(e.data || '{}').messageId || ''));
   });
   es.addEventListener('chat-typing', e => {
     const data = JSON.parse(e.data || '{}');
@@ -5880,6 +5978,7 @@ function handleRecoveryNeedsPassword() {
   state.roomOwnerId = '';
   state.roomClosed = false;
   state.roomSoundboardPolicy = 'everyone';
+  resetRoomRetry();
   state.chatMessages = []; state.chatOpen = false; state.chatUnread = 0; state.chatNewBelow = 0; state.chatDraft = ''; state.chatReplyTo = null; state.chatEditingId = ''; state.chatDraftBeforeEdit = ''; state.chatTypers.clear();
   state.signalingOnline = false;
   state.signalingHadError = false;
@@ -6052,6 +6151,7 @@ function handleKicked(message) {
   state.roomProtected = false;
   state.signalingOnline = false;
   state.signalingHadError = false;
+  resetRoomRetry();
   state.chatMessages = []; state.chatOpen = false; state.chatUnread = 0; state.chatNewBelow = 0; state.chatDraft = ''; state.chatReplyTo = null; state.chatEditingId = ''; state.chatDraftBeforeEdit = ''; state.chatTypers.clear();
   state.participants.clear();
   clearSignalingRecovery();

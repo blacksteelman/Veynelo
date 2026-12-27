@@ -23,7 +23,7 @@ export async function prepareChatImage(file) {
 }
 
 export function chatImageMarkup(message, esc) {
-  const img = message.image; if (!img?.id) return '';
+  const img = message.image; if (!/^[a-z0-9_-]{8,96}(?:\.(?:png|jpe?g|gif|webp))?$/i.test(img?.id || '')) return '';
   const ratio = Math.max(.3, Math.min(3, img.w / img.h)), w = Math.min(320, Math.round(240 * ratio));
   return `<button type="button" class="chat-image" data-chat-image="${esc(img.id)}" style="--ratio:${ratio.toFixed(3)};width:${w}px" aria-label="Открыть картинку"><img src="/api/chat/image/${encodeURIComponent(img.id)}" alt="" loading="lazy" decoding="async"></button>`;
 }

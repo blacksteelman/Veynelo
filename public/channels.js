@@ -1,3 +1,10 @@
+import {createAuthors} from './next/authors.js';
+import {dockConversation} from './next/chat-pane.js';
+import {ordered, mergeHistory, prepareAttempt, findConfirmation, canVerify, fingerprint, uncertain, verificationFailed, offlineDraft, unconfirmed} from './next/delivery.js';
+import {createTimeline} from './next/timeline.js';
+import {portrait} from './next/portrait.js';
+import {reconnectQueue} from './next/reconnect.js';
+import {safeImageUrl} from './chat-files.js?v=17.0.41';
 import {groupNavigation} from './next/home.js';
 // Conversations: server text channels and direct messages between friends (server.mjs handleChannels / handleAccounts).
 // Channel list lives in [data-channels-nav] (lobby and room sidebars); a conversation opens in a side sheet with
@@ -32,10 +39,30 @@ const timeOf = at => { const d = new Date(at), now = new Date(); const t = d.toL
 
 export function createChannels({getName, icon, toast = () => {}, tone = () => {}, joinRoom = () => {}, notify = () => {}}) {
   const key = memberKey(); let me = '';
-  memberIdOf(key).then(id => { me = id; paint(); }).catch(() => {});
+  memberIdOf(key).then(id => { me = id; paint(); if (sheet) renderList(); }).catch(() => {});
   // conv: {kind:'channel'|'dm', id, title, subtitle}
   let list = [], conv = null, messages = [], more = false, loading = false, sheet = null, es = null, replyTo = null, editing = null, panel = '', thread = '', pending = null, tray = null, readAt = 0, lastTyping = 0;
-  let connecting = false, reconnectTimer = 0, wasConnected = false;
+  let connecting = false, generation = 0, wasConnected = false, closeStream;
+  const retryConnection = reconnectQueue(connect);
+  let streamState = navigator.onLine ? 'connecting' : 'offline';
+  let undock, timeline = null, newBelow = 0, historyReady = false, historyFailed = false;
+  const failures = new Map();
+  const authors = createAuthors(
+    id => getJson('/api/account/card?member='+encodeURIComponent(id),{signal:AbortSignal.timeout(6000)}),
+    () => { if (sheet) renderList(); }
+  );
+  const mine = message => message && (message.peerId === me || authors.has(message.peerId));
+  function setAccount(account) {
+    authors.update(account);
+    if (sheet) authors.scan(messages,me,conv.kind === 'dm');
+  }
+  const recentEvents = new Map(), ownLast = load('veynelo-own-channel-at', {});
+  function newEvent(message) {
+    if (!message?.id || recentEvents.has(message.id)) return false;
+    if (recentEvents.size > 1024) recentEvents.delete(recentEvents.keys().next().value);
+    recentEvents.set(message.id, true);
+    return true;
+  }
   let historyChanges = null, historyRefreshPending = false;
   // The room chat (app.js) plugs in here: forward into the room, search its messages, open one of them.
   let navExtra = null;   // {markup:()=>html, bind:(nav)=>void} — one more block under the channel list (server events)
@@ -49,7 +76,7 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
   let saved = load(SAVED_STORE, []); if (!Array.isArray(saved)) saved = [];
   // «@Имя» for the current profile name; authors of loaded messages are the people the picker offers.
   const mentionsMe = text => { const name = getName(); return Boolean(name) && mentionedIds(text, [{id: 'me', name}]).includes('me'); };
-  const people = () => { const seen = new Map(); for (const m of messages) if (m.name && m.peerId !== me) seen.set(m.name.toLocaleLowerCase('ru'), {id: m.peerId, name: m.name}); return [...seen.values()]; };
+  const people = () => { const seen = new Map(); for (const m of messages) if (m.name && !mine(m)) seen.set(m.name.toLocaleLowerCase('ru'), {id: m.peerId, name: m.name}); return [...seen.values()]; };
   const hidden = () => document.visibilityState !== 'visible' || !document.hasFocus();
   const pendingSends = new Set();
   const convKey = c => c ? `${c.kind}:${c.id}` : '';
@@ -58,20 +85,20 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
   let blocked = new Set();   // device ids of people in my block list: their messages are not shown
   const base = () => pathOf(conv);
   const body = extra => JSON.stringify({memberKey: key, name: getName() || 'Гость', ...extra});
-  async function call(path, extra = {}, {signal} = {}) {
+  async function call(path, extra = {}, {signal = AbortSignal.timeout(15_000)} = {}) {
     const res = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: body(extra), signal});
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'Не получилось');
+    if (!res.ok) throw Object.assign(new Error(data.error || 'Не получилось'), {status:res.status});
     if (/^\/api\/account\/(login|register|link|logout)$/.test(path)) refresh();
     return data;
   }
-  async function getJson(path, {signal} = {}) {
+  async function getJson(path, {signal = AbortSignal.timeout(12_000)} = {}) {
     const res = await fetch(path, {cache: 'no-store', headers: {'X-Voxora-Key': key}, signal});
     if (res.ok) return res.json();
     const data = await res.json().catch(() => ({}));
     throw Object.assign(new Error(data.error || 'Не получилось'), {status: res.status});
   }
-  const unread = c => modeOf(c.id) !== 'none' && c.last && (!read[c.id] || c.last.at > read[c.id]) && c.last.name !== getName();
+  const unread = c => modeOf(c.id) !== 'none' && c.last && (!read[c.id] || c.last.at > read[c.id]) && c.last.peerId !== me && c.last.at !== ownLast[c.id];
   const isSaved = id => saved.some(s => s.id === id);
   const linkOf = (kind, id, mid) => `${location.origin}/#m/${kind}/${id}/${mid}`;
 
@@ -114,37 +141,35 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
       (channel.canRemove ?? (channel.createdBy && channel.createdBy === me)));
   }
 
-  function scheduleReconnect() {
-    if (reconnectTimer || !navigator.onLine) return;
-    reconnectTimer = setTimeout(connect, 4000);
-  }
-
   async function connect() {
     if (es || connecting || !navigator.onLine) return;
-    clearTimeout(reconnectTimer);
-    reconnectTimer = 0;
+    retryConnection.stop();
     connecting = true;
+    const active = ++generation;
+    connectionStatus('connecting');
     try {
       const {ticket} = await call('/api/channels/ticket', {}, {signal: AbortSignal.timeout(8000)});
       if (!ticket) throw new Error('Не удалось подключить события переписки');
-      openStream(ticket);
+      if (active === generation && navigator.onLine) openStream(ticket);
     } catch {
-      scheduleReconnect();
+      if (active === generation) retryConnection.schedule();
     } finally {
-      connecting = false;
+      if (active === generation) connecting = false;
     }
   }
 
   function openStream(ticket) {
     const stream = new EventSource('/api/channels/stream?ticket=' + encodeURIComponent(ticket));
     es = stream;
+    closeStream = disconnect;
     const handshake = setTimeout(disconnect, 10_000);
     function disconnect() {
       clearTimeout(handshake);
       if (es !== stream) return;
       stream.close();
-      es = null;
-      scheduleReconnect();
+      es = closeStream = null;
+      connectionStatus(navigator.onLine ? 'connecting' : 'offline');
+      retryConnection.schedule();
     }
     const on = (event, handler) => stream.addEventListener(event, e => {
       if (es !== stream) return;
@@ -153,7 +178,12 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
     on('ready', ({personal}) => {
       if (!personal) return disconnect();
       clearTimeout(handshake);
-      if (wasConnected) refresh();
+      retryConnection.reset();
+      connectionStatus('live');
+      if (wasConnected) {
+        refresh();
+        listeners.forEach(fn => fn('friends-changed', {}));
+      }
       wasConnected = true;
       refreshOpenHistory();
     });
@@ -164,15 +194,20 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
       refresh();
     });
     on('channel-message', ({channelId, message}) => {
-      const c = list.find(x => x.id === channelId); if (c) { c.last = {at: message.at, name: message.name, text: plainChatText(message.text).slice(0, 80) || ((message.files || []).length ? '📎 файл' : '')}; c.count++; }
+      if (!newEvent(message)) return;
+      if (mine(message)) {
+        ownLast[channelId] = Math.max(message.at,ownLast[channelId] || 0);
+        save('veynelo-own-channel-at',ownLast);
+      }
+      const c = list.find(x => x.id === channelId); if (c && message.at >= (c.last?.at || 0)) { c.last = {at: message.at, peerId: message.peerId, name: message.name, text: plainChatText(message.text).slice(0, 80) || ((message.files || []).length ? '📎 файл' : '')}; c.count++; }
       const here = conv?.kind === 'channel' && channelId === conv.id;
-      if (here) { stopTyping(message.peerId); arrive(message); markRead(); }
+      if (here) { stopTyping(message.peerId); arrive(message); readVisible(); }
       const mode = modeOf(channelId);
-      if (message.peerId !== me && mode === 'all' && !mentionsMe(message.text) && (!here || hidden())) {
+      if (!mine(message) && mode === 'all' && !mentionsMe(message.text) && (!here || hidden())) {
         pending = {kind: 'channel', id: channelId}; if (!here) tone('message');
         notify({kind: 'message', title: `${message.name} в #${c?.name || 'канале'}`, body: plainChatText(message.text).slice(0, 160) || 'файл', action: 'open-conversation'});
       }
-      if (message.peerId !== me && mode !== 'none' && mentionsMe(message.text) && (!here || hidden())) {
+      if (!mine(message) && mode !== 'none' && mentionsMe(message.text) && (!here || hidden())) {
         if (!here) { mentions.add(channelId); save(MENTION_STORE, [...mentions]); tone('mention'); }
         pending = {kind: 'channel', id: channelId};
         notify({kind: 'mention', title: `${message.name} упоминает тебя в #${c?.name || 'канале'}`, body: plainChatText(message.text).slice(0, 160), action: 'open-conversation', urgent: true});
@@ -183,13 +218,13 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
     on('channel-removed', ({channelId, id}) => { if (conv?.kind === 'channel' && channelId === conv.id) remove(id); });
     on('channel-typing', d => { if (conv?.kind === 'channel' && d.channelId === conv.id) showTyping(d); });
     const dmFor = d => conv?.kind === 'dm' && (d.from === conv.id || d.to === conv.id);
-    on('dm-message', d => { if (dmFor(d)) { stopTyping(d.message.peerId); arrive(d.message); sendRead(); } listeners.forEach(fn => fn('dm-message', d, dmFor(d))); });
+    on('dm-message', d => { if (!newEvent(d.message)) return; authors.remember(d.message.peerId,d.from); if (dmFor(d)) { stopTyping(d.message.peerId); arrive(d.message); sendRead(); } listeners.forEach(fn => fn('dm-message', d, dmFor(d))); });
     on('dm-edited', d => { if (dmFor(d)) replace(d.message); });
     on('dm-removed', d => { if (dmFor(d)) remove(d.id); });
     on('dm-typing', d => { if (dmFor(d)) showTyping(d); });
     // group conversations (friends.js keeps the list; the events carry the group id)
     const groupFor = d => conv?.kind === 'group' && d.group === conv.id;
-    on('group-message', d => { if (groupFor(d)) { stopTyping(d.message.peerId); arrive(d.message); } listeners.forEach(fn => fn('group-message', d, groupFor(d))); });
+    on('group-message', d => { if (!newEvent(d.message)) return; authors.remember(d.message.peerId,d.from); if (groupFor(d)) { stopTyping(d.message.peerId); arrive(d.message); } listeners.forEach(fn => fn('group-message', d, groupFor(d))); });
     on('group-edited', d => { if (groupFor(d)) replace(d.message); });
     on('group-removed', d => { if (groupFor(d)) remove(d.id); });
     on('group-typing', d => { if (groupFor(d)) showTyping(d); });
@@ -199,18 +234,39 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
     // A closed stream needs a fresh one-time ticket.
     stream.onerror = disconnect;
   }
-  window.addEventListener('online', connect);
+  window.addEventListener('offline', () => {
+    generation++;
+    connecting = false;
+    retryConnection.stop();
+    closeStream?.();
+    connectionStatus('offline');
+  });
+  window.addEventListener('online', () => { retryConnection.reset(); connect(); });
+  // Register once per page, not once per sheet.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { readVisible(); if (!es) connect(); } });
+  window.addEventListener('focus', readVisible);
 
-  function arrive(message) {
+  function arrive(message, ownSend = false) {
+    if (!message?.id) return;
+    const existing = messages.find(m => m.id === message.id);
+    if (existing) {
+      if (ownSend && !thread && (message.editedAt || 0) > (existing.editedAt || 0)) replace(message);
+      return;
+    }
     historyChanges?.set(message.id, {message, insert: true});
-    if (messages.some(m => m.id === message.id)) return;
-    messages.push(message);
-    if (messages.length > 300) {
-      messages.splice(0, messages.length - 300);
+    const follow = ownSend || timeline?.atEnd();
+    if (message.at >= (messages.at(-1)?.at || 0)) messages.push(message);
+    else messages = ordered([...messages, message]);
+    // Older pages remain addressable. Bound the live tail without losing the scrollback on every event.
+    if (messages.length > 6000 && follow && !thread) {
+      messages.splice(0, messages.length - 5000);
       more = true;
     }
-    renderList({stick: true});
-    if (message.peerId !== me) tone('message');
+    if (!follow && !thread && !blocked.has(message.peerId)) newBelow++;
+    renderList({stick:Boolean(follow)});
+    if (!mine(message) && !blocked.has(message.peerId)) tone('message');
+    const live = sheet.querySelector('[data-chat-announcer]');
+    if (live && !blocked.has(message.peerId) && !mine(message)) live.textContent = message.name + '. ' + (plainChatText(message.text) || 'Вложение').slice(0,160);
   }
   function replace(message) {
     if (historyChanges) historyChanges.set(message.id, {message, insert: historyChanges.get(message.id)?.insert});
@@ -229,8 +285,8 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
   function markRead() { if (conv?.kind !== 'channel') return; if (mentions.delete(conv.id)) save(MENTION_STORE, [...mentions]); const c = list.find(x => x.id === conv.id); const at = Math.max(c?.last?.at || 0, messages.at(-1)?.at || 0); if (at) { read[conv.id] = Math.max(read[conv.id] || 0, at); save(READ_STORE, read); } }
   // «Прочитано»: tell the friend how far I have read (only while the conversation is really on screen).
   function sendRead() {
-    if (conv?.kind !== 'dm' || hidden()) return;
-    const last = [...messages].reverse().find(m => m.peerId !== me); if (!last || last.at <= (sendRead.sent?.[conv.id] || 0)) return;
+    if (conv?.kind !== 'dm' || hidden() || !timeline?.atEnd() || thread) return;
+    const last = [...messages].reverse().find(m => !mine(m)); if (!last || last.at <= (sendRead.sent?.[conv.id] || 0)) return;
     const id = conv.id;
     (sendRead.sent ||= {})[id] = last.at;
     call(base() + '/read', {at: last.at}, {signal: AbortSignal.timeout(8000)}).catch(() => {
@@ -254,15 +310,16 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
   const threadIds = root => { const ids = new Set([root]); let grew = true; while (grew) { grew = false; for (const m of messages) if (m.replyTo && ids.has(m.replyTo.id) && !ids.has(m.id)) { ids.add(m.id); grew = true; } } return ids; };
   const plural = n => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'ответ' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'ответа' : 'ответов'; };
   const inline = escaped => formatChatHtml(linkifyHtml(highlightMentions(escaped, [...people(), {id: me, name: getName()}], me, escHtml)));
-  function messageMarkup(m, prev, replies = 0, lastOwnRead = '') {
-    const own = m.peerId === me, cont = prev && prev.peerId === m.peerId && m.at - prev.at < 300000 && !m.replyTo && !m.forwardFrom;
+  function messageMarkup(m, prev, replies = 0, lastOwnRead = '', format = inline) {
+    const own = mine(m), cont = prev && prev.peerId === m.peerId && m.at - prev.at < 300000 && !m.replyTo && !m.forwardFrom;
     const callRoom = CALL_RE.exec(m.text || '')?.[1];
     const text = callRoom ? `<div class="channel-call"><span>📞</span><div><b>${own ? 'Ты позвал(а)' : 'Звонок'}</b><small>Комната ${escHtml(callRoom)}</small></div><button type="button" data-call-room="${escHtml(callRoom)}">Присоединиться</button></div>`
-      : m.text ? `<div class="chat-rich">${richChatHtml(m.text, inline)}</div>${youtubeCardMarkup(m.text, escHtml)}${previewSlot(m.text)}` : '';
-    const img = m.image?.url ? `<a class="channel-image" href="${escHtml(m.image.url)}" target="_blank" rel="noopener" style="--ratio:${(m.image.w / m.image.h).toFixed(3)}"><img src="${escHtml(m.image.url)}" alt="" loading="lazy" decoding="async"></a>` : '';
+      : m.text ? `<div class="chat-rich">${richChatHtml(m.text, format)}</div>${youtubeCardMarkup(m.text, escHtml)}${previewSlot(m.text)}` : '';
+    const url = safeImageUrl(m.image?.url);
+    const img = url ? `<a class="channel-image" href="${escHtml(url)}" target="_blank" rel="noopener noreferrer" style="--ratio:${(m.image.w / m.image.h).toFixed(3)}"><img src="${escHtml(url)}" alt="" loading="lazy" decoding="async"></a>` : '';
     const reply = m.replyTo ? `<button type="button" class="vox-chat-reply-ref" data-jump="${escHtml(m.replyTo.id)}"><b>${escHtml(m.replyTo.name)}</b><span>${escHtml(plainChatText(m.replyTo.text))}</span></button>` : '';
     const forwarded = m.forwardFrom ? `<div class="chat-forwarded">${icon('forward')}<span>Переслано от <b>${escHtml(m.forwardFrom)}</b></span></div>` : '';
-    return `<article class="vox-chat-message channel-message ${own ? 'own' : ''} ${cont ? 'is-cont' : ''} ${m.pinned ? 'is-pinned' : ''}" data-mid="${escHtml(m.id)}"><div class="vox-chat-avatar">${cont ? `<time class="vox-chat-cont-time">${timeOf(m.at).slice(-5)}</time>` : escHtml(m.name.slice(0, 2).toUpperCase())}</div>
+    return `<article class="vox-chat-message channel-message ${own ? 'own' : ''} ${cont ? 'is-cont' : ''} ${m.pinned ? 'is-pinned' : ''}" data-mid="${escHtml(m.id)}"><div class="vox-chat-avatar">${cont ? `<time class="vox-chat-cont-time">${timeOf(m.at).slice(-5)}</time>` : portrait(m.name, '', '', 32)}</div>
       <div class="vox-chat-bubble"><header><b>${escHtml(m.name)}${own ? ' · ты' : ''}</b><time>${timeOf(m.at)}</time>${m.editedAt ? `<button type="button" class="chat-edited" data-act="history" title="Показать, что было написано раньше">изменено</button>` : ''}${m.pinned ? `<span class="chat-pin-mark" title="Закреплено">${icon('pin')}</span>` : ''}${isSaved(m.id) ? `<span class="chat-pin-mark" title="В сохранённом">${icon('bookmark')}</span>` : ''}<span class="vox-chat-actions">
         <button type="button" data-act="reply" aria-label="Ответить" title="Ответить">${icon('reply')}</button><button type="button" data-act="react" aria-label="Реакция" title="Реакция">${icon('smile')}</button>
         ${own ? `${callRoom ? '' : `<button type="button" data-act="edit" aria-label="Изменить" title="Изменить">${icon('edit')}</button>`}<button type="button" data-act="delete" aria-label="Удалить" title="Удалить">${icon('trash')}</button>` : ''}
@@ -271,18 +328,79 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
   }
   function renderList({stick = false, keepTop = false} = {}) {
     const box = sheet?.querySelector('.channel-list'); if (!box) return;
-    const nearEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 80, oldHeight = box.scrollHeight;
-    const empty = conv?.kind === 'group' ? '<div class="channel-empty"><b>Беседа</b><small>Её видят только участники. Можно позвать всех в звонок — кнопка сверху.</small></div>' : conv?.kind === 'dm' ? `<div class="channel-empty"><b>Личная переписка</b><small>Её видите только вы двое. Можно и позвонить — кнопка сверху.</small></div>` : '<div class="channel-empty"><b>Здесь пока тихо</b><small>Напиши первое сообщение — его увидят все на сервере.</small></div>';
-    const counts = new Map(); for (const m of messages) if (m.replyTo) counts.set(m.replyTo.id, (counts.get(m.replyTo.id) || 0) + 1);
-    const visible = blocked.size ? messages.filter(m => !blocked.has(m.peerId)) : messages;
-    const ids = thread && threadIds(thread), shown = ids ? visible.filter(m => ids.has(m.id)) : visible;
-    const head = ids ? `<div class="channel-thread-head"><button type="button" data-thread-exit>← Все сообщения</button><b>Ветка · ${shown.length - 1} ${plural(shown.length - 1)}</b></div>` : '';
-    // «Прочитано» goes under my last message the friend has reached.
-    const lastOwnRead = conv?.kind === 'dm' && readAt ? ([...shown].reverse().find(m => m.peerId === me && m.at <= readAt)?.id || '') : '';
-    box.innerHTML = head + (more && !ids ? '<button type="button" class="channel-more" data-more>Показать раньше</button>' : '') + (shown.length ? shown.map((m, i) => messageMarkup(m, shown[i - 1], counts.get(m.id) || 0, lastOwnRead)).join('') : empty);
+    timeline ||= createTimeline(box, root => fillPreviews(root, key).catch(() => {}));
+    const counts = new Map();
+    const names = new Map();
+    const visible = [];
+    for (const m of messages) {
+      if (blocked.has(m.peerId)) continue;
+      visible.push(m);
+      if (m.name && !mine(m) && !names.has(m.peerId)) names.set(m.peerId,{id:m.peerId,name:m.name});
+      if (m.replyTo) counts.set(m.replyTo.id, (counts.get(m.replyTo.id) || 0) + 1);
+    }
+    const all = [...names.values(),{id:me,name:getName()}];
+    const format = value => value.includes('@') ? formatChatHtml(linkifyHtml(highlightMentions(value,all,me,escHtml))) : formatChatHtml(linkifyHtml(value));
+    const ids = thread && threadIds(thread);
+    const shown = ids ? visible.filter(m => ids.has(m.id)) : visible;
+    const rows = [];
+    const header = (key,html) => rows.push({key,source:html,height:46,view:() => html});
+    if (ids) {
+      const count = Math.max(0, shown.length - 1);
+      header('$thread', `<div class="channel-thread-head"><button type="button" data-thread-exit>← Все сообщения</button><b>Ветка · ${count} ${plural(count)}</b></div>`);
+    } else if (more) {
+      header('$older','<button type="button" class="channel-more" data-more>Показать раньше</button>');
+    }
+    const lastOwnRead = conv?.kind === 'dm' && readAt ? shown.findLast(m => mine(m) && m.at <= readAt)?.id : '';
+    const marks = new Set(saved.map(m => m.id));
+    const authorStamp = all.map(a => a.id+'/'+a.name).join('|');
+    for (let i = 0; i < shown.length; i++) {
+      const m = shown[i], prev = shown[i-1], replies = counts.get(m.id) || 0;
+      const cont = prev && prev.peerId === m.peerId && m.at - prev.at < 300000;
+      rows.push({
+        key:m.id, source:m, height:m.files?.length || m.image ? 182 : cont ? 40 : 72,
+        stamp:[me, mine(m), thread, prev?.id, replies, lastOwnRead === m.id, marks.has(m.id),
+          m.text?.includes('@') ? authorStamp : ''].join(':'),
+        view:() => messageMarkup(m,prev,replies,lastOwnRead,format)
+      });
+    }
+    if (!shown.length) {
+      const copy = conv.kind === 'dm' ? ['Личная переписка','Сообщения видите только вы двое.']
+        : conv.kind === 'group' ? ['Начни беседу','Отправь первое сообщение или позови участников в звонок.']
+        : ['Здесь пока тихо','Первое сообщение появится в истории канала.'];
+      if (!historyReady) header('$empty', `<div class="channel-empty" role="status">${historyFailed ? '<b>История недоступна</b><button type="button" data-reload-history>Загрузить снова</button>' : 'Загружаем историю…'}</div>`);
+      else header('$empty', `<div class="channel-empty"><span>${icon(conv.kind === 'channel' ? 'hash' : 'chat')}</span><b>${copy[0]}</b><small>${copy[1]}</small></div>`);
+    }
     sheet.classList.toggle('is-thread', Boolean(ids));
-    if (keepTop) box.scrollTop = box.scrollHeight - oldHeight; else if (stick || nearEnd) box.scrollTop = box.scrollHeight;
-    fillPreviews(box, key).then(() => { if (stick || nearEnd) box.scrollTop = box.scrollHeight; }).catch(() => {});
+    timeline.update(rows,{stick,keepTop});
+    updateJump();
+  }
+
+  function resetTimeline() {
+    timeline?.destroy();
+    timeline = null;
+    newBelow = 0;
+    historyReady = historyFailed = false;
+  }
+  function updateJump() {
+    if (!sheet || !timeline) return;
+    const jump = sheet.querySelector('[data-latest]');
+    jump.hidden = timeline.atEnd();
+    if (jump.hidden) newBelow = 0;
+    jump.querySelector('span').textContent = newBelow ? 'Новых сообщений · ' + newBelow : 'К последнему';
+  }
+
+  function readVisible() {
+    if (hidden() || thread || !timeline?.atEnd() || !historyReady) return;
+    if (conv?.kind === 'channel') { markRead(); paint(); }
+    else sendRead();
+  }
+  function connectionStatus(state) {
+    streamState = state;
+    if (!sheet) return;
+    sheet.dataset.stream = state;
+    const label = sheet.querySelector('[data-live-state]');
+    label.hidden = state === 'live';
+    label.textContent = state === 'offline' ? 'Без сети' : state === 'live' ? '' : 'Подключение…';
   }
   function refreshOpenHistory() {
     if (!conv) return;
@@ -309,28 +427,24 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
       });
       if (current !== conv) return;
       const page = data.messages || [];
-      const merged = new Map(page.map(message => [message.id, message]));
-      // Keep already loaded older messages only when the new page overlaps them.
-      // With no overlap, pagination loads the gap instead of showing two disconnected ranges.
-      const retained = older ? messages : data.more && messages.some(m => merged.has(m.id))
-        ? messages.filter(m => m.at < page[0].at) : [];
-      for (const message of retained) if (!merged.has(message.id)) merged.set(message.id, message);
-      // Events received during the request are newer than its snapshot.
-      for (const [id, {message, insert}] of changes) {
-        if (!message) merged.delete(id);
-        else if (insert || merged.has(id)) merged.set(id, message);
+      historyReady = true;
+      historyFailed = false;
+      messages = mergeHistory(messages,page,{older,more:data.more,changes});
+      authors.scan(page,me,current.kind === 'dm');
+      if (current.kind === 'channel' && mine(messages.at(-1))) {
+        ownLast[current.id] = messages.at(-1).at;
+        save('veynelo-own-channel-at',ownLast);
       }
-      messages = [...merged.values()].sort((x, y) => x.at - y.at);
-      more = Boolean(data.more);
+      if (older || !messages.length || !data.more || !messages.some(m => m.at < page[0]?.at)) more = Boolean(data.more && page.length);
       if (!older) readAt = Math.max(readAt, Number(data.readAt) || 0);
       renderList(older ? {keepTop: true} : {stick: firstPage});
       if (!older) {
-        markRead();
-        sendRead();
+        readVisible();
         if (current.kind === 'channel') paint();
         if (recovering && panel === 'pins') showPins();
       }
     } catch (error) {
+      if (current === conv && !historyReady) { historyFailed = true; renderList(); }
       if (current === conv) toast(error.name === 'TimeoutError' ? 'Переписка не загрузилась вовремя' : error.message || 'Переписка не загрузилась', 'warn');
     } finally {
       if (current === conv) {
@@ -351,6 +465,7 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
     }
     saveDraft();
     tray?.clear();
+    resetTimeline();
     conv = next;
     messages = [];
     more = loading = historyRefreshPending = false;
@@ -361,6 +476,7 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
     typing.forEach(t => clearTimeout(t.timer));
     typing.clear();
     if (!sheet) buildSheet();
+    connectionStatus(streamState);
     sheet.dataset.kind = conv.kind; sheet.querySelector('.channel-search').hidden = true; paintTyping(); togglePreview(false);
     sheet.querySelector('.channel-title b').textContent = conv.title; sheet.querySelector('.channel-title small').textContent = conv.subtitle || '';
     sheet.querySelector('[data-call]').hidden = conv.kind === 'channel'; sheet.querySelector('[data-call]').title = conv.kind === 'group' ? 'Позвать всех в звонок' : 'Позвонить';
@@ -369,7 +485,7 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
     paintNotifyMode();
     const input = sheet.querySelector('textarea'); input.value = drafts[convKey(conv)] || ''; input.placeholder = conv.kind === 'dm' ? `Сообщение для ${conv.title}` : conv.kind === 'group' ? `Сообщение в «${conv.title}»` : 'Сообщение в канал'; refreshDraftInput(input); context(); refreshSendingUi();
     renderList({stick: true});
-    markRead(); paint(); input.focus();
+    paint(); input.focus();
     return loadPage();
   }
   function open(id) {
@@ -381,7 +497,7 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
   function openGroup(group) { return openConversation({kind: 'group', id: group.id, title: group.name, subtitle: group.subtitle || 'Беседа'}); }
   function setPending(p) { pending = p; }
   function openDm(friend) { return openConversation({kind: 'dm', id: friend.id, title: friend.name, subtitle: friend.subtitle || 'Личные сообщения'}); }
-  function close() { saveDraft(); tray?.clear(); tray = null; sheet?.remove(); sheet = null; conv = null; historyChanges = null; historyRefreshPending = false; paint(); }
+  function close() { undock?.(); undock = null; resetTimeline(); typing.forEach(t => clearTimeout(t.timer)); typing.clear(); saveDraft(); tray?.clear(); tray = null; sheet?.remove(); sheet = null; conv = null; historyChanges = null; historyRefreshPending = false; paint(); }
   function saveDraft() {
     if (!conv || editing) return;
     const input = sheet.querySelector('textarea');
@@ -400,6 +516,15 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
     const sending = isSending();
     sheet.querySelector('textarea').disabled = sending;
     sheet.querySelector('.channel-send').disabled = sending;
+    sheet.querySelectorAll('[data-attach],[data-emoji]').forEach(b => b.disabled = sending);
+    const failure = failures.get(convKey(conv));
+    const status = sheet.querySelector('[data-send-state]');
+    status.hidden = !sending && !failure;
+    status.classList.toggle('is-error',!sending && Boolean(failure));
+    status.querySelector('span').textContent = sending ? 'Отправляем…' : failure?.reason || '';
+    const retry = status.querySelector('button');
+    retry.hidden = sending || !failure;
+    retry.textContent = failure?.attempt?.uncertain ? 'Проверить и повторить' : 'Повторить';
   }
   function startEdit(message, input) {
     if (isSending()) return;
@@ -438,7 +563,7 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
       else { context(); input.focus(); }
     });
   }
-  function setThread(id) { thread = id; replyTo = null; renderList({stick: true}); context(); sheet?.querySelector('textarea')?.focus(); }
+  function setThread(id) { timeline?.destroy(); timeline = null; thread = id; replyTo = null; renderList({stick: true}); context(); sheet?.querySelector('textarea')?.focus(); }
   // «Предпросмотр» of a long or formatted message before it is sent.
   function togglePreview(force) {
     const pane = sheet.querySelector('.channel-preview'), input = sheet.querySelector('textarea'), button = sheet.querySelector('[data-preview]');
@@ -447,7 +572,7 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
   }
   function buildSheet() {
     sheet = document.createElement('section'); sheet.className = 'channel-sheet'; sheet.setAttribute('aria-label', 'Переписка');
-    sheet.innerHTML = `<header class="channel-top"><div class="channel-title"><b></b><small></small></div>
+    sheet.innerHTML = `<header class="channel-top"><div class="channel-title"><b></b><small></small></div><span data-live-state hidden role="status"></span>
         <button type="button" data-call hidden title="Позвонить" aria-label="Позвонить">${icon('mic')}</button>
         <button type="button" data-group-info hidden title="Участники и настройки беседы" aria-label="Участники и настройки беседы">${icon('users')}</button>
         <button type="button" class="channel-remove" hidden title="Удалить канал" aria-label="Удалить канал">${icon('trash')}</button>
@@ -455,16 +580,22 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
         <button type="button" data-pins title="Закреплённые сообщения" aria-label="Закреплённые сообщения">${icon('pin')}</button>
         <button type="button" data-search title="Поиск" aria-label="Поиск в переписке">${icon('search')}</button><button type="button" data-close aria-label="Закрыть"><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M3,3l10,10M13,3L3,13></path></svg></button></header>
       <div class="channel-search" hidden><input type="search" placeholder="Найти в переписке…" aria-label="Поиск в переписке"><div class="channel-results"></div></div>
-      <div class="channel-list" aria-live="polite"></div>
+      <div class="vn-scroll-chat">
+        <div class="channel-list" role="region" aria-label="История сообщений" tabindex="0"></div>
+        <button type="button" data-latest hidden><span></span>${icon('arrow')}</button>
+        <span class="vn-sr" aria-live="polite" data-chat-announcer></span>
+      </div>
+      <div data-send-state hidden role="status"><span></span><button type="button" data-send-again>Повторить</button></div>
       <div class="channel-typing" hidden aria-live="polite"></div>
       <div class="channel-context" hidden></div>
       <div class="channel-preview" hidden></div>
       <div class="channel-attachments" hidden></div>
-      <form class="channel-composer"><textarea rows="1" maxlength="1000" placeholder="Сообщение в канал"></textarea>
+      <form class="channel-composer"><textarea rows="1" maxlength="1000" aria-label="Текст сообщения" placeholder="Сообщение в канал"></textarea>
         <div class="channel-tools"><button type="button" data-attach aria-label="Прикрепить файлы" title="Прикрепить файлы — можно несколько, можно перетащить в окно">${icon('image')}</button><button type="button" data-emoji aria-label="Эмодзи">${icon('smile')}</button><button type="button" data-preview hidden aria-pressed="false" title="Посмотреть, как сообщение будет выглядеть">Предпросмотр</button><input type="file" multiple hidden>
         <button type="submit" class="channel-send" aria-label="Отправить">${icon('send')}</button></div></form>
       <div class="channel-drop" hidden><b>Отпусти, чтобы прикрепить</b></div>`;
     document.body.append(sheet);
+    undock = dockConversation(sheet,close);
     const input = sheet.querySelector('textarea'), form = sheet.querySelector('form'), box = sheet.querySelector('.channel-list');
     tray = createAttachTray(sheet.querySelector('.channel-attachments'), {key, toast, retainFailed: true});
     bindGallery(box); bindCodeCopy(box, toast); bindCodeCopy(sheet.querySelector('.channel-preview'), toast);
@@ -476,51 +607,92 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
     attachSwipeReply(box, '[data-mid]', art => { const m = messages.find(x => x.id === art.dataset.mid); if (m) startReply(m, input); });
     input.addEventListener('input', () => {
       refreshDraftInput(input); saveDraft();
+      if (failures.has(convKey(conv))) {
+        const failure = failures.get(convKey(conv));
+        if (!failure.attempt?.uncertain) failures.delete(convKey(conv));
+        refreshSendingUi();
+      }
       if (input.value.trim() && Date.now() - lastTyping > 3000 && conv) { lastTyping = Date.now(); call(`${base()}/typing`).catch(() => {}); }
     });
     input.addEventListener('keydown', e => {
       if (sendsNow(e, storedEnterMode())) { e.preventDefault(); form.requestSubmit(); }
-      if (e.key === 'ArrowUp' && !input.value) { const mine = [...messages].reverse().find(m => m.peerId === me && m.text && !CALL_RE.test(m.text)); if (mine) { e.preventDefault(); startEdit(mine, input); } }
+      if (e.key === 'ArrowUp' && !input.value) { const own = [...messages].reverse().find(m => mine(m) && m.text && !CALL_RE.test(m.text)); if (own) { e.preventDefault(); startEdit(own, input); } }
     });
     sheet.querySelector('[data-preview]').onclick = () => togglePreview();
+    function sendError(reason, attempt) {
+      const failure = {reason,attempt};
+      failures.set(convKey(conv),failure);
+      refreshSendingUi();
+    }
+    sheet.querySelector('[data-send-again]').onclick = () => form.requestSubmit();
+    sheet.querySelector('[data-latest]').onclick = () => {
+      timeline?.end(!matchMedia('(prefers-reduced-motion: reduce)').matches &&
+        !['minimal','disabled','off'].includes(document.documentElement.dataset.motion));
+    };
     form.addEventListener('submit', async event => {
       event.preventDefault();
       if (!conv || isSending()) return;
       const current = conv;
       const target = pathOf(current);
       const destination = convKey(current);
-      const draft = input.value;
-      const text = draft.trim();
-      const editId = editing?.id;
+      const draft = input.value, text = draft.trim(), editId = editing?.id;
       const files = editId ? [] : tray.ready();
-      if (!editId && tray.busy()) return toast('Файл ещё загружается — подожди немного или убери его', 'neutral');
+      if (!editId && tray.busy()) return toast('Файл ещё загружается. Дождись загрузки или убери его.', 'neutral');
       if (!editId && tray.failed()) return toast('Повтори загрузку файла или убери его из сообщения', 'warn');
       if (!text && !files.length) return;
-
+      const payload = editId ? {messageId:editId, text} : {text, files, replyToId:replyTo?.id || thread || ''};
+      const previous = failures.get(destination)?.attempt;
+      const retry = previous?.uncertain && previous.signature === fingerprint(payload);
+      let attempt = retry ? previous : prepareAttempt(payload, messages);
+      const own = m => editId ? mine(m) : m.peerId === me;
       saveDraft();
+      if (!navigator.onLine) return sendError(offlineDraft, attempt);
       pendingSends.add(destination);
       refreshSendingUi();
-      const unconfirmed = 'Подтверждение отправки не пришло. Проверь переписку перед повтором';
       try {
-        const signal = AbortSignal.timeout(15_000);
-        const replyToId = replyTo?.id || thread || '';
-        const result = editId
-          ? await call(target + '/edit', {messageId: editId, text}, {signal})
-          : await call(target + '/send', {text, files, replyToId}, {signal});
-        if (result.ok !== true && !result.message?.id) {
-          if (current === conv) toast(unconfirmed, 'warn');
-          return;
+        let ack;
+        if (retry || !historyReady) {
+          let data;
+          try { data = await getJson(target+'/messages',{signal:AbortSignal.timeout(10_000)}); }
+          catch { throw new Error(verificationFailed); }
+          if (current !== conv) return;
+          const page = data.messages || [];
+          if (retry) {
+            ack = findConfirmation(previous,page,own) || findConfirmation(previous,messages,own);
+            if (!ack && !canVerify(previous,page,data.more)) throw new Error('Не удалось подтвердить отправку. Проверь предыдущие сообщения.');
+          } else attempt = prepareAttempt(payload, page);
+          if (!historyReady) refreshOpenHistory();
+        }
+        if (!ack) {
+          try {
+            const result = await call(target + (editId ? '/edit' : '/send'),payload,{signal:AbortSignal.timeout(15_000)});
+            if (!result.message?.id && result.ok !== true) throw unconfirmed();
+            ack = result.message;
+          } catch (error) {
+            if (!uncertain(error)) throw error;
+            attempt.uncertain = true;
+            ack = current === conv && findConfirmation(attempt,messages,own);
+            if (!ack && navigator.onLine) {
+              const snapshot = await getJson(target+'/messages',{signal:AbortSignal.timeout(5000)}).catch(() => null);
+              ack = findConfirmation(attempt,snapshot?.messages || [],own);
+            }
+            if (!ack) throw unconfirmed();
+          }
+        }
+        failures.delete(destination);
+        if (convKey(conv) === destination) {
+          if (ack?.id) {
+            if (editId) replace(ack);
+            else arrive(ack,true);
+          } else refreshOpenHistory();
         }
         if (current !== conv) {
           if (!editId && drafts[destination] === draft) {
             delete drafts[destination];
-            save(DRAFT_STORE, drafts);
+            save(DRAFT_STORE,drafts);
             if (convKey(conv) === destination) {
-              const activeInput = sheet.querySelector('textarea');
-              if (activeInput.value === draft) {
-                activeInput.value = '';
-                refreshDraftInput(activeInput);
-              }
+              const active = sheet.querySelector('textarea');
+              if (active.value === draft) { active.value = ''; refreshDraftInput(active); }
             }
           }
           return;
@@ -537,12 +709,14 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
         togglePreview(false);
         lastTyping = 0;
       } catch (error) {
-        if (current === conv) toast(error.name === 'TimeoutError' || error instanceof TypeError ? unconfirmed : error.message, 'warn');
+        const reason = error.message || 'Не удалось отправить сообщение';
+        failures.set(destination,{reason,attempt});
+        if (current !== conv) toast('Не удалось отправить в «'+current.title+'». '+reason,'warn');
       } finally {
         pendingSends.delete(destination);
         if (convKey(conv) === destination) {
           refreshSendingUi();
-          if (current === conv) input.focus();
+          if (current === conv && document.activeElement === document.body) input.focus();
         }
       }
     });
@@ -563,13 +737,19 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
       const s = input.selectionStart ?? input.value.length, en = input.selectionEnd ?? s; input.value = (input.value.slice(0, s) + em + input.value.slice(en)).slice(0, 1000);
       const pos = s + em.length; input.setSelectionRange(pos, pos); autosize(input); saveDraft();
     }});
-    box.addEventListener('scroll', () => { if (box.scrollTop < 40 && more && !loading) loadPage(true); }, {passive: true});
+    box.addEventListener('scroll', () => {
+      const wasBelow = newBelow;
+      updateJump();
+      if (wasBelow && !newBelow) readVisible();
+      if (box.scrollTop < 40 && more && !thread && !loading && box.scrollHeight > box.clientHeight) loadPage(true);
+    }, {passive: true});
     box.addEventListener('click', async e => {
+      if (e.target.closest('[data-reload-history]')) return loadPage();
       if (e.target.closest('[data-more]')) return loadPage(true);
       const th = e.target.closest('[data-thread]'); if (th) return setThread(th.dataset.thread);
       if (e.target.closest('[data-thread-exit]')) return setThread('');
       const callBtn = e.target.closest('[data-call-room]'); if (callBtn) return joinRoom(callBtn.dataset.callRoom, conv?.title || '');
-      const jump = e.target.closest('[data-jump]'); if (jump) return highlight(jump.dataset.jump);
+      const jump = e.target.closest('[data-jump]'); if (jump) return jumpTo(jump.dataset.jump);
       const link = e.target.closest('a.chat-link'), toMessage = link && link.href.startsWith(location.origin + '/') && MESSAGE_LINK_RE.exec(link.href);
       if (toMessage) { e.preventDefault(); return openMessage(toMessage[1], toMessage[2], toMessage[3]); }
       const chip = e.target.closest('[data-chat-react]'), art = e.target.closest('[data-mid]');
@@ -578,7 +758,7 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
       const actButton = e.target.closest('[data-act]'), act = actButton?.dataset.act; if (!act || !m) return;
       if (act === 'reply') startReply(m, input);
       if (act === 'edit') startEdit(m, input);
-      if (act === 'delete') { try { await call(`${base()}/delete`, {messageId: m.id}); } catch (error) { toast(error.message, 'warn'); } }
+      if (act === 'delete') { const here = conv; try { await call(`${base()}/delete`, {messageId: m.id}); if (here === conv) remove(m.id); } catch (error) { toast(error.message, 'warn'); } }
       if (act === 'react') openEmojiPicker(actButton, {title: 'Реакция', onPick: em => react(m, em)});
       if (act === 'history') showHistory(m);
       if (act === 'more') messageMenu(actButton, m);
@@ -596,8 +776,7 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
       if (!confirm('Удалить канал вместе со всей историей? Это нельзя отменить.')) return;
       try { await call(`${base()}/remove-channel`); close(); } catch (error) { toast(error.message, 'warn'); }
     };
-    document.addEventListener('visibilitychange', () => { if (sheet && !hidden()) sendRead(); });
-    window.addEventListener('focus', () => { if (sheet) sendRead(); });
+
   }
   // The strip under the header shows either the search or the pinned messages.
   function setPanel(next) {
@@ -623,7 +802,7 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
     try { await call(`${base()}/send`, {text: `📞 Звонок: /room/${roomId}`}); joinRoom(roomId, conv.title, {unlisted: true}); }
     catch (error) { toast(error.message, 'warn'); }
   }
-  async function react(m, emoji) { try { await call(`${base()}/react`, {messageId: m.id, emoji}); } catch (error) { toast(error.message, 'warn'); } }
+  async function react(m, emoji) { const here = conv; try { const response = await call(`${base()}/react`, {messageId: m.id, emoji}); if (here === conv && response.message && m === messages.find(item => item.id === m.id)) replace(response.message); } catch (error) { toast(error.message, 'warn'); } }
   async function search(q) {
     const current = conv;
     const out = sheet.querySelector('.channel-results');
@@ -637,14 +816,22 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
   }
   async function jumpTo(id) {
     const current = conv;
-    for (let i = 0; i < 40 && current === conv && !messages.some(m => m.id === id) && more; i++) await loadPage(true);
+    while (current === conv && !messages.some(m => m.id === id) && more && !loading) {
+      const before = messages[0]?.id;
+      await loadPage(true);
+      if (before === messages[0]?.id) break;
+    }
     if (!current || current !== conv) return;
     if (thread && !threadIds(thread).has(id)) setThread('');
     highlight(id);
   }
   function highlight(id) {
-    const el = sheet?.querySelector(`[data-mid="${CSS.escape(id)}"]`); if (!el) return toast('Сообщение уже удалено или слишком старое', 'neutral');
-    el.scrollIntoView({block: 'center', behavior: 'smooth'}); el.classList.remove('is-found'); void el.offsetWidth; el.classList.add('is-found');
+    const found = timeline?.show(id, el => {
+      el.scrollIntoView({block:'center',behavior:'instant'});
+      el.classList.remove('is-found');
+      requestAnimationFrame(() => el.classList.add('is-found'));
+    });
+    if (!found) toast('Сообщение уже удалено или недоступно', 'neutral');
   }
   // A link to a message, a search hit or a saved message: open the place and show the message.
   async function openMessage(kind, id, mid, title = '') {
@@ -804,7 +991,7 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
   // Full screen renders replace #app's children; watch only that level (not the subtree, so chat traffic is free).
   const appRoot = document.getElementById('app');
   if (appRoot) new MutationObserver(() => { if (document.querySelector('[data-channels-nav]:empty,[data-friends-nav]:empty')) paint(); }).observe(appRoot, {childList: true});
-  return {paint, open, openDm, close, refresh, call, getJson, memberKey: () => key, on: fn => { listeners.add(fn); return () => listeners.delete(fn); },
+  return {paint, setAccount, open, openDm, close, refresh, call, getJson, memberKey: () => key, on: fn => { listeners.add(fn); return () => listeners.delete(fn); },
     current: () => conv, isOpen: () => Boolean(conv), unreadCount: () => list.filter(unread).length, openPending, setPending, hidden, mentionCount: () => mentions.size,
     pending: () => pending, channels: () => list, attach: files => { if (!sheet || !tray) return false; tray.add(files); sheet.querySelector('textarea')?.focus(); return true; }, openGroup, setBlocked: next => { blocked = next instanceof Set ? next : new Set(); if (sheet) renderList(); }, memberId: () => me, setNavExtra: next => { navExtra = next; paint(); }, openSearch, openMessage, forwardDialog, toggleSaved, isSaved, linkOf, setRoom: next => { roomBridge = next; }, places};
 }

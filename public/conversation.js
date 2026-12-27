@@ -20,19 +20,27 @@ export function highlightText(text, query, escape) {
 }
 
 const renderedMessages = new WeakMap();
-export function rememberMessages(list,messages,render) {
-  for(const message of messages){const element=[...list.children].find(item=>item.dataset.chatMessage===String(message.id));if(element)renderedMessages.set(element,render(message));}
+export function rememberMessages(list, messages, render) {
+  const nodes = new Map(Array.from(list.children, node => [node.dataset.chatMessage,node]));
+  messages.forEach((message,index) => {
+    const node = nodes.get(String(message.id));
+    if (node) renderedMessages.set(node,render(message,index));
+  });
 }
 export function reconcileMessages(list, messages, render, bind) {
   const ids = new Set(messages.map(message => String(message.id)));
+  const nodes = new Map();
   for (const element of [...list.children]) {
-    if (!element.hasAttribute('data-chat-message') || !ids.has(element.dataset.chatMessage)) element.remove();
+    const id = element.dataset.chatMessage;
+    if (!id || !ids.has(id) || nodes.has(id)) element.remove();
+    else nodes.set(id,element);
   }
+  const template = list.ownerDocument.createElement('template');
   messages.forEach((message, index) => {
-    let element = [...list.children].find(item => item.dataset.chatMessage === String(message.id));
-    const html = render(message);
+    let element = nodes.get(String(message.id));
+    const html = render(message,index);
     if (!element || renderedMessages.get(element) !== html) {
-      const template = list.ownerDocument.createElement('template');template.innerHTML = html;
+      template.innerHTML = html;
       const next = template.content.firstElementChild;
       const focused = element?.contains(list.ownerDocument.activeElement) ? list.ownerDocument.activeElement : null;
       const action = focused ? ['chatReply','chatCopy','chatEdit','chatDelete','chatJumpMessage'].find(key => focused.dataset[key]) : '';

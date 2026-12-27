@@ -40,7 +40,7 @@ export function createFriends({conversations, icon, toast = () => {}, tone = () 
   const empty = () => ({account: null, friends: [], incoming: [], outgoing: [], notes: {}, blocked: [], blockedMembers: [], groups: []});
   const unread = new Set(load(UNREAD_STORE, [])), watch = new Set(load(WATCH_STORE, []));
   const statusLine = f => f.card?.status?.text ? f.card.status.text : f.room ? `в комнате «${f.room.title}»` : f.activity ? `играет в ${f.activity.name}` : f.online ? 'в сети' : 'не в сети';
-  const apply = next => { view = {...empty(), ...next}; if (!view.account) view = empty(); conversations.setBlocked?.(new Set(view.blockedMembers)); };
+  const apply = next => { view = {...empty(), ...next}; if (!view.account) view = empty(); conversations.setAccount(view.account); conversations.setBlocked?.(new Set(view.blockedMembers)); };
   let loadFailed = false;
   async function refresh() {
     loadFailed = false;

@@ -4,7 +4,23 @@
 const escHtml = v => String(v ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
 export const formatSize = bytes => { const n = Number(bytes) || 0; return n < 1024 ? `${n} Б` : n < 1048576 ? `${(n / 1024).toFixed(n < 10240 ? 1 : 0)} КБ` : n < 1073741824 ? `${(n / 1048576).toFixed(n < 10485760 ? 1 : 0)} МБ` : `${(n / 1073741824).toFixed(1)} ГБ`; };
 const isImage = f => /^image\/(png|jpeg|webp|gif)$/.test(f.type), isVideo = f => /^video\/(mp4|webm)$/.test(f.type), isAudio = f => /^audio\/(mpeg|ogg|wav|mp4)$/.test(f.type);
-const safeUrl = f => /^\/api\/files\/[0-9a-f-]{36}\//.test(String(f.url || '')) ? f.url : '';
+// 17 sends /file, older servers can use a single encoded filename.
+// Reject path traversal, mixed origins, query parameters and a mismatched file ID.
+const filePath = /^\/api\/files\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\/([^/\\?#]+)$/i;
+export function safeUrl(file) {
+  const url = String(file?.url || '');
+  const record = filePath.exec(url);
+  if (!record || (file.id && record[1] !== file.id)) return '';
+  try {
+    const name = decodeURIComponent(record[2]);
+    if (/^\.{1,2}$|[\/\\\u0000-\u001f\u007f]|%(?:2f|5c|2e)/i.test(name)) return '';
+  } catch { return ''; }
+  return url;
+}
+export function safeImageUrl(value) {
+  const url = String(value || '');
+  return /^\/api\/(?:channels\/file|chat\/image)\/[0-9a-f-]{36}\.(?:png|jpe?g|webp|gif)$/i.test(url) ? url : safeUrl({url});
+}
 
 let limits = null;
 export async function fileLimits() {
@@ -50,7 +66,7 @@ export function uploadFile(file, {key, onProgress = () => {}} = {}) {
       xhr.onload = () => {
         let data = {};
         try { data = JSON.parse(xhr.responseText); } catch {}
-        if (xhr.status === 200 && data.file) {
+        if (xhr.status === 200 && data.file?.id && safeUrl(data.file)) {
           onProgress(1);
           resolve(data.file);
         } else {
@@ -196,6 +212,8 @@ export function bindGallery(root) {
   });
 }
 export function openGallery(images, start = 0) {
+  images = (images || []).filter(safeUrl);
+  if (!images.length) return;
   document.querySelector('.chat-lightbox')?.remove();
   const box = document.createElement('div'); box.className = 'chat-lightbox'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Просмотр картинок'); box.tabIndex = -1;
   let at = Math.max(0, Math.min(images.length - 1, start));
@@ -216,7 +234,8 @@ export function firstPreviewLink(text) {
   for (const raw of String(text || '').match(URL_RE) || []) {
     const url = raw.replace(/[.,!?;:…»)\]]+$/u, '');
     if (/(^https?:\/\/)(www\.)?(youtube\.com|youtu\.be)\//i.test(url)) continue;   // YouTube has its own card
-    try { const u = new URL(url); if (u.origin === location.origin) continue; } catch { continue; }
+    try { const u = new URL(url); if (u.origin === location.origin || u.username || u.password || u.href.length > 2048 ||
+      /^(?:localhost|.*\.localhost|.*\.local|\[[^\]]+\]|\d+(?:\.\d+){3})$/i.test(u.hostname)) continue; } catch { continue; }
     return url;
   }
   return '';
@@ -224,7 +243,7 @@ export function firstPreviewLink(text) {
 export const previewSlot = text => { const url = firstPreviewLink(text); return url ? `<div class="chat-preview" data-preview-url="${escHtml(url)}" hidden></div>` : ''; };
 function previewCard(p) {
   const image = /^\/api\/preview\/image\/[0-9a-f]{32}$/.test(p.image || '') ? `<img src="${p.image}" alt="" loading="lazy" decoding="async">` : '';
-  const href = /^https?:\/\//i.test(String(p?.url || '')) ? p.url : '#';
+  const href = firstPreviewLink(p?.url || '') || '#';
   return `<a class="chat-preview-card${image ? ' has-image' : ''}" href="${escHtml(href)}" target="_blank" rel="noopener noreferrer">${image}<span><small>${escHtml(p.site || '')}</small><b>${escHtml(p.title)}</b>${p.description ? `<em>${escHtml(p.description)}</em>` : ''}</span></a>`;
 }
 // Fill every empty preview slot inside root (called after a list is rendered). One request per address, cached.
@@ -232,7 +251,9 @@ export async function fillPreviews(root, key) {
   if (limits && limits.linkPreview === false) return;
   for (const slot of root.querySelectorAll('.chat-preview[data-preview-url]:not([data-done])')) {
     slot.dataset.done = '1'; const url = slot.dataset.previewUrl;
-    if (!previews.has(url)) previews.set(url, fetch('/api/preview', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({memberKey: key, url})}).then(r => r.ok ? r.json() : {preview: null}).then(d => d.preview || null).catch(() => null));
+    if (!slot.isConnected || !firstPreviewLink(url)) continue;
+    if (!previews.has(url) && previews.size >= 128) previews.delete(previews.keys().next().value);
+    if (!previews.has(url)) previews.set(url, fetch('/api/preview', {method: 'POST', signal:AbortSignal.timeout(8000), headers: {'Content-Type': 'application/json'}, body: JSON.stringify({memberKey: key, url})}).then(r => r.ok ? r.json() : {preview: null}).then(d => d.preview || null).catch(() => null));
     const p = await previews.get(url);
     if (p && slot.isConnected) { slot.innerHTML = previewCard(p); slot.hidden = false; }
   }
