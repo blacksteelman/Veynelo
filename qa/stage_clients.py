@@ -111,7 +111,7 @@ def stage(f,b,where=None):
     p.wait_for_selector('.stage-lead.speaking',timeout=17000)
     save(p,where,'03-stage',65)
     result['layouts'].append(p.evaluate(GEOMETRY))
-    for label,title in [('Поле','04-field'),('Список','05-compact')]:
+    for label,title in [('Круг','04-field'),('Список','05-compact')]:
         switch(p,label)
         save(p,where,title)
         if label=='Список':result['layouts'].append(p.evaluate(GEOMETRY))

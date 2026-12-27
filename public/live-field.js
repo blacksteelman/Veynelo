@@ -1,4 +1,6 @@
 import {connectBeam,engrave,backingScale,fieldColors} from './next/field.js';
+import {volumeFromRadius,radiusFromVolume,fieldGeometry,orbitMetrics,distributeAngles,nearAngle,captionPlan,touches,ringMarkup} from './next/orbit.js';
+export {volumeFromRadius,radiusFromVolume,fieldGeometry};
 import {paintSlider} from './next/controls.js';
 import {emojiArt} from './next/emoji.js';
 import {musicService} from './music.js';
@@ -17,44 +19,12 @@ import {computePosition, autoUpdate, offset, flip, shift} from './vendor/floatin
 // Waves are emitted only from each avatar's measured voice level (--voice-level),
 // never from timers, and are skipped entirely for reduced motion / eco mode.
 const clamp=(v,min=0,max=1)=>Math.max(min,Math.min(max,v));
-export function volumeFromRadius(r,{near,inner,outer}){
-  if(r<=inner)return Math.round(200-100*clamp((r-near)/Math.max(1,inner-near)));
-  return Math.round(100*(1-clamp((r-inner)/Math.max(1,outer-inner))));
-}
-export function radiusFromVolume(volume,{near,inner,outer}){
-  const v=clamp(Number(volume)||0,0,200);
-  return v>=100?inner-(v-100)/100*(inner-near):outer-v/100*(outer-inner);
-}
-export function fieldGeometry(width,height,selfSize=72,topInset=0){
-  // topInset: a theme bar across the top of the field (device tabs). People always stay below it, so the centre
-  // moves down and the rings are fitted into what is left (names hang under avatars, hence the label allowance).
-  const label=topInset?34:0,usable=Math.max(160,height-topInset),cx=width/2,cy=topInset+(usable-label)/2,short=Math.min(width,usable);
-  // Low fields (and fields with a bar) are fitted strictly: the farthest person with its name stays inside.
-  const strict=topInset?(usable-label)/2-selfSize*.41-6:usable<480?usable/2-selfSize*.41-40:Infinity;
-  // Sideways a person needs room for half of a name label, not just half of a portrait.
-  const cap=Math.min(width*.46,usable*.44,strict,Math.max(120,width/2-70));
-  // Closest place: far enough that a neighbour's name, volume and badges never touch yours;
-  // small fields give some of that room back so the outer ring still fits.
-  let near=selfSize/2+78;if(cap<near+106)near=Math.max(selfSize/2+54,Math.min(near,cap-56));
-  let inner=Math.max(near+40,short*.25),outer=Math.max(inner+68,cap);
-  if(outer>cap&&cap>near+24){outer=cap;inner=near+(outer-near)*.4;}
-  // reach: how far a person can be dragged (a little past the outer ring when there is room for it).
-  const roomy=cy+outer+28+selfSize*.41+40<=height&&cx+outer+28+70<=width&&cy-outer-28-selfSize*.41>=topInset;
-  // At high display scale the old minimum radii could push even the 100% ring offscreen.
-  if(usable < 440 || outer > width/2-30){
-    outer=Math.max(50,Math.min(width/2-32,usable/2-32));
-    inner=outer-Math.min(38,outer*.17);
-    near=inner-Math.min(42,inner*.22);
-    return {cx,cy:topInset+usable/2,near,inner,outer,reach:outer};
-  }
-  return {cx,cy,near,inner,outer,reach:roomy?outer+28:outer};
-}
 export const REACTIONS=['👋','👏','😂','❤️','🔥'];
 // Magnetic detent: near 100% the value settles on 100%, so "back to normal" is easy by hand.
 export function detentVolume(volume){const v=Math.round(clamp(volume,0,200));return Math.abs(v-100)<=7?100:v;}
 export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,toggleMute,inspect,activityMarkup=()=>'',onDetent=()=>{},react=()=>{},greet=()=>{},linkState=()=>'good',linkStats=()=>'',selfActions={},moderation={},storage=globalThis.localStorage}){
   let host=null,root=null,canvas=null,ctx=null,layer=null,peopleEl=null,pop=null,hint=null,resizeObserver=null,themeObserver=null,barObserver=null,frame=0,idle=0,last=0;
-  let W=0,H=0,dpr=1,geo=null,dots=[],rings=[],colors={glow:1,voices:{}},dirty=true,lit=false,ready=false,adjusting=false;
+  let W=0,H=0,dpr=1,inset=0,geo=null,dots=[],rings=[],colors={glow:1,voices:{}},dirty=true,lit=false,ready=false,adjusting=false;
   let beams=null,ink=null;
   const deferred=new Set();
   function later(callback,delay) {
@@ -65,6 +35,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
   const onsets=createOnsetTracker();
   const sparks=[];const fullFx=()=>document.documentElement.dataset.fx==='full'&&(!document.documentElement.dataset.motionMode||document.documentElement.dataset.motionMode==='full');
   const nodes=new Map(),emit=new Map();let popFor='',popCleanup=null,focusId='',focusSaved=new Map(),focusBar=null;const flights=[];
+  let surfaceKey='',fontSize=14;
   const roomKey=()=>encodeURIComponent(String(state.roomId||'').toLowerCase());
   const angleKey=p=>`voxora-field-angle:${roomKey()}:${encodeURIComponent(String(p.name||'').trim().toLocaleLowerCase('ru-RU'))}`;
   const readAngle=p=>{try{const v=Number(storage?.getItem(angleKey(p)));return Number.isFinite(v)&&storage.getItem(angleKey(p))!==null?v:null;}catch{return null;}};
@@ -91,35 +62,28 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     const node=nodes.get(p.id);if(node?.angle!=null)return node.angle;
     const stored=readAngle(p);
     // A remembered place wins unless someone already sits there.
-    if(stored!=null&&![...nodes.entries()].some(([id,n])=>id!==p.id&&n.angle!=null&&Math.abs(Math.atan2(Math.sin(n.angle-stored),Math.cos(n.angle-stored)))<.45))return stored;
+    if(stored!=null)return stored;
     return freeAngle(p.id);
   }
-  // Two people never share a spot. Each person is a box (avatar + name + badges); a dragged or re-ranged person takes
-  // the nearest angle on its ring where its box touches nobody's — including yours. Only the angle changes, so the
-  // volume (distance from you) stays exactly what was chosen.
-  function boxAt(id,x,y,compact=false){
-    const half=nodes.get(id)?.radius||28;
-    // A pointer move may try dozens of angles. Only cached dimensions here,
-    // and only portraits need to clear one another. Captions fit separately.
-    const w=compact?half+1:43;
-    return {l:x-w,r:x+w,t:y-half-1,b:y+half+(compact?1:52)};
-  }
+  // Collision resolution is angular. Never change the chosen distance
+  // (audio gain) to make room for another person. No layout reads on drag.
+  const discAt=(id,x,y)=>({x,y,r:nodes.get(id)?.radius||28});
   function separated(id,angle,r,orNull=false){
     if(!geo)return angle;
-    const boxes=[],compact=adjusting||root.classList.contains('is-compact');
+    const discs=[];
     for(const [oid,n] of nodes){
       if(oid===id)continue;const op=state.participants.get(oid);if(!op)continue;
-      if(oid===state.selfId){boxes.push(boxAt(oid,geo.cx,geo.cy,compact));continue;}
+      if(oid===state.selfId){discs.push(discAt(oid,geo.cx,geo.cy));continue;}
       if(n.angle==null)continue;const or=n.dragRadius??radiusFromVolume(volumeOf(op),geo);
-      boxes.push(boxAt(oid,geo.cx+Math.cos(n.angle)*or,geo.cy+Math.sin(n.angle)*or,compact));
+      discs.push(discAt(oid,geo.cx+Math.cos(n.angle)*or,geo.cy+Math.sin(n.angle)*or));
     }
-    const clash=ang=>{const m=boxAt(id,geo.cx+Math.cos(ang)*r,geo.cy+Math.sin(ang)*r,compact);return boxes.some(o=>m.l<o.r&&m.r>o.l&&m.t<o.b&&m.b>o.t);};
+    const clash=ang=>{const d=discAt(id,geo.cx+Math.cos(ang)*r,geo.cy+Math.sin(ang)*r);return discs.some(o=>touches(d,o));};
     if(!clash(angle))return angle;
     const step=Math.min(.12,6/Math.max(r,1));
     for(let k=1;k*step<=Math.PI;k++)for(const dir of [1,-1]){const c=angle+dir*k*step;if(!clash(c))return c;}
     return orNull?null:angle;
   }
-  // 12.0: a big room (up to 12). When the boxes no longer fit next to each other, everyone keeps their order around
+  // In a big room (up to 12), if two portraits overlap, everyone keeps their order around
   // you but is spread evenly over the circle. The remembered places are not overwritten: a smaller room uses them again.
   function spreadEvenly(balance=false){
     if(!geo)return false;
@@ -127,15 +91,12 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     if(others.length<2)return false;
     const free=balance&&others.every(([id])=>readAngle(state.participants.get(id))==null);
     if([...nodes.values()].some(n=>n.dragRadius!=null))return false;
-    const boxes=others.map(([id,n])=>{const r=radiusFromVolume(volumeOf(state.participants.get(id)),geo);return boxAt(id,geo.cx+Math.cos(n.angle)*r,geo.cy+Math.sin(n.angle)*r);});
-    let clash=false;for(let i=0;i<boxes.length&&!clash;i++)for(let j=i+1;j<boxes.length;j++){const a=boxes[i],b=boxes[j];if(a.l<b.r&&a.r>b.l&&a.t<b.b&&a.b>b.t){clash=true;break;}}
+    const discs=others.map(([id,n])=>{const r=radiusFromVolume(volumeOf(state.participants.get(id)),geo);return discAt(id,geo.cx+Math.cos(n.angle)*r,geo.cy+Math.sin(n.angle)*r);});
+    const clash=discs.some((disc,i)=>discs.slice(0,i).some(other=>touches(disc,other)));
     if(!clash&&!free)return false;
-    // Sort from the same origin used to distribute seats. Sorting from zero
-    // would rotate the entire group on every telemetry update.
-    const base=-Math.PI/2+(others.length%2?0:Math.PI/others.length);
-    others.sort((x,y)=>norm(x[1].angle+Math.PI/2)-norm(y[1].angle+Math.PI/2));
-    if(others.every(([,n],i)=>Math.abs(n.angle-(base+i*TAU/others.length))<.0001))return false;
-    others.forEach(([,n],i)=>{n.angle=base+i*TAU/others.length;});
+    const result=distributeAngles(others.map(([,n])=>n.angle));
+    if(others.every(([,n],i)=>Math.abs(n.angle-result[i])<.0001))return false;
+    others.forEach(([,n],i)=>{n.angle=result[i];});
     labelsDirty();return true;
   }
   function positionOf(p){
@@ -161,10 +122,10 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     const music = listening ? `<small class="field-music" title="${esc(listening)}">${esc(listening)}</small>` : '';
     const said=[p.deafened?'звук выключен':p.muted?'микрофон выключен':'',status,listening,p.social?.hand?'хочет сказать':'',p.screenSharing?'показывает экран':''].filter(Boolean).join(', ');
     const name=self?'Ты':p.name;
-    const action=self?'Enter — твои быстрые действия':'↑ и ↓ — ближе или дальше, Home — 100%, Enter — действия';
+    const action=self?'Enter — твои быстрые действия':'↑ и ↓ — громкость, Shift — точно, Ctrl + ← и → — место, Home — 100%, Enter — действия';
     const caption=self?name:`${name}: ${volumeLabel(volumeOf(p))}`;
     const label=`${caption}${said?', '+said:''}. ${action}`;
-    return `<button type="button" class="field-avatar${self?' field-self':''}" title="${esc(name)} · ${action}" aria-label="${esc(label)}" aria-haspopup="dialog">${avatar}${game}${badges}</button>
+    return `<button type="button" class="field-avatar${self?' field-self':''}" title="${esc(name)} · ${action}" aria-label="${esc(label)}" aria-haspopup="dialog">${avatar}${ringMarkup}${game}${badges}</button>
       <span class="field-caption"><b class="field-name"><span>${esc(name)}</span></b>${self?'':'<small class="field-volume">'+volumeLabel(volumeOf(p))+'</small>'}${music}</span>`;
   }
   const MIC_OFF_ICON=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LUCIDE['mic-off']||''}</svg>`;
@@ -187,6 +148,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
   function sync(){
     if(!root||!geo)return;
     const people=list(),wanted=new Set(people.map(p=>p.id));
+    fitOrbit(people.length);
     const changed=nodes.size!==wanted.size||people.some(p=>!nodes.has(p.id));
     for(const [id,node] of nodes)if(!wanted.has(id)){
       // Leaving: the person dims out where they sat; the field keeps no gap.
@@ -205,12 +167,12 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
         if(focused)node.el.querySelector('.field-avatar').focus({preventScroll:true});
         if(popFor===p.id)positionPop();
       }
-      if(node.arriving){node.arriving=false;if(motionAllowed()){node.el.classList.add('is-arriving');setTimeout(()=>node.el.classList.remove('is-arriving'),230);const [x,y]=positionOf(p);if(fullFx())rings.push({x,y,r:30,a:.9,rgb:voiceOf(p),speed:110,line:true});restart();}}
+      if(node.arriving){node.arriving=false;if(motionAllowed()){node.el.classList.add('is-arriving');setTimeout(()=>node.el.classList.remove('is-arriving'),230);}}
     }
     // Batch the layout reads. Changing one participant's label must not force
     // the browser to lay the entire field out again before measuring the next.
     for (const node of nodes.values()) node.radius=portrait(node)?.offsetHeight/2||38;
-    if(changed||people.length>6)spreadEvenly(changed);
+    if(changed||people.length>6||dirty)spreadEvenly(changed);
     arrangeCaptions(people);
     for(const p of people)place(p);
     ready=true;
@@ -227,39 +189,33 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
   // Fit a caption to a free side of its portrait, without changing gain or
   // reading layout during animation. On short screens use the free horizontal space.
   function arrangeCaptions(people){
-    const compact=root.classList.contains('is-compact'),packed=people.length>8;
+    if(!W||!H||!geo)return;
+    const compact=H-inset<440||W<520;
+    const size=compact?Math.min(14,fontSize):fontSize;
+    const crowded=people.length>4;
+    const measure=layer.getContext('2d');
+    measure.font=`600 ${size}px 'Golos Text Variable','Segoe UI',sans-serif`;
     const seats=people.map(p=>{
-      const node=nodes.get(p.id),[x,y]=positionOf(p);
-      const r=node.radius+(compact&&packed?2:5);
-      return {node,p,x,y,r,l:x-r,t:y-r,b:y+r,rgt:x+r};
+      const node=nodes.get(p.id),[x,y]=positionOf(p),self=p.id===state.selfId;
+      const music=!!p.music?.title;
+      const gain=!self&&(!crowded&&!compact||volumeOf(p)!==100||node.dragRadius!=null);
+      const line=Math.ceil(size*1.35)+6;
+      const label=Math.max(music?124:gain?58:40,measure.measureText(self?'Ты':p.name).width+22);
+      return {x,y,r:node.radius,node,self,line,label,height:line+(music?22:0)+(gain?21:0)};
     });
-    const taken=[...seats];
-    if(hint&&people.length<5&&!compact)taken.push({l:W/2-280,rgt:W/2+280,t:H-69,b:H});
-    const intersects=(a,b)=>a.l<b.rgt&&a.rgt>b.l&&a.b>b.t&&a.t<b.b;
-    for(const seat of seats){
-      const {x,y,node,p}=seat,self=p.id===state.selfId;
-      const h=(packed?20:24)+(p.music?.title?18:0)+(volumeOf(p)!==100||node.dragRadius!=null?17:0);
-      const side=x<geo.cx?'left':'right',edge=y<geo.cy?'up':'down';
-      const sides=compact&&!self?[side,edge,'down','up']:['down',side,'up'];
-      let result;
-      for(const w of self?[48]:packed?[88,72,56]:[132,100,76,58]){
-        for(const dir of sides){
-          const offset=node.radius+9;
-          const l=dir==='left'?x-offset-w:dir==='right'?x+offset:x-w/2;
-          const t=dir==='up'?y-offset-h:dir==='down'?y+offset:y-h/2;
-          const rect={l,t,rgt:l+w,b:t+h};
-          if(l<1||t<1||rect.rgt>W-1||rect.b>H-1||taken.some(o=>o!==seat&&intersects(o,rect)))continue;
-          result={dir,w,rect};break;
-        }
-        if(result)break;
-      }
-      const {dir,w,rect}=result||{dir:compact?side:'down',w:64};
-      if(rect)taken.push(rect);
+    const avoid=[];
+    if(hint&&people.length>1&&!crowded&&!compact)avoid.push({left:W/2-280,right:W/2+280,top:H-72,bottom:H});
+    if(focusBar)avoid.push({left:W/2-154,right:W/2+154,top:inset,bottom:inset+50});
+    const plan=captionPlan(seats,W,H,{inset,avoid});
+    for(const [i,seat] of seats.entries()){
+      const {node}=seat,{dir,w,details,focusOnly=false}=plan[i];
       if(node.el.dataset.caption!==dir)node.el.dataset.caption=dir;
       if(node.labelLimit!==w){
         node.el.style.setProperty('--field-name-limit',w+'px');
         node.labelLimit=w;
       }
+      node.el.classList.toggle('vn-label-on-focus',focusOnly);
+      node.el.classList.toggle('vn-name-only',!details);
     }
   }
   function place(p){
@@ -273,7 +229,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     // Mic switched: a short squeeze (off) or a bounce with a ring (on), so the change is noticed around the room.
     if(node.muted!==undefined&&node.muted!==muted&&ready&&motionAllowed()){flash(node.el,muted?'is-muting':'is-unmuting',560);if(!muted&&fullFx()){rings.push({x,y,r:(node.el.querySelector('.avatar-stage')?.offsetWidth||76)/2,a:.7,rgb:voiceOf(p),speed:130,line:true});restart();}}
     node.muted=muted;const rgb=voiceOf(p);if(node.rgb!==rgb){node.rgb=rgb;node.el.style.setProperty('--speaker-rgb',rgb);}
-    if(p.id!==state.selfId)connectBeam(beams,node,x,y,geo,muted||v===0||state.deafened||link==='reconnecting');
+    if(p.id!==state.selfId)connectBeam(beams,node,x,y,geo,muted||v===0||state.deafened||link==='reconnecting',nodes.get(state.selfId)?.radius);
     node.el.classList.toggle('is-muted',muted);node.el.classList.toggle('is-custom-volume',p.id!==state.selfId&&v!==100);
     const label=node.el.querySelector('.field-volume');if(label&&label.textContent!==volumeLabel(v))label.textContent=volumeLabel(v);
     const button=node.el.querySelector('.field-avatar');
@@ -293,7 +249,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     setVolume(id,Math.round(clamp(volume,0,200)),null);
     // A new distance may land on a neighbour: slide aside along the ring (not while dragging — the drag does it itself).
     const node=nodes.get(id),now=state.participants.get(id)||p;if(node&&node.dragRadius==null&&node.angle!=null&&geo){const next=separated(id,node.angle,radiusFromVolume(volumeOf(now),geo));if(next!==node.angle){node.angle=next;saveAngle(now,next);labelsDirty();arrangeCaptions(list());}}
-    place(now);if(adjusting)restart();if(popFor===id)syncPop();
+    place(now);if(adjusting)restart();else arrangeCaptions(list());if(popFor===id)syncPop();
   }
   function bindPerson(id,el){
     let drag=null,pending=0;
@@ -304,9 +260,9 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
       drag={x:event.clientX,y:event.clientY,moved:false,offX:event.clientX-rect.left-nx,offY:event.clientY-rect.top-ny,okAngle:nodes.get(id)?.angle,okRadius:p?radiusFromVolume(volumeOf(p),geo):null};try{el.setPointerCapture?.(event.pointerId);}catch{}
     });
     el.addEventListener('pointermove',event=>{
-      if(!drag)return;
+      if(!drag||!geo||!root||!nodes.has(id))return;
       if(drag.self||!drag.moved&&Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<5)return;
-      if(!drag.moved){drag.moved=true;el.classList.add('is-dragging');adjusting=true;labelsDirty();restart();closePop();dismissHint();}
+      if(!drag.moved){drag.moved=true;el.classList.add('is-dragging');root.classList.add('vn-tuning');adjusting=true;labelsDirty();restart();closePop();dismissHint();}
       const rect=root.getBoundingClientRect(),dx=event.clientX-rect.left-drag.offX-geo.cx,dy=event.clientY-rect.top-drag.offY-geo.cy;
       const node=nodes.get(id);let radius=clamp(Math.hypot(dx,dy),geo.near,geo.reach);
       // 13.0: the 100% ring also catches by distance (10 px), so the magnet is as easy to hit on a small field as on a large one
@@ -325,7 +281,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
       place(state.participants.get(id));restart();
     });
     const end=()=>{
-      if(!drag)return;const moved=drag.moved;drag=null;el.classList.remove('is-dragging');
+      if(!drag)return;const moved=drag.moved;drag=null;el.classList.remove('is-dragging');root?.classList.remove('vn-tuning');
       const node=nodes.get(id),p=state.participants.get(id);
       if(pending){cancelAnimationFrame(pending);pending=0;}
       if(moved){adjusting=false;labelsDirty();restart();
@@ -336,17 +292,33 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
       else if(!moved)togglePop(id);
     };
     el.addEventListener('pointerup',end);el.addEventListener('pointercancel',()=>{if(drag?.moved)end();else drag=null;});
-    el.addEventListener('contextmenu',event=>{if(!event.target.closest('.field-avatar'))return;event.preventDefault();drag=null;if(popFor!==id)togglePop(id);});
+    el.addEventListener('contextmenu',event=>{if(!event.target.closest('.field-avatar'))return;event.preventDefault();if(drag?.moved)end();else drag=null;if(popFor!==id)togglePop(id);});
     el.addEventListener('keydown',event=>{
       if(!event.target.closest('.field-avatar'))return;
       if(id===state.selfId){if(event.key==='Enter'||event.key===' '){event.preventDefault();togglePop(id);}return;}
       const p=state.participants.get(id);if(!p)return;const v=volumeOf(p);
-      const step={ArrowUp:10,ArrowRight:10,ArrowDown:-10,ArrowLeft:-10}[event.key];
+      if((event.ctrlKey||event.metaKey)&&(event.key==='ArrowRight'||event.key==='ArrowLeft')){
+        event.preventDefault();event.stopPropagation();
+        const node=nodes.get(id);
+        if(!node||!geo||node.dragRadius!=null)return;
+        const sign=event.key==='ArrowRight'?1:-1;
+        // Advance until we find free space. Never adjust another user's gain.
+        for(let k=1;k<=24;k++){
+          const angle=node.angle+sign*k*Math.PI/12;
+          const safe=separated(id,angle,radiusFromVolume(v,geo),true);
+          if(safe==null||Math.abs(nearAngle(angle,safe)-angle)>.07)continue;
+          node.angle=nearAngle(node.angle,safe);
+          saveAngle(p,node.angle);labelsDirty();sync();restart();break;
+        }
+        return;
+      }
+      const unit=event.shiftKey?1:10;
+      const step={ArrowUp:unit,ArrowRight:unit,ArrowDown:-unit,ArrowLeft:-unit}[event.key];
       if(step){event.preventDefault();applyVolume(id,v+step);dismissHint();}
       else if(event.key==='Home'){event.preventDefault();applyVolume(id,100);}
       else if(event.key==='Enter'||event.key===' '){event.preventDefault();togglePop(id);}
     });
-    el.addEventListener('click',event=>{if(event.detail===0&&event.target.closest('.field-avatar'))event.preventDefault();});
+    el.addEventListener('click',event=>{if(event.detail===0&&event.target.closest('.field-avatar')){event.preventDefault();togglePop(id);}});
   }
   // Popover: the precise controls for the same value the distance expresses.
   const menuPaths={
@@ -601,13 +573,28 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     wave.append(b);node.el.append(wave);
     setTimeout(()=>wave.remove(),12000);
   }
-  function dismissHint(){if(!hint)return;hint.remove();hint=null;try{storage?.setItem('voxora-field-hint','1');}catch{}}
+  function dismissHint(){if(!hint)return;hint.remove();hint=null;if(root&&geo)arrangeCaptions(list());try{storage?.setItem('voxora-field-hint','1');}catch{}}
   // Canvas: cached static layer (dots + zones) + wave-lit dots while someone speaks.
   function readColors(){
     const cs=getComputedStyle(root);
     const voices={};for(const name of ['violet','blue','cyan','green','amber','rose']){const value=cs.getPropertyValue('--voice-'+name).trim();if(value)voices[name]=value;}
     colors={glow:parseFloat(cs.getPropertyValue('--voice-glow'))||1,voices};
-    ink=fieldColors(cs);
+    ink=fieldColors(cs);fontSize=Math.max(13,Math.min(24,parseFloat(cs.fontSize)||14));
+    dirty=true;
+  }
+  function fitOrbit(count){
+    const key=[W,H,inset,count].join('/');
+    if(key===surfaceKey&&geo)return;
+    surfaceKey=key;
+    const sizing=orbitMetrics(W,H,inset,count);
+    geo=sizing.geo;
+    const vars={
+      'self-size':sizing.self,'peer-size':sizing.peer,
+      'cx':geo.cx,'cy':geo.cy,'basin':Math.min(W,H-inset)*.969
+    };
+    for(const [key,value] of Object.entries(vars))root.style.setProperty('--orbit-'+key,value.toFixed(2)+'px');
+    root.classList.toggle('is-compact',H-inset<440||W<520);
+    root.classList.toggle('is-tight',geo.outer<205);
     dirty=true;
   }
   function resize(){
@@ -621,10 +608,10 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     if(layer.height!==Math.round(H*dpr))layer.height=Math.round(H*dpr);
     if(!lit&&canvas.width>1){canvas.width=1;canvas.height=1;}
     beams.setAttribute('viewBox',`0 0 ${W} ${H}`);
-    const self=root.querySelector('.field-person.is-self .avatar-stage');const bar=root.querySelector('.vx-pipbar'),inset=bar&&bar.offsetHeight?bar.offsetTop+bar.offsetHeight+18:0;
+    const bar=root.querySelector('.vx-pipbar');inset=bar&&bar.offsetHeight?bar.offsetTop+bar.offsetHeight+18:0;
     // A low field (small window, theme bar): smaller portraits so the rings still have room.
     root.classList.toggle('is-low',H<470);   /* by the field height alone (not by the bar: the bar's own height depends on this class) */
-    root.classList.toggle('is-compact',H-inset<440);geo=fieldGeometry(W,H,self?.offsetWidth||88,inset);root.classList.toggle('is-tight',geo.outer<205);
+    fitOrbit(state.participants.size);
     dots=[];const gap=28;for(let y=gap/2;y<H+gap;y+=gap)for(let x=gap/2;x<W+gap;x+=gap)dots.push([x,y]);
     readColors();sync();if(popFor)positionPop();
   }
@@ -654,9 +641,11 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
       if(p.id!==state.selfId&&level*heard>loudest){loudest=level*heard;loudRgb=voiceOf(p);}
       if(!extended||level<.02||heard===0)continue;
       const [x,y]=positionOf(p),r0=node.radius||38,rgb=voiceOf(p);
-      auras.push({x,y,r0,level,heard,rgb,self:p.id===state.selfId});
+      const voice={x,y,r0,level,heard,rgb,self:p.id===state.selfId};
+      auras.push(voice);
       // A wave is born on each syllable; sustained loud speech adds softer echoes.
       const onset=onsets.sample(p.id,level,now);
+      voice.attack=onset;
       if(onset){rings.push({x,y,r:r0+2,a:Math.min(1,.35+onset*.75)*heard,rgb,speed:70+130*onset,line:onset>.45});emit.set(p.id,0);}
       else if(level>.45){const acc=(emit.get(p.id)||0)+dt;if(acc>.34){emit.set(p.id,0);rings.push({x,y,r:r0+2,a:level*.55*heard,rgb,speed:60+90*level,line:false});}else emit.set(p.id,acc);}
     }
@@ -690,12 +679,13 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
       // Sound beams: light flows from each voice you hear to you, thicker and brighter when louder.
       for(const a of auras){ if(a.self||a.level<.05)continue;
         const dx=geo.cx-a.x,dy=geo.cy-a.y,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len;
-        const sx=a.x+ux*a.r0,sy=a.y+uy*a.r0,ex=geo.cx-ux*44,ey=geo.cy-uy*44,mx=(sx+ex)/2-uy*len*.12,my=(sy+ey)/2+ux*len*.12;
+        const hub=nodes.get(state.selfId)?.radius||44;
+        const sx=a.x+ux*a.r0,sy=a.y+uy*a.r0,ex=geo.cx-ux*hub,ey=geo.cy-uy*hub,mx=(sx+ex)/2-uy*len*.12,my=(sy+ey)/2+ux*len*.12;
         const g=ctx.createLinearGradient(sx,sy,ex,ey);g.addColorStop(0,`rgb(${a.rgb} / ${Math.min(.95,(.35+.9*a.level)*a.heard*glow).toFixed(3)})`);g.addColorStop(1,`rgb(${a.rgb} / 0)`);
         ctx.strokeStyle=g;ctx.lineWidth=1.2+a.level*3.5;ctx.lineCap='round';ctx.setLineDash([2,9]);ctx.lineDashOffset=-now/28;
         ctx.beginPath();ctx.moveTo(sx,sy);ctx.quadraticCurveTo(mx,my,ex,ey);ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0;
-        // «Максимум»: sparks ride the beam towards you, more of them when the voice is louder.
-        if(fullFx()&&sparks.length<140&&Math.random()<a.level*1.2*a.heard)sparks.push({sx,sy,mx:mx+(Math.random()-.5)*30,my:my+(Math.random()-.5)*30,ex,ey,t:0,speed:.55+Math.random()*.6,rgb:a.rgb,size:1+Math.random()*2.2});}
+        // One transient per detected onset. A held note has no random peaks.
+        if(a.attack&&sparks.length<32)sparks.push({sx,sy,mx,my,ex,ey,t:0,speed:1.4+a.attack,rgb:a.rgb,size:1+2*a.attack*a.heard});}
       for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.t+=dt*s.speed;if(s.t>=1){sparks.splice(i,1);continue;}
         const u=1-s.t,x=u*u*s.sx+2*u*s.t*s.mx+s.t*s.t*s.ex,y=u*u*s.sy+2*u*s.t*s.my+s.t*s.t*s.ey,al=Math.sin(Math.PI*s.t),rad=s.size*4;
         const sg=ctx.createRadialGradient(x,y,0,x,y,rad);sg.addColorStop(0,`rgb(255 255 255 / ${(.9*al).toFixed(3)})`);sg.addColorStop(.3,`rgb(${s.rgb} / ${(.8*al).toFixed(3)})`);sg.addColorStop(1,`rgb(${s.rgb} / 0)`);
@@ -735,7 +725,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     mount(container){
       this.destroy();host=container;if(!host)return;
       root=document.createElement('section');root.className='live-field';root.setAttribute('aria-label','Люди в комнате. Расстояние от центра — громкость');
-      root.innerHTML=`<canvas class="vn-dial-surface" aria-hidden="true"></canvas><svg class="vn-beams" aria-hidden="true" preserveAspectRatio="none"></svg><canvas class="vn-dial-fx" width="1" height="1" hidden aria-hidden="true"></canvas><div class="field-people" role="list"></div><div class="field-pop" role="dialog" aria-label="Громкость участника" hidden></div>`;
+      root.innerHTML=`<div class="vn-acoustic-rim" aria-hidden="true"></div><canvas class="vn-dial-surface" aria-hidden="true"></canvas><svg class="vn-beams" aria-hidden="true" preserveAspectRatio="none"></svg><canvas class="vn-dial-fx" width="1" height="1" hidden aria-hidden="true"></canvas><div class="field-people" role="list"></div><div class="field-pop" role="dialog" aria-label="Громкость участника" hidden></div>`;
       let seen=false;try{seen=storage?.getItem('voxora-field-hint')==='1';}catch{}
       if(!seen){root.insertAdjacentHTML('beforeend','<div class="field-hint" role="note"><span>Перетащи друга ближе, чтобы слышать громче. Дальше — тише.</span><button type="button">Понятно</button></div>');}
       host.append(root);
@@ -755,8 +745,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
       themeObserver=new MutationObserver(()=>{if(root){resize();restart();}});themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-color-scheme','data-design','data-density','data-motion','data-motion-mode','data-fx']});
       document.addEventListener('visibilitychange',onVisible);root.addEventListener('keydown',onKey);document.addEventListener('pointerdown',onDown,true);
       resize();restart();
-      // Entering: three soft ripples spread from you across the field.
-      if(fullFx()&&motionAllowed())for(let i=0;i<3;i++)later(()=>{if(!geo||!root)return;rings.push({x:geo.cx,y:geo.cy,r:40,a:.85-i*.2,rgb:voiceOf(state.participants.get(state.selfId)),speed:150+i*20,line:true});restart();},250+i*260);
+      // The first meter frame comes from audio. There is no synthetic onset on join.
     },
     levels(){
       if(!root||frame||idle||document.hidden)return;
@@ -778,7 +767,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
       for(const task of deferred)clearTimeout(task);
       deferred.clear();
       for(const c of [layer,canvas])if(c){c.width=0;c.height=0;}
-      dots=[];adjusting=lit=false;dirty=true;
+      surfaceKey='';dots=[];adjusting=lit=false;dirty=true;
       root?.remove();root=beams=canvas=ctx=layer=peopleEl=pop=hint=null;nodes.clear();emit.clear();rings=[];popFor='';geo=null;ready=false;
     }
   };

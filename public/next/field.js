@@ -14,9 +14,10 @@ export function fieldColors(style) {
   return {accent:token('action'),ink:token('ink'),muted:token('muted'),dark:token('canvas'),
     start:token('accent'),end:token('signal-end'),echo:token('signal-echo')};
 }
+const clearTint=ink=>/^#[0-9a-f]{6}$/i.test(ink)?ink+'00':'transparent';
 function fog(ctx,x,y,radius,ink,opacity) {
   const g=ctx.createRadialGradient(x,y,0,x,y,radius);
-  g.addColorStop(0,ink);g.addColorStop(1,ink+'00');
+  g.addColorStop(0,ink);g.addColorStop(1,clearTint(ink));
   ctx.globalAlpha=opacity;
   ctx.fillStyle=g;ctx.fillRect(x-radius,y-radius,radius*2,radius*2);
 }
@@ -26,12 +27,12 @@ function contours(ctx,width,height,geo,palette) {
   const {cx,cy,inner,outer}=geo;
   const x0=width*.1,y0=cy+inner*.39;
   const g=ctx.createLinearGradient(0,cy,width,cy);
-  g.addColorStop(0,palette.start+'00');
+  g.addColorStop(0,clearTint(palette.start));
   g.addColorStop(.12,palette.start);
   g.addColorStop(.43,palette.end);
   g.addColorStop(.62,palette.echo);
   g.addColorStop(.9,palette.echo);
-  g.addColorStop(1,palette.echo+'00');
+  g.addColorStop(1,clearTint(palette.echo));
   ctx.strokeStyle=g;
   ctx.lineWidth=.85;
   const lineCount=Math.max(14,Math.min(38,Math.floor(outer/10)));
@@ -74,7 +75,7 @@ export function engrave(c,{width,height,geo,colors,eco,adjusting,angle,dots}) {
   if(!eco){
     fog(c,cx-inner*.7,cy-inner*.38,Math.max(140,outer*1.32),start,.095);
     fog(c,cx+inner*.8,cy+inner*.3,Math.max(140,outer*1.36),echo,.145);
-    contours(c,width,height,geo,colors);
+    if(width>outer*3.3)contours(c,width,height,geo,colors);
     c.fillStyle=ink;
     for(const [x,y] of dots) {
       const a=clamp(1-Math.max(0,Math.hypot(x-cx,y-cy)-inner)/(outer*.76));
@@ -83,13 +84,17 @@ export function engrave(c,{width,height,geo,colors,eco,adjusting,angle,dots}) {
     }
   }
   // Keep the person in the centre readable over the engraving.
-  fog(c,cx,cy,inner*1.12,dark,.9);
+  fog(c,cx,cy,inner*.89,dark,.88);
   fog(c,cx,cy,near*.98,start,.17);
   c.lineCap='round';
   const roomy=outer>154;
-  circle(c,cx,cy,outer,satin,adjusting?.63:.18);
+  circle(c,cx,cy,outer,satin,adjusting?.75:.27);
   if(roomy&&!eco) {
-    ticks(c,cx,cy,outer-4,120,10,-8,-1.5,ink,.18);
+    ticks(c,cx,cy,outer+5,180,15,9,2.4,ink,.3);
+    for(let i=0;i<4;i++){
+      const u=i*Math.PI/2;
+      circle(c,cx,cy,outer,satin,.91,2,u-.066,u+.066);
+    }
     circle(c,cx,cy,(inner+outer)*.5,ink,.065);
   }
   c.setLineDash([1,5]);
@@ -101,8 +106,8 @@ export function engrave(c,{width,height,geo,colors,eco,adjusting,angle,dots}) {
   }
   circle(c,cx,cy,inner,satin,adjusting?.98:.6,adjusting?2:1.3);
   if(inner>72) {
-    const n=roomy?96:40;
-    ticks(c,cx,cy,inner+3,n,n/8,roomy?9:5,roomy?3:1,satin,.55);
+    const n=roomy?120:40;
+    ticks(c,cx,cy,inner+3,n,n/8,roomy?11:5,roomy?4:1,satin,adjusting?.86:.48);
     for(const angle of [-.5,0,.5,1]) {
       circle(c,cx,cy,inner,satin,.93,2,Math.PI*angle-.054,Math.PI*angle+.054);
     }
@@ -121,7 +126,7 @@ export function engrave(c,{width,height,geo,colors,eco,adjusting,angle,dots}) {
 
 // UI Layouts' quadratic join, tied to the true gain radius. Never measure DOM
 // in the audio loop. The only property changing during speech is opacity.
-export function connectBeam(svg,node,x,y,geo,muted){
+export function connectBeam(svg,node,x,y,geo,muted,selfRadius=44){
   if(!svg)return;
   const dx=geo.cx-x,dy=geo.cy-y,r=Math.hypot(dx,dy);
   if(r<1)return;
@@ -132,7 +137,7 @@ export function connectBeam(svg,node,x,y,geo,muted){
     path.setAttribute('pathLength','100');
     svg.append(path);node.beam=path;
   }
-  const edge=Math.min(node.radius||30,r*.38),center=Math.min(48,r*.34);
+  const edge=Math.min((node.radius||30)+6,r*.45),center=Math.min(selfRadius+5,r*.5);
   const key=[x,y,edge,center,geo.cx,geo.cy].map(n=>Math.round(n*10)).join(' ');
   if(node.track!==key){
     node.track=key;

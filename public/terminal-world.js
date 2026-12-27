@@ -299,7 +299,7 @@ export function installTerminalWorld({doc = document, storage = globalThis.sessi
   // clock box on the right. Tabs are real shortcuts; only the ones that exist on the current screen are shown.
   const STRIP = {
     lobby: [['Комнаты', '.lobby-discovery-panel'], ['Каналы', '[data-channel-open]'], ['Друзья', '[data-friends-nav]'], ['Сервер', '#lobbyServerRail'], ['Настройки', '#lobbySettings'], ['Справка', '#lobbyHow']],
-    room: [['Поле', '.live-field'], ['Чат', '#chatToggle'], ['Контакты', '#mobileMembersToggle'], ['Звуки', '#soundboard'], ['Настройки', '#settings']]
+    room: [['Круг', '.live-field'], ['Чат', '#chatToggle'], ['Контакты', '#mobileMembersToggle'], ['Звуки', '#soundboard'], ['Настройки', '#settings']]
   };
   let stripActive = '';
   // Unread counters shown on the strip (and used by the wrist «ЧАТ» key): chat of the room, channels, friends.

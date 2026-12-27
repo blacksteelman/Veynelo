@@ -5235,7 +5235,7 @@ function roomMoodName(value) {
   return ({aurora:'Aurora',nebula:'Nebula',horizon:'Horizon',grid:'Digital Grid',void:'Pure Void'})[value] || value;
 }
 function roomViewName(value) {
-  return ({field:'Поле',grid:'Плитки',stage:'Сцена',compact:'Список'})[value] || value;
+  return ({field:'Круг',grid:'Плитки',stage:'Сцена',compact:'Список'})[value] || value;
 }
 
 function openAppearance(focus = '') {

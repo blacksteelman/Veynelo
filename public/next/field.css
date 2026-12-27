@@ -122,3 +122,88 @@
   :is([data-motion=off],[data-motion-mode=minimal],[data-fx=eco]) .live-field .field-person.is-talking .field-avatar::after {transform:none!important}
 }
 .vn-beams path {opacity:.4!important;transition:opacity var(--vn-hover-ms) linear!important}
+
+@layer vn-scenes {
+  .live-field {
+    --orbit-asset:url(./orbit-night.webp);
+    --orbit-alpha:.61;
+  }
+  [data-color-scheme=light] .live-field {--orbit-asset:url(./orbit-day.webp);--orbit-alpha:.84}
+  :is([data-design=olive],[data-design=zone],[data-design=terminal]) .live-field {--orbit-asset:none}
+  [data-fx=eco] .live-field,[data-fx=off] .live-field {--orbit-asset:none}
+  .live-field .vn-acoustic-rim {
+    display:block!important;position:absolute!important;z-index:0!important;pointer-events:none!important;inset:var(--orbit-cy) auto auto var(--orbit-cx)!important;
+    width:var(--orbit-basin)!important;height:var(--orbit-basin)!important;translate:-50% -50%!important;overflow:visible!important;
+    background:var(--orbit-asset) center/100% 100% no-repeat!important;
+    opacity:var(--orbit-alpha)!important;transition:opacity var(--vn-panel-ms) var(--vn-ease)!important
+  }
+  .live-field:is(.vn-tuning,.is-packed,.is-compact) .vn-acoustic-rim {opacity:calc(var(--orbit-alpha) * .43)!important}
+  .live-field .field-person {--orbit-size:var(--orbit-peer-size);width:var(--orbit-size)!important;height:var(--orbit-size)!important;gap:0!important}
+  .live-field .field-person.is-self {--orbit-size:var(--orbit-self-size)}
+  .live-field .field-person .field-avatar,.live-field .field-person .avatar-stage {
+    width:var(--orbit-size)!important;height:var(--orbit-size)!important;box-sizing:border-box!important;inset:auto!important;min-height:0!important;
+    max-height:none!important;max-width:none!important;flex:none!important;margin:0!important;position:relative!important;aspect-ratio:1!important;transform:none!important
+  }
+  .live-field .field-person .avatar-media,.live-field .field-person .avatar-initials {font-size:calc(.38 * var(--orbit-size))!important;line-height:1!important}
+  .live-field .field-person .field-avatar:before {
+    inset:-5px!important;box-shadow:0 4px 15px color-mix(in srgb,var(--vn-shadow) 44%,transparent),inset 0 0 0 4px var(--vn-panel)!important;
+    border:1px solid var(--vn-edge)!important;background:var(--vn-panel)!important
+  }
+  .live-field .field-person.is-self .field-avatar:before {border-color:var(--vn-action)!important}
+  .live-field .field-person .field-avatar:after {
+    inset:-5px!important;box-shadow:none!important;border:1px solid var(--vn-action)!important;opacity:0!important;
+    transition:opacity var(--vn-hover-ms),transform var(--vn-press-ms) linear!important
+  }
+  .live-field .field-person.is-talking .field-avatar:after {transform:scale(calc(1 + .16 * var(--lv,0)))!important;opacity:.46!important}
+  .live-field .field-person.is-talking .field-avatar:before {border-color:var(--vn-accent)!important}
+  .live-field .field-avatar .vn-orbit-envelope {
+    width:calc(100% + 22px)!important;height:calc(100% + 22px)!important;inset:-11px!important;max-width:none!important;max-height:none!important;
+    display:block!important;position:absolute!important;pointer-events:none!important;opacity:1!important;overflow:visible!important;transform:rotate(90deg)!important;
+    color:var(--vn-accent)!important;z-index:1!important
+  }
+  .live-field .vn-orbit-rail {
+    stroke:currentColor!important;stroke-width:1.4!important;stroke-dasharray:.45 1.55!important;opacity:.45!important;vector-effect:non-scaling-stroke!important
+  }
+  .live-field .vn-orbit-level {
+    stroke:currentColor!important;stroke-width:3.4!important;stroke-dasharray:calc(97 * var(--lv,0)) 101!important;
+    stroke-dashoffset:calc(-50 + 48.5 * var(--lv,0))!important;stroke-linecap:round!important;fill:none!important;vector-effect:non-scaling-stroke!important;opacity:0!important
+  }
+  .live-field .field-person.is-talking .vn-orbit-level {opacity:1!important}
+  .live-field .field-person.is-muted .vn-orbit-rail {stroke:var(--vn-muted)!important}
+  .live-field .field-person.is-talking .field-name {color:var(--vn-action)!important}
+  .live-field .field-person .field-caption {
+    position:absolute!important;display:flex!important;align-items:center!important;gap:0!important;isolation:isolate!important;max-width:var(--field-name-limit,132px)!important;
+    color:var(--vn-detail)!important;background:color-mix(in srgb,var(--vn-canvas) 92%,transparent)!important;
+    border-radius:var(--vn-r)!important;box-shadow:var(--vn-low)!important;padding:0!important;
+  }
+  .live-field .field-person .field-name,.live-field .field-person .field-volume {background:none!important}
+  .live-field .field-person .field-name {box-sizing:border-box!important;font-weight:610!important;letter-spacing:-.01em!important;padding:3px 8px!important}
+  .live-field .field-person .field-volume {font:500 var(--vn-note)/1.35 var(--vn-mono)!important;letter-spacing:-.02em!important;padding:0 7px 4px!important}
+  .live-field .field-person.is-dragging .field-volume {padding:3px 8px!important;background:var(--vn-accent)!important;color:var(--design-on-accent)!important}
+  .live-field:not(.is-compact) .field-person[data-caption=down] .field-caption {top:calc(100% + 11px)!important}
+  .live-field:not(.is-compact) .field-person[data-caption=up] .field-caption {bottom:calc(100% + 11px)!important}
+  .live-field .field-person.vn-name-only:not(:is(:focus-within,:hover,.is-dragging)) .field-caption :is(.field-music,.field-volume) {display:none!important}
+  .live-field .field-person.vn-label-on-focus:not(:is(:focus-within,:hover,.is-dragging)) .field-caption {visibility:hidden!important}
+  .live-field .field-person:is(:focus-within,:hover,.is-dragging) {z-index:6!important}
+  .live-field:is(.is-crowded,.is-compact) .field-hint {display:none!important}
+  .live-field .field-person.is-weak .field-avatar:before,.live-field .field-person.is-reconnecting .field-avatar:before {border:2px dashed var(--vn-caution)!important}
+  .live-field .field-avatar:focus-visible {outline-offset:10px!important}
+  .live-field .field-person.is-weak .field-avatar .avatar-stage {animation:none!important}
+  [data-motion=off] .live-field .field-person .field-avatar:after,[data-motion-mode=minimal] .live-field .field-person .field-avatar:after {transform:none!important}
+  @media (prefers-reduced-motion:reduce) {
+    .live-field .field-person .field-avatar:after {transform:none!important}
+  }
+}
+@layer vn-scenes {
+  .live-field.is-alone .vn-acoustic-rim {mask-image:linear-gradient(to bottom,currentColor 56%,transparent 94%)!important}
+  .live-field.is-alone .field-invite {
+    isolation:isolate!important;background:var(--vn-canvas)!important;border-radius:var(--vn-outer)!important;width:max-content!important;
+    padding:12px 20px 14px!important;max-width:calc(100% - 36px)!important;bottom:6%!important;text-align:center!important
+  }
+  .live-field.is-alone.is-low .field-invite {bottom:7px!important;padding:4px 12px!important}
+  .live-field .field-person .avatar-media {inset:5%!important;height:90%!important;width:90%!important}
+  .live-field .field-person .vn-orbit-envelope {overflow:visible!important}
+  .live-field .field-person [data-animated] {object-fit:cover!important}
+  .live-field.is-alone .field-person .field-caption {background:var(--vn-canvas)!important}
+  .live-field .field-person .field-avatar:hover:before {border:1px solid var(--vn-action)!important}
+}

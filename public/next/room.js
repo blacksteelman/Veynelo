@@ -31,7 +31,7 @@ function foldBlock(key,title) {
   return {block,body:block.querySelector('.vn-folding>div'),head:block.firstElementChild};
 }
 export const roomChoices=[
-  ['field','Поле','orbit','Поле · ближе к центру — громче'],
+  ['field','Круг','orbit','Круг · ближе к центру — громче'],
   ['grid','Плитки','tiles','Плитки с отдельной громкостью'],
   ['stage','Сцена','stage','Крупнее тот, кто говорит'],
   ['compact','Список','list','Компактный список участников']
