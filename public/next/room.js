@@ -117,3 +117,14 @@ export function voiceRows(people,selfId,isTalking) {
     </button>`;
   }).join('');
 }
+
+export function updateVoiceRow(row,p,talking) {
+  const active=!p.deafened&&!p.muted&&talking;
+  const label=p.deafened?'Без звука':p.muted?'Без микрофона':active?'Говорит':'В разговоре';
+  const badge=row.querySelector(':scope>span:last-child');
+  if (!badge || badge.getAttribute('aria-label')===label) return;
+  row.classList.toggle('speaking',active);
+  row.title=row.querySelector('b').textContent+' · '+label;
+  badge.setAttribute('aria-label',label);
+  badge.innerHTML=p.deafened?icon('volumeOff'):p.muted?icon('micOff'):active?icon('waves'):'';
+}

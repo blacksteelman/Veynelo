@@ -76,13 +76,13 @@ export function createOutputRouter({getTargets, getSelected, commit, createProbe
   };
 }
 
-function captureMicrophone(acquire, deviceId, signal) {
+function captureMicrophone(acquire, deviceId, signal, processing) {
   return new Promise((resolve, reject) => {
     const cancel = () => reject(signal.reason);
     signal.addEventListener('abort', cancel, {once:true});
     Promise.resolve().then(() => {
       signal.throwIfAborted();
-      return acquire(deviceId, {signal});
+      return acquire(deviceId, {signal,processing});
     }).then(stream => {
       if (signal.aborted) stream.getTracks().forEach(track => track.stop());
       else resolve(stream);
@@ -94,7 +94,7 @@ export function createMicrophoneSwitcher({acquire,current,getSenders,commit}) {
   let queue = Promise.resolve(), pending = null;
   return {
     cancel() { pending?.abort(); },
-    async switch(deviceId, {fallbackFor = ''} = {}) {
+    async switch(deviceId, {fallbackFor = '',processing} = {}) {
       pending?.abort();
       const controller = new AbortController();
       pending = controller;
@@ -110,7 +110,7 @@ export function createMicrophoneSwitcher({acquire,current,getSenders,commit}) {
       try {
         validate();
         // A cancelled native permission request may finish later. It cannot hold the sender queue.
-        stream = await captureMicrophone(acquire, deviceId, signal);
+        stream = await captureMicrophone(acquire, deviceId, signal, processing);
         clearTimeout(timer);
         const operation = queue.then(async () => {
           validate();

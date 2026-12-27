@@ -120,11 +120,12 @@ export function linkLine(link) {
   const rtt = Math.max(link.rttMs ?? 0, link.remoteRttMs ?? 0), loss = Math.max(link.lossPct ?? 0, link.remoteLossPct ?? 0);
   const jitter = Math.max(link.jitterMs ?? 0, link.remoteJitterMs ?? 0);
   const parts = [];
-  if (rtt > 0) parts.push(`задержка ${rtt} мс`);
-  if (jitter > 0) parts.push(`джиттер ${jitter} мс`);
+  if (Number.isFinite(link.rttMs) || Number.isFinite(link.remoteRttMs)) parts.push(`задержка ${rtt} мс`);
+  if (Number.isFinite(link.jitterMs) || Number.isFinite(link.remoteJitterMs)) parts.push(`джиттер ${jitter} мс`);
   if (Number.isFinite(link.jitterBufferMs) && link.jitterBufferMs > 0) parts.push(`буфер ${link.jitterBufferMs} мс`);
   if (link.lossPct != null || link.remoteLossPct != null) parts.push(`потери ${String(Math.round(loss * 10) / 10).replace('.', ',')} %`);
-  if (Number.isFinite(link.txKbps) || Number.isFinite(link.rxKbps)) parts.push(`${link.txKbps ?? 0}/${link.rxKbps ?? 0} Кбит/с`);
+  if (Number.isFinite(link.txKbps) || Number.isFinite(link.rxKbps)) parts.push(`${link.txKbps ?? '—'}/${link.rxKbps ?? '—'} Кбит/с`);
+  if (link.concealedPct > 0) parts.push(`маскировка ${String(link.concealedPct).replace('.', ',')} %`);
   if (link.codec) parts.push(link.codec);
   if (link.pathTypes && link.protocol) parts.push(`${link.pathTypes} (${String(link.protocol).toUpperCase()})`);
   parts.push(`связь ${QUALITY_WORD[link.quality] || QUALITY_WORD.checking}`);

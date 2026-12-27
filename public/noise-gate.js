@@ -4,18 +4,22 @@
 export const CLICK_GUARD_MS=45,CLICK_GUARD_FLOOR=.006;
 export function createNoiseGate(rate=48000){
  let gain=1,hold=0,threshold=.0025,guard=false,above=0;
+ const attack=1-Math.exp(-1/(rate*.008)),release=1-Math.exp(-1/(rate*.14)),holdFor=rate*.18;
  return {setMode(mode){
    if(mode&&typeof mode==='object'){if('clicks' in mode)guard=Boolean(mode.clicks);if(mode.mode)this.setMode(mode.mode);return;}
+   if (mode==='off'){above=0;hold=0;}
    threshold=mode==='strong'?.005:mode==='off'?0:.0025;
   },process(input,output){
-  const rms=Math.sqrt(input.reduce((sum,x)=>sum+x*x,0)/Math.max(1,input.length));
+  let power=0;
+  for(let i=0;i<input.length;i++)power+=input[i]*input[i];
+  const rms=Math.sqrt(power/Math.max(1,input.length));
   const loud=rms>=threshold;
   if(guard&&threshold>0){
    // Sustained = above the guard floor for CLICK_GUARD_MS in a row.
    above=rms>=Math.max(threshold,CLICK_GUARD_FLOOR)?above+input.length:0;
-   if(loud&&(hold>0||above>=rate*CLICK_GUARD_MS/1000))hold=rate*.18;else hold=Math.max(0,hold-input.length);
-  }else if(loud)hold=rate*.18;else hold=Math.max(0,hold-input.length);
-  const target=hold>0||threshold===0?1:.03,coefficient=1-Math.exp(-1/(rate*(target>gain?.008:.14)));
+   if(loud&&(hold>0||above>=rate*CLICK_GUARD_MS/1000))hold=holdFor;else hold=Math.max(0,hold-input.length);
+  }else if(loud)hold=holdFor;else hold=Math.max(0,hold-input.length);
+  const target=hold>0||threshold===0?1:.03,coefficient=target>gain?attack:release;
   for(let i=0;i<input.length;i++){gain+=(target-gain)*coefficient;output[i]=input[i]*gain;}
  }};
 }

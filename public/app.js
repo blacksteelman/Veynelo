@@ -1,3 +1,5 @@
+import {updateVoiceRow} from './next/room.js';
+import {speechOf, readSpeech, nextPlayout, stalledSpeech, budgetSpeech, programSpeech} from './next/voice-link.js';
 import {samplePeer,selectedPair} from './next/rtc-stats.js';
 import {ordered, visibleMessage, prepareAttempt, findConfirmation, uncertain, unconfirmed, deliveryUnknown, offlineDraft} from './next/delivery.js';
 import {linkOrigin,serverAddress} from './next/address.js';
@@ -47,7 +49,8 @@ installControls();
 installPortraits();
 import {installTerminalWorld} from './terminal-world.js';
 import {installOliveWorld} from './olive-world.js';
-import {installFramePace, frameGap} from './frame-pace.js';
+import {createVoiceDisplay} from './next/voice-display.js';
+import {installFramePace} from './frame-pace.js';
 import {installOpenInApp, bindRoomAddress} from './open-in-app.js';
 import {installLobbyKeys} from './lobby-keys.js';
 import {installNavWidth} from './nav-width.js';
@@ -67,7 +70,7 @@ import {installClickGuard} from './click-guard.js';
 import {applyTextScale, restructureSettings, SETTINGS_GROUPS, EXTRA_RESET} from './settings-extra.js';
 import {mountSettingsSectionPicker} from './settings-extra.js';
 applyTextScale();
-import {tuneVoiceSdp, createAutoLevel, effectiveVolume, createLinkWatch, linkLine, allowedPercent, LATENCY_MODES, CONNECTION_MODES, targetPlayoutMs, applyReceiverLatency} from './voice-tune.js';
+import {tuneVoiceSdp, createAutoLevel, effectiveVolume, createLinkWatch, linkLine, allowedPercent, LATENCY_MODES, CONNECTION_MODES, applyReceiverLatency} from './voice-tune.js';
 import {hasThemeCue,playThemeCue} from './theme-sounds.js';
 import {installRipple,installRoomEntrance,installRootState} from './ui-motion.js';
 import {markSvg,wordmarkSvg,brandLockup,roomTile,roomGlyph,roomTileStyle,roomTileInner,ROOM_MARKS,normalizeRoomMark} from './brand.js';
@@ -75,7 +78,7 @@ import {attachCreatePreview} from './lobby-preview.js';
 import {createChatSearch,createToastCenter,highlightText,reconcileMessages,rememberMessages,chatScrollAnchor,restoreChatScroll,createParticipantInspector,bindDialog} from './conversation.js?v=17.0.41';
 import {createOutputRouter,createMicrophoneSwitcher,deviceOptions,microphoneErrorText,mountDeviceChecks,measureMicrophone} from './audio-devices.js?v=17.0.41';
 import {avatarStorage,validAvatarSource} from './avatar-storage.js';
-import {processMicrophone, warmNoise} from './noise-processing.js?v=17.0.41';
+import {captureProcessed, warmNoise} from './noise-processing.js?v=17.0.41';
 import {setVoicePlayback,updateVoiceVolume,releaseVoicePlayback} from './voice-playback.js';
 import {mountWorkspaceLayout} from './workspace-layout.js';
 import {createServerPresence} from './server-presence.js';
@@ -293,9 +296,9 @@ const outputRouter=createOutputRouter({
   }
 });
 const microphoneSwitcher=createMicrophoneSwitcher({
-  acquire:(deviceId,{signal})=>openMicrophone(deviceId,{signal,fallback:false}),
+  acquire:(deviceId,{signal,processing})=>openMicrophone(deviceId,{signal,processing,fallback:false}),
   current:()=>({session:state.selfId,active:state.phase==='room',muted:state.muted,track:state.localTrack,stream:state.stream}),
-  getSenders:()=>[...state.peers.values()].filter(link=>link.pc.connectionState!=='closed').map(link=>link.pc.getTransceivers().find(item=>item.receiver.track.kind==='audio')?.sender),
+  getSenders:()=>[...state.peers.values()].filter(link=>link.pc.connectionState!=='closed').map(link=>speechOf(link.pc)?.sender),
   commit:({stream,track,deviceId,fallbackFor})=>{
     // The slider may have moved while the new processing graph was loading.
     stream.voxoraProcessing?.setLevel?.(state.inputVoiceLevel);
@@ -315,7 +318,7 @@ installExitMotion(document); // every .modal-bg closes with the same short fade
 installShortcutHints(document); // hover/focus hints with the key for dock and header actions
 installRipple(document); installRoomEntrance(document); installRootState(document); // press ripple on primary buttons, dock and cards
 setTimeout(() => { if (state.phase !== 'room' && !document.querySelector('.modal-bg')) maybeShowWhatsNew({version: CLIENT_VERSION, icon}); }, 1400);
-installFramePace(); installAvatarStill({inCall: () => state.phase === 'room'}); setTimeout(warmNoise, 2500); setTimeout(() => installOpenInApp({mount:bar => { desktopOffer = bar; mountDesktopOffer(); }}).catch(() => {}), 2500); installTerminalWorld({tone: kind => playUiTone(kind)}); installOliveWorld({tone: kind => playUiTone(kind)}); installEntryMotion(); window.__voxoraClickGuard = {redelivered: 0}; installClickGuard({onRedeliver: () => { window.__voxoraClickGuard.redelivered++; }}); document.addEventListener('change', e => { if (e.target?.id !== 'autojoinToggle') return; localStorage.setItem('voxora-autojoin', e.target.checked ? '1' : '0'); showToast(e.target.checked ? 'При следующем запуске VEYNELO зайдёт в последнюю комнату' : 'Автовход выключен', 'good'); });
+installFramePace(); installAvatarStill({inCall: () => state.phase === 'room'}); setTimeout(()=>{if(state.noiseSuppression&&!document.hidden)warmNoise();},2500); setTimeout(() => installOpenInApp({mount:bar => { desktopOffer = bar; mountDesktopOffer(); }}).catch(() => {}), 2500); installTerminalWorld({tone: kind => playUiTone(kind)}); installOliveWorld({tone: kind => playUiTone(kind)}); installEntryMotion(); window.__voxoraClickGuard = {redelivered: 0}; installClickGuard({onRedeliver: () => { window.__voxoraClickGuard.redelivered++; }}); document.addEventListener('change', e => { if (e.target?.id !== 'autojoinToggle') return; localStorage.setItem('voxora-autojoin', e.target.checked ? '1' : '0'); showToast(e.target.checked ? 'При следующем запуске VEYNELO зайдёт в последнюю комнату' : 'Автовход выключен', 'good'); });
 const firstSteps = installFirstSteps({recentRooms: () => recentRooms(), name: () => state.name, toast: (message, tone) => showToast(message, tone)}); installAppUpdateCard({icon, inRoom: updateBlocked, toast: (message, tone) => showToast(message, tone)});
 installDialogKeys(document);
 // Own window frame (desktop on Windows): the top strip drags the window, the window buttons take the theme's ink.
@@ -392,7 +395,8 @@ function joinRoomById(roomId, title = '', {unlisted = false} = {}) {
   state.lobbyConnectOpen = true; state.lobbyRoomIntent = 'join'; state.lobbySelectedRoom = null; state.error = '';
   renderLobby(); if (state.name.trim()) joinRoom();
 } // "Терминал" palette: boot log, wrist-computer bar, mascot (decoration only)
-const voiceMeters = createVoiceMeters({onLevel: applyMeteredVoice});
+const voiceMeters = createVoiceMeters({onLevel: applyMeteredVoice,keepLevels:()=>state.levelPeers});
+const voiceDisplay = createVoiceDisplay({state,paintField:()=>liveField.levels()});
 const eventLine = createEventLine({esc});
 const liveField = createLiveField({state, esc, avatarMarkup, speakingNow, setVolume, toggleMute: toggleRemoteMute, inspect: (id, anchor) => participantInspector.open(id, anchor), activityMarkup: peer => collaborationFeatures.activityMarkup(peer), onDetent: kind => { playUiTone('detent-' + kind); navigator.vibrate?.(8); }, react: sendReaction, greet: sendGreeting, linkState: fieldLinkState, linkStats: id => linkLine(state.peers.get(id)),
   moderation: {openProfile: id => { const p = participant(id); if (!p?.member) return showToast(`${p?.name || 'Участник'} зашёл без ключа устройства — профиля нет`, 'neutral'); friendsUi.openCard({member: p.member, name: p.name}); },
@@ -951,6 +955,7 @@ function refreshPeerProfileUi(peerId) {
   });
   updateAvatarVoiceLevel(peerId, p.voiceLevel || 0);
   applyActiveSpeaker(true);
+  voiceDisplay.sync();
 }
 
 function volumeStorageKey(peer) {
@@ -3086,7 +3091,7 @@ function renderRoom() {
   bindCallToolbar(app.querySelector('.main-controls'));
   refreshVoiceRail = bindVoiceRail(app.querySelector('.voice-rail'), state, {
     icon, canSpeak: canSpeakNow, toggleMic: () => setMuted(!state.muted),
-    holdMic: down => { if (state.ptt && state.phase === 'room') setMuted(!down, {cue: 'ptt'}); },
+    holdMic: holdRail,
     toggleSound: toggleDeafen, clearSolo: () => toggleVoiceSolo(), leave: leaveRoom
   });
   refreshVoiceRail();
@@ -3137,7 +3142,7 @@ function renderRoom() {
   const releasePointerPtt = () => {
     if (!pttPointerHeld) return;
     pttPointerHeld = false;
-    if (state.phase === 'room' && state.ptt && !pttKeyHeld && !state.muted) setMuted(true, {cue:'ptt'});
+    if (state.phase === 'room' && state.ptt && !pttKeyHeld && !pttRailHeld && !state.muted) setMuted(true, {cue:'ptt'});
   };
   muteButton?.addEventListener('pointerup', releasePointerPtt);
   muteButton?.addEventListener('pointerleave', releasePointerPtt);
@@ -3171,6 +3176,7 @@ function renderRoom() {
   bindPeerControls();
   bindVersionRefresh();
   applyActiveSpeaker(true);
+  voiceDisplay.sync();
   syncDesktopRoomState();
   refreshChatBadge();
   if(entering)animateArrival(app.querySelectorAll('.v6-stage-heading,.person-card,.live-field'));
@@ -3246,6 +3252,7 @@ function refreshParticipantGrid() {
   liveField.refresh();
   collaborationFeatures.refreshScreenStage();
   applyActiveSpeaker(true);
+  voiceDisplay.sync();
   syncDesktopRoomState();
 }
 
@@ -3414,7 +3421,10 @@ function refreshSpeakingUi(peerId) {
     const micState = card.querySelector('.mic-state');
     if (micState) {
       micState.classList.toggle('off', Boolean(p.muted));
-      micState.innerHTML = p.muted ? icon('micOff') : icon('mic');
+      if (micState.dataset.off !== String(Boolean(p.muted))) {
+        micState.dataset.off = String(Boolean(p.muted));
+        micState.innerHTML = p.muted ? icon('micOff') : icon('mic');
+      }
     }
     if (p.id === state.selfId) {
       const selfLine = card.querySelector('.self-line b');
@@ -3431,8 +3441,19 @@ function refreshSpeakingUi(peerId) {
       if (copy) copy.textContent = state.ptt ? 'зажми пробел' : state.muted ? 'нажми M' : state.speaking ? 'ты говоришь' : 'готов к разговору';
     }
   }
-  refreshAnduSidePanels();
-  liveField.refresh();
+  const row = document.querySelector(`[data-voice-person="${safe}"]`);
+  if (row) updateVoiceRow(row,p,speaking);
+  const member = document.querySelector(`#anduMemberList [data-avatar-peer="${safe}"]`)?.closest('.andu-member');
+  if (member) {
+    member.classList.toggle('speaking',speaking);
+    member.querySelector('span > small').textContent = p.deafened?'Звук выключен':p.muted?'Микрофон выключен':speaking?'Говорит сейчас':'В голосовом канале';
+  }
+  if (p.id === state.selfId) {
+    const side = document.getElementById('anduSelfSidebarStatus');
+    if (side)side.textContent = state.deafened?'Звук выключен':state.muted?'Без микрофона':speaking?'Говоришь':'На связи';
+  }
+  studio.refreshPerson(peerId);
+  if (!document.hidden) liveField.refresh();
   applyActiveSpeaker();
 }
 
@@ -3511,13 +3532,14 @@ function refreshLocalControlUi() {
 
 
 
-async function openMicrophone(deviceId = state.selectedMic, {signal, fallback = true} = {}) {
+async function openMicrophone(deviceId = state.selectedMic, {signal, fallback = true, processing} = {}) {
   if (!navigator.mediaDevices?.getUserMedia) {
     throw new Error('Браузер не поддерживает доступ к микрофону');
   }
   const acquire = async (id) => {
-    const raw=await navigator.mediaDevices.getUserMedia({audio:{...audioConstraints(id),noiseSuppression:false},video:false});
-    const processed = await processMicrophone(raw,{enabled:state.noiseSuppression,gateMode:localStorage.getItem('voxora-noise-gate')||'balanced',clickGuard:state.clickGuard,voiceLevel:state.inputVoiceLevel,signal});
+    const options={...audioConstraints(id),...processing?.settings};
+    const processed = await captureProcessed(options,{verify:processing?.verify, gateMode:localStorage.getItem('voxora-noise-gate')||'balanced',
+      clickGuard:state.clickGuard,voiceLevel:state.inputVoiceLevel,signal});
     processed.voxoraProcessing?.setLevel?.(state.inputVoiceLevel);
     return processed;
   };
@@ -3900,6 +3922,11 @@ function openEvents() {
     state.signalingRestarting = false;
     clearSignalingRecovery(true);
     if (recovered) {
+      for (const [id,link] of state.peers) {
+        link.speechCursor = null;
+        link.txStill = link.rxStill = 0;
+        if (['failed','disconnected','connecting','new'].includes(link.pc.connectionState)) scheduleRecovery(id,180);
+      }
       recordSessionMetric('signalingRecoveries');
       addRoomEvent('network','Связь с сервером восстановлена','','↻');
     }
@@ -3989,6 +4016,7 @@ function openEvents() {
     const {peerId} = JSON.parse(e.data); signalQueues.discard(peerId); state.peerRebuilds.delete(peerId); const leaving = participant(peerId); closePeer(peerId); state.peerHardRecovery.delete(peerId); state.participants.delete(peerId); refreshAudioBitrate(); playUiTone('leave'); if (leaving?.name) { eventLine.announce({kind:'leave',name:leaving.name});callDesktop('notify',{title:'Участник вышел из комнаты',body:`${leaving.name} · ${state.roomTitle||state.roomId}`,silent:true}); addRoomEvent('leave',`${leaving.name} — выход из комнаты`,'','−'); } refreshParticipantGrid();
   });
   es.addEventListener('peer-state', e => {
+    if (state.eventSource !== es) return;
     const data = JSON.parse(e.data); const p = participant(data.peerId);
     if (!p) return;
     if(data.peerId===state.selfId)return; // A delayed SSE echo must not overwrite local mute/VAD.
@@ -4000,7 +4028,8 @@ function openEvents() {
     const voiceLevel = metered ? (p.voiceLevel || 0) : speaking?Math.max(0, Math.min(1, Number(data.voiceLevel) || 0)):0;
     state.participants.set(data.peerId, {...p, muted: Boolean(data.muted),deafened:Boolean(data.deafened), speaking, voiceLevel,voiceUpdatedAt:performance.now()});
     if (!metered) updateAvatarVoiceLevel(data.peerId, voiceLevel);
-    if (mutedChanged || speakingChanged) refreshSpeakingUi(data.peerId);
+    if (mutedChanged && data.muted) updateAvatarVoiceLevel(data.peerId,0);
+    if (mutedChanged || (speakingChanged && !p.meterSpeaking)) refreshSpeakingUi(data.peerId);
   });
   es.addEventListener('peer-music', e => {
     if (state.eventSource !== es) return;
@@ -4033,6 +4062,7 @@ function openEvents() {
     if(started)liveField.soundEvent(data.peerId,'🖥️','Показывает экран');
   });
   es.addEventListener('peer-profile', e => {
+    if (state.eventSource !== es) return;
     const data = JSON.parse(e.data); const p = participant(data.peerId);
     if (!p) return;
     const nextName = String(data.name || p.name).trim().slice(0, 28) || p.name;
@@ -4174,7 +4204,7 @@ async function createPeer(peerInfo, {preferRelay = false} = {}) {
   if (state.turnConfigured && iceCredentialsStale(state.iceTtlMs, state.iceIssuedAt)) void refreshIceServers().catch(() => {});
   const linkPolicy = effectiveIcePolicy({preferRelay});
   const pc = new RTCPeerConnection({ iceServers: state.iceServers, iceCandidatePoolSize: 4, bundlePolicy: 'max-bundle', rtcpMuxPolicy: 'require', iceTransportPolicy: linkPolicy });
-  const link = { pc, route: 'checking', preferRelay: Boolean(preferRelay), rttMs: null, jitterMs: null, jitterBufferMs: null, prevJbDelay: null, prevJbCount: null, directBadSamples: 0, lastAutoRelayAt: 0, lossPct: null, quality: 'checking', protocol: '', restartAttempts: 0, restartTimer: null, offerInFlight: false, restarting: false, hadFailure: false, prevPacketsReceived: null, prevPacketsLost: null, qualitySamples: [], remoteLossPct: null, remoteJitterMs: null, remoteRttMs: null, localCandidates: {host:0,srflx:0,relay:0,prflx:0}, relayTransports: new Set(), remoteCandidates: {host:0,srflx:0,relay:0,prflx:0}, voiceReceiver: null, candidateBatch: [], candidateTimer: null, sentFirstCandidate: false, createdAt: Date.now() };
+  const link = { pc, route: 'checking', preferRelay: Boolean(preferRelay), rttMs: null, jitterMs: null, jitterBufferMs: null, directBadSamples: 0, lastAutoRelayAt: 0, lossPct: null, quality: 'checking', protocol: '', restartAttempts: 0, restartTimer: null, offerInFlight: false, restarting: false, hadFailure: false, qualitySamples: [], remoteLossPct: null, remoteJitterMs: null, remoteRttMs: null, localCandidates: {host:0,srflx:0,relay:0,prflx:0}, relayTransports: new Set(), remoteCandidates: {host:0,srflx:0,relay:0,prflx:0}, voiceReceiver: null, candidateBatch: [], candidateTimer: null, sentFirstCandidate: false, createdAt: Date.now() };
   // Both presentation tracks share an MSID for browser A/V synchronization.
   // Voice remains on the original independent microphone stream.
   link.presentation = new MediaStream();
@@ -4237,7 +4267,7 @@ async function createPeer(peerInfo, {preferRelay = false} = {}) {
     if (e.track.kind === 'video') { collaborationFeatures.attachScreenTrack(peerInfo.id, e.track); return; }
     if(e.transceiver===pc.getTransceivers().filter(item=>item.receiver.track.kind==='audio')[1]){collaborationFeatures.attachScreenTrack(peerInfo.id,e.track);return;}
     link.voiceReceiver = e.receiver || link.voiceReceiver;
-    const playoutTarget = targetPlayoutMs({mode: state.latencyMode, quality: link.quality, jitterMs: link.jitterMs ?? 0, lossPct: link.lossPct ?? 0});
+    const playoutTarget = nextPlayout(link,state.latencyMode,performance.now());
     if (playoutTarget !== link.appliedPlayoutMs) {
       link.appliedPlayoutMs = applyReceiverLatency(link.voiceReceiver, playoutTarget);
     }
@@ -4259,9 +4289,8 @@ function automaticAudioBitrateTarget() {
   if (connection?.saveData || type === 'slow-2g' || type === '2g') return 40000;
   const remoteCount = Math.max(0, state.participants.size - 1);
   let target = remoteCount >= 8 ? 32000 : remoteCount >= 5 ? 48000 : (remoteCount >= 3 || type === '3g') ? 56000 : 80000;   // 12.0: 9+ people → 32 kbit/s per link
-  const connected = [...state.peers.values()].filter(link => link.pc?.connectionState === 'connected');
-  if (connected.some(link => link.quality === 'poor')) target = Math.min(target, 40000);
-  else if (connected.some(link => link.quality === 'fair')) target = Math.min(target, 56000);
+  // A single lossy route should not degrade unaffected listeners.
+  // Sender-specific reductions are negotiated below.
   return target;
 }
 function audioBitrateTarget() {
@@ -4298,48 +4327,43 @@ function audioQualityLabel() {
   const mode = safeChoice(state.audioQuality, AUDIO_QUALITY_MODES, 'auto');
   return mode === 'studio' ? 'Максимум' : mode === 'balanced' ? 'Баланс' : mode === 'economy' ? 'Экономия' : 'Авто';
 }
-async function tuneAudioSender(sender) {
-  if (!sender?.getParameters || !sender?.setParameters) return;
-  try {
-    const parameters = sender.getParameters() || {};
-    if (!Array.isArray(parameters.encodings) || !parameters.encodings.length) return;
-    parameters.encodings[0].maxBitrate = audioBitrateTarget();
-    parameters.encodings[0].priority = 'high';
-    if ('networkPriority' in parameters.encodings[0]) parameters.encodings[0].networkPriority = 'high';
-    await sender.setParameters(parameters);
-  } catch {}
+async function tuneAudioSender(sender,link,force=false) {
+  if (!sender) return;
+  const rate = budgetSpeech(link,audioBitrateTarget(),state.audioQuality==='auto');
+  const now = performance.now();
+  if (!force && link.speechCeiling) {
+    if (link.speechCeiling === rate) return;
+    if (rate > link.speechCeiling && now - link.speechRateAt < 18000) return;
+  }
+  if (await programSpeech(sender,rate)) {
+    if (link.speechCeiling && rate !== link.speechCeiling) recordSessionMetric('bitrateChanges');
+    link.speechCeiling = rate;
+    link.speechRateAt = now;
+  }
 }
 async function refreshAudioBitrate() {
-  const jobs = [];
-  for (const {pc} of state.peers.values()) {
-    const sender = pc.getSenders?.().find(item => item.track?.kind === 'audio');
-    if (sender) jobs.push(tuneAudioSender(sender));
-  }
-  await Promise.allSettled(jobs);
+  await Promise.allSettled([...state.peers.values()].map(link =>
+    tuneAudioSender(speechOf(link.pc)?.sender,link,true)));
 }
 
-function addSpeechTransceiver(pc, track, stream) {
+function addSpeechTransceiver(pc,track,stream) {
+  // Never add the mic twice if only an optional codec preference failed.
+  let transceiver;
   try {
-    const transceiver = track
-      ? pc.addTransceiver(track, { direction: 'sendrecv', streams: [stream || new MediaStream([track])] })
-      : pc.addTransceiver('audio', { direction: 'sendrecv' });
-    const caps = window.RTCRtpReceiver?.getCapabilities?.('audio')?.codecs || [];
-    if (transceiver.setCodecPreferences && caps.length) {
-      const opus = caps.filter(c => String(c.mimeType).toLowerCase() === 'audio/opus');
-      const rest = caps.filter(c => String(c.mimeType).toLowerCase() !== 'audio/opus');
-      if (opus.length) transceiver.setCodecPreferences([...opus, ...rest]);
-    }
-    const sender = transceiver.sender;
-    const parameters = sender.getParameters?.() || {};
-    if (parameters.encodings?.length) {
-      parameters.encodings[0].maxBitrate = audioBitrateTarget();
-      parameters.encodings[0].priority = 'high';
-      if ('networkPriority' in parameters.encodings[0]) parameters.encodings[0].networkPriority = 'high';
-      sender.setParameters(parameters).catch(() => {});
-    }
-  } catch {
-    if (track) pc.addTrack(track, stream || new MediaStream([track]));
+    transceiver = track
+      ? pc.addTransceiver(track,{direction:'sendrecv',streams:[stream || new MediaStream([track])]})
+      : pc.addTransceiver('audio',{direction:'sendrecv'});
+  } catch (error) {
+    if (!track) throw error;
+    pc.addTrack(track,stream || new MediaStream([track]));
+    return;
   }
+  try {
+    const codecs = window.RTCRtpReceiver?.getCapabilities?.('audio')?.codecs || [];
+    const opus = c => String(c.mimeType).toLowerCase() === 'audio/opus';
+    if (codecs.some(opus)) transceiver.setCodecPreferences?.([...codecs.filter(opus),...codecs.filter(c=>!opus(c))]);
+  } catch { /* WebView chooses the first compatible negotiated codec. */ }
+  void programSpeech(transceiver.sender,audioBitrateTarget());
 }
 
 async function makeOffer(peerId, iceRestart) {
@@ -4396,7 +4420,7 @@ async function handleSignal(fromPeer, signal, queued) {
       const screenSenders = await bindAnswerMedia(pc, state.localTrack, state.stream, link.presentation);
       if (current()) {
         Object.assign(link,screenSenders);
-        if (screenSenders?.speechSender) await tuneAudioSender(screenSenders.speechSender);
+        if (screenSenders?.speechSender) await tuneAudioSender(screenSenders.speechSender,link,true);
         await collaborationFeatures.configureScreenSender(link);
       }
     }
@@ -4569,93 +4593,40 @@ async function inspectPeerPath(peerId) {
     const types = [local?.candidateType, remote?.candidateType].filter(Boolean);
     link.route = types.includes('relay') ? 'turn' : 'direct';
     link.protocol = local?.protocol || remote?.protocol || '';
-    link.rttMs = Number.isFinite(pair.currentRoundTripTime) ? Math.max(1, Math.round(pair.currentRoundTripTime * 1000)) : null;
-    let inbound = null;
-    let remoteInbound = null;
-    const voice=link.pc.getTransceivers().find(item=>item.receiver.track.kind==='audio');
-    const voiceOutgoing=[...reports.values()].find(stat=>stat.type==='outbound-rtp'&&stat.kind==='audio'&&stat.mid===voice?.mid);
-    for (const stat of reports.values()) {
-      if (!inbound && stat.type === 'inbound-rtp' && stat.kind === 'audio' && stat.mid===voice?.mid && !stat.isRemote) inbound = stat;
-      if (!remoteInbound && stat.type === 'remote-inbound-rtp' && stat.localId===voiceOutgoing?.id) remoteInbound = stat;
-    }
+    link.rttMs = Number.isFinite(pair.currentRoundTripTime) ? Math.max(0, Math.round(pair.currentRoundTripTime * 1000)) : null;
     link.pathTypes = `${local?.candidateType || '?'}→${remote?.candidateType || '?'}`;
-    const codecStat = (voiceOutgoing?.codecId && reports.get(voiceOutgoing.codecId)) || (inbound?.codecId && reports.get(inbound.codecId));
-    if (codecStat?.mimeType) link.codec = String(codecStat.mimeType).split('/').pop().toLowerCase();
-    // Opus keeps sending frames while muted, so a connected link whose byte
-    // counters stop is a real one-way media fault, not silence.
-    const sent = Number(voiceOutgoing?.bytesSent || 0), received = Number(inbound?.bytesReceived || 0);
-    const statsNow = Date.now();
-    if (link.prevStatsAt && statsNow > link.prevStatsAt) {
-      const dtSec = (statsNow - link.prevStatsAt) / 1000;
-      if (link.prevBytesSent != null && sent >= link.prevBytesSent) link.txKbps = Math.round(((sent - link.prevBytesSent) * 8) / (dtSec * 1000));
-      if (link.prevBytesReceived != null && received >= link.prevBytesReceived) link.rxKbps = Math.round(((received - link.prevBytesReceived) * 8) / (dtSec * 1000));
-    }
-    link.prevStatsAt = statsNow;
-    link.txFlowing = link.prevBytesSent == null ? null : sent > link.prevBytesSent;
-    link.rxFlowing = link.prevBytesReceived == null ? null : received > link.prevBytesReceived;
-    link.prevBytesSent = sent; link.prevBytesReceived = received;
-    if (link.txFlowing === false && state.localTrack?.readyState === 'live') link.txStallSamples = Number(link.txStallSamples || 0) + 1;
-    else link.txStallSamples = 0;
-    if (link.txStallSamples >= 3 && Date.now() - Number(link.lastMediaStallRecovery || 0) > 60_000) {
-      link.txStallSamples = 0;
+    const voice = speechOf(link.pc);
+    const frame = readSpeech(reports,voice,link.speechCursor);
+    if (!frame) return;
+    link.speechCursor = frame.cursor;
+    Object.assign(link,frame.metrics);
+    const peer = participant(peerId);
+    const reason = stalledSpeech(link,frame,{
+      sending:voice.sender.track?.readyState === 'live' && voice.sender.track.enabled && !state.muted && state.speaking,
+      receiving:peer?.speaking && !peer?.muted,
+      connected:state.signalingOnline && link.pc.connectionState === 'connected'
+    });
+    if (reason && Date.now()-Number(link.lastMediaStallRecovery||0)>60000) {
+      link.txStill = link.rxStill = 0;
       link.lastMediaStallRecovery = Date.now();
-      recordSessionMetric('outboundStalls');
-      rebuildPeerConnection(peerId, true).catch(() => {});
+      recordSessionMetric(reason);
+      rebuildPeerConnection(peerId,true).catch(()=>{});
       return;
     }
-    if (remoteInbound) {
-      link.remoteLossPct = Number.isFinite(remoteInbound.fractionLost) ? Math.max(0, Math.round(remoteInbound.fractionLost * 1000) / 10) : link.remoteLossPct;
-      link.remoteJitterMs = Number.isFinite(remoteInbound.jitter) ? Math.max(0, Math.round(remoteInbound.jitter * 1000)) : link.remoteJitterMs;
-      link.remoteRttMs = Number.isFinite(remoteInbound.roundTripTime) ? Math.max(1, Math.round(remoteInbound.roundTripTime * 1000)) : link.remoteRttMs;
-    }
-    if (inbound) {
-      const received = Number(inbound.packetsReceived || 0);
-      const lost = Math.max(0, Number(inbound.packetsLost || 0));
-      let receivedDelta = null;
-      if (link.prevPacketsReceived != null && link.prevPacketsLost != null) {
-        receivedDelta = Math.max(0, received - link.prevPacketsReceived);
-        const lostDelta = Math.max(0, lost - link.prevPacketsLost);
-        const totalDelta = receivedDelta + lostDelta;
-        link.lossPct = totalDelta > 0 ? Math.round((lostDelta / totalDelta) * 1000) / 10 : 0;
-      } else {
-        link.lossPct = received + lost > 0 ? Math.round((lost / (received + lost)) * 1000) / 10 : 0;
-      }
-      link.prevPacketsReceived = received;
-      link.prevPacketsLost = lost;
-      link.jitterMs = Number.isFinite(inbound.jitter) ? Math.round(inbound.jitter * 1000) : null;
-      if (Number.isFinite(inbound.jitterBufferDelay) && Number.isFinite(inbound.jitterBufferEmittedCount)) {
-        const jbD = Number(inbound.jitterBufferDelay), jbC = Number(inbound.jitterBufferEmittedCount);
-        if (link.prevJbDelay != null && link.prevJbCount != null && jbC > link.prevJbCount && jbD >= link.prevJbDelay) {
-          link.jitterBufferMs = Math.round(((jbD - link.prevJbDelay) / (jbC - link.prevJbCount)) * 1000);
-        } else if (jbC > 0) {
-          link.jitterBufferMs = Math.round((jbD / jbC) * 1000);
-        }
-        link.prevJbDelay = jbD;
-        link.prevJbCount = jbC;
-      }
-      const peer = participant(peerId);
-      if (receivedDelta === 0 && peer?.speaking && !peer?.muted) link.mediaStallSamples = Number(link.mediaStallSamples || 0) + 1;
-      else link.mediaStallSamples = 0;
-      if (link.mediaStallSamples >= 3 && Date.now() - Number(link.lastMediaStallRecovery || 0) > 60_000) {
-        link.mediaStallSamples = 0;
-        link.lastMediaStallRecovery = Date.now();
-        recordSessionMetric('mediaStalls');
-        rebuildPeerConnection(peerId, true).catch(() => {});
-      }
-    }
+    void tuneAudioSender(voice.sender,link);
     const rtt = Math.max(link.rttMs ?? 0, link.remoteRttMs ?? 0);
     const loss = Math.max(link.lossPct ?? 0, link.remoteLossPct ?? 0);
     const jitter = Math.max(link.jitterMs ?? 0, link.remoteJitterMs ?? 0);
     updateSessionNetworkPeaks(rtt, jitter, loss);
-    const sampleQuality = (rtt > 260 || loss > 6 || jitter > 55) ? 'poor' : (rtt > 130 || loss > 2 || jitter > 30) ? 'fair' : 'good';
+    const sampleQuality = [link.rttMs, link.jitterMs, link.remoteRttMs, link.lossPct].every(x=>x==null) ? 'checking' : (rtt > 260 || loss > 6 || jitter > 55) ? 'poor' : (rtt > 130 || loss > 2 || jitter > 30) ? 'fair' : 'good';
     link.qualitySamples = [...(link.qualitySamples || []), sampleQuality].slice(-3);
     const poorCount = link.qualitySamples.filter(x => x === 'poor').length;
     const fairCount = link.qualitySamples.filter(x => x === 'fair').length;
     link.quality = poorCount >= 2 ? 'poor' : (poorCount + fairCount >= 2 ? 'fair' : sampleQuality);
-    const rx = link.voiceReceiver || link.pc.getReceivers?.().find(r => r.track?.kind === 'audio');
+    const rx = link.voiceReceiver || voice.receiver;
     if (rx) {
       link.voiceReceiver = rx;
-      const nextTarget = targetPlayoutMs({mode: state.latencyMode, quality: link.quality, jitterMs: jitter, lossPct: loss});
+      const nextTarget = nextPlayout(link,state.latencyMode,performance.now());
       if (nextTarget !== link.appliedPlayoutMs) {
         link.appliedPlayoutMs = applyReceiverLatency(rx, nextTarget);
       }
@@ -4709,6 +4680,7 @@ function closePeer(peerId) {
   state.peers.delete(peerId); state.pendingCandidates.delete(peerId);
   try { item?.pc.close(); } catch {}
   voiceMeters.detach(peerId);
+  autoLevel.forget(peerId);voiceOutApplied.delete(peerId);voiceDisplay.forget(peerId);
   const audio = state.audios.get(peerId); if (audio) { audio.pause(); releaseVoicePlayback(audio);audio.srcObject = null; }
   state.audios.delete(peerId);
 }
@@ -4732,7 +4704,7 @@ async function attachAudio(peerId, stream) {
   }
   const isCurrent = () => state.audios.get(peerId) === audio;
   audio.muted = state.deafened;
-  voiceMeters.attach(peerId, stream);
+  try { voiceMeters.attach(peerId, stream); } catch { /* optional meter; SSE still reports activity */ }
   try {
     await outputRouter.apply(audio);
   } catch (error) {
@@ -4806,6 +4778,7 @@ function toggleDeafen() {
   playUiTone(state.deafened ? 'deafen' : 'undeafen');
 }
 function togglePtt() {
+  resetHolds();
   state.ptt = !state.ptt;
   try { localStorage.setItem('voxora-ptt', state.ptt ? '1' : '0'); } catch {}
   if (state.ptt && state.phase==='room') setMuted(true, {cue:false});
@@ -4819,7 +4792,9 @@ function setVolume(peerId, volume, slider) {
     state.participants.set(peerId, next); savePeerVolume(next, volume);
   }
   studio.refreshPerson(peerId);
-  const audio = state.audios.get(peerId); if (audio) updateVoiceVolume(audio,voiceOut(peerId).percent).catch(error=>showToast('Не удалось включить усиление: '+error.message,'warn'));
+  const audio = state.audios.get(peerId);
+  if (audio) voiceOutApplied.set(peerId,voiceOut(peerId));
+  if (audio) updateVoiceVolume(audio,voiceOutApplied.get(peerId).percent).catch(error=>showToast('Не удалось включить усиление: '+error.message,'warn'));
   const safe = CSS.escape(String(peerId || ''));
   const card = document.querySelector(`[data-peer-card="${safe}"]`);
   const range = slider || card?.querySelector(`[data-volume="${safe}"]`);
@@ -4856,47 +4831,11 @@ function toggleRemoteMute(peerId) {
   const nextVolume = (p.volume ?? 100) > 0 ? 0 : (p.previousVolume || 100);
   setVolume(peerId, nextVolume, null);
 }
-let ambientUpdateAt = 0;
-function updateAmbientEnergy(level) {
-  if (state.effectiveFx === 'eco' || state.phase !== 'room') return;
-  const now = performance.now(); if (now - ambientUpdateAt < 90) return; ambientUpdateAt = now;
-  const bounded = Math.max(0, Math.min(1, Number(level) || 0));
-  document.documentElement.style.setProperty('--ambient-energy', (.12 + bounded * .88).toFixed(3));
-}
-// Measured levels are targets; one frame loop applies attack/release so a
-// voice decays naturally even when measurements stop arriving.
-const voiceTargets = new Map();
-let voiceFrame = 0, voiceFrameAt = 0;
-function updateAvatarVoiceLevel(peerId, level) {
-  const safe = String(peerId || '');
-  if (!safe) return;
-  // 14.0: my own level on the microphone button (a quiet bar under the icon)
-  if (safe === state.selfId) { const mic = document.getElementById('mute'); if (mic) { const shown = state.muted ? 0 : Math.round(Math.max(0, Math.min(1, Number(level) || 0)) * 20) / 20; if (mic._lv !== shown) { mic._lv = shown; mic.style.setProperty('--mic-level', String(shown)); } } }
-  const bounded = Math.max(0, Math.min(1, Number(level) || 0));
-  voiceTargets.set(safe, loudness(bounded)); // displayed on a perceptual (dB) scale
-  // Your own level also lights the microphone button in the dock (--self-voice, 0..1).
-  if (safe === state.selfId) { const v = state.muted ? 0 : loudness(bounded); if (Math.abs(v - (updateAvatarVoiceLevel.last || 0)) > .03 || v === 0) { updateAvatarVoiceLevel.last = v; document.getElementById('mute')?.style.setProperty('--self-voice', v.toFixed(2)); } }
-  if (!voiceFrame && !document.hidden) { voiceFrameAt = performance.now(); voiceFrame = requestAnimationFrame(stepVoiceLevels); }
-  updateAmbientEnergy(bounded);
-  updateSpeakerFocus(peerId, bounded);
-}
-function stepVoiceLevels(now) {
-  voiceFrame = 0;
-  const elapsed = Math.max(0, Math.min(100, now - voiceFrameAt)); voiceFrameAt = now;
-  let moving = false;
-  for (const [id, target] of voiceTargets) {
-    let settled = true;
-    document.querySelectorAll(`[data-avatar-peer="${CSS.escape(id)}"]`).forEach(el => {
-      const value = smoothVoice(el._voiceLevel ?? (Number(el.style.getPropertyValue('--voice-level')) || 0), target, elapsed);
-      const shown = Math.abs(value - target) < .003 ? target : value;
-      if (shown !== el._voiceLevel) { el._voiceLevel = shown; el.style.setProperty('--voice-level', shown.toFixed(3)); }
-      if (shown !== target) settled = false;
-    });
-    if (!settled) moving = true; else if (target === 0) voiceTargets.delete(id);
-  }
-  // 13.0: at the app's pace, not at the rate of the monitor (the smoothing uses real time, so it looks the same)
-  liveField.levels();
-  if (moving && !document.hidden) { const gap = frameGap(now); if (gap > 3) { voiceFrame = -1; setTimeout(() => { voiceFrame = requestAnimationFrame(stepVoiceLevels); }, gap); } else voiceFrame = requestAnimationFrame(stepVoiceLevels); }
+function updateAvatarVoiceLevel(peerId,level) {
+  if (!peerId) return;
+  const normalized = Math.max(0, Math.min(1, Number(level) || 0));
+  voiceDisplay.display(peerId,normalized);
+  updateSpeakerFocus(peerId,normalized);
 }
 
 function currentSpeakerCandidate() {
@@ -4932,7 +4871,7 @@ function applyActiveSpeaker(force = false) {
     const heldFor = now - state.activeSpeakerSince;
     if (heldFor < 700 || candidate.level < currentLevel + .11) nextId = state.activeSpeakerId;
   }
-  if (!force && nextId === state.activeSpeakerId) { applyStageLead(); return; }
+  if (!force && nextId === state.activeSpeakerId) return;
   state.activeSpeakerId = nextId;
   state.activeSpeakerSince = now;
   document.querySelectorAll('[data-peer-card]').forEach(card => {
@@ -4963,19 +4902,31 @@ function startVad(track) {
   if (state.vadTimer) clearTimeout(state.vadTimer);
   try { state.vadContext?.close(); } catch {}
   try { state.mutedProbe?.stop(); } catch {} state.mutedProbe = null;
-  const Ctx = window.AudioContext || window.webkitAudioContext;
-  if (!Ctx) return;
-  const ctx = new Ctx(); state.vadContext = ctx; ctx.resume().catch(() => {});
-  ctx.onstatechange = () => { if (state.vadContext === ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); };
-  const source = ctx.createMediaStreamSource(new MediaStream([track]));
-  const analyser = ctx.createAnalyser(); analyser.fftSize = 1024; analyser.smoothingTimeConstant = 0; source.connect(analyser);
-  const data = new Float32Array(analyser.fftSize),detector=createVoiceActivityDetector(); let previous = false; let lastSent = 0;
-  // 14.0: a switched-off track gives silence, so a copy of it (left on, heard by nobody) tells whether I talk while muted
-  let probeAnalyser = null, probeData = null, heardMuted = 0, lastMutedHint = 0;
-  if (window.voxoraDesktop && !window.voxoraDesktop.smoke) { try { const probe = track.clone(); probe.enabled = true; state.mutedProbe = probe; probeAnalyser = ctx.createAnalyser(); probeAnalyser.fftSize = 1024; ctx.createMediaStreamSource(new MediaStream([probe])).connect(probeAnalyser); probeData = new Float32Array(probeAnalyser.fftSize); } catch { probeAnalyser = null; } }
+  state.vadContext=null;
+  const graph=state.stream?.voxoraProcessing;
+  let analyser=graph?.analyser?.();
+  if (!analyser) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx(); state.vadContext = ctx; ctx.resume().catch(() => {});
+    ctx.onstatechange = () => { if (state.vadContext === ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); };
+    const source = ctx.createMediaStreamSource(new MediaStream([track]));
+    analyser=ctx.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=0;
+    source.connect(analyser);
+  }
+  const data = new Float32Array(analyser.fftSize),detector=createVoiceActivityDetector();
+  let previous = false, lastSent = 0;
+  // Use the same pre-transmission measurement for the optional muted reminder.
+  // Never clone an enabled sender or change the microphone's transmit state.
+  const probeAnalyser=graph && window.voxoraDesktop && !window.voxoraDesktop.smoke ? analyser : null;
+  const probeData=data;
+  let heardMuted=0, lastMutedHint=-Infinity;
   const tick = () => {
-    analyser.getFloatTimeDomainData(data); let sum = 0;
-    for (const x of data) sum += x*x;
+    let sum=0;
+    if (!state.muted && track.enabled && track.readyState==='live') {
+      analyser.getFloatTimeDomainData(data);
+      for(let i=0;i<data.length;i++)sum+=data[i]*data[i];
+    }
     const rms = Math.sqrt(sum/data.length);
     state.inputLevel = Math.min(1, rms / 0.12);
     if(!document.hidden){
@@ -5003,7 +4954,7 @@ function startVad(track) {
     const self=participant(state.selfId);if(self){self.speaking=speaking;self.voiceLevel=state.voiceLevel;}
     if (document.visibilityState === 'visible') updateAvatarVoiceLevel(state.selfId, state.voiceLevel);
     if (speaking !== previous || (speaking && now - lastSent > 420) || (!speaking && now - lastSent > 2500)) { previous = speaking; lastSent = now; postState(); }
-    state.vadTimer = setTimeout(tick, document.visibilityState === 'hidden' ? 100 : 40);
+    state.vadTimer = setTimeout(tick, state.muted && !probeAnalyser ? 125 : document.hidden ? 100 : 40);
   };
   tick();
 }
@@ -5047,7 +4998,33 @@ function refreshAudioDeviceUi(){
     if (status) status.textContent=state.noiseSuppression?'Шумоподавление включится при подключении микрофона.':'Шумоподавление выключено.';
     return;
   }
-  const status=document.querySelector('.processing-status');if(status){const ready=mic?.readyState==='live'&&state.stream?.voxoraProcessing?.engine==='RNNoise';status.dataset.ready=String(Boolean(ready&&state.noiseSuppression));status.textContent=ready?(state.noiseSuppression?'RNNoise работает · 48 кГц · локальная обработка':'Шумоподавление выключено'):'Обработка не подтверждена: переподключи микрофон';}
+  const status=document.querySelector('.processing-status');
+  const engine=state.stream?.voxoraProcessing?.engine;
+  const mismatched=[];
+  for (const [key,id,title] of [['echoCancellation','echoToggle','Эхо'],['autoGainControl','gainToggle','Автогромкость']]){
+    const control=document.getElementById(id);
+    if(!control)continue;
+    const deferred=mic?.readyState==='live' && typeof settings[key]==='boolean' && state[key]!==settings[key];
+    control.closest('.toggle-row')?.toggleAttribute('data-processing-pending',deferred);
+    if(deferred)mismatched.push(title+' · '+(settings[key]?'вкл.':'выкл.'));
+  }
+  if (status) {
+    const live=mic?.readyState==='live';
+    status.dataset.ready=String(live && (engine==='RNNoise' || engine==='System'));
+    status.textContent=!live?'Микрофон отключён':!state.noiseSuppression?'Шумоподавление выключено':
+      engine==='RNNoise'?'RNNoise работает · 48 кГц · локальная обработка':
+      engine==='System'?'RNNoise недоступен. Используется шумоподавление устройства.':
+      'Не удалось подтвердить обработку. Переподключи микрофон.';
+  }
+  if (status && mismatched.length)
+    status.textContent+=' Сейчас действует настройка устройства. '+mismatched.join(', ')+'. Изменения запрошены при следующем подключении.';
+  const clickGuard=document.getElementById('clickGuardToggle');
+  if (clickGuard) clickGuard.disabled=Boolean(state.processingBusy||state.micSwitchBusy||engine==='System');
+  if(engine==='System'){
+    const gate=document.getElementById('noiseGateMode');
+    if(gate)gate.disabled=true;
+    document.querySelectorAll('[data-noise-level="strong"],#clickGuardToggle').forEach(x=>x.disabled=true);
+  }
   const name=document.getElementById('currentMicName');if(name)name.textContent=mic?.readyState==='live'?(mic.label||'Микрофон подключён'):'Микрофон недоступен';
   const detail=document.getElementById('currentMicDetail');if(detail)detail.textContent=onFallbackMicrophone()?FALLBACK_MIC_COPY:mic?.readyState==='live'?`${settings.sampleRate?Math.round(settings.sampleRate/1000)+' кГц · ':''}${state.muted?'Не передаётся в комнату':'Передаётся участникам'}`:'Выбери устройство или подключи микрофон заново';
 }
@@ -5106,8 +5083,29 @@ async function applyAudioProcessing(key,value) {
   }
   state.processingBusy=true;refreshAudioDeviceUi();
   try {
-    await track.applyConstraints(next);
-    if(track!==state.localTrack||session!==state.selfId)return;
+    try {
+      await track.applyConstraints({[key]:value});
+      if (track!==state.localTrack || session!==state.selfId)return;
+    } catch(error) {
+      if (error.name!=='ReopenAudio' || track!==state.localTrack || session!==state.selfId)throw error;
+      const fallbackFor=state.stream?.voxoraFallbackMic||'';
+      try {
+        await microphoneSwitcher.switch(fallbackFor?'':state.selectedMic,{
+          fallbackFor, processing:{settings:next,verify:key==='noiseSuppression'?null:key}
+        });
+      } catch(replacementError) {
+        if (replacementError.name!=='ProcessingDeferred' || track!==state.localTrack || session!==state.selfId)throw replacementError;
+        // Some input drivers share a single processing graph between tracks.
+        // Preserve the live sender. Show the difference explicitly until the next open.
+        localStorage.setItem('voxora-'+(key==='echoCancellation'?'echo':'gain'),value?'1':'0');
+        state[key]=value;
+        const note='Микрофон занят или не поддерживает эту настройку. Попробуем при следующем подключении.';
+        audioDeviceStatus(note,'warn');showToast(note,'warn',{key:'audio-pending'});
+        return;
+      }
+      if (session!==state.selfId || state.phase!=='room')return;
+      rememberSession(state);
+    }
     Object.assign(state,next);
     for(const [name,pref] of [['echoCancellation','echo'],['noiseSuppression','noise'],['autoGainControl','gain']])localStorage.setItem('voxora-'+pref,state[name]?'1':'0');
     audioDeviceStatus('Обработка обновлена. Запиши голос в разделе «Сравнить обработку».','good');
@@ -5674,7 +5672,7 @@ function openSettings(initialSection) {
     try { localStorage.setItem('voxora-latency-mode', state.latencyMode); } catch {}
     for (const link of state.peers.values()) {
       if (link.voiceReceiver) {
-        const nextTarget = targetPlayoutMs({mode: state.latencyMode, quality: link.quality, jitterMs: link.jitterMs ?? 0, lossPct: link.lossPct ?? 0});
+        const nextTarget = nextPlayout(link,state.latencyMode,performance.now());
         if (nextTarget !== link.appliedPlayoutMs) {
           link.appliedPlayoutMs = applyReceiverLatency(link.voiceReceiver, nextTarget);
         }
@@ -5998,6 +5996,7 @@ function setRoomView(value) {
     const button = document.getElementById('roomViewQuick');
     if (button) { button.title = `Вид: ${roomViewName(next)}`; const label = button.querySelector('[data-room-view-label]'); if (label) label.textContent = roomViewName(next); }
     applyActiveSpeaker(true);
+  voiceDisplay.sync();
   });
 }
 function openRoomView() {
@@ -6223,6 +6222,7 @@ function cleanupMedia({keepMicrophone = false} = {}) {
   state.stream?.getTracks().forEach(t => t.stop()); state.stream = null;
 }
 function cleanupAll({keepMicrophone = false} = {}) {
+  resetHolds();
   state.voiceSoloId = '';
   social.reset();
   document.querySelector('.room-view-dialog [data-view-close]')?.click();
@@ -6257,6 +6257,8 @@ function cleanupAll({keepMicrophone = false} = {}) {
   state.lastSignalingHeartbeatAt = 0;
   for (const id of [...state.peers.keys()]) closePeer(id);
   voiceMeters.close();
+  voiceDisplay.stop();
+  autoLevel.reset();voiceOutApplied.clear();
   eventLine.clear();
   liveField.destroy();
   watchTogether.close();
@@ -6288,6 +6290,8 @@ function markScreenEnter() {
 }
 function setBackgroundVisualState(hidden = document.hidden) {
   state.backgroundVisualsPaused = Boolean(hidden);
+  if (hidden) voiceDisplay.stop();
+  else if(state.phase === 'room') { voiceMeters.resume();voiceDisplay.sync(); }
   document.documentElement.dataset.background = hidden ? '1' : '0';
 }
 async function recoverAfterWake(reason = 'wake') {
@@ -6339,6 +6343,7 @@ async function handleVisibilityLifecycle() {
   if (state.phase !== 'room') return;
   social.visibility(hidden);
   if (hidden) {
+    resetHolds();
     hiddenSince = Date.now();
     releaseRoomWakeLock();
     scheduleTelemetryLoop(14_000);
@@ -6356,7 +6361,16 @@ async function handleVisibilityLifecycle() {
 }
 
 let keymap = loadKeymap();
-let pttKeyHeld = false, pttPointerHeld = false;
+let pttKeyHeld = false, pttPointerHeld = false, pttRailHeld = false;
+function resetHolds() {
+  pttKeyHeld = pttPointerHeld = pttRailHeld = false;
+  if (state.phase === 'room' && state.ptt && !state.muted) setMuted(true,{cue:false});
+}
+function holdRail(down) {
+  if(!state.ptt || state.phase!=='room')return;
+  pttRailHeld = down;
+  if(down || (!pttKeyHeld && !pttPointerHeld))setMuted(!down,{cue:'ptt'});
+}
 const pttKeyCode = () => keymap.ptt || 'Space';
 function pttKeyHint() { return keyLabel(pttKeyCode()); }
 function runKeyAction(id) {
@@ -6374,7 +6388,7 @@ function runKeyAction(id) {
   if (id === 'notifications') { notifyCenter.toggle(); return true; }
   return false;
 }
-function openKeys() { openKeymapDialog({toast: (m, k) => showToast(m, k), onChange: map => { keymap = map; }}); }
+function openKeys() { resetHolds();openKeymapDialog({toast: (m, k) => showToast(m, k), onChange: map => { keymap = map; }}); }
 // Enter a room from the lobby by its id (tray «Недавние комнаты», quick switch).
 function enterRoomById(id, title = '') {
   if (state.phase === 'room') {
@@ -6457,24 +6471,21 @@ window.addEventListener('keyup', e => {
   if (e.code !== pttKeyCode()) return;
   const wasHeld = pttKeyHeld;
   pttKeyHeld = false;
-  if (state.phase !== 'room' || !state.ptt || !wasHeld || pttPointerHeld) return;
+  if (state.phase !== 'room' || !state.ptt || !wasHeld || pttPointerHeld || pttRailHeld) return;
   e.preventDefault(); setMuted(true, {cue:'ptt'});
 });
 window.addEventListener('pointerup', () => {
   if (!pttPointerHeld) return;
   pttPointerHeld = false;
-  if (state.phase === 'room' && state.ptt && !pttKeyHeld && !state.muted) setMuted(true, {cue:'ptt'});
+  if (state.phase === 'room' && state.ptt && !pttKeyHeld && !pttRailHeld && !state.muted) setMuted(true, {cue:'ptt'});
 });
 window.addEventListener('pointercancel', () => {
   if (!pttPointerHeld) return;
   pttPointerHeld = false;
-  if (state.phase === 'room' && state.ptt && !pttKeyHeld && !state.muted) setMuted(true, {cue:'ptt'});
+  if (state.phase === 'room' && state.ptt && !pttKeyHeld && !pttRailHeld && !state.muted) setMuted(true, {cue:'ptt'});
 });
-window.addEventListener('blur', () => {
-  pttKeyHeld = false;
-  pttPointerHeld = false;
-  if (state.phase === 'room' && state.ptt && !state.muted) setMuted(true, {cue:'ptt'});
-});
+window.addEventListener('blur',resetHolds);
+window.addEventListener('pagehide',resetHolds);
 window.addEventListener('beforeunload', () => {
   // Не отправляем /leave: сервер держит короткое окно восстановления,
   // поэтому обычное обновление страницы может вернуть ту же сессию.
@@ -6491,6 +6502,18 @@ window.addEventListener('pagehide', () => setBackgroundVisualState(true));
 installLinkBar({
   read: () => ({online: navigator.onLine, signaling: state.signalingOnline !== false, phase: state.phase, healthOk: state.healthOk !== false, paused: state.signalingPaused}),
   retry: retrySignalingNow
+});
+window.addEventListener('offline',()=>{
+  if (state.phase !== 'room') return;
+  // Keep RTP alive. On resumption request the authoritative room, history and
+  // permissions even if the browser didn't report the dropped SSE stream.
+  clearSignalingRecovery();
+  state.eventSource?.close();
+  state.eventSource = null;
+  if (state.signalingOnline) recordSessionMetric('signalingDrops');
+  state.signalingOnline = false;
+  state.signalingHadError = true;
+  refreshSignalingUi();
 });
 window.addEventListener('online', () => {
   if (state.phase === 'room') {
@@ -6776,7 +6799,10 @@ setInterval(()=>{
     if(peer.id===state.selfId||!peer.speaking)continue;
     if(!peer.voiceUpdatedAt)peer.voiceUpdatedAt=now;
     const next=visibleVoiceState(peer,now);
-    if(!next.speaking){Object.assign(peer,next);updateAvatarVoiceLevel(peer.id,0);refreshSpeakingUi(peer.id);}
+    if (!next.speaking) {
+      peer.speaking = false;
+      if (!peer.meterSpeaking) {updateAvatarVoiceLevel(peer.id,0);refreshSpeakingUi(peer.id);}
+    }
   }
 },350);
 bootstrap();

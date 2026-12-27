@@ -13,11 +13,20 @@ export function voiceVolume(value){const n=Number(value);return Number.isFinite(
 export async function setVoicePlayback(audio,stream,percent=100){
   if(!stream?.getAudioTracks().length)throw new Error('Голос участника ещё не подключён');
   const volume=voiceVolume(percent);let player=players.get(audio);
-  if(volume<=100){
-    if(audio.srcObject!==stream)audio.srcObject=stream;
+  const active=Boolean(audio.srcObject&&!audio.paused);
+  const select=stream=>{
+    if(audio.srcObject===stream)return;
+    audio.srcObject=stream;
+    if(active)return audio.play().catch(error=>{if(error.name!=='AbortError'&&audio.srcObject===stream)throw error;});
+  };
+  // A level rider that crosses 100% repeatedly must not tear down the audio
+  // graph and restart the HTMLMediaElement on each adjustment. Keep a warm
+  // boosted path near the threshold. An explicit 0 always silences immediately.
+  if(volume<=100&&(!player||volume<=88)){
     audio.volume=volume/100;
+    const playing=select(stream);
     releaseVoicePlayback(audio);
-    return;
+    return playing;
   }
   if(!player){
     const context=sharedContext(),gain=context.createGain(),limit=context.createDynamicsCompressor(),sink=context.createMediaStreamDestination();
@@ -33,11 +42,15 @@ export async function setVoicePlayback(audio,stream,percent=100){
     if(!player.keeper){player.keeper=new Audio();player.keeper.muted=true;player.keeper.autoplay=true;}
     player.keeper.srcObject=stream;void player.keeper.play().catch(()=>{});
   }
-  player.gain.gain.setTargetAtTime(volume/100,player.context.currentTime,.015);
+  if (player.volume!==volume) {
+    player.gain.gain.setTargetAtTime(volume/100,player.context.currentTime,.015);
+    player.volume=volume;
+  }
   // Re-assigning srcObject (even the same stream) restarts the element; do it only on a real switch.
-  if(audio.srcObject!==player.sink.stream)audio.srcObject=player.sink.stream;
+  const playing=select(player.sink.stream);
   audio.volume=1;
-  return player.context.resume();
+  if (player.context.state!=='running')await Promise.all([player.context.resume(),playing]);
+  else return playing;
 }
 export function updateVoiceVolume(audio,percent){const player=players.get(audio);return setVoicePlayback(audio,player?.input||audio.srcObject,percent);}
 export const voiceContexts=()=>({shared:shared&&shared.state!=='closed'?1:0,users});
