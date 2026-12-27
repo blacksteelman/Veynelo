@@ -4039,7 +4039,11 @@ function openEvents() {
     const data = JSON.parse(e.data), peer = participant(data.peerId);
     if (!peer) return;
     state.participants.set(data.peerId, {...peer, music:data.music});
-    refreshParticipantGrid();
+    // A track change never invalidates seat geometry, screen subscriptions
+    // or the audio graph. Refresh only the cards that display this peer.
+    window.dispatchEvent(new CustomEvent('veynelo-room-music',{detail:data.peerId}));
+    participantInspector.refresh();
+    if(state.roomView==='field')liveField.refresh();
   });
   es.addEventListener('peer-activity', e => {
     const data=JSON.parse(e.data), peer=participant(data.peerId); if(!peer)return;
@@ -6284,6 +6288,7 @@ function setBackgroundVisualState(hidden = document.hidden) {
   if (hidden) {cancelMoves();voiceDisplay.stop();}
   else if(state.phase === 'room') { voiceMeters.resume();voiceDisplay.sync(); }
   document.documentElement.dataset.background = hidden ? '1' : '0';
+  window.dispatchEvent(new Event('veynelo-background'));
 }
 async function recoverAfterWake(reason = 'wake') {
   if (state.phase !== 'room' || state.wakeRecovery || !navigator.onLine) return;

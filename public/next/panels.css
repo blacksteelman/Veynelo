@@ -1,0 +1,89 @@
+@layer vn-dialog {
+ .modal-bg:has(>.feature-modal:not(.screen-options-modal,.screen-picker-modal)) {
+    padding:clamp(8px,2.3vw,24px)!important;background:color-mix(in srgb,var(--vn-canvas) 73%,transparent)!important;backdrop-filter:none!important
+ }
+ .modal-bg .modal.feature-modal:not(.screen-options-modal,.screen-picker-modal) {
+   --modal-pad:clamp(16px,2.3vw,26px);
+   min-width:0!important;width:min(584px,100%)!important;max-width:100%!important;height:auto!important;max-height:100%!important;min-height:0!important;
+   padding:var(--modal-pad)!important;background:var(--vn-panel)!important;color:var(--vn-ink)!important;border:1px solid var(--vn-edge)!important;
+   border-radius:var(--vn-outer)!important;box-shadow:var(--vn-high)!important;text-align:left!important;
+   overflow:auto!important;overscroll-behavior:contain!important;scroll-padding-block:18px!important;
+   font:435 var(--vn-type)/1.45 var(--vn-ui)!important;backdrop-filter:none!important;overflow-wrap:anywhere!important
+ }
+ .feature-modal:not(.screen-options-modal,.screen-picker-modal)>header {
+   display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:10px!important;
+   margin:0 0 18px!important;padding:0!important;border:none!important;background:none!important
+ }
+ .feature-modal:not(.screen-options-modal,.screen-picker-modal)>header h3 {
+   font:625 var(--vn-title)/1.25 var(--vn-ui)!important;color:var(--vn-ink)!important;letter-spacing:-.03em!important;margin:0!important
+ }
+ .feature-modal:not(.screen-options-modal,.screen-picker-modal)>header p {
+   font:435 var(--vn-type)/1.45 var(--vn-ui)!important;color:var(--vn-detail)!important;margin:6px 0 0!important
+ }
+ .feature-modal:not(.screen-options-modal,.screen-picker-modal) button[data-feature-close] {
+   display:grid!important;place-items:center!important;width:33px!important;height:33px!important;min-width:0!important;min-height:0!important;position:static!important;
+   border:none!important;box-shadow:none!important;background:none!important;color:var(--vn-muted)!important;
+   margin:-4px -4px 0 0!important;padding:8px!important;border-radius:var(--vn-inner)!important;flex:none!important
+ }
+ .feature-modal:not(.screen-options-modal,.screen-picker-modal) button[data-feature-close]:hover {background:var(--vn-hover)!important;color:var(--vn-ink)!important}
+ .feature-modal:not(.screen-options-modal,.screen-picker-modal) .feature-body {
+   min-width:0!important;border:none!important;padding:0!important;margin:0!important;background:none!important;box-shadow:none!important;overflow:visible!important
+ }
+ .feature-modal:not(.screen-options-modal,.screen-picker-modal) :is(.feature-footnote,small) {
+   font:425 var(--vn-sm)/1.46 var(--vn-ui)!important;color:var(--vn-muted)!important
+ }
+ .feature-modal:not(.screen-options-modal,.screen-picker-modal) :is(input:not([type]),input[type=text],input[type=password],textarea,select) {
+   width:100%!important;min-width:0!important;max-width:100%!important;height:auto!important;min-height:40px!important;background:var(--vn-field)!important;color:var(--vn-ink)!important;
+   border:1px solid var(--vn-edge)!important;border-radius:var(--vn-inner)!important;box-shadow:none!important;padding:9px 11px!important;font:435 var(--vn-type)/1.35 var(--vn-ui)!important
+ }
+ .feature-modal:not(.screen-options-modal,.screen-picker-modal) button:not([data-feature-close]) {
+   font:530 var(--vn-sm)/1.37 var(--vn-ui)!important;white-space:normal!important;min-height:36px!important;height:auto!important;
+   border-radius:var(--vn-inner)!important;padding:8px 12px!important
+ }
+ .feature-modal .toggle-row,.settings-modal-v55 .vx-updater-box .toggle-row {
+   display:grid!important;grid-template-columns:minmax(0,1fr) 37px!important;align-items:center!important;gap:12px!important;position:relative!important;margin:0!important;
+   padding:12px 0!important;border:0!important;border-bottom:1px solid var(--vn-border)!important;border-radius:0!important;color:var(--vn-ink)!important;
+   cursor:pointer!important;min-height:55px!important;box-shadow:none!important;background:none!important
+ }
+ .feature-modal .toggle-row[hidden] {display:none!important}
+ .feature-modal .toggle-row>span {display:grid!important;gap:4px!important;min-width:0!important}
+ .feature-modal .toggle-row>span b {font:550 var(--vn-type)/1.38 var(--vn-ui)!important;color:var(--vn-ink)!important}
+ .feature-modal .toggle-row input[type=checkbox] {
+   position:absolute!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;opacity:0!important;z-index:1!important;pointer-events:auto!important;cursor:pointer!important
+ }
+ .feature-modal .toggle-row i {
+   display:block!important;position:relative!important;width:36px!important;height:21px!important;margin:0!important;background:var(--vn-edge)!important;border-radius:20px!important;
+   border:none!important;pointer-events:none!important;box-shadow:none!important;transition:background var(--vn-hover-ms) var(--vn-ease)!important
+ }
+ .feature-modal .toggle-row i::before {content:none!important}
+ .feature-modal .toggle-row i::after {
+   content:""!important;position:absolute!important;left:3px!important;top:3px!important;width:15px!important;height:15px!important;border-radius:50%!important;transform:translateX(0)!important;
+   background:var(--vn-ink)!important;box-shadow:none!important;transition:transform var(--vn-menu-ms) var(--vn-ease)!important
+ }
+ .feature-modal .toggle-row input:checked+i {background:var(--vn-accent)!important}
+ .feature-modal .toggle-row input:checked+i::after {transform:translateX(15px)!important;background:var(--design-on-accent)!important}
+ .feature-modal .toggle-row input:focus-visible+i {outline:var(--vn-ring)!important;outline-offset:3px!important}
+ .feature-modal .toggle-row input:disabled+i {opacity:.5!important}
+ .music-activity-modal .music-preferences {display:grid!important;grid-template-columns:100%!important;gap:15px!important}
+ .music-activity-modal .music-preferences>.toggle-row {border-block:1px solid var(--vn-border)!important;padding-block:16px!important}
+ .music-activity-modal .music-preferences>p {margin:0!important}
+ .music-activity-modal .music-preferences [data-music-result] {color:var(--vn-caution)!important}
+ .music-activity-modal [data-music-options],.music-activity-modal [data-music-source-options] {
+   min-width:0!important;display:grid!important;gap:0!important;width:100%!important;margin:5px 0 0!important;padding:0!important;border:0!important;background:none!important
+ }
+ .music-activity-modal .music-preferences legend {
+   padding:0!important;font:595 var(--vn-type)/1.37 var(--vn-ui)!important;color:var(--vn-action)!important;margin:0!important
+ }
+ .music-activity-modal :is(.vn-music-extension,.music-preview){
+   position:relative!important;display:grid!important;gap:8px!important;min-width:0!important;padding:15px 17px!important;border-radius:var(--vn-r)!important;
+   background:var(--vn-field)!important;border:1px solid var(--vn-border)!important;color:var(--vn-detail)!important
+ }
+ .music-activity-modal .vn-music-extension b {font:555 var(--vn-type)/1.4 var(--vn-ui)!important;color:var(--vn-ink)!important}
+ .music-activity-modal .vn-music-extension :is(span,a,p) {font:435 var(--vn-sm)/1.51 var(--vn-ui)!important;margin:0!important}
+ .music-activity-modal .vn-music-extension a {color:var(--vn-action)!important;padding:6px 0!important;text-decoration:underline!important;text-underline-offset:3px!important}
+ .music-activity-modal .music-preferences details {min-width:0!important;margin-top:5px!important}
+ .music-activity-modal .music-preferences summary {font:505 var(--vn-sm)/1.4 var(--vn-ui)!important;color:var(--vn-detail)!important;padding:7px 0!important}
+ .music-activity-modal [data-music-manual] {display:grid!important;gap:6px!important;margin-top:12px!important;font-size:var(--vn-sm)!important;color:var(--vn-detail)!important}
+ .music-activity-modal [data-music-exclusions] input {width:17px!important;height:17px!important;margin:0!important}
+ .music-activity-modal .music-preferences [hidden],.music-activity-modal .music-preferences :is(.music-preview:empty,p:empty) {display:none!important}
+}

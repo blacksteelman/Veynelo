@@ -11,7 +11,8 @@ export function registerProfileMusic(render) {
     disconnectedCallback() {
       window.removeEventListener(this.eventName, this);
     }
-    handleEvent() {
+    handleEvent(event) {
+      if(event?.detail && this.getAttribute('peer')!==event.detail)return;
       const markup = render(this.getAttribute('peer'), this.hasAttribute('compact')) || '';
       if (this.markup === markup) return;
       this.markup = markup;
