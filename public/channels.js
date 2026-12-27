@@ -1,3 +1,4 @@
+import {bindDialog} from './conversation.js?v=17.0.41';
 import {showReaction} from './next/reaction-motion.js';
 import {appendQuote,mountPen,refreshPen,commitText} from './next/composer.js';
 import {continuesRun,excerpt} from './next/reading.js';
@@ -45,7 +46,7 @@ async function memberIdOf(key) {
 const dayLabel=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric'});
 const timeOf = at => { const d = new Date(at), now = new Date(); const t = d.toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'}); return d.toDateString() === now.toDateString() ? t : `${d.toLocaleDateString('ru-RU', {day: 'numeric', month: 'short'})} ${t}`; };
 
-export function createChannels({getName, getLocalFace=()=>"", icon, toast = () => {}, tone = () => {}, joinRoom = () => {}, notify = () => {}}) {
+export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toast = () => {}, tone = () => {}, joinRoom = () => {}, notify = () => {}}) {
   const key = memberKey(); let me = '';
   memberIdOf(key).then(id => { me = id; paint(); if (sheet) renderList(); }).catch(() => {});
   // conv: {kind:'channel'|'dm', id, title, subtitle}
@@ -54,7 +55,7 @@ export function createChannels({getName, getLocalFace=()=>"", icon, toast = () =
   const retryConnection = reconnectQueue(connect);
   let streamState = navigator.onLine ? 'connecting' : 'offline';
   let undock, timeline = null, newBelow = 0, historyReady = false, historyFailed = false;
-  const failures = new Map();
+  let failures = new Map();
   const authors = createAuthors(
     id => getJson('/api/account/card?member='+encodeURIComponent(id),{signal:AbortSignal.timeout(6000)}),
     () => { if (sheet) renderList(); }
@@ -92,13 +93,42 @@ export function createChannels({getName, getLocalFace=()=>"", icon, toast = () =
   const NOTIFY_LABEL = {all: 'Уведомления: все сообщения', mentions: 'Уведомления: только упоминания', none: 'Уведомления: выключены'};
   const notifyModes = load('voxora-channel-notify', {}), modeOf = id => ['all', 'none'].includes(notifyModes[id]) ? notifyModes[id] : 'mentions';
   const nextMode = mode => mode === 'mentions' ? 'all' : mode === 'all' ? 'none' : 'mentions';
-  const listeners = new Set(), read = load(READ_STORE, {}), drafts = load(DRAFT_STORE, {}), mentions = new Set(load(MENTION_STORE, [])), typing = new Map();
-  let saved = load(SAVED_STORE, []); if (!Array.isArray(saved)) saved = [];
+  const listeners = new Set(), read = load(READ_STORE, {}), mentions = new Set(load(MENTION_STORE, [])), typing = new Map();
+  let store=mailbox.current, drafts={}, saved=[];
+  mailbox.subscribe((next,previous)=>{
+    if(previous.verified){
+      // Close while the previous draft still has an owner. In-flight requests
+      // are allowed to finish, but cannot paint a receipt for another account.
+      closeDialogs();
+      close();
+      failures=new Map();
+      pendingSends=new Set();
+      pending=null;
+      sendRead.sent={};
+      recentEvents.clear();
+    }
+    store=next;
+    const before=drafts;
+    drafts=store.read(DRAFT_STORE,{});
+    saved=store.read(SAVED_STORE,[]);
+    if(!previous.verified){
+      if(Object.keys(before).length){
+        Object.assign(drafts,before);
+        store.write(DRAFT_STORE,drafts);
+      }
+      const input=sheet?.querySelector('textarea');
+      if(input&&!input.value&&!editing){
+        input.value=drafts[convKey(conv)]||'';
+        refreshDraftInput(input);
+      }
+    }
+  });
   // «@Имя» for the current profile name; authors of loaded messages are the people the picker offers.
   const mentionsMe = text => { const name = getName(); return Boolean(name) && mentionedIds(text, [{id: 'me', name}]).includes('me'); };
   const people = () => { const seen = new Map(); for (const m of messages) if (m.name && !mine(m)) seen.set(m.name.toLocaleLowerCase('ru'), {id: m.peerId, name: m.name}); return [...seen.values()]; };
-  const hidden = () => document.visibilityState !== 'visible' || !document.hasFocus();
-  const pendingSends = new Set();
+  const hidden = () => document.visibilityState !== 'visible' || !document.hasFocus() ||
+    document.documentElement.dataset.background==='1'||Boolean(document.querySelector('body>.modal-bg:not([hidden])'));
+  let pendingSends = new Set();
   const convKey = c => c ? `${c.kind}:${c.id}` : '';
   const isSending = () => pendingSends.has(convKey(conv));
   const pathOf = c => c.kind === 'dm' ? `/api/dm/${encodeURIComponent(c.id)}` : c.kind === 'group' ? `/api/group/${encodeURIComponent(c.id)}` : `/api/channels/${encodeURIComponent(c.id)}`;
@@ -106,9 +136,13 @@ export function createChannels({getName, getLocalFace=()=>"", icon, toast = () =
   const base = () => pathOf(conv);
   const body = extra => JSON.stringify({memberKey: key, name: getName() || 'Гость', ...extra});
   async function call(path, extra = {}, {signal = AbortSignal.timeout(15_000),attempt} = {}) {
-    const wire=body(extra);
+    const wire=body(extra),owner=store;
     const res = await fetch(path, {method:'POST', headers:postHeaders(path,wire,attempt), body:wire, signal});
     const data = await res.json().catch(() => ({}));
+    if(owner.verified&&owner!==store&&/^\/api\/(?:friends|group|dm|account)\//.test(path)&&
+       !/^\/api\/account\/(login|register|link|logout|me)$/.test(path)){
+      throw new DOMException('Аккаунт изменился. Открой раздел снова.','AbortError');
+    }
     if (!res.ok) throw Object.assign(new Error(data.error || 'Не получилось'), {status:res.status});
     if (/^\/api\/account\/(login|register|link|logout)$/.test(path)) refresh();
     return data;
@@ -241,13 +275,13 @@ export function createChannels({getName, getLocalFace=()=>"", icon, toast = () =
     on('channel-removed', ({channelId, id}) => { if (conv?.kind === 'channel' && channelId === conv.id) remove(id); });
     on('channel-typing', d => { if (conv?.kind === 'channel' && d.channelId === conv.id) showTyping(d); });
     const dmFor = d => conv?.kind === 'dm' && (d.from === conv.id || d.to === conv.id);
-    on('dm-message', d => { if (!newEvent(d.message)) return; authors.remember(d.message.peerId,d.from); if (dmFor(d)) { stopTyping(d.message.peerId); arrive(d.message); sendRead(); } listeners.forEach(fn => fn('dm-message', d, dmFor(d))); });
+    on('dm-message', d => { if (!newEvent(d.message)) return; authors.remember(d.message.peerId,d.from); if (dmFor(d)) { stopTyping(d.message.peerId); arrive(d.message); readVisible(); } listeners.forEach(fn => fn('dm-message', d, dmFor(d))); });
     on('dm-edited', d => { if (dmFor(d)) replace(d.message); });
     on('dm-removed', d => { if (dmFor(d)) remove(d.id); });
     on('dm-typing', d => { if (dmFor(d)) showTyping(d); });
     // group conversations (friends.js keeps the list; the events carry the group id)
     const groupFor = d => conv?.kind === 'group' && d.group === conv.id;
-    on('group-message', d => { if (!newEvent(d.message)) return; authors.remember(d.message.peerId,d.from); if (groupFor(d)) { stopTyping(d.message.peerId); arrive(d.message); } listeners.forEach(fn => fn('group-message', d, groupFor(d))); });
+    on('group-message', d => { if (!newEvent(d.message)) return; authors.remember(d.message.peerId,d.from); if (groupFor(d)) { stopTyping(d.message.peerId); arrive(d.message); readVisible(); } listeners.forEach(fn => fn('group-message', d, groupFor(d))); });
     on('group-edited', d => { if (groupFor(d)) replace(d.message); });
     on('group-removed', d => { if (groupFor(d)) remove(d.id); });
     on('group-typing', d => { if (groupFor(d)) showTyping(d); });
@@ -268,6 +302,10 @@ export function createChannels({getName, getLocalFace=()=>"", icon, toast = () =
   // Register once per page, not once per sheet.
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { readVisible(); if (!es) connect(); } });
   window.addEventListener('focus', readVisible);
+  window.addEventListener('veynelo-background',readVisible);
+  new MutationObserver(changes=>{
+    if(conv&&changes.some(row=>[...row.removedNodes].some(node=>node.matches?.('.modal-bg'))))readVisible();
+  }).observe(document.body,{childList:true});
 
   function arrive(message, ownSend = false) {
     if (!message?.id) return;
@@ -434,7 +472,10 @@ export function createChannels({getName, getLocalFace=()=>"", icon, toast = () =
   function readVisible() {
     if (hidden() || thread || !timeline?.atEnd() || !historyReady) return;
     if (conv?.kind === 'channel') { markRead(); paint(); }
-    else sendRead();
+    else if(conv){
+      sendRead();
+      for(const notify of listeners)notify('read-thread',conv,true);
+    }
   }
   function connectionStatus(state) {
     streamState = state;
@@ -526,7 +567,9 @@ export function createChannels({getName, getLocalFace=()=>"", icon, toast = () =
     sheet.querySelector('[data-group-info]').hidden = conv.kind !== 'group';
     sheet.querySelector('.channel-remove').hidden = !canRemoveChannel();
     paintNotifyMode();
-    const input = sheet.querySelector('textarea'); input.value = drafts[convKey(conv)] || ''; input.placeholder = conv.kind === 'dm' ? `Сообщение для ${conv.title}` : conv.kind === 'group' ? `Сообщение в «${conv.title}»` : 'Сообщение в канал'; refreshDraftInput(input); context(); refreshSendingUi();
+    const input = sheet.querySelector('textarea');
+    if(store.verified)drafts=store.read(DRAFT_STORE,drafts);
+    input.value = drafts[convKey(conv)] || ''; input.placeholder = conv.kind === 'dm' ? `Сообщение для ${conv.title}` : conv.kind === 'group' ? `Сообщение в «${conv.title}»` : 'Сообщение в канал'; refreshDraftInput(input); context(); refreshSendingUi();
     renderList({stick: true});
     paint(); input.focus();
     return loadPage();
@@ -544,9 +587,12 @@ export function createChannels({getName, getLocalFace=()=>"", icon, toast = () =
   function saveDraft() {
     if (!conv || editing) return;
     const input = sheet.querySelector('textarea');
-    if (input.value.trim()) drafts[convKey(conv)] = input.value;
-    else delete drafts[convKey(conv)];
-    save(DRAFT_STORE, drafts);
+    const name=convKey(conv),value=input.value.trim()?input.value:'';
+    if((drafts[name]||'')===value)return;
+    const latest=store.read(DRAFT_STORE,{});
+    if(value)drafts[name]=latest[name]=value;
+    else {delete drafts[name];delete latest[name];}
+    if(!store.write(DRAFT_STORE,latest))toast('Черновик не помещается в хранилище устройства','warn');
   }
   function autosize(t) { t.style.height = 'auto'; t.style.height = Math.min(160, t.scrollHeight) + 'px'; }
   function refreshDraftInput(input) {
@@ -690,7 +736,7 @@ export function createChannels({getName, getLocalFace=()=>"", icon, toast = () =
       if (!conv || isSending()) return;
       const current = conv;
       const target = pathOf(current);
-      const destination = convKey(current);
+      const destination = convKey(current), owner=store, queue=pendingSends;
       const draft = input.value, text = draft.trim(), editId = editing?.id;
       const files = editId ? [] : tray.ready();
       if (!editId && tray.busy()) return toast('Файл ещё загружается. Дождись загрузки или убери его.', 'neutral');
@@ -703,7 +749,7 @@ export function createChannels({getName, getLocalFace=()=>"", icon, toast = () =
       const own = m => editId ? mine(m) : m.peerId === me;
       saveDraft();
       if (!navigator.onLine) return sendError(offlineDraft, attempt);
-      pendingSends.add(destination);
+      queue.add(destination);
       refreshSendingUi();
       try {
         let ack;
@@ -725,6 +771,7 @@ export function createChannels({getName, getLocalFace=()=>"", icon, toast = () =
             if (!result.message?.id && result.ok !== true) throw unconfirmed();
             ack = result.message;
           } catch (error) {
+            if(owner.verified&&owner!==store)return;
             if (!uncertain(error)) throw error;
             attempt.uncertain = true;
             ack = current === conv && findConfirmation(attempt,messages,own);
@@ -735,6 +782,7 @@ export function createChannels({getName, getLocalFace=()=>"", icon, toast = () =
             if (!ack) throw unconfirmed();
           }
         }
+        if(owner.verified&&owner!==store)return;
         failures.delete(destination);
         if (convKey(conv) === destination) {
           if (ack?.id) {
@@ -745,7 +793,11 @@ export function createChannels({getName, getLocalFace=()=>"", icon, toast = () =
         if (current !== conv) {
           if (!editId && drafts[destination] === draft) {
             delete drafts[destination];
-            save(DRAFT_STORE,drafts);
+            const latest=store.read(DRAFT_STORE,{});
+            if(latest[destination]===draft){
+              delete latest[destination];
+              store.write(DRAFT_STORE,latest);
+            }
             if (convKey(conv) === destination) {
               const active = sheet.querySelector('textarea');
               if (active.value === draft) { active.value = ''; refreshDraftInput(active); }
@@ -765,12 +817,13 @@ export function createChannels({getName, getLocalFace=()=>"", icon, toast = () =
         togglePreview(false);
         lastTyping = 0;
       } catch (error) {
+        if(owner.verified&&owner!==store)return;
         const reason = error.message || 'Не удалось отправить сообщение';
         failures.set(destination,{reason,attempt});
         if (current !== conv) toast('Не удалось отправить в «'+current.title+'». '+reason,'warn');
       } finally {
-        pendingSends.delete(destination);
-        if (convKey(conv) === destination) {
+        queue.delete(destination);
+        if (queue===pendingSends&&convKey(conv) === destination) {
           refreshSendingUi();
           if (current === conv && document.activeElement === document.body) input.focus();
         }
@@ -971,7 +1024,9 @@ export function createChannels({getName, getLocalFace=()=>"", icon, toast = () =
     }
     if (conv?.kind === kind && conv.id === id) await jumpTo(mid);
   }
-  const closeDialogs = () => document.querySelectorAll('.conv-dialog-bg').forEach(d => d.remove());
+  const closeDialogs = () => document.querySelectorAll('.conv-dialog-bg').forEach(d => {
+    if(d.dispatchEvent(new Event('veynelo-dismiss',{cancelable:true})))d.remove();
+  });
 
   // ---- «Ещё» menu of a message ----
   function moreOptions(id) {
@@ -1005,19 +1060,25 @@ export function createChannels({getName, getLocalFace=()=>"", icon, toast = () =
   function toggleSaved(m, place = conv) {
     if (isSaved(m.id)) saved = saved.filter(s => s.id !== m.id);
     else saved = [{id: m.id, kind: place.kind, conv: place.id, title: place.title, name: m.name, text: plainChatText(m.text).slice(0, 300), files: (m.files || []).map(f => f.name).slice(0, 5), at: m.at, savedAt: Date.now()}, ...saved].slice(0, 300);
-    save(SAVED_STORE, saved); toast(isSaved(m.id) ? 'Сохранено — кнопка с закладкой рядом с «Каналы»' : 'Убрано из сохранённого', 'good'); if (sheet) renderList();
+    store.write(SAVED_STORE, saved); toast(isSaved(m.id) ? 'Сохранено — кнопка с закладкой рядом с «Каналы»' : 'Убрано из сохранённого', 'good'); if (sheet) renderList();
   }
   // ---- small dialogs ----
   function dialog(title, inner, wide = false) {
     const wrap = document.createElement('div'); wrap.className = 'modal-bg conv-dialog-bg';
     wrap.innerHTML = `<section class="modal conv-dialog ${wide ? 'is-wide' : ''}" role="dialog" aria-modal="true" aria-label="${escHtml(title)}"><header><h3>${escHtml(title)}</h3><button type="button" data-close aria-label="Закрыть"><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M3,3l10,10M13,3L3,13></path></svg></button></header>${inner}</section>`;
-    const previous = document.activeElement, shut = () => { wrap.remove(); previous?.focus?.(); };
+    const previous = document.activeElement, shut = () => {
+      if(!wrap.isConnected)return;
+      wrap.dispatchEvent(new Event('closing'));
+      wrap.remove(); previous?.focus?.({preventScroll:true});
+    };
     wrap.addEventListener('click', e => { if (e.target === wrap || e.target.closest('[data-close]')) shut(); });
-    wrap.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(); } });
+    bindDialog(wrap,shut);
     document.body.append(wrap); return {wrap, shut};
   }
   async function showHistory(m) {
+    const selected=conv;
     const data = await getJson(`${base()}/history?id=${encodeURIComponent(m.id)}`).catch(() => null); if (!data) return toast('Историю не удалось получить', 'warn');
+    if(selected!==conv)return;
     const rows = [...data.history, {...data.current, now: true}].map(h => `<li class="${h.now ? 'is-now' : ''}"><time>${timeOf(h.at)}${h.now ? ' · сейчас' : ''}</time><div class="chat-rich">${richChatHtml(h.text, inline)}</div></li>`).join('');
     const d = dialog('История правок', `<div class="conv-dialog-body"><p class="conv-dialog-note">${data.history.length ? 'Как сообщение выглядело раньше — от первого варианта к текущему.' : 'Сообщение менялось до того, как история начала сохраняться — прежних вариантов нет.'}</p><ol class="chat-history">${rows}</ol></div>`);
     d.wrap.querySelector('[data-close]').focus();
@@ -1029,7 +1090,9 @@ export function createChannels({getName, getLocalFace=()=>"", icon, toast = () =
     return out;
   }
   async function forwardDialog(m, source = conv) {
+    const owner=store;
     const all = (await places()).filter(p => !(source && p.kind === source.kind && p.id === source.id));
+    if(owner.verified&&owner!==store)return;
     const d = dialog('Переслать сообщение', `<div class="conv-dialog-body"><div class="forward-quote"><b>${escHtml(m.name)}</b><span>${escHtml(plainChatText(m.text).slice(0, 140) || ((m.files || []).length ? '📎 ' + m.files.map(f => f.name).join(', ') : ''))}</span></div>
       <input type="search" class="conv-dialog-search" placeholder="Куда: канал или человек" aria-label="Куда переслать"><div class="forward-list" role="listbox"></div></div>`);
     const field = d.wrap.querySelector('input'), box = d.wrap.querySelector('.forward-list');
@@ -1048,7 +1111,8 @@ export function createChannels({getName, getLocalFace=()=>"", icon, toast = () =
   // ---- one search over everything; the same window shows «Сохранённое» ----
   async function openSearch({saved: savedMode = false, query = ''} = {}) {
     closeDialogs();
-    const all = await places();
+    const owner=store,all = await places();
+    if(owner.verified&&owner!==store)return;
     const d = dialog(savedMode ? 'Сохранённое' : 'Поиск по всему', `<div class="conv-dialog-body">
       <div class="global-search-tabs" role="tablist"><button type="button" role="tab" data-gs-tab="search" aria-selected="${!savedMode}">Поиск</button><button type="button" role="tab" data-gs-tab="saved" aria-selected="${savedMode}">Сохранённое <i>${saved.length}</i></button></div>
       <div class="global-search-form"><input type="search" class="conv-dialog-search" data-gs-q placeholder="Слово, имя файла или человека" aria-label="Что искать" value="${escHtml(query)}">
@@ -1058,6 +1122,7 @@ export function createChannels({getName, getLocalFace=()=>"", icon, toast = () =
           <label class="global-search-check"><input type="checkbox" data-gs-files> только с файлами</label></div></div>
       <div class="global-search-results" aria-live="polite"></div></div>`, true);
     const $ = sel => d.wrap.querySelector(sel), out = $('.global-search-results'); let mode = savedMode ? 'saved' : 'search', timer = 0, serial = 0;
+    d.wrap.addEventListener('closing',()=>{++serial;clearTimeout(timer);});
     const row = (place, m, extra = '') => `<button type="button" class="global-hit" data-open="${escHtml(place.kind)}|${escHtml(place.id)}|${escHtml(m.id)}|${escHtml(place.title)}"><span class="global-hit-where">${icon(place.kind === 'channel' ? 'hash' : place.kind === 'dm' ? 'users' : 'chat')}${escHtml(place.title)}</span><b>${escHtml(m.name)}</b><time>${timeOf(m.at)}</time><span class="global-hit-text">${escHtml(plainChatText(m.text).slice(0, 180) || '')}${(m.files || []).length ? ` <i>📎 ${escHtml(m.files.map(f => f.name || f).join(', '))}</i>` : m.image ? ' <i>🖼 картинка</i>' : ''}</span>${extra}</button>`;
     async function run() {
       const mine = ++serial; $('.global-search-form').hidden = mode !== 'search';
@@ -1095,7 +1160,7 @@ export function createChannels({getName, getLocalFace=()=>"", icon, toast = () =
     d.wrap.querySelectorAll('[data-gs-q],[data-gs-from]').forEach(el => el.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 280); }));
     d.wrap.querySelectorAll('[data-gs-in],[data-gs-when],[data-gs-files]').forEach(el => el.addEventListener('change', run));
     out.addEventListener('click', e => {
-      const un = e.target.closest('[data-unsave]'); if (un) { e.stopPropagation(); saved = saved.filter(s => s.id !== un.dataset.unsave); save(SAVED_STORE, saved); d.wrap.querySelector('[data-gs-tab=saved] i').textContent = saved.length; run(); if (sheet) renderList(); return; }
+      const un = e.target.closest('[data-unsave]'); if (un) { e.stopPropagation(); saved = saved.filter(s => s.id !== un.dataset.unsave); store.write(SAVED_STORE, saved); d.wrap.querySelector('[data-gs-tab=saved] i').textContent = saved.length; run(); if (sheet) renderList(); return; }
       const hit = e.target.closest('[data-open]'); if (!hit) return; const [kind, id, mid, title] = hit.dataset.open.split('|'); openMessage(kind, id, mid, title);
     });
     run(); if (mode === 'search') $('[data-gs-q]').focus(); else d.wrap.querySelector('[data-close]').focus();

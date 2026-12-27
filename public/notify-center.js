@@ -19,7 +19,8 @@ export function groupByDay(list, now = Date.now()) {
   return out;
 }
 
-export function createNotifyCenter({icon = () => '', openItem = () => {}, storage = globalThis.localStorage} = {}) {
+export function createNotifyCenter({mailbox,icon = () => '', openItem = () => {}, storage = globalThis.localStorage} = {}) {
+  if(mailbox)storage=mailbox.current;
   let list = [];
   try { list = pruneHistory(JSON.parse(storage.getItem(STORE) || '[]')); } catch { list = []; }
   let closePanel, redraw;
@@ -28,6 +29,13 @@ export function createNotifyCenter({icon = () => '', openItem = () => {}, storag
     redraw?.();
     paintButtons();
   };
+  mailbox?.subscribe((next,previous)=>{
+    closePanel?.(false);
+    storage=next;
+    const old=pruneHistory(next.read(STORE,[]));
+    list=previous.verified?old:pruneHistory([...old,...list]);
+    if(old.length!==list.length)save();else paintButtons();
+  });
   function expireHistory() {
     const recent = pruneHistory(list);
     if (recent.length === list.length) return;

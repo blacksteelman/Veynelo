@@ -10,8 +10,6 @@ import {bindDialog} from './conversation.js?v=17.0.41';
 import {CALL_RE} from './channels.js?v=17.0.41';
 const UNREAD_STORE = 'voxora-dm-unread', WATCH_STORE = 'voxora-friend-watch';
 const escHtml = v => String(v ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
-const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
-const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 // «14:05 · на 2 ч позже тебя»
 export function localTimeLine(tz, now = new Date()) {
   if (!tz) return '';
@@ -36,13 +34,33 @@ export function statusUntil(choice, now = Date.now()) {
   return 0;
 }
 
-export function createFriends({conversations, icon, localAvatar=()=>null,readPhoto, toast = () => {}, tone = () => {}, onAccount = () => {}, notify = () => {}, joinRoom = () => {}}) {
+export function createFriends({mailbox,conversations, icon, localAvatar=()=>null,readPhoto, toast = () => {}, tone = () => {}, onAccount = () => {}, notify = () => {}, joinRoom = () => {}}) {
   let view = {account: null, friends: [], incoming: [], outgoing: [], notes: {}, blocked: [], blockedMembers: [], groups: []}, loaded = false;
   const empty = () => ({account: null, friends: [], incoming: [], outgoing: [], notes: {}, blocked: [], blockedMembers: [], groups: []});
-  const unread = new Set(load(UNREAD_STORE, [])), watch = new Set(load(WATCH_STORE, []));
+  let store=mailbox.current,unread=new Set(),watch=new Set();
+  mailbox.subscribe(next=>{
+    store=next;
+    unread=new Set(next.read(UNREAD_STORE,[]));
+    watch=new Set(next.read(WATCH_STORE,[]));
+  });
+  function markThreadRead(kind,id){
+    const key=kind==='group'?'g:'+id:id;
+    if(!unread.delete(key))return;
+    store.write(UNREAD_STORE,[...unread]);
+    paint();
+  }
   const statusLine = f => f.card?.status?.text ? f.card.status.text : f.room ? `в комнате «${f.room.title}»` : f.activity ? `играет в ${f.activity.name}` : f.online ? 'в сети' : 'не в сети';
   let accountRevision=0;
-  const apply = next => { accountRevision++;loaded=true;view = {...empty(), ...next}; if (!view.account) view = empty(); conversations.setAccount(view.account,view.friends); conversations.setBlocked?.(new Set(view.blockedMembers)); };
+  const apply = next => { accountRevision++;loaded=true;view = {...empty(), ...next}; if (!view.account) view = empty(); mailbox.select(view.account?.id); conversations.setAccount(view.account,view.friends); conversations.setBlocked?.(new Set(view.blockedMembers)); };
+  // Cross-window invalidation carries neither an account ID nor a secret.
+  // Each window must verify the new session directly with the server.
+  const switchKey='veynelo-mail:recheck';
+  const changedHere=()=>{try{localStorage.setItem(switchKey,crypto.randomUUID());}catch{}};
+  window.addEventListener('storage',event=>{
+    if(event.key!==switchKey)return;
+    if(store.verified&&store.user){apply(empty());paint();}
+    refresh();
+  });
   let loadFailed = false;
   let latestRefresh=0;
   async function refresh() {
@@ -106,7 +124,7 @@ export function createFriends({conversations, icon, localAvatar=()=>null,readPho
       nav.querySelector('[data-account-open]')?.addEventListener('click', () => accountDialog());
       nav.querySelector('[data-account-logout-others]')?.addEventListener('click', async e => { const b = e.currentTarget; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.querySelector('span').textContent = 'Подтвердить выход на других устройствах'; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.querySelector('span').textContent = 'Выйти на других устройствах'; } }, 4000); return; }
         try { const r = await conversations.call('/api/account/logout-others'); toast(r.signedOut ? `Вышел на других устройствах: ${r.signedOut}` : 'Других устройств с входом нет', 'good'); } catch (err) { toast(err.message, 'warn'); } b.dataset.sure = ''; b.querySelector('span').textContent = 'Выйти на других устройствах'; });
-      nav.querySelector('[data-account-logout]')?.addEventListener('click', async () => { try { await conversations.call('/api/account/logout'); conversations.close(); await refresh(); toast('Ты вышел(ла) из аккаунта на этом устройстве', 'neutral'); } catch (e) { toast(e.message, 'warn'); } });
+      nav.querySelector('[data-account-logout]')?.addEventListener('click', async () => { try { await conversations.call('/api/account/logout'); apply(empty()); paint(); changedHere(); toast('Ты вышел(ла) из аккаунта на этом устройстве', 'neutral'); } catch (e) { toast(e.message, 'warn'); } });
       nav.querySelector('[data-friend-add]')?.addEventListener('click', e => addForm(e.currentTarget.closest('[data-friends-nav]')));
       nav.querySelector('[data-group-new]')?.addEventListener('click', groupDialog);
       nav.querySelector('[data-profile-edit]')?.addEventListener('click', profileDialog);
@@ -163,13 +181,11 @@ export function createFriends({conversations, icon, localAvatar=()=>null,readPho
   }
   function openFriend(id, messageId) {
     const f = view.friends.find(x => x.id === id); if (!f) return;
-    unread.delete(id); save(UNREAD_STORE, [...unread]); paint();
     if (messageId) return conversations.openMessage('dm',f.id,messageId,f.name);
     return conversations.openDm({id: f.id, name: f.name, subtitle: statusLine(f)});
   }
   function openGroup(id, messageId) {
     const g = view.groups.find(x => x.id === id); if (!g) return;
-    unread.delete('g:' + id); save(UNREAD_STORE, [...unread]); paint();
     if (messageId) return conversations.openMessage('group',g.id,messageId,g.name);
     return conversations.openGroup({id: g.id, name: g.name, subtitle: g.members.map(m => m.name).join(', ')});
   }
@@ -288,7 +304,7 @@ export function createFriends({conversations, icon, localAvatar=()=>null,readPho
     retry.onclick = saveNote;
     d.$('[data-write]')?.addEventListener('click', () => { d.shut(); openFriend(a.id); });
     d.$('[data-join]')?.addEventListener('click', () => { d.shut(); joinRoom(a.room.id, a.room.title); });
-    d.$('[data-watch]')?.addEventListener('change', e => { e.currentTarget.checked ? watch.add(a.id) : watch.delete(a.id); save(WATCH_STORE, [...watch]); toast(e.currentTarget.checked ? `Скажу, когда ${a.name} появится в сети или зайдёт в комнату` : 'Уведомления об этом человеке выключены', 'good'); });
+    d.$('[data-watch]')?.addEventListener('change', e => { e.currentTarget.checked ? watch.add(a.id) : watch.delete(a.id); store.write(WATCH_STORE, [...watch]); toast(e.currentTarget.checked ? `Скажу, когда ${a.name} появится в сети или зайдёт в комнату` : 'Уведомления об этом человеке выключены', 'good'); });
     d.$('[data-befriend]')?.addEventListener('click', async () => { try { apply(await conversations.call('/api/friends/request', {name: a.name})); paint(); d.shut(); toast(`Заявка отправлена: ${a.name}`, 'good'); } catch (e) { toast(e.message, 'warn'); } });
     d.$('[data-unfriend]')?.addEventListener('click', async () => { try { apply(await conversations.call('/api/friends/remove', {id: a.id})); paint(); d.shut(); toast(`${a.name} больше не в друзьях`, 'neutral'); } catch (e) { toast(e.message, 'warn'); } });
     d.$('[data-block]').addEventListener('click', async e => { const block = e.currentTarget.dataset.block === '1'; try { apply(await conversations.call('/api/account/block', {id: a.id, block})); paint(); d.shut(); toast(block ? `${a.name} в чёрном списке` : `${a.name} разблокирован(а)`, 'good'); } catch (err) { toast(err.message, 'warn'); } });
@@ -372,7 +388,7 @@ export function createFriends({conversations, icon, localAvatar=()=>null,readPho
       bindDialog,
       request:(action,body)=>conversations.call('/api/account/'+action,body),
       accepted(result,mode){
-        apply(result);paint();onAccount(view.account);
+        apply(result);paint();changedHere();onAccount(view.account);
         toast(mode==='register'?`Аккаунт ${view.account.name} создан`:`С возвращением, ${view.account.name}`,'good');
       },
       failed:error=>toast(error.message,'warn')
@@ -380,6 +396,7 @@ export function createFriends({conversations, icon, localAvatar=()=>null,readPho
   }
   conversations.on((event, data, isOpen) => {
     if (event === 'paint') return paint();
+    if (event === 'read-thread') return markThreadRead(data.kind,data.id);
     if (event === 'friends-changed') {
       const requests = new Set(view.incoming.map(x => x.id)), was = new Map(view.friends.map(f => [f.id, {online: f.online, room: f.room?.id || ''}]));
       return refresh().then(() => {
@@ -398,7 +415,8 @@ export function createFriends({conversations, icon, localAvatar=()=>null,readPho
     if (event === 'group-info') return groupInfo(data.id);
     if (event === 'group-message' && view.account && data.from !== view.account.id && (!isOpen || conversations.hidden())) {
       const g = view.groups.find(x => x.id === data.group), text = String(data.message?.text || ((data.message?.files || []).length ? 'Файл' : '')).replace(/\s+/g, ' ').slice(0, 160);
-      if (!isOpen) { unread.add('g:' + data.group); save(UNREAD_STORE, [...unread]); paint(); tone('mention'); }
+      unread.add('g:' + data.group); store.write(UNREAD_STORE, [...unread]); paint();
+      if (!isOpen)tone('mention');
       const target = {kind:'group', id:data.group, messageId:data.message?.id};
       const invite = CALL_RE.test(data.message?.text || '');
       conversations.setPending(target);
@@ -408,7 +426,8 @@ export function createFriends({conversations, icon, localAvatar=()=>null,readPho
     }
     if (event === 'dm-message' && view.account && data.from !== view.account.id && (!isOpen || conversations.hidden())) {
       const who = view.friends.find(f => f.id === data.from)?.name || data.message?.name || 'Друг', text = String(data.message?.text || (data.message?.image ? 'Картинка' : (data.message?.files || []).length ? 'Файл' : '')).replace(/\s+/g, ' ').slice(0, 160);
-      if (!isOpen) { unread.add(data.from); save(UNREAD_STORE, [...unread]); paint(); tone('mention'); if (!conversations.hidden()) toast(`${who}: ${text.slice(0, 60)}`, 'neutral'); }
+      unread.add(data.from); store.write(UNREAD_STORE, [...unread]); paint();
+      if (!isOpen) { tone('mention'); if (!conversations.hidden()) toast(`${who}: ${text.slice(0, 60)}`, 'neutral'); }
       const target = {kind:'dm', id:data.from, messageId:data.message?.id};
       const invite = CALL_RE.test(data.message?.text || '');
       conversations.setPending(target);
@@ -418,6 +437,15 @@ export function createFriends({conversations, icon, localAvatar=()=>null,readPho
   });
   refresh();
   // Friends' status (playing, a status that ran out) can change without an event: refresh while the app is in view.
-  setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, 30000);
+  let suspended=false;
+  function checkVisible() {
+    const was=suspended;
+    suspended=document.hidden||document.documentElement.dataset.background==='1';
+    if(was&&!suspended)refresh();
+  }
+  document.addEventListener('visibilitychange',checkVisible);
+  window.addEventListener('veynelo-background',checkVisible);
+  checkVisible();
+  setInterval(()=>{if(!suspended)refresh();},30000);
   return {refresh, paint, accountDialog, profileDialog, openCard, openRequest, groupInfo, account: () => view.account, unreadCount: () => unread.size, isBlockedMember: id => view.blockedMembers.includes(id), friends: () => view.friends, groups: () => view.groups};
 }

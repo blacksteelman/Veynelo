@@ -76,6 +76,7 @@ import {VIEWS_KEY, readViews, rememberView, viewFor} from './room-views.js';
 installLobbyKeys(); installNavWidth();
 let workspaceLayoutCleanup=null;
 import {installAvatarStill} from './avatar-still.js';
+import {createMailbox} from './next/mailbox.js';
 import {loadRoomDraft, saveRoomDraft} from './room-drafts.js';
 import {plainMessage} from './plain-error.js';
 import {micRecoveryPlan, longAway, offerMicrophone, withdrawMicrophoneOffer, showIosTipsOnce, createRoomWakeLock} from './mobile-call.js';
@@ -348,16 +349,33 @@ if (window.voxoraDesktop?.ownFrame) {
   setTimeout(syncFrame, 300);
 }
 document.documentElement.style.setProperty('--vx-version', JSON.stringify(`VEYNELO ${CLIENT_VERSION}`)); // printed in a corner by themes that show a build number («Олива»)
-const channelsUi = createChannels({getName: () => state.name.trim(),getLocalFace:()=>localProfile().avatarData, icon, toast: (message, kind) => showToast(message, kind), tone: kind => playUiTone(kind), joinRoom: (roomId, title, options) => joinRoomById(roomId, title, options), notify: payload => callDesktop('notify', payload)});
+const mailbox=createMailbox(localStorage);
+mailbox.subscribe((next,previous)=>{
+  if(state.phase!=='room')return;
+  if(!previous.verified&&state.chatDraft){
+    if(!state.chatEditingId)saveRoomDraft(state.roomId,state.chatDraft,next);
+    return;
+  }
+  if(previous.verified){
+    roomTray?.clear();
+    state.chatSending=null;
+    lastRoomAttempt=null;
+    setChatSendFeedback('');
+    refreshChatSendingUi();
+  }
+  state.chatDraft=loadRoomDraft(state.roomId,next);
+  cancelChatComposerContext({restoreDraft:false,focus:false});
+});
+const channelsUi = createChannels({mailbox,getName: () => state.name.trim(),getLocalFace:()=>localProfile().avatarData, icon, toast: (message, kind) => showToast(message, kind), tone: kind => playUiTone(kind), joinRoom: (roomId, title, options) => joinRoomById(roomId, title, options), notify: payload => callDesktop('notify', payload)});
 // The room chat is one more place for «переслать», the search over everything and links to messages.
 channelsUi.setRoom({get id() { return state.roomId; }, get title() { return state.roomTitle || state.roomId; }, active: () => state.phase === 'room' && Boolean(state.roomId), messages: () => state.chatMessages,
   send: payload => api('/api/chat/send', {...auth(), ...payload}),
   open: id => { if(channelsUi.isOpen())channelsUi.close(); if (!document.getElementById('chatComposer')?.getClientRects().length) document.getElementById('chatToggle')?.click(); setTimeout(() => jumpToChatMessage(id), 260); }});
-const friendsUi = createFriends({conversations: channelsUi, icon, localAvatar:()=>localProfile().avatarData,readPhoto:avatarFileToData, toast: (message, kind) => showToast(message, kind), tone: kind => playUiTone(kind), notify: payload => callDesktop('notify', payload), joinRoom: (id, title) => { if (state.phase === 'room') return showToast(state.roomId === id ? 'Ты уже в этой комнате' : 'Сначала выйди из текущей комнаты', state.roomId === id ? 'neutral' : 'warn'); state.roomId = id; state.roomTitle = title || id; state.roomPassword = ''; state.lobbyConnectOpen = true; state.lobbyRoomIntent = 'join'; state.lobbySelectedRoom = null; state.error = ''; renderLobby(); if (state.name.trim()) joinRoom(); }, onAccount: account => { if (account?.name && !state.name.trim()) { state.name = account.name; localStorage.setItem('voxora-name', state.name); if (state.phase !== 'room') renderLobby(); } }});
+const friendsUi = createFriends({mailbox,conversations: channelsUi, icon, localAvatar:()=>localProfile().avatarData,readPhoto:avatarFileToData, toast: (message, kind) => showToast(message, kind), tone: kind => playUiTone(kind), notify: payload => callDesktop('notify', payload), joinRoom: (id, title) => { if (state.phase === 'room') return showToast(state.roomId === id ? 'Ты уже в этой комнате' : 'Сначала выйди из текущей комнаты', state.roomId === id ? 'neutral' : 'warn'); state.roomId = id; state.roomTitle = title || id; state.roomPassword = ''; state.lobbyConnectOpen = true; state.lobbyRoomIntent = 'join'; state.lobbySelectedRoom = null; state.error = ''; renderLobby(); if (state.name.trim()) joinRoom(); }, onAccount: account => { if (account?.name && !state.name.trim()) { state.name = account.name; localStorage.setItem('voxora-name', state.name); if (state.phase !== 'room') renderLobby(); } }});
 // Invite links (/i/<token> → /room/<id>?invite=<token>): the token travels to /api/join; an expired one is explained.
 state.inviteToken = (() => { const v = new URLSearchParams(location.search).get('invite') || ''; if (v === 'expired') setTimeout(() => showToast('Приглашение устарело или уже использовано — попроси новую ссылку', 'warn'), 900); return /^[a-f0-9]{24}$/.test(v) ? v : ''; })();
 // One-click join from a call invite in a direct message (a fresh room for two).
-const notifyCenter = notifyCenterRef = createNotifyCenter({icon, openItem: item => {
+const notifyCenter = notifyCenterRef = createNotifyCenter({mailbox,icon, openItem: item => {
   const t = item.target; if (!t || !t.id) return;
   if (t.kind === 'friend-request') { void friendsUi.openRequest(t.id); return; }
   if (t.kind === 'room') {
@@ -2916,7 +2934,7 @@ async function sendChatMessage(imageFile = null) {
   const current = () => state.phase === 'room' && state.chatSending === sending;
   state.chatSending = sending;
   state.chatDraft = draft;
-  if (!editing) saveRoomDraft(roomId, draft);
+  if (!editing) saveRoomDraft(roomId, draft,mailbox.current);
   refreshChatSendingUi();
   try {
     if (!navigator.onLine) return setChatSendFeedback(offlineDraft);
@@ -2962,7 +2980,7 @@ async function sendChatMessage(imageFile = null) {
     if (state.chatDraft === draft && state.chatEditingId === editing && (state.chatReplyTo?.id || '') === replyToId) {
       if (!editing) {
         state.chatDraft = '';
-        saveRoomDraft(roomId, '');
+        saveRoomDraft(roomId, '',mailbox.current);
       }
       cancelChatComposerContext({focus:false});
       announceChatTyping(false);
@@ -3067,7 +3085,7 @@ function wireChatPanel(root = document) {
   input?.addEventListener('input', () => {
     if (chatSendFeedback && !state.chatSending) setChatSendFeedback('');
     state.chatDraft = input.value.slice(0,1000);
-    if (!state.chatEditingId) saveRoomDraft(state.roomId, state.chatDraft);   // 13.0: an unsent text survives leaving the room and a restart
+    if (!state.chatEditingId) saveRoomDraft(state.roomId, state.chatDraft,mailbox.current);   // 13.0: an unsent text survives leaving the room and a restart
     input.style.height = 'auto'; input.style.height = `${Math.min(132,input.scrollHeight)}px`;
     const counter = document.getElementById('chatCounter'); if (counter) counter.textContent = String(state.chatDraft.length);
     const now = Date.now(); if (now - state.chatLastTypingAt > 3000) { state.chatLastTypingAt = now; announceChatTyping(true); }
@@ -3752,7 +3770,7 @@ function applyJoinData(joined) {
   state.chatNewBelow = 0;
   if (!reconnecting) {
     state.chatReplyTo = null; state.chatEditingId = ''; state.chatDraftBeforeEdit = '';
-    state.chatDraft = loadRoomDraft(joined.room?.id || state.roomId);
+    state.chatDraft = loadRoomDraft(joined.room?.id || state.roomId,mailbox.current);
   } else if (state.chatEditingId && !state.chatMessages.some(m => m.id === state.chatEditingId && m.peerId === state.selfId)) {
     state.chatDraft = state.chatDraftBeforeEdit;
     state.chatEditingId = '';
@@ -5430,6 +5448,7 @@ function openShortcuts() {
 }
 
 const {exportSettings, importSettings} = createSettingsTransfer({
+  mailbox,
   version: CLIENT_VERSION,
   currentAvatar: () => state.avatarData,
   saveAvatar: avatarStorage,

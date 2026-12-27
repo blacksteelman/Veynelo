@@ -87,12 +87,17 @@ function checkBudget(data) {
 
 const clean=(key,value)=>key==='voxora-design-v1'?JSON.stringify(normalizeDesign(JSON.parse(value))):value;
 const drafts=new Set(['voxora-room-drafts','voxora-channel-drafts']);
-export function createSettingsBackup(storage, version, avatar, {includeDrafts=false}={}) {
+export function createSettingsBackup(storage, version, avatar, {includeDrafts=false,draftStorage=storage}={}) {
   const data = {};
   for (let i = 0; i < storage.length; i++) {
     const key = storage.key(i);
+    if (drafts.has(key)||key?.startsWith('veynelo-mail:'))continue;
     const value = storage.getItem(key);
-    if ((includeDrafts||!drafts.has(key))&&transferable(key,value))data[key]=clean(key,value);
+    if(transferable(key,value))data[key]=clean(key,value);
+  }
+  if(includeDrafts)for(const key of drafts){
+    const value=draftStorage.getItem(key);
+    if(transferable(key,value))data[key]=value;
   }
   checkBudget(data);
   const backup = {voxoraSettings: 1, version, savedAt: new Date().toISOString(), data};
@@ -150,10 +155,14 @@ export async function applySettingsBackup(storage, {data, avatar}, saveAvatar, r
   return {avatarSkipped};
 }
 
-export function createSettingsTransfer({version, currentAvatar, saveAvatar, toast, blocked=()=>false}) {
+export function createSettingsTransfer({mailbox,version, currentAvatar, saveAvatar, toast, blocked=()=>false}) {
   async function exportSettings(options={}) {
     try {
-      const backup = createSettingsBackup(localStorage, version, await portableAvatar(currentAvatar()),options);
+      const owner=mailbox?.current;
+      const photo=await portableAvatar(currentAvatar());
+      if(owner!==mailbox?.current)throw new Error('Аккаунт изменился. Повтори экспорт.');
+      if(options.includeDrafts&&owner&&!owner.verified)throw new Error('Дождись ответа сервера перед переносом черновиков.');
+      const backup = createSettingsBackup(localStorage, version, photo,{...options,draftStorage:owner});
       const url = URL.createObjectURL(new Blob([JSON.stringify(backup)], {type: 'application/json'}));
       const link = document.createElement('a');
       link.href = url;
@@ -172,6 +181,7 @@ export function createSettingsTransfer({version, currentAvatar, saveAvatar, toas
   async function importSettings(file, {ask = true} = {}) {
     if (importing) return 0;
     importing = true;
+    const owner=mailbox?.current;
     try {
       if(blocked())throw new Error('Сначала заверши разговор или проверку микрофона.');
       if (file.size > MAX_FILE_BYTES) throw new Error('Файл слишком большой');
@@ -181,8 +191,10 @@ export function createSettingsTransfer({version, currentAvatar, saveAvatar, toas
       const avatarNote = backup.avatar === undefined ? '' : ' Аватар тоже будет загружен.';
       const privacy=Object.keys(backup.data).some(key=>drafts.has(key))?' В файле есть черновики сообщений. Они заменят местные.':'';
       if(blocked())throw new Error('Импорт отложен до завершения разговора.');
+      if(privacy&&owner&&!owner.verified)throw new Error('Дождись ответа сервера перед переносом черновиков.');
+      if(owner!==mailbox?.current)throw new Error('Аккаунт изменился. Повтори импорт.');
       if (ask && !confirm(`Загрузить настройки из файла (${count})?${avatarNote}${privacy} Приложение перезагрузится.`)) return 0;
-      const {avatarSkipped} = await applySettingsBackup(localStorage,backup,saveAvatar,portableAvatar,()=>!blocked());
+      const {avatarSkipped} = await applySettingsBackup(owner||localStorage,backup,saveAvatar,portableAvatar,()=>!blocked()&&owner===mailbox?.current);
       if (ask && avatarSkipped) {
         toast('Настройки загружены. Прежний аватар сохранён. Чтобы применить настройки, перезагрузите страницу.', 'warn');
       } else if(ask&&blocked())toast('Настройки сохранены. Применим их при следующем запуске.','good');
