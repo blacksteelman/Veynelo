@@ -1,0 +1,11 @@
+--- a/app.js
++++ b/app.js
+@@ -4470,7 +4470,7 @@
+   };
+   pc.ontrack = e => {
+     if (!isCurrent()) return;
+-    if (e.track.kind === 'video') { collaborationFeatures.attachScreenTrack(peerInfo.id, e.track); return; }
++    if (e.track.kind === 'video') { try {e.receiver.jitterBufferTarget=0;}catch{} collaborationFeatures.attachScreenTrack(peerInfo.id, e.track); return; }
+     if(e.transceiver===pc.getTransceivers().filter(item=>item.receiver.track.kind==='audio')[1]){collaborationFeatures.attachScreenTrack(peerInfo.id,e.track);return;}
+     link.voiceReceiver = e.receiver || link.voiceReceiver;
+     const playoutTarget = nextPlayout(link,state.latencyMode,performance.now());

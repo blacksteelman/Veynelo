@@ -154,3 +154,18 @@ test('no routing on local, hidden, ended or silent previews',()=>{
   a.readyState='ended';
   assert.equal(hasProgramAudio(view),false);
 });
+
+test('isolated loss reports cannot reduce the budget of a stable link',()=>{
+  const a=createBudget();
+  const tick=stats=>updateBudget(a,{...sample,codec:'AV1',...stats},videoCeilings(profile,a));
+  for(let i=0;i<10;i++){
+    assert.equal(tick({lossPct:2.56}),false);
+    assert.equal(tick({lossPct:2.04}),false);
+  }
+  assert.equal(a.level,0);
+  assert.equal(tick({lossPct:7}),false);
+  assert.equal(tick({lossPct:7}),true);
+  assert.equal(a.reason,'loss');
+  assert.equal(a.level,1);
+  assert.ok(videoCeilings(profile,a).bitrate<profile.bitrate);
+});

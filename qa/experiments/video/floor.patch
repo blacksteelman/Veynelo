@@ -1,0 +1,11 @@
+--- a/collaboration.js
++++ b/collaboration.js
+@@ -100,7 +100,7 @@
+ // Start bitrate of the screen encoder for the chosen quality: «Экономия» must not open with a 3 Mbit/s burst.
+ export function screenStartBitrate(profile) {
+   const kbit=Math.round((profile?.bitrate||5_000_000)/1000);
+-  return {start:Math.max(600,Math.min(kbit>20000?6000:3000,Math.round(kbit*.4))),min:300,max:Math.max(30000,Math.round(kbit*1.2))};
++  return {start:Math.max(600,Math.min(kbit>20000?6000:3000,Math.round(kbit*.4))),min:80,max:Math.max(30000,Math.round(kbit*1.2))};
+ }
+ // One step of automatic quality: down when the computer cannot keep up, back up when it has been fine for 20 s.
+ // Never above what the person chose (wanted), never two steps within 15 s (no saw-tooth).
