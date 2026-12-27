@@ -491,11 +491,15 @@ function receiveGreeting(fromPeer) {
   eventLine.announce({kind: 'reaction', title: `${name} приветствует тебя`, detail: '👋'});
   playUiTone('greet');
 }
-const serverPresence=createServerPresence({state,esc,icon,openProfile:()=>openAppearance('avatar'),notify:showToast,socialFor:presenceSocial});
-// Server list rows of people in *this* call get the same hand/status marks (matched by name inside this room).
-function presenceSocial(row) {
-  if (state.phase !== 'room' || !row?.room || (row.room.title !== state.roomTitle && row.room.title !== state.roomId)) return '';
-  const p = [...state.participants.values()].find(x => x.name === row.name); if (!p?.social) return '';
+const serverPresence=createServerPresence({
+  state,esc,icon,speaking:speakingNow,openProfile:()=>openAppearance('avatar'),notify:showToast,
+  openPerson:(id,anchor)=>id===state.selfId?openAppearance('avatar'):participantInspector.open(id,anchor),
+  socialFor:presenceSocial
+});
+// The authorized call roster passes a real participant. Never match a
+// server-wide status to a call based on display name or room title.
+function presenceSocial(p) {
+  if (!p?.social) return '';
   const status = STATUSES[p.social.status];
   return `${p.social.hand ? ' <span class="presence-social" title="Хочет сказать">✋</span>' : ''}${status?.icon ? ` <span class="presence-social" title="${esc(status.label)}">${status.icon}</span>` : ''}`;
 }
@@ -2285,6 +2289,7 @@ function anduMemberListMarkup(list = sortedParticipantList()) {
 function refreshAnduSidePanels() {
   if (state.phase !== 'room') return;
   studio.refreshPeople();
+  serverPresence.refreshCall();
   const list = sortedParticipantList();
   const voices=document.getElementById('anduVoiceList');
   if(voices){
@@ -3472,6 +3477,7 @@ function refreshSpeakingUi(peerId) {
     if (side)side.textContent = state.deafened?'Звук выключен':state.muted?'Без микрофона':speaking?'Говоришь':'На связи';
   }
   studio.refreshPerson(peerId);
+  serverPresence.update(p);
   if (!document.hidden) liveField.refresh();
   applyActiveSpeaker();
 }
@@ -4854,6 +4860,7 @@ function setVolume(peerId, volume, slider) {
     state.participants.set(peerId, next); savePeerVolume(next, volume);
   }
   studio.refreshPerson(peerId);
+  serverPresence.update(p);
   const audio = state.audios.get(peerId);
   if (audio) voiceOutApplied.set(peerId,voiceOut(peerId));
   if (audio) updateVoiceVolume(audio,voiceOutApplied.get(peerId).percent).catch(error=>showToast('Не удалось включить усиление: '+error.message,'warn'));

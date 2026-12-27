@@ -1,126 +1,200 @@
-export function createServerPresence({state,esc,icon,openProfile,notify,socialFor=()=>''}){
-  let people=[],error='',loaded=false,busy=false,pending=false,visibilityBusy=false,enabled=localStorage.getItem('voxora-presence-visible')==='1',session=null,lastInput=Date.now(),filter='online';
-  try{session=JSON.parse(sessionStorage.getItem('voxora-presence-session')||'null');}catch{}
-  const status={online:'В сети',away:'Нет на месте',offline:'Не в сети'};
-  async function post(body){const response=await fetch('/api/presence',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(7000)});const data=await response.json();if(!response.ok){if(response.status===401){session=null;sessionStorage.removeItem('voxora-presence-session');}throw Error(data.error||'Не удалось обновить статус');}return data;}
-  async function refresh(){
-    if(busy){pending=true;return;}busy=true;
-    document.querySelectorAll('[data-server-presence]').forEach(updateBusy);
-    try{
-      if(enabled&&state.name.trim()){
-        if(!session){session=await post({action:'create',name:state.name});sessionStorage.setItem('voxora-presence-session',JSON.stringify(session));}
-        if(!enabled){await post({...session,action:'hide'});session=null;sessionStorage.removeItem('voxora-presence-session');return;}
-        await post({...session,name:state.name,away:state.phase!=='room'&&Date.now()-lastInput>300000&&!state.speaking,voice:state.selfId?{peerId:state.selfId,token:state.token}:null});
-      }
-      const response=await fetch('/api/presence',{cache:'no-store',signal:AbortSignal.timeout(7000)});if(!response.ok)throw Error('Список людей недоступен');
-      const data=await response.json();people=Array.isArray(data.people)?data.people:[];error='';loaded=true;
-    }catch(e){
-      error=e.message==='Список заполнен'?'Список на сервере заполнен.':'Список обновится автоматически, когда связь восстановится.';
-    }finally{busy=false;paint();if(pending){pending=false;void refresh();}}
-  }
-  async function toggle(){
-    if(visibilityBusy)return;
-    if(!enabled&&!state.name.trim()){notify('Укажи имя в профиле, затем включи видимость на сервере.','neutral');openProfile();return;}
-    visibilityBusy=true;
-    paint();
-    try{if(enabled&&session){await post({...session,action:'hide'});session=null;sessionStorage.removeItem('voxora-presence-session');}enabled=!enabled;localStorage.setItem('voxora-presence-visible',enabled?'1':'0');paint();await refresh();}
-    catch{notify('Не удалось изменить видимость. Повтори попытку.','warn');}
-    finally{visibilityBusy=false;paint();}
-  }
-  // Contact-card fields (shown only by the «Зона» theme; other themes keep the one-line row).
+import {callRoster} from './next/roster.js';
+import {createPresenceClient} from './next/presence-client.js';
+import {normalizeQuery,visibleRecords} from './next/roster-search.js';
+import {portrait} from './next/portrait.js';
+import {moveSelection} from './next/interactions.js';
+
+export function createServerPresence({state,esc,icon,openProfile,openPerson,notify,socialFor,speaking}){
+  let root=null,visible=false,lastInput=Date.now(),filter='online',lastMode='',limit=60,term='';
+  const roster=callRoster({state,marks:socialFor,open:openPerson,speaking});
+  const server=createPresenceClient({state,openProfile,
+    // The in-panel live region is the durable notice. A transient copy
+    // would cover the retry action and outlive a successful second attempt.
+    notify:(message,tone)=>{if(!visible||!server.info().removing)notify(message,tone);},
+    inputAge:()=>Date.now()-lastInput,
+    render:paint,read:()=>visible&&!document.hidden&&filter!=='call'});
+  const labels={online:'В сети',away:'Нет на месте',offline:'Не в сети'};
+  const find=selector=>root.querySelector(selector);
   function pdaFields(p){
-    const state=p.status==='offline'?'не в сети':p.status==='away'?'нет на месте':p.room?(p.speaking?'говорит':'в разговоре'):'в сети';
+    const tag=p.status==='offline'?'не в сети':p.status==='away'?'нет на месте':p.room?(p.speaking?'говорит':'в разговоре'):'в сети';
     const link=p.room?(p.deafened?'звук выкл':p.muted?'микрофон выкл':'на связи'):'—';
-    const rows=[['группа',p.room?esc(p.room.title):'одиночка'],['статус',state],['связь',link],['занятие',p.activity?.enabled?esc(p.activity.name):'—']];
+    const rows=[['группа',p.room?esc(p.room.title):'одиночка'],['статус',tag],['связь',link],['занятие',p.activity?.enabled?esc(p.activity.name):'—']];
     return `<dl class="presence-fields">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
   }
-  function gameImage(activity){const value=String(activity?.icon||'');return value.length<=22050&&/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]+$/.test(value)?`<img class="game-icon" src="${value}" alt="">`:icon('game');}
-  function listMarkup(list,online){
-    const games=new Map();
-    for(const p of online){
-      if(p.activity?.enabled){
-        const name=p.activity.name;
-        games.set(name,(games.get(name)||0)+1);
-      }
-    }
-    return `<div class="presence-list">${list.map(p=>`<article class="presence-person" data-status="${esc(p.status)}"><span class="presence-monogram" aria-hidden="true" style="--av-h:${[...String(p.name)].reduce((h,ch)=>(h*31+ch.codePointAt(0))%360,7)}">${esc(Array.from(p.name).slice(0,2).join("").toUpperCase())}<i></i></span><div><b title="${esc(p.name)}">${esc(p.name)}${socialFor(p)}</b><small>${p.status==='offline'?'Не в сети':p.room?`${p.deafened?'Звук выключен':p.muted?'Микрофон выключен':p.speaking?'Говорит':'В разговоре'} · ${esc(p.room.title)}`:status[p.status]||'В сети'}</small>${p.activity?.enabled?`<span class="presence-game">${gameImage(p.activity)} ${esc(p.activity.name)}${games.get(p.activity.name)>1?` <em>${games.get(p.activity.name)} играют</em>`:''}</span>`:''}${pdaFields(p)}</div></article>`).join('')}</div>`;
+  function gameImage(activity){
+    const value=String(activity?.icon||'');
+    return value.length<=22050&&/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]+$/.test(value)?
+      `<img class="game-icon" src="${value}" loading="lazy" alt="">`:icon('game');
   }
-  // Keep controls mounted across polling, filter changes and social updates.
-  function setup(root){
+  function publicRows(list,online,self){
+    const games=new Map();
+    for(const p of online)if(p.activity?.enabled){
+      const name=p.activity.name;
+      games.set(name,(games.get(name)||0)+1);
+    }
+    return list.map(p=>{
+      const own=!!self&&self===p.id;
+      const status=Object.hasOwn(labels,p.status)?p.status:'offline';
+      const activity=p.activity?.enabled?p.activity:null;
+      const room=p.room?.title;
+      const text=status==='offline'||!room?labels[status]:
+        `${p.deafened?'Звук выключен':p.muted?'Микрофон выключен':p.speaking?'Говорит':'В разговоре'} · ${room}`;
+      return `<article class="presence-person" data-status="${status}">
+        ${portrait(p.name,own?state.avatarData:'',status,40)}
+        <div><b dir="auto" title="${esc(p.name)}">${esc(p.name)}${own?' · ты':''}</b>
+          <small title="${esc(text)}">${esc(text)}</small>
+          ${activity?`<span class="presence-game">${gameImage(activity)} ${esc(activity.name)}${games.get(activity.name)>1?` <em>${games.get(activity.name)} играют</em>`:''}</span>`:''}
+          ${pdaFields(p)}</div></article>`;
+    }).join('');
+  }
+  function setup(inRoom){
+    root.classList.add('vn-people');
     root.innerHTML=`<header class="presence-heading">
-      <h2>Люди сервера</h2>
+      <h2>Люди</h2>
       <button type="button" data-presence-refresh aria-label="Обновить список людей" title="Обновить список">${icon('refresh')}</button>
+      <button type="button" data-presence-close aria-label="Закрыть список людей" title="Закрыть">${icon('close')}</button>
     </header>
-    <div class="presence-visibility">
-      <label><span>Показывать меня в сети</span><input type="checkbox" data-presence-visible aria-describedby="presence-privacy"></label>
-      <small id="presence-privacy"></small>
-    </div>
+    <label class="vn-people-search">${icon('search')}<input type="search" maxlength="64" placeholder="Найти человека" aria-label="Найти человека, комнату или игру"></label>
     <div class="presence-tabs" role="group" aria-label="Фильтр статусов">
+      ${inRoom?'<button type="button" data-presence-filter="call">В звонке<span data-call-count></span></button>':''}
       <button type="button" data-presence-filter="online">В сети<span data-presence-count></span></button>
       <button type="button" data-presence-filter="all">Недавние</button>
     </div>
-    <div class="presence-results">
+    <div class="presence-results" tabindex="0" aria-label="Список людей" role="region">
       <div class="presence-message" role="status"></div>
       <button type="button" hidden data-presence-refresh>Повторить</button>
       <div data-presence-rows></div>
+      <button type="button" hidden data-presence-more>Показать ещё</button>
     </div>
-    <details class="presence-footnote"><summary>Как работают статусы</summary>
-      <p>Список обновляется каждые 15 секунд. После пяти минут без действий вне звонка статус меняется на «Нет на месте».</p>
-      <p>В «Недавних» видны люди за последний час. При перезапуске сервера список очищается.</p>
-    </details>`;
-    const checkbox=root.querySelector('[data-presence-visible]');
-    checkbox.onchange=()=>{checkbox.checked=enabled;void toggle();};
+    <div class="presence-visibility">
+      <label><span>Показывать меня в сети</span><input type="checkbox" data-presence-visible aria-describedby="presence-privacy"></label>
+      <small id="presence-privacy" role="status"></small>
+      <button type="button" data-hide-again hidden>Повторить скрытие</button>
+      <details class="presence-footnote"><summary>Как работают статусы</summary>
+        <p>Открытые статусы обновляются каждые 15 секунд. После пяти минут без действий вне звонка твой статус меняется на «Нет на месте».</p>
+        <p>В «Недавних» видны люди за последний час. При перезапуске сервера список очищается.</p>
+        ${inRoom?'<p>Участники одного звонка всегда видят друг друга. Переключатель управляет видимостью на всём сервере.</p>':''}
+      </details>
+    </div>`;
+    const checkbox=find('[data-presence-visible]');
+    find('[data-hide-again]').onclick=()=>server.toggle();
+    checkbox.onchange=()=>{checkbox.checked=server.info().enabled;void server.toggle();};
     for(const button of root.querySelectorAll('[data-presence-refresh]')){
-      button.onclick=()=>{if(!busy)void refresh();};
+      button.onclick=()=>{if(!server.info().busy)server.refresh(false);};
     }
-    for(const button of root.querySelectorAll('[data-presence-filter]')){
-      button.onclick=()=>{filter=button.dataset.presenceFilter;paint();};
+    find('[data-presence-close]').onclick=()=>{
+      const button=document.getElementById(inRoom?'roomPresenceToggle':'lobbyPresenceToggle');
+      button?.click();button?.focus({preventScroll:true});
+    };
+    find('[data-presence-more]').onclick=()=>{limit+=60;paint();};
+    const search=find('[type=search]');
+    search.oninput=()=>{term=normalizeQuery(search.value);resetList();};
+    search.onkeydown=e=>{
+      if(e.key==='Escape'&&search.value){
+        e.stopPropagation();e.preventDefault();search.value='';search.oninput();
+      }
+    };
+    const tabs=find('.presence-tabs');
+    const options=Array.from(tabs.querySelectorAll('button'));
+    for(const button of options){
+      button.onclick=()=>{
+        if(button.dataset.presenceFilter===filter)return;
+        filter=button.dataset.presenceFilter;
+        moveSelection(tabs,resetList);
+        if(filter!=='call')server.refresh(false);
+      };
+      button.onkeydown=e=>{
+        const at=options.indexOf(button),n=options.length;
+        const target={ArrowRight:(at+1)%n,ArrowLeft:(at+n-1)%n,Home:0,End:n-1}[e.key];
+        if(!Number.isInteger(target))return;
+        e.stopPropagation();e.preventDefault();
+        options[target].focus({preventScroll:true});options[target].click();
+      };
     }
   }
-  function updateBusy(root){
-    root.querySelector('.presence-results')?.setAttribute('aria-busy',String(busy));
-    for(const button of root.querySelectorAll('[data-presence-refresh]')){
-      button.setAttribute('aria-disabled',String(busy));
-    }
+  function resetList(){
+    limit=60;
+    find('.presence-results').scrollTop=0;
+    paint();
   }
+  function set(node,text){if(node&&node.textContent!==text)node.textContent=text;}
   function paint(){
+    if(!root?.isConnected)return;
+    const {people,error,loaded,busy,enabled,change,removing,self}=server.info();
+    const call=filter==='call';
     const online=people.filter(p=>p.status!=='offline');
-    const list=filter==='all'?people:online;
-    const message=error?`<b>Статусы недоступны</b><p>${esc(error)}</p>`
-      :!loaded?'Получаем статусы…'
-      :list.length?''
-      :filter==='all'?'<b>Нет недавних статусов</b><p>Здесь сохраняются открытые статусы за последний час.</p>'
-      :'<b>Пока нет статусов</b><p>Здесь видны только те, кто включил видимость на сервере.</p>';
-    const markup=message?'':listMarkup(list,online);
-    for(const root of document.querySelectorAll('[data-server-presence]')){
-      if(!root.querySelector('.presence-results'))setup(root);
-      const checkbox=root.querySelector('[data-presence-visible]');
-      checkbox.checked=enabled;
-      checkbox.setAttribute('aria-disabled',String(visibilityBusy));
-      const hint=root.querySelector('#presence-privacy');
-      const privacy=enabled?'Твоё имя видно всем на сервере даже вне звонка.':'Если включить, все на сервере увидят твоё имя даже вне звонка.';
-      if(hint.textContent!==privacy)hint.textContent=privacy;
-      const count=root.querySelector('[data-presence-count]');
-      count.textContent=loaded&&!error&&online.length?' '+online.length:'';
-      for(const button of root.querySelectorAll('[data-presence-filter]')){
-        button.setAttribute('aria-pressed',String(filter===button.dataset.presenceFilter));
-      }
-      const retry=root.querySelector('.presence-results [data-presence-refresh]');
-      if(!error&&document.activeElement===retry)root.querySelector('.presence-heading button').focus({preventScroll:true});
-      retry.hidden=!error;
-      if(root._presenceMessage!==message){
-        root.querySelector('.presence-message').innerHTML=message;
-        root._presenceMessage=message;
-      }
-      if(root._presenceMarkup!==markup){
-        root.querySelector('[data-presence-rows]').innerHTML=markup;
-        root._presenceMarkup=markup;
-      }
-      updateBusy(root);
+    const checkbox=find('[data-presence-visible]');
+    checkbox.checked=enabled;checkbox.indeterminate=removing;
+    checkbox.setAttribute('aria-checked',removing?'mixed':String(enabled));
+    const retryHide=find('[data-hide-again]');
+    if(document.activeElement===retryHide&&(change||!removing||busy))checkbox.focus({preventScroll:true});
+    retryHide.hidden=!removing||change||busy;
+    root.classList.toggle('vn-hiding',removing);
+    checkbox.setAttribute('aria-disabled',String(change));
+    set(find('#presence-privacy'),removing?(busy||change?'Ждём подтверждение скрытия…':'Статус ещё может быть виден. Повторим скрытие автоматически.'):enabled?'Твоё имя видно всем на сервере даже вне звонка.':'Если включить, на всём сервере будет видно твоё имя, даже вне звонка.');
+    set(find('[data-presence-count]'),!call&&loaded&&!error?' '+online.length:'');
+    set(find('[data-call-count]'),call?' '+state.participants.size:'');
+    for(const button of root.querySelectorAll('[data-presence-filter]')){
+      const selected=filter===button.dataset.presenceFilter;
+      button.setAttribute('aria-pressed',String(selected));button.tabIndex=selected?0:-1;
     }
+    find('.presence-results').setAttribute('aria-busy',String(!call&&busy));
+    for(const button of root.querySelectorAll('[data-presence-refresh]'))button.setAttribute('aria-disabled',String(busy));
+    find('.presence-heading [data-presence-refresh]').hidden=call;
+    const retry=find('.presence-results [data-presence-refresh]');
+    if(!error&&document.activeElement===retry)find('.presence-heading [data-presence-refresh]').focus({preventScroll:true});
+    retry.hidden=call||!error;
+    const more=find('[data-presence-more]');
+    const target=find('[data-presence-rows]');
+    let total=0;
+    if(call){
+      if(target.dataset.list!=='call'){target.replaceChildren();target.dataset.list='call';delete target._prev;}
+      if(visible)total=roster.render(target,term);
+    }else{
+      if(target.dataset.list==='call'){roster.clear();target.replaceChildren();target.dataset.list='public';}
+      const list=error?[]:visibleRecords(people,filter,term);
+      total=list.length;
+      const markup=publicRows(list.slice(0,limit),online,self);
+      if(target._prev!==markup){target.innerHTML=markup;target._prev=markup;}
+    }
+    more.hidden=call||limit>=total;
+    const message=!call&&error?`<b>Статусы недоступны</b><p>${esc(error)}</p>`:
+      !call&&!loaded?'Получаем статусы…':total||call&&!visible?'':
+      term?'<b>Совпадений нет</b><p>Попробуй сократить запрос.</p>':
+      filter==='all'?'<b>Нет недавних статусов</b><p>Здесь сохраняются открытые статусы за последний час.</p>':
+      call?'<b>Участников пока нет</b>':'<b>Пока нет статусов</b><p>Здесь видны только те, кто включил видимость на сервере.</p>';
+    if(root._message!==message){
+      find('.presence-message').innerHTML=message;root._message=message;
+    }
+  }
+  const observer=new IntersectionObserver(items=>{
+    for(const item of items){
+      if(item.target!==root)continue;
+      visible=item.isIntersecting;
+      if(visible){paint();if(filter!=='call')server.refresh(false);}
+    }
+  });
+  function mount(){
+    const target=document.querySelector('[data-server-presence]');
+    const inRoom=!!target?.closest('.room-shell');
+    const mode=inRoom?'room':'lobby';
+    if(root!==target){
+      observer.disconnect();roster.clear();
+      visible=false;root=target;
+      if(!root)return;
+      if(mode!==lastMode)filter=inRoom?'call':'online';
+      lastMode=mode;term='';limit=60;
+      setup(inRoom);observer.observe(root);
+    }
+    paint();
+    if(server.info().enabled)server.refresh();
   }
   for(const type of ['pointerdown','keydown'])document.addEventListener(type,()=>{lastInput=Date.now();},{passive:true});
-  window.addEventListener('pagehide',()=>{if(enabled&&session)navigator.sendBeacon('/api/presence',new Blob([JSON.stringify({...session,name:state.name,away:true})],{type:'application/json'}));});
-  setInterval(refresh,15000);
-  return {mount(){paint();void refresh();},refresh,repaint:()=>paint(),people:()=>people};
+  window.addEventListener('pagehide',server.departure);
+  window.addEventListener('storage',server.onStorage);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&visible){paint();server.refresh(false);}});
+  setInterval(server.refresh,15000);
+  return {mount,refresh:server.refresh,repaint:paint,people:()=>server.info().people,
+    refreshCall(){if(filter==='call'&&visible)paint();},
+    update(p){if(filter==='call'&&visible)roster.update(p);}};
 }

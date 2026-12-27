@@ -1,0 +1,133 @@
+/* The call roster is private to the room. The other tabs are opted-in
+   server statuses. All three share the search field and a visible privacy row. */
+@layer vn-scenes {
+  #app .vn-people[data-server-presence] {
+    --vn-p-side:clamp(12px,1.2vw,22px);
+    flex-flow:column nowrap!important;gap:0!important;min-width:0!important;min-height:0!important;padding:0!important;overflow:hidden!important;
+    container:vn-peers / inline-size!important;box-sizing:border-box!important;color:var(--vn-ink)!important;font:450 var(--vn-type)/1.4 var(--vn-ui)!important;
+  }
+  #app .vn-people :is(.presence-heading,.presence-tabs) {
+    display:flex!important;align-items:center!important;justify-content:space-between!important;flex:none!important;gap:4px!important;margin:0!important;padding:0 var(--vn-p-side)!important;
+    height:var(--vn-bar)!important;background:none!important;border:none!important;border-bottom:1px solid var(--vn-border)!important;min-width:0!important;
+  }
+  #app .vn-people .presence-heading {padding-right:10px!important}
+  #app .vn-people .presence-heading h2 {
+    font:620 calc(var(--vn-type) + 3px)/1.3 var(--vn-ui)!important;color:var(--vn-ink)!important;letter-spacing:-.02em!important;margin:0 auto 0 0!important;text-transform:none!important;
+  }
+  #app .vn-people .presence-heading button:not([hidden]){
+    display:grid!important;place-items:center!important;border:none!important;box-shadow:none!important;padding:0!important;background:none!important;color:var(--vn-muted)!important;border-radius:50%!important;width:35px!important;height:35px!important;cursor:pointer!important;
+  }
+  #app .vn-people .presence-heading button>svg {width:18px!important;height:18px!important;stroke-width:1.7!important}
+  #app .vn-people [hidden] {display:none!important}
+  #app .vn-people .presence-heading button:hover {background:var(--vn-hover)!important;color:var(--vn-ink)!important}
+  #app .vn-people .vn-people-search {
+    display:flex!important;align-items:center!important;gap:8px!important;flex:none!important;margin:14px var(--vn-p-side) 6px!important;padding:0 10px!important;height:38px!important;
+    border:1px solid var(--vn-edge)!important;background:var(--vn-field)!important;color:var(--vn-muted)!important;border-radius:var(--vn-inner)!important;
+  }
+  #app .vn-people .vn-people-search:focus-within {color:var(--vn-action)!important;border-color:var(--vn-action)!important}
+  #app .vn-people .vn-people-search>svg {flex:none!important;width:17px!important;height:17px!important}
+  #app .vn-people .vn-people-search input {
+    padding:0!important;background:none!important;box-shadow:none!important;min-width:0!important;min-height:0!important;height:32px!important;flex:1!important;font:440 var(--vn-sm)/1.3 var(--vn-ui)!important;color:var(--vn-ink)!important;border:0!important;outline:0!important;
+  }
+  #app .vn-people .vn-people-search input::placeholder {color:var(--vn-muted)!important;opacity:1!important}
+  #app .vn-people .presence-tabs {position:relative!important;height:auto!important;padding:0!important;margin:0 var(--vn-p-side)!important;justify-content:flex-start!important;gap:clamp(8px,5cqw,24px)!important}
+  #app .vn-people .presence-tabs button {
+    display:flex!important;align-items:center!important;position:relative!important;justify-content:center!important;white-space:nowrap!important;min-width:0!important;flex:0 0 auto!important;gap:0!important;
+    padding:4px 0!important;margin:0!important;min-height:38px!important;color:var(--vn-muted)!important;font:540 var(--vn-sm)/1.25 var(--vn-ui)!important;
+    box-shadow:none!important;border:none!important;background:none!important;border-radius:0!important;cursor:pointer!important;overflow:visible!important;
+  }
+  #app .vn-people .presence-tabs button::after {
+    content:""!important;position:absolute!important;inset:auto 0 -1px!important;height:2px!important;width:auto!important;background:var(--vn-action)!important;opacity:0!important;transform:none!important;box-shadow:none!important;border:0!important
+  }
+  #app .vn-people .presence-tabs button[aria-pressed=true]:not(:has(.vn-running-line))::after {opacity:1!important}
+  #app .vn-people .presence-tabs button .vn-running-line {bottom:-1px!important}
+  #app .vn-people .presence-tabs button:is([aria-pressed=true],:hover) {background:none!important;color:var(--vn-ink)!important}
+  #app .vn-people .presence-tabs button span:not(:empty) {color:var(--vn-action)!important;font:535 var(--vn-note)/1 var(--vn-mono)!important;margin-left:5px!important}
+  #app .vn-people .presence-results {
+    display:block!important;position:relative!important;flex:1 1 auto!important;overflow:auto!important;overscroll-behavior:contain!important;scroll-padding-block:10px!important;min-height:80px!important;
+    margin:0!important;padding:9px calc(var(--vn-p-side) - 7px)!important;scrollbar-width:thin!important;
+  }
+  #app .vn-people .presence-message:empty {display:none!important}
+  #app .vn-people .presence-message:not(:empty) {
+    display:block!important;padding:18px 7px 10px!important;margin:0!important;color:var(--vn-muted)!important;font:450 var(--vn-sm)/1.5 var(--vn-ui)!important;text-align:left!important;
+  }
+  #app .vn-people .presence-message b {font-size:var(--vn-type)!important;font-weight:610!important;color:var(--vn-ink)!important}
+  #app .vn-people .presence-message p {font:inherit!important;color:inherit!important;margin:4px 0 0!important;max-width:36ch!important}
+  #app .vn-people .presence-results button:is([data-presence-more],[data-presence-refresh]) {
+    background:var(--vn-tint)!important;color:var(--vn-detail)!important;font-size:var(--vn-sm)!important;border:0!important;border-radius:var(--vn-inner)!important;cursor:pointer!important;
+  }
+  #app .vn-people [data-presence-rows] {display:flex!important;flex-direction:column!important;gap:2px!important;min-width:0!important}
+  #app .vn-people :is(.vn-roster-peer,.presence-person){
+    min-height:57px!important;min-width:0!important;width:100%!important;display:flex!important;align-items:center!important;gap:11px!important;
+    margin:0!important;padding:8px 7px!important;box-shadow:none!important;background:none!important;border:none!important;border-radius:var(--vn-inner)!important;text-align:left!important;
+    color:var(--vn-ink)!important;font:485 var(--vn-type)/1.34 var(--vn-ui)!important;
+  }
+  #app .vn-people .vn-roster-peer {cursor:pointer!important}
+  #app .vn-people .vn-roster-peer:is(:hover,:focus-visible){background:var(--vn-hover)!important;color:var(--vn-ink)!important}
+  #app .vn-people .vn-roster-peer:active {background:var(--vn-press)!important}
+  #app .vn-people .vn-roster-face {display:grid!important;position:relative!important;flex:none!important;width:40px!important;height:40px!important;border-radius:50%!important;isolation:isolate!important}
+  #app .vn-people .vn-roster-face::before {
+    content:""!important;position:absolute!important;inset:-4px!important;border-radius:50%!important;border:2px solid var(--vn-success)!important;opacity:0!important;transform:scale(.94)!important;
+    transition:opacity var(--vn-hover-ms),transform var(--vn-panel-ms) var(--vn-ease)!important;
+  }
+  #app .vn-people .vn-roster-peer.speaking .vn-roster-face::before {opacity:1!important;transform:scale(1)!important}
+  #app .vn-people .vn-roster-device {display:grid!important;place-items:center!important;width:21px!important;height:24px!important;color:var(--vn-muted)!important}
+  #app .vn-people .vn-roster-device svg {width:17px!important;height:17px!important;stroke-width:1.75!important}
+  #app .vn-people .vn-roster-peer>svg {display:block!important;height:16px!important;width:16px!important;flex:none!important;color:var(--vn-muted)!important;opacity:0!important;transform:translateX(-4px)!important;transition:opacity var(--vn-hover-ms),transform var(--vn-hover-ms)!important}
+  #app .vn-people .vn-roster-peer:is(:hover,:focus-visible)>svg {transform:none!important;opacity:1!important}
+  #app .vn-people :is(.vn-roster-text,.presence-person>div) {display:grid!important;gap:2px!important;min-width:0!important;flex:1!important}
+  #app .vn-people :is(.vn-roster-text,.presence-person>div) b {
+    display:block!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;color:var(--vn-ink)!important;font:575 var(--vn-type)/1.3 var(--vn-ui)!important;text-shadow:none!important;
+  }
+  #app .vn-people .presence-social {font-size:var(--vn-note)!important}
+  #app .vn-people .vn-roster-owner svg {width:15px!important;height:15px!important;vertical-align:-1px!important;color:var(--vn-action)!important;margin-left:6px!important}
+  #app .vn-people :is(.vn-roster-text,.presence-person>div) small {
+    font:440 var(--vn-note)/1.4 var(--vn-ui)!important;color:var(--vn-muted)!important;margin:0!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+  }
+  #app .vn-people .vn-roster-peer.speaking :is(.vn-roster-device,small) {color:var(--vn-success)!important}
+  #app .vn-people .presence-person {content-visibility:auto!important;contain-intrinsic-size:auto 57px!important}
+  #app .vn-people .presence-game {margin:0!important;color:var(--vn-detail)!important;font:465 var(--vn-note)/1.3 var(--vn-ui)!important}
+  #app .vn-people .presence-visibility {
+    flex:none!important;display:block!important;margin:0!important;overflow:auto!important;max-height:39%!important;padding:10px var(--vn-p-side) 12px!important;border:0!important;border-top:1px solid var(--vn-border)!important;border-radius:0!important;background:none!important;
+  }
+  #app .vn-people .presence-visibility label {display:flex!important;align-items:center!important;gap:8px!important;min-height:34px!important;justify-content:space-between!important;font:530 var(--vn-sm)/1.35 var(--vn-ui)!important;color:var(--vn-ink)!important;cursor:pointer!important}
+  #app .vn-people .presence-visibility label span {flex:1!important;min-width:0!important}
+  #app .vn-people .presence-visibility input {flex:none!important;margin:0!important}
+  #app .vn-people .presence-visibility small {display:block!important;color:var(--vn-muted)!important;font:435 var(--vn-note)/1.46 var(--vn-ui)!important;margin:2px 0 0!important}
+  #app .vn-people .presence-footnote {margin-top:8px!important;border:0!important;padding:0!important}
+  #app .vn-people .presence-footnote summary {min-height:30px!important;padding:0!important;font:515 var(--vn-note)/1.36 var(--vn-ui)!important;color:var(--vn-detail)!important;cursor:pointer!important}
+  #app .vn-people .presence-footnote p {font:435 var(--vn-note)/1.5 var(--vn-ui)!important;color:var(--vn-muted)!important}
+  [data-design=zone] #app .vn-people .presence-fields {gap:1px 6px!important}
+  [data-design=zone] #app .vn-people .presence-fields dt {color:var(--vn-muted)!important}
+  [data-design=zone] #app .vn-people .presence-fields dd {color:var(--vn-detail)!important}
+}
+@layer vn-responsive {
+  @container vn-peers (max-width:290px) {
+    #app .vn-people .presence-tabs {gap:9px!important;justify-content:space-between!important}
+    #app .vn-people .presence-tabs button {font-size:min(12.5px,4.65cqw)!important}
+    #app .vn-people .presence-tabs button span {display:none!important}
+    #app .vn-people .vn-roster-peer {gap:7px!important}
+    #app .vn-people .vn-roster-peer>svg {display:none!important}
+  }
+  @media(max-width:980px){
+    #app #serverMembers .vn-people .presence-heading [data-presence-close] {display:none!important}
+    #app #serverMembers #closeMobileMembers {margin:0!important;position:absolute!important;top:9px!important;right:10px!important;z-index:5!important}
+    #app #serverMembers .vn-people .presence-heading {padding-right:58px!important}
+  }
+  @media(max-height:445px){
+    #app .vn-people .vn-people-search {margin-block:6px 1px!important}
+    #app .vn-people .presence-visibility {max-height:29%!important;padding-block:5px!important}
+    #app .vn-people[data-server-presence] {overflow:auto!important}
+  }
+}
+@layer vn-scenes {
+  #app .vn-people .vn-roster-owner {display:inline!important}
+  #app .vn-people .vn-roster-owner svg {display:inline-block!important}
+  #app .vn-people.vn-hiding .presence-visibility small {color:var(--vn-caution)!important}
+  #app .vn-people .presence-visibility [data-hide-again] {
+    margin-top:6px!important;min-height:32px!important;border:0!important;border-radius:var(--vn-inner)!important;font:545 var(--vn-note)/1.3 var(--vn-ui)!important;color:var(--vn-action)!important;background:var(--vn-accent-bg)!important;cursor:pointer!important;
+  }
+}
+@layer vn-scenes {
+  #app .vn-people .presence-person>div small {display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;white-space:normal!important;overflow-wrap:anywhere!important;text-overflow:clip!important}
+}
