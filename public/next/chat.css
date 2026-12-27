@@ -18,8 +18,8 @@
   body:has(.channel-sheet[data-dock=workspace]) .classic-lobby #vnGoHome::before {display:none!important}
   .channel-sheet[data-dock=call] {width:min(100vw,var(--vn-reading-width,var(--vn-chat-width)))!important;z-index:40!important}
   @media (min-width:1060px) {
-    body:has(.channel-sheet[data-dock=call]) .room-shell {--vn-context:var(--vn-reading-width,var(--vn-chat-width))!important}
-    body:has(.channel-sheet[data-dock=call]) .room-shell :is(.vn-mixer,#serverMembers,.vox-chat-panel) {visibility:hidden!important;pointer-events:none!important}
+    body .room-shell.vn-has-reader {--vn-context:var(--vn-reading-width,var(--vn-chat-width))!important}
+    body .room-shell.vn-has-reader :is(.vn-mixer,#serverMembers,.vox-chat-panel) {visibility:hidden!important;pointer-events:none!important}
     .channel-sheet[data-dock=call] {box-shadow:none!important}
   }
   .channel-sheet>header.channel-top {

@@ -261,8 +261,8 @@
   #screenStage.vn-air .screen-heading .screen-live {width:auto!important;min-width:0!important;max-width:none!important;justify-content:flex-start!important;white-space:nowrap!important}
   #screenStage.vn-air .screen-tabs:not([hidden]) {flex-wrap:nowrap!important}
   #screenStage.vn-air .vn-deck .screen-view-controls>button[data-screen-pause] span {display:none!important}
-  #screenStage.vn-air .vn-deck .screen-audio-controls:has([data-screen-volume]:not([hidden])) [data-screen-sound] span {display:none!important}
-  #screenStage.vn-air .vn-deck .screen-audio-controls:has(label[hidden]) [data-screen-sound] span {display:block!important}
+  #screenStage.vn-air .vn-deck .screen-audio-controls:not(.vn-sound-alone) [data-screen-sound] span {display:none!important}
+  #screenStage.vn-air .vn-deck .screen-audio-controls.vn-sound-alone [data-screen-sound] span {display:block!important}
   #screenStage.vn-air.screen-expanded .vn-deck .screen-view-controls>button:is([data-screen-mini],[data-screen-pip]):not([hidden]) {display:none!important}
   #screenStage.vn-air.screen-expanded:has(:is(#vnVideoReport,[data-screen-more],#vnInspection):not([hidden])) :is(.screen-heading,.vn-deck,.screen-tabs) {
     opacity:1!important;pointer-events:auto!important
@@ -282,7 +282,7 @@
     #screenStage.vn-air .screen-tabs .vn-arrangement button span {display:none!important}
     #screenStage.vn-air .screen-tabs .vn-arrangement button {padding:0!important;min-width:31px!important;width:31px!important}
     #screenStage.vn-air .screen-tabs:not([hidden]) {padding-inline:8px!important;gap:6px!important}
-    #screenStage.vn-air .vn-deck .screen-audio-controls:has(label[hidden]) [data-screen-sound] span {display:none!important}
+    #screenStage.vn-air .vn-deck .screen-audio-controls.vn-sound-alone [data-screen-sound] span {display:none!important}
     #screenStage.vn-air .vn-deck :is(.screen-view-controls,.screen-audio-controls,.vn-inspect)>button:not([hidden]) {
       min-height:34px!important;min-width:34px!important;height:34px!important;padding:0 7px!important
     }

@@ -171,7 +171,7 @@
 
 /* Local consent review, guarded by the system display picker */
 @layer vn-responsive {
-  .screen-options-modal:has(.vn-projection) :is(.vn-screen-check,.vn-projection,.vn-pick-audio,[data-vn-cap],[data-screen-review],.vn-capture-frame output)[hidden] {display:none!important}
+  .screen-options-modal :is(.vn-screen-check,.vn-projection,.vn-pick-audio,[data-vn-cap],[data-screen-review],.vn-capture-frame output)[hidden] {display:none!important}
   .screen-options-modal:has(.vn-projection)>header p.is-error {color:var(--vn-danger)!important}
   .screen-options-modal.is-reviewing .screen-setup-actions {justify-content:flex-end!important}
   .screen-options-modal .screen-setup-actions .vn-capture-actions {

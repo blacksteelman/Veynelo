@@ -1,5 +1,13 @@
 /* Call layout. Only one of chat, mixer and server presence uses the right track. */
+/* Track widths are inputs to the grid only. Registered numeric properties
+   keep a change of one column out of the inherited style of every message.
+   Older WebViews can still use the same declarations as ordinary variables. */
+@property --vn-rail {syntax:"<length>";inherits:false;initial-value:0px}
+@property --vn-context {syntax:"<length>";inherits:false;initial-value:0px}
 .room-shell {
+  /* The old grid switches this inherited property when chat opens.
+     Nothing in the call below uses the old third column. */
+  --desk-context:0px!important;
   --vn-rail:var(--vn-nav);
   --vn-context:var(--vn-presence);
   --vn-side-pad:12px;

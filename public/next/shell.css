@@ -231,7 +231,7 @@
 }
 @layer vn-responsive {
   @media(min-width:1060px) {
-    body:has(.channel-sheet[data-dock=call]) #app .room-shell .vn-splitter[data-side=right] {display:none!important}
+    body #app .room-shell.vn-has-reader .vn-splitter[data-side=right] {display:none!important}
   }
 }
 @layer vn-responsive {
@@ -250,7 +250,7 @@
 @layer vn-responsive {
   #app .room-shell .room-header #roomConnectionCopy {min-height:24px!important;height:auto!important;margin-block:0 -3px!important;cursor:pointer!important}
   #app .room-shell .room-header #roomConnectionCopy:hover {color:var(--vn-action)!important}
-  body:has(.channel-sheet[data-dock=call]) #app .room-shell :is(.vn-tool-bay button[data-station],.vn-call-sections .andu-channel.active):not(:hover,:focus-visible) {color:var(--vn-muted)!important;background:none!important;box-shadow:none!important}
-  body:has(.channel-sheet[data-dock=call]) #app .room-shell .vn-tool-bay button:is([aria-expanded=true],[aria-pressed=true],.active)::before {display:none!important}
-  body:has(.channel-sheet[data-dock=call]) #app .room-shell .vn-call-sections .andu-channel.active:not(:hover,:focus-visible)>span {color:inherit!important}
+  body #app .room-shell.vn-has-reader :is(.vn-tool-bay button[data-station],.vn-call-sections .andu-channel.active):not(:hover,:focus-visible) {color:var(--vn-muted)!important;background:none!important;box-shadow:none!important}
+  body #app .room-shell.vn-has-reader .vn-tool-bay button:is([aria-expanded=true],[aria-pressed=true],.active)::before {display:none!important}
+  body #app .room-shell.vn-has-reader .vn-call-sections .andu-channel.active:not(:hover,:focus-visible)>span {color:inherit!important}
 }

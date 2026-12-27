@@ -209,6 +209,7 @@ export function mountWorkspaceLayout(root,{storage=localStorage,onSaveError=()=>
   }
   if(room)readers.set(root,sheet=>{
     sheet.id=sheet.id||'vnVoiceConversation';
+    root.classList.add('vn-has-reader');
     const life=new AbortController();
     const track=installGrip(sheet,'channelWidth','channelResizeHandle','Каналы и переписка',-1,1059,life.signal);
     render();
@@ -218,6 +219,7 @@ export function mountWorkspaceLayout(root,{storage=localStorage,onSaveError=()=>
       life.abort();
       tracks.splice(tracks.indexOf(track),1);
       track.grip.remove();
+      root.classList.remove('vn-has-reader');
       signal.removeEventListener('abort',detach);
       for(const el of [root,sheet])el.style.removeProperty('--vn-reading-width');
     };

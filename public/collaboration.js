@@ -1719,7 +1719,9 @@ export function createCollaborationFeatures({state, onLocalShare=()=>{},esc, ico
     sound.hidden=sound.disabled;
     if(isSelf&&(screenPaused||changingAudio||gate.pending()))sound.disabled=true;
     sound.setAttribute('aria-pressed',String(isSelf?Boolean(owner.screenAudio):!screenListenMuted));
-    slot.querySelector('[data-screen-volume]').closest('label').hidden=isSelf||!owner.screenAudio;
+    const singleSound=isSelf||!owner.screenAudio;
+    slot.querySelector('[data-screen-volume]').closest('label').hidden=singleSound;
+    sound.closest('.screen-audio-controls')?.classList.toggle('vn-sound-alone',singleSound);
     const capture=stream?.getVideoTracks()[0]?.getSettings?.()||{};
     const audioStatus=slot.querySelector('[data-screen-audio-status]');
     const width=video.videoWidth||capture.width, height=video.videoHeight||capture.height;

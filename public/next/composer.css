@@ -52,7 +52,7 @@
     display:grid!important;flex:none!important;order:12!important;position:static!important;width:35px!important;height:34px!important;margin-left:auto!important;
     border-radius:var(--vn-inner)!important;color:var(--design-on-accent)!important;background:var(--vn-accent)!important;
   }
-  :is(#workspaceChat,.channel-sheet):not(:has(.attach-chip)) form.vn-pen-empty .vn-pen-actions>button[type=submit] {color:var(--vn-action)!important;background:var(--vn-accent-bg)!important}
+  :is(#workspaceChat,.channel-sheet) :is(#chatAttachments,.channel-attachments)[hidden]~form.vn-pen-empty .vn-pen-actions>button[type=submit] {color:var(--vn-action)!important;background:var(--vn-accent-bg)!important}
   :is(#workspaceChat,.channel-sheet) form.vn-pen .vn-pen-actions>button[type=submit]:hover {filter:none!important;background:var(--vn-action)!important;color:var(--design-on-accent)!important}
   :is(#workspaceChat,.channel-sheet) form.vn-pen button:is(:disabled,[aria-disabled=true]) {opacity:.62!important;cursor:default!important;filter:none!important}
   :is(#workspaceChat,.channel-sheet) form.vn-pen :is([hidden],[type=file],#chatSendStatus:empty),

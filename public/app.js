@@ -1921,7 +1921,7 @@ function renderLobby() {
       <section class="v55-connect-surface">
         ${homeIntro({notice:state.serverNotice,online:state.healthOk,lastRoom:recentRooms()[0],lastName:recentLabel(recentRooms()[0])})}
         <section id="lobbyConnectCard" class="v55-connect-form ${addressMode?'by-link':''} ${state.lobbySelectedRoom?'lobby-existing-room':''}">
-          <div class="vn-entry-main">
+          <div class="vn-entry-main" ${currentJoinAttempt?.active?'data-joining':''}>
           <div class="connect-form-heading">
             ${creating?'<div class="create-room-preview"></div>':`<span>${icon(addressMode?'link':'headphones')}</span>`}
             <div><h2>${creating?'Создать комнату':addressMode?'Войти по ссылке':'Войти в комнату'}</h2>${creating?'<p id="roomPreviewCaption"></p>':''}</div>
@@ -2561,7 +2561,7 @@ function renderChatMessage(message,prev) {
   const picture=cont?'':portrait(message.name);
   const speaker=person&&!cont?`<button type="button" data-chat-person="${esc(message.peerId)}"
     aria-label="Профиль ${esc(message.name)}">${picture}</button>`:picture;
-  return `<article class="vox-chat-message ${own?'own':''} ${cont?'is-cont':''} ${mentionsMe?'mentions-me':''} ${jumbo?'is-jumbo':''}" data-chat-message="${esc(message.id)}" style="--who:rgb(var(--voice-${who}))">${date}${divider}<div class="vox-chat-avatar">${cont?`<time class="vox-chat-cont-time">${esc(chatTime(message.at))}</time>`:speaker}</div><div class="vox-chat-bubble"><header><b>${highlightText(message.name,chatSearch.query,esc)}${own?' · ты':''}</b><time>${esc(chatTime(message.at))}</time>${message.editedAt?'<em>изменено</em>':''}<span class="vox-chat-actions"><button type="button" data-chat-reply="${esc(message.id)}" aria-label="Ответить на сообщение">${icon('reply')}</button><button type="button" data-chat-react-open="${esc(message.id)}" aria-label="Реакция на сообщение" aria-expanded="${state.chatReactPicker===message.id}">${icon('smile')}</button><button type="button" data-chat-copy="${esc(message.id)}" aria-label="Копировать сообщение">${icon('copy')}</button><button type="button" data-chat-forward="${esc(message.id)}" aria-label="Переслать сообщение" title="Переслать в канал или в личку">${icon('forward')}</button><button type="button" data-chat-save="${esc(message.id)}" aria-label="${channelsUi.isSaved(message.id)?'Убрать из сохранённого':'Сохранить себе'}" aria-pressed="${channelsUi.isSaved(message.id)}" title="${channelsUi.isSaved(message.id)?'Убрать из сохранённого':'Сохранить себе'}">${icon('bookmark')}</button>${state.selfId===state.roomOwnerId?`<button type="button" data-chat-pin="${esc(message.id)}" aria-label="${state.chatPinnedId===message.id?'Открепить':'Закрепить'} сообщение" title="${state.chatPinnedId===message.id?'Открепить':'Закрепить'}">${icon('pin')}</button>`:''}${own?`<button type="button" data-chat-edit="${esc(message.id)}" aria-label="Редактировать сообщение">${icon('edit')}</button>`:''}${canDelete?`<button type="button" data-chat-delete="${esc(message.id)}" aria-label="Удалить сообщение">${icon('trash')}</button>`:''}<button type="button" data-vn-message-actions aria-label="Действия с сообщением" aria-haspopup="menu" aria-expanded="false" title="Ещё">${icon('more')}</button></span></header>${reply}${message.forwardFrom?`<div class="chat-forwarded">${icon('forward')}<span>Переслано от <b>${esc(message.forwardFrom)}</b></span></div>`:''}${roulette?rouletteMarkup(message,roulette,esc,!spunRoulettes.has(message.id)&&Date.now()-message.at<9000):poll?pollMarkup(message,poll,state.selfId,esc):message.text?`<div class="chat-rich">${richChatHtml(message.text,roomChatInline)}</div>${youtubeCardMarkup(message.text,esc)}${previewSlot(previewText(message.text))}`:''}${chatImageMarkup(message,esc)}${filesMarkup(message.files,icon)}${reactionsMarkup(poll?{...message,reactions:(message.reactions||[]).filter(x=>!POLL_KEYS.includes(x.emoji))}:message,state.selfId,esc)}${state.chatReactPicker===message.id?reactionPickerMarkup(message.id,esc):''}</div></article>`;
+  return `<article class="vox-chat-message vn-with-actions ${own?'own':''} ${cont?'is-cont':''} ${mentionsMe?'mentions-me':''} ${jumbo?'is-jumbo':''}" data-chat-message="${esc(message.id)}" style="--who:rgb(var(--voice-${who}))">${date}${divider}<div class="vox-chat-avatar">${cont?`<time class="vox-chat-cont-time">${esc(chatTime(message.at))}</time>`:speaker}</div><div class="vox-chat-bubble"><header><b>${highlightText(message.name,chatSearch.query,esc)}${own?' · ты':''}</b><time>${esc(chatTime(message.at))}</time>${message.editedAt?'<em>изменено</em>':''}<span class="vox-chat-actions"><button type="button" data-chat-reply="${esc(message.id)}" aria-label="Ответить на сообщение">${icon('reply')}</button><button type="button" data-chat-react-open="${esc(message.id)}" aria-label="Реакция на сообщение" aria-expanded="${state.chatReactPicker===message.id}">${icon('smile')}</button><button type="button" data-chat-copy="${esc(message.id)}" aria-label="Копировать сообщение">${icon('copy')}</button><button type="button" data-chat-forward="${esc(message.id)}" aria-label="Переслать сообщение" title="Переслать в канал или в личку">${icon('forward')}</button><button type="button" data-chat-save="${esc(message.id)}" aria-label="${channelsUi.isSaved(message.id)?'Убрать из сохранённого':'Сохранить себе'}" aria-pressed="${channelsUi.isSaved(message.id)}" title="${channelsUi.isSaved(message.id)?'Убрать из сохранённого':'Сохранить себе'}">${icon('bookmark')}</button>${state.selfId===state.roomOwnerId?`<button type="button" data-chat-pin="${esc(message.id)}" aria-label="${state.chatPinnedId===message.id?'Открепить':'Закрепить'} сообщение" title="${state.chatPinnedId===message.id?'Открепить':'Закрепить'}">${icon('pin')}</button>`:''}${own?`<button type="button" data-chat-edit="${esc(message.id)}" aria-label="Редактировать сообщение">${icon('edit')}</button>`:''}${canDelete?`<button type="button" data-chat-delete="${esc(message.id)}" aria-label="Удалить сообщение">${icon('trash')}</button>`:''}<button type="button" data-vn-message-actions aria-label="Действия с сообщением" aria-haspopup="menu" aria-expanded="false" title="Ещё">${icon('more')}</button></span></header>${reply}${message.forwardFrom?`<div class="chat-forwarded">${icon('forward')}<span>Переслано от <b>${esc(message.forwardFrom)}</b></span></div>`:''}${roulette?rouletteMarkup(message,roulette,esc,!spunRoulettes.has(message.id)&&Date.now()-message.at<9000):poll?pollMarkup(message,poll,state.selfId,esc):message.text?`<div class="chat-rich">${richChatHtml(message.text,roomChatInline)}</div>${youtubeCardMarkup(message.text,esc)}${previewSlot(previewText(message.text))}`:''}${chatImageMarkup(message,esc)}${filesMarkup(message.files,icon)}${reactionsMarkup(poll?{...message,reactions:(message.reactions||[]).filter(x=>!POLL_KEYS.includes(x.emoji))}:message,state.selfId,esc)}${state.chatReactPicker===message.id?reactionPickerMarkup(message.id,esc):''}</div></article>`;
 }
 function chatTypingCopy() {
   const active = [...state.chatTypers.values()].filter(item => Date.now() - item.at < 5000).map(item => item.name);
@@ -2598,14 +2598,16 @@ function chatPanelMarkup() {
 }
 function refreshChatBadge() {
   document.querySelectorAll('[data-chat-badge]').forEach(badge => {
-    badge.textContent = String(Math.min(99,state.chatUnread));
-    badge.hidden = state.chatUnread < 1;
+    const count=String(Math.min(99,state.chatUnread));
+    if(badge.textContent!==count)badge.textContent=count;
+    if(badge.hidden!==(state.chatUnread<1))badge.hidden=state.chatUnread<1;
   });
   document.getElementById('chatToggle')?.classList.toggle('active', state.chatOpen);
   document.getElementById('chatRail')?.classList.toggle('active', state.chatOpen);
   if (state.phase === 'room') {
     const title = `VEYNELO · ${state.roomTitle || state.roomId}`;
-    document.title = state.chatUnread ? `(${Math.min(99,state.chatUnread)}) ${title}` : title;
+    const updated=state.chatUnread?`(${Math.min(99,state.chatUnread)}) ${title}`:title;
+    if(document.title!==updated)document.title=updated;
   }
   callDesktop('setUnreadCount', state.chatUnread);
 }
@@ -2856,13 +2858,14 @@ function refreshChatMessages(scrollToEnd = false) {
   const anchorId=anchor?.dataset.chatMessage, anchorTop=anchor?.getBoundingClientRect().top;
   const last=list.lastElementChild?.dataset.chatMessage;
   const incoming=nearEnd&&!chatSearch.query&&last&&last!==state.chatMessages.at(-1)?.id&&state.chatMessages.at(-2)?.id===last;
-  reconcileMessages(list,state.chatMessages,chatMessageMarkup,bindChatActions);
+  if(state.chatMessages.length)reconcileMessages(list,state.chatMessages,chatMessageMarkup,bindChatActions);
   if(incoming)enterRow(list.lastElementChild);
   startRouletteSpins(list);
   const pinned = document.getElementById('chatPinnedBar');
   if (pinned) { const html = pinnedBarMarkup(); if (pinned.innerHTML !== html) { pinned.innerHTML = html; pinned.querySelector('[data-chat-jump-message]')?.addEventListener('click', e => document.querySelector(`[data-chat-message="${CSS.escape(e.currentTarget.dataset.chatJumpMessage)}"]`)?.scrollIntoView({block:'center', behavior:motionAllowed()?'smooth':'auto'})); } }
-  if(!state.chatMessages.length)list.innerHTML=`<div class="vox-chat-empty"><span>${icon('chat')}</span><b>Нет сообщений</b><p>Напиши первое сообщение в комнате.</p></div>`;
-  const typing = document.getElementById('chatTyping'); if (typing) typing.textContent = chatTypingCopy();
+  if(!state.chatMessages.length&&!list.firstElementChild?.classList.contains('vox-chat-empty'))list.innerHTML=`<div class="vox-chat-empty"><span>${icon('chat')}</span><b>Нет сообщений</b><p>Напиши первое сообщение в комнате.</p></div>`;
+  const typing=document.getElementById('chatTyping'), text=chatTypingCopy();
+  if(typing&&typing.textContent!==text)typing.textContent=text;
   if (!chatSearch.query && (scrollToEnd || nearEnd)) { list.scrollTop = list.scrollHeight; state.chatNewBelow = 0; }
   else {
     const retained=anchorId?list.querySelector(`[data-chat-message="${CSS.escape(anchorId)}"]`):null;
@@ -3981,7 +3984,7 @@ async function joinRoom() {
   const joinRequest={memberKey:channelsUi.memberKey(),invite:invitation||undefined,requireExisting:pasted || Boolean(state.lobbySelectedRoom),roomId:cleanRoom,roomTitle:requestedRoomTitle||cleanRoom,roomMood:state.roomScene,roomEmblem:state.roomEmblem,name:cleanName,password:state.roomPassword,profile:localProfile(),listed:state.roomListed,muted:state.muted,deafened:state.deafened};
   let joined=null,applied=false,listenOnlyFallback=false;
   const attempt=createJoinAttempt({onStage:()=>{
-    const slot=document.getElementById('joinProgress');if(slot){const focused=document.activeElement?.id==='cancelJoin';slot.innerHTML=joinProgressMarkup();const cancel=slot.querySelector('#cancelJoin');cancel?.addEventListener('click',()=>attempt.cancel());if(focused)cancel?.focus({preventScroll:true});}
+    const slot=document.getElementById('joinProgress');if(slot){const focused=document.activeElement?.id==='cancelJoin';slot.parentElement.toggleAttribute('data-joining',!!currentJoinAttempt?.active);slot.innerHTML=joinProgressMarkup();const cancel=slot.querySelector('#cancelJoin');cancel?.addEventListener('click',()=>attempt.cancel());if(focused)cancel?.focus({preventScroll:true});}
   },onCancel:(reason,stage)=>{
     if(currentJoinAttempt!==attempt)return;
     currentJoinAttempt=null;cleanupMedia();state.phase='lobby';state.lobbyConnectOpen=true;
@@ -4292,7 +4295,8 @@ function openEvents() {
       const stamp = Number(data.at || Date.now()); state.chatTypers.set(peerId,{name:String(data.name||'Участник').slice(0,28),at:stamp});
       setTimeout(() => { const item=state.chatTypers.get(peerId); if(item?.at===stamp){state.chatTypers.delete(peerId);const typing=document.getElementById('chatTyping');if(typing)typing.textContent=chatTypingCopy();} },5200);
     } else state.chatTypers.delete(peerId);
-    const typing = document.getElementById('chatTyping'); if (typing) typing.textContent = chatTypingCopy();
+    const typing=document.getElementById('chatTyping'), text=chatTypingCopy();
+  if(typing&&typing.textContent!==text)typing.textContent=text;
   });
   listen('signal', e => {
     if (state.eventSource !== es || state.phase !== 'room') return;

@@ -133,9 +133,9 @@
   .andu-info-modal footer #firstSetupGuide {margin-right:0!important}
   .andu-info-modal footer button:not([data-info-open]) {width:100%!important}
  }
- #lobbyConnectCard .vn-entry-main:has(.join-progress)>:not(.connect-form-heading,#joinProgress) {display:none!important}
- #lobbyConnectCard .vn-entry-main:has(.join-progress) #closeLobbyConnect {visibility:hidden!important}
- #lobbyConnectCard #joinProgress:has(.join-progress) {flex:1 1 auto!important;display:grid!important}
+ #lobbyConnectCard .vn-entry-main[data-joining]>:not(.connect-form-heading,#joinProgress) {display:none!important}
+ #lobbyConnectCard .vn-entry-main[data-joining] #closeLobbyConnect {visibility:hidden!important}
+ #lobbyConnectCard .vn-entry-main[data-joining] #joinProgress {flex:1 1 auto!important;display:grid!important}
  #lobbyConnectCard .join-progress {
    display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:space-between!important;gap:28px!important;
    padding:8px 0 0!important;margin:0!important;border:none!important;background:none!important;box-shadow:none!important;color:var(--vn-ink)!important

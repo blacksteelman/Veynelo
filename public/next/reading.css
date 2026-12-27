@@ -137,37 +137,37 @@
     border:0!important;border-radius:var(--vn-small)!important;color:var(--vn-detail)!important;background:none!important;box-shadow:none!important;cursor:pointer!important;
   }
   :is(#voxChatList,.channel-list) .vox-chat-message .vox-chat-actions button:is([data-chat-copy],[data-chat-forward],[data-chat-save],[data-chat-pin],[data-chat-delete]) {display:none!important}
-  :is(#voxChatList,.channel-list) .vox-chat-message .vox-chat-actions:has([data-vn-message-actions]) [data-act=delete] {display:none!important}
+  :is(#voxChatList,.channel-list) .vox-chat-message.vn-with-actions .vox-chat-actions [data-act=delete] {display:none!important}
   :is(#voxChatList,.channel-list) .vox-chat-message .vox-chat-actions button:is(:hover,:focus-visible,[aria-expanded=true]) {background:var(--vn-hover)!important;color:var(--vn-ink)!important}
   :is(#voxChatList,.channel-list) .vox-chat-message .vox-chat-actions button:active {color:var(--vn-action)!important;background:var(--vn-press)!important}
   :is(#voxChatList,.channel-list) .vox-chat-message .vox-chat-actions button svg {display:block!important;width:16px!important;height:16px!important;stroke-width:1.8!important;margin:auto!important;fill:none!important}
   :is(#voxChatList,.channel-list) .vox-chat-message .vox-chat-actions [data-act=delete]:hover {color:var(--vn-danger)!important}
 }
 @layer vn-scenes {
-  :is(#voxChatList,.channel-list) article.vox-chat-message.is-cont:has([data-vn-message-actions]) {padding-right:35px!important}
-  :is(#voxChatList,.channel-list) article.vox-chat-message.is-cont .vox-chat-bubble>header .vox-chat-actions:has([data-vn-message-actions]){
+  :is(#voxChatList,.channel-list) article.vox-chat-message.vn-with-actions.is-cont {padding-right:35px!important}
+  :is(#voxChatList,.channel-list) article.vox-chat-message.vn-with-actions.is-cont .vox-chat-bubble>header .vox-chat-actions{
     inset:-4px -31px auto auto!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;transform:none!important;
   }
-  :is(#voxChatList,.channel-list) article.vox-chat-message.is-cont .vox-chat-bubble>header .vox-chat-actions:has([data-vn-message-actions]) button:not([data-vn-message-actions]) {display:none!important}
+  :is(#voxChatList,.channel-list) article.vox-chat-message.vn-with-actions.is-cont .vox-chat-bubble>header .vox-chat-actions button:not([data-vn-message-actions]) {display:none!important}
   :is(#voxChatList,.channel-list) article.vox-chat-message.is-cont .vox-chat-bubble>header .vox-chat-actions [data-vn-message-actions] {display:grid!important;height:27px!important;width:27px!important;color:var(--vn-muted)!important;margin:0!important;background:none!important}
   :is(#voxChatList,.channel-list) article.vox-chat-message.is-cont .vox-chat-bubble>header .vox-chat-actions [data-vn-message-actions]:hover {background:var(--vn-hover)!important;color:var(--vn-ink)!important}
   @container vn-reading (max-width:480px) {
-  :is(#voxChatList,.channel-list) article.vox-chat-message:has([data-vn-message-actions]) {padding-right:35px!important}
-  :is(#voxChatList,.channel-list) article.vox-chat-message .vox-chat-bubble>header .vox-chat-actions:has([data-vn-message-actions]){
+  :is(#voxChatList,.channel-list) article.vox-chat-message.vn-with-actions {padding-right:35px!important}
+  :is(#voxChatList,.channel-list) article.vox-chat-message.vn-with-actions .vox-chat-bubble>header .vox-chat-actions{
     inset:-4px -31px auto auto!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;transform:none!important;
   }
-  :is(#voxChatList,.channel-list) article.vox-chat-message .vox-chat-bubble>header .vox-chat-actions:has([data-vn-message-actions]) button:not([data-vn-message-actions]) {display:none!important}
+  :is(#voxChatList,.channel-list) article.vox-chat-message.vn-with-actions .vox-chat-bubble>header .vox-chat-actions button:not([data-vn-message-actions]) {display:none!important}
   :is(#voxChatList,.channel-list) article.vox-chat-message .vox-chat-bubble>header .vox-chat-actions [data-vn-message-actions] {display:grid!important;height:27px!important;width:27px!important;color:var(--vn-muted)!important;margin:0!important;background:none!important}
   :is(#voxChatList,.channel-list) article.vox-chat-message .vox-chat-bubble>header .vox-chat-actions [data-vn-message-actions]:hover {background:var(--vn-hover)!important;color:var(--vn-ink)!important}
     :is(#voxChatList,.channel-list) article.vox-chat-message {column-gap:8px!important;padding-inline-start:4px!important}
     :is(#voxChatList,.channel-list) article.vox-chat-message .vox-chat-bubble>header {gap:5px!important}
   }
   @media(hover:none),(pointer:coarse){
-  :is(#voxChatList,.channel-list) article.vox-chat-message:has([data-vn-message-actions]) {padding-right:35px!important}
-  :is(#voxChatList,.channel-list) article.vox-chat-message .vox-chat-bubble>header .vox-chat-actions:has([data-vn-message-actions]){
+  :is(#voxChatList,.channel-list) article.vox-chat-message.vn-with-actions {padding-right:35px!important}
+  :is(#voxChatList,.channel-list) article.vox-chat-message.vn-with-actions .vox-chat-bubble>header .vox-chat-actions{
     inset:-4px -31px auto auto!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;transform:none!important;
   }
-  :is(#voxChatList,.channel-list) article.vox-chat-message .vox-chat-bubble>header .vox-chat-actions:has([data-vn-message-actions]) button:not([data-vn-message-actions]) {display:none!important}
+  :is(#voxChatList,.channel-list) article.vox-chat-message.vn-with-actions .vox-chat-bubble>header .vox-chat-actions button:not([data-vn-message-actions]) {display:none!important}
   :is(#voxChatList,.channel-list) article.vox-chat-message .vox-chat-bubble>header .vox-chat-actions [data-vn-message-actions] {display:grid!important;height:27px!important;width:27px!important;color:var(--vn-muted)!important;margin:0!important;background:none!important}
   :is(#voxChatList,.channel-list) article.vox-chat-message .vox-chat-bubble>header .vox-chat-actions [data-vn-message-actions]:hover {background:var(--vn-hover)!important;color:var(--vn-ink)!important}
     :is(#voxChatList,.channel-list) article.vox-chat-message .vox-chat-bubble>header .vox-chat-actions{opacity:1!important;pointer-events:auto!important}
