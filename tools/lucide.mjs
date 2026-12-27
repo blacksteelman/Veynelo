@@ -2,7 +2,7 @@
 import {icons} from 'lucide';
 import {writeFile,copyFile} from 'node:fs/promises';
 const names={
-  play:'Play',pause:'Pause',monitorDown:'MonitorDown', pip:'PictureInPicture2', undo:'Undo2',
+  minus:'Minus',sun:'Sun',play:'Play',pause:'Pause',monitorDown:'MonitorDown', pip:'PictureInPicture2', undo:'Undo2',
   switchSource:'MonitorCog',zoom:'Scan', shrink:'Minimize2',draw:'MousePointer2',crop:'Crop',close:'X',
   video:'Video', videoOff:'VideoOff',network:'Network',cloud:'Cloud',warning:'TriangleAlert',speed:'Gauge', list:'List',
   text:'TextCursorInput',pointer:'MousePointerClick',pen:'PencilLine',contact:'Contact',at:'AtSign', chevronRight:'ChevronRight',

@@ -1,3 +1,4 @@
+import {normalizeDesign} from './design.js';
 import {validAvatarSource} from './avatar-storage.js';
 
 const MAX_SETTINGS_BYTES = 2 * 1024 * 1024;
@@ -40,7 +41,7 @@ export async function portableAvatar(source, fetchAvatar = fetch) {
 
 // A file can move between servers. Only transferable preferences belong in it.
 const portable = new Set([
-  'voxora-people-open',
+  'voxora-people-open','voxora-voice-input','voxora-voice-output',
   'voxora-name', 'voxora-design-v1', 'voxora-style', 'voxora-ui-theme', 'voxora-ui-accent',
   'voxora-avatar-frame', 'voxora-avatar-motion', 'voxora-glow', 'voxora-performance-mode',
   'voxora-olive-motion', 'voxora-olive-scene', 'voxora-pace', 'voxora-text-scale',
@@ -61,7 +62,18 @@ const portable = new Set([
 
 function transferable(key, value) {
   if (typeof value !== 'string' || value.length >= MAX_VALUE_LENGTH) return false;
-  if (key === 'voxora-people-open') return value === '1' || value === '0';
+  if(['/','__proto__','constructor','prototype'].includes(key))return false;
+  if(/^veynelo-fold-(recent|rooms|channels|friends|events|schedule|servers|voice)$/.test(key))return ['open','closed'].includes(value);
+  if(['voxora-people-open','veynelo-mix-home','veynelo-mix-call','voxora-ptt','voxora-noise','voxora-gain','voxora-echo','voxora-click-guard','voxora-level-peers','voxora-auto-sensitivity'].includes(key))return value==='1'||value==='0';
+  if(/^voxora-voice-(input|output)$/.test(key))return /^\d{1,3}$/.test(value)&&Number(value)>=1&&Number(value)<=100;
+  if(key==='voxora-latency-mode')return ['low','balanced','stable'].includes(value);
+  if(key==='voxora-connection-mode')return ['auto','direct-prefer','relay'].includes(value);
+  if(key==='voxora-performance-mode')return ['auto','full','balanced','eco'].includes(value);
+  if(key==='voxora-text-scale')return ['1','1.15','1.3'].includes(value);
+  if(key==='voxora-design-v1'){
+    try{const parsed=JSON.parse(value);return parsed&&typeof parsed==='object'&&!Array.isArray(parsed);}
+    catch{return false;}
+  }
   if (portable.has(key)) return true;
   return /^voxora-volume:[A-Za-z0-9%.!~*'():_-]{1,768}$/.test(key)
     && /^(?:0|[1-9]\d{0,2})$/.test(value) && Number(value) <= 200;
@@ -73,12 +85,14 @@ function checkBudget(data) {
   }
 }
 
-export function createSettingsBackup(storage, version, avatar) {
+const clean=(key,value)=>key==='voxora-design-v1'?JSON.stringify(normalizeDesign(JSON.parse(value))):value;
+const drafts=new Set(['voxora-room-drafts','voxora-channel-drafts']);
+export function createSettingsBackup(storage, version, avatar, {includeDrafts=false}={}) {
   const data = {};
   for (let i = 0; i < storage.length; i++) {
     const key = storage.key(i);
     const value = storage.getItem(key);
-    if (transferable(key, value)) data[key] = value;
+    if ((includeDrafts||!drafts.has(key))&&transferable(key,value))data[key]=clean(key,value);
   }
   checkBudget(data);
   const backup = {voxoraSettings: 1, version, savedAt: new Date().toISOString(), data};
@@ -93,13 +107,13 @@ export function parseSettingsBackup(raw) {
   if (backup?.voxoraSettings !== 1 || !backup.data || typeof backup.data !== 'object' || Array.isArray(backup.data)) {
     throw new Error('Это не файл настроек VEYNELO');
   }
-  const data = Object.fromEntries(Object.entries(backup.data).filter(([key, value]) => transferable(key, value)));
+  const data = Object.fromEntries(Object.entries(backup.data).filter(([key,value])=>transferable(key,value)).map(([key,value])=>[key,clean(key,value)]));
   checkBudget(data);
   const avatar = backup.avatar ?? backup.data['voxora-avatar-data'];
   return {data, avatar: validAvatarSource(avatar) ? avatar : undefined};
 }
 
-export async function applySettingsBackup(storage, {data, avatar}, saveAvatar, resolveAvatar = portableAvatar) {
+export async function applySettingsBackup(storage, {data, avatar}, saveAvatar, resolveAvatar = portableAvatar, ready=()=>true) {
   let avatarSkipped = false;
   // Old backups can contain a path from the previous server instead of the image.
   if (avatar?.startsWith('/api/avatars/')) {
@@ -111,6 +125,7 @@ export async function applySettingsBackup(storage, {data, avatar}, saveAvatar, r
       avatarSkipped = true;
     }
   }
+  if(!ready())throw new Error('Импорт остановлен. Заверши звонок или проверку микрофона.');
   const pending = {...data};
   // Preserve the imported look on first load of the other origin.
   if (Object.hasOwn(data, 'voxora-design-v1')) pending['voxora-glass-intro'] = '1';
@@ -135,10 +150,10 @@ export async function applySettingsBackup(storage, {data, avatar}, saveAvatar, r
   return {avatarSkipped};
 }
 
-export function createSettingsTransfer({version, currentAvatar, saveAvatar, toast}) {
-  async function exportSettings() {
+export function createSettingsTransfer({version, currentAvatar, saveAvatar, toast, blocked=()=>false}) {
+  async function exportSettings(options={}) {
     try {
-      const backup = createSettingsBackup(localStorage, version, await portableAvatar(currentAvatar()));
+      const backup = createSettingsBackup(localStorage, version, await portableAvatar(currentAvatar()),options);
       const url = URL.createObjectURL(new Blob([JSON.stringify(backup)], {type: 'application/json'}));
       const link = document.createElement('a');
       link.href = url;
@@ -158,16 +173,20 @@ export function createSettingsTransfer({version, currentAvatar, saveAvatar, toas
     if (importing) return 0;
     importing = true;
     try {
+      if(blocked())throw new Error('Сначала заверши разговор или проверку микрофона.');
       if (file.size > MAX_FILE_BYTES) throw new Error('Файл слишком большой');
       const backup = parseSettingsBackup(await file.text());
       const count = Object.keys(backup.data).length;
       if (!count && backup.avatar === undefined) throw new Error('В файле нет настроек для переноса');
       const avatarNote = backup.avatar === undefined ? '' : ' Аватар тоже будет загружен.';
-      if (ask && !confirm(`Загрузить настройки из файла (${count})?${avatarNote} Приложение перезагрузится.`)) return 0;
-      const {avatarSkipped} = await applySettingsBackup(localStorage, backup, saveAvatar);
+      const privacy=Object.keys(backup.data).some(key=>drafts.has(key))?' В файле есть черновики сообщений. Они заменят местные.':'';
+      if(blocked())throw new Error('Импорт отложен до завершения разговора.');
+      if (ask && !confirm(`Загрузить настройки из файла (${count})?${avatarNote}${privacy} Приложение перезагрузится.`)) return 0;
+      const {avatarSkipped} = await applySettingsBackup(localStorage,backup,saveAvatar,portableAvatar,()=>!blocked());
       if (ask && avatarSkipped) {
         toast('Настройки загружены. Прежний аватар сохранён. Чтобы применить настройки, перезагрузите страницу.', 'warn');
-      } else if (ask) location.reload();
+      } else if(ask&&blocked())toast('Настройки сохранены. Применим их при следующем запуске.','good');
+      else if(ask)location.reload();
       return count;
     } catch (error) {
       toast(error.message || 'Не удалось загрузить настройки', 'warn');

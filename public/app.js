@@ -1,3 +1,5 @@
+import {settingsFinder} from './next/settings-search.js';
+import {mountPreferences} from './next/preferences.js';
 import {installContextMenus} from './next/menus.js';
 import {audioGlyph,switchGlyph} from './next/glyphs.js';
 import {beforeMove,afterMove,cancelMoves,reveal} from './next/move.js';
@@ -5314,29 +5316,44 @@ function openShortcuts() {
   document.addEventListener('keydown', onKey);
 }
 
-function clearSettingsFilter(wrap) { const status = wrap.querySelector('.settings-search-feedback'); if (status) status.textContent = ''; wrap.querySelectorAll('.search-miss').forEach(x => x.classList.remove('search-miss')); wrap.querySelector('.settings-search-jump')?.remove(); }
-// Words that belong to another window: the search offers to open it instead of saying «ничего не нашлось».
-const SETTINGS_JUMP_WORDS = {'Оформление': /(^|\s)(тем|оформл|цвет|фон|светл|т[её]мн|акцент|аватар|рамк|внешн|стил|шрифт|скругл|анимац)/, 'Активность': /(^|\s)(игр|понг|крестик|актив|музык|спотифай|spotify)/};
-// Everyday words for things the settings call differently.
-const SETTINGS_SYNONYMS = [[/^(динамик|колонк)/, 'наушник'], [/^(раци|ptt|пуш)/, 'говорить по нажати'], [/^(перенос|экспорт|импорт)/, 'настройки в файл']];
 const {exportSettings, importSettings} = createSettingsTransfer({
   version: CLIENT_VERSION,
   currentAvatar: () => state.avatarData,
   saveAvatar: avatarStorage,
+  blocked: updateBlocked,
   toast: showToast
 });
 // «Сбросить раздел»: only the keys of one settings tab go back to their defaults; everything else stays.
 const SETTINGS_SECTIONS = {
-  audio: ['Звук', ['voxora-audio-quality', 'voxora-gain', 'voxora-direct-mic', 'voxora-direct-output', 'voxora-voice-input', 'voxora-voice-output']],
-  voice: ['Голос', ['voxora-noise', 'voxora-noise-gate', 'voxora-echo', 'voxora-auto-sensitivity', 'voxora-sensitivity', 'voxora-level-peers', 'voxora-click-guard', 'voxora-process-audio', 'voxora-audio-profile']],
-  interface: ['Уведомления', ['voxora-event-sounds', 'voxora-ui-sound-volume', 'voxora-notify-sound-volume', 'voxora-notify-prefs', 'voxora-soundboard-volume', 'voxora-soundboard-duck-voice']]
+  audio: ['Устройства', ['voxora-audio-quality','voxora-latency-mode','voxora-connection-mode', 'voxora-direct-mic', 'voxora-direct-output', 'voxora-voice-input', 'voxora-voice-output']],
+  voice: ['Голос', ['voxora-gain','voxora-noise', 'voxora-noise-gate', 'voxora-echo', 'voxora-auto-sensitivity', 'voxora-sensitivity', 'voxora-level-peers', 'voxora-click-guard', 'voxora-process-audio', 'voxora-audio-profile']],
+  interface: ['Уведомления', ['voxora-quiet-from','voxora-quiet-to','voxora-quiet-on','voxora-event-sounds', 'voxora-ui-sound-volume', 'voxora-notify-sound-volume', 'voxora-notify-prefs', 'voxora-soundboard-volume', 'voxora-soundboard-duck-voice']]
 };
 Object.assign(SETTINGS_SECTIONS, EXTRA_RESET);   // 12.0: Видео, Трансляция, Клавиши, Вид, Приложение
 function resetSettingsSection(tab, {ask = true} = {}) {
-  const section = SETTINGS_SECTIONS[tab]; if (!section) return -1;
-  if (ask && !confirm(`Вернуть раздел «${section[0]}» к исходным настройкам? Остальные разделы не изменятся. Приложение перезагрузится${state.phase === 'room' ? ' — звонок восстановится сам' : ''}.`)) return 0;
-  let changed = 0; for (const key of section[1]) if (localStorage.getItem(key) !== null) { localStorage.removeItem(key); changed++; }
-  if (ask) location.reload();
+  const section = Object.hasOwn(SETTINGS_SECTIONS,tab)?SETTINGS_SECTIONS[tab]:null;
+  if(!section)return -1;
+  if(updateBlocked()){showToast('Сначала заверши разговор или проверку звука. Настройки сохранены.','neutral');return -1;}
+  if(ask&&!confirm(`Вернуть раздел «${section[0]}» к исходным настройкам? Интерфейс перезагрузится.${tab==='audio'?' Устройства вернутся к системным.':''}`))return -1;
+  const fields={look:['density','textSize','radius','atmosphere','intensity'],
+    themes:['surface','accent','mode','followRoom'],performance:['motion','motionMode']}[tab];
+  let changed=0;
+  const previous=new Map();
+  try {
+    if(fields) {
+      const defaults=normalizeDesign(),next={...state.design};
+      for(const key of fields)if(next[key]!==defaults[key]){next[key]=defaults[key];changed++;}
+      previous.set('voxora-design-v1',localStorage.getItem('voxora-design-v1'));
+      saveDesign(next);
+    }
+    for(const key of section[1])if(localStorage.getItem(key)!==null){
+      previous.set(key,localStorage.getItem(key));localStorage.removeItem(key);changed++;
+    }
+  } catch {
+    for(const [key,value] of previous)try{if(value==null)localStorage.removeItem(key);else localStorage.setItem(key,value);}catch{}
+    showToast('Не удалось сбросить настройки. Проверь доступ к хранилищу.','warn');return -1;
+  }
+  if(ask)location.reload();
   return changed;
 }
 window.__voxoraSettingsTransfer = {exportSettings, importSettings, resetSettingsSection};
@@ -5545,16 +5562,21 @@ function openSettings(initialSection) {
   refreshDevices().catch(()=>audioDeviceStatus('Не удалось получить список устройств. Попробуй обновить его.','warn'));
   const meterFill = wrap.querySelector('#micLevelFill'); if (meterFill) meterFill.style.width = `${Math.round(state.inputLevel*100)}%`;
   wrap.querySelector('#closeModal').addEventListener('click', close);
-  // 12.0: ten sections in one order; the new ones are built in settings-extra.js.
-  restructureSettings({wrap, content, icon, close, inRoom: state.phase === 'room', codecs: SCREEN_CODECS, mountKeys: host => mountKeymapEditor(host, {toast: (m, k) => showToast(m, k), onChange: map => { keymap = map; }}),
+  // Keep the media controls mounted while switching sections.
+  restructureSettings({wrap, content, signal:controller.signal, icon, close, inRoom: state.phase === 'room', codecs: SCREEN_CODECS, mountKeys: host => mountKeymapEditor(host, {toast: (m, k) => showToast(m, k), onChange: map => { keymap = map; }}),
     keys: KEY_ACTIONS.map(([id, title]) => [title, keymap[id]]), keyLabel, openKeys, openAppearance, openActivity: () => collaborationFeatures.openActivity(), openMusic: () => collaborationFeatures.openMusic(),
     openServer: window.voxoraDesktop?.getConnection ? () => openDesktopServerModal() : null,
-    scheme: () => state.design?.mode || 'dark', setScheme: mode => { state.design = {...state.design, mode}; saveDesign(state.design); applyAppearance(); },
-    surface: () => state.design?.surface || 'glass', setSurface: surface => { state.design = {...state.design, surface}; saveDesign(state.design); applyAppearance(); },
     performance: () => state.performanceMode, setPerformance: mode => { state.performanceMode = mode; saveAppearancePrefs(); applyAppearance(); },
     toast: (message, tone) => showToast(message, tone)});
   attachSliders(wrap);
   const sectionPicker = mountSettingsSectionPicker(wrap.querySelector('.settings-tabs'), controller.signal);
+  const preferences=mountPreferences({
+    wrap,content,state,close,signal:controller.signal,
+    account:friendsUi.account,openAccount:()=>friendsUi.account()?friendsUi.profileDialog():friendsUi.accountDialog(),
+    openIdentity:()=>openAppearance('avatar'),applyAppearance,resolvedPerformanceMode,reason:adaptiveModeReason,
+    health:loadHealth,version:CLIENT_VERSION,refreshBuild:refreshClientBuild,toast:showToast,updateBlocked
+  });
+  attachSliders(wrap.querySelector('.vn-shape'));
   const selectSettingsTab = tab => {
     // Keep a single live control when switching to detailed settings.
     if (tab === 'keys') content.querySelector('.settings-keys').before(holdToSpeak);
@@ -5564,58 +5586,19 @@ function openSettings(initialSection) {
     holdToSpeak.querySelector('kbd').textContent = pttKeyHint();
     sectionPicker.value = tab;
     content.scrollTop=0;
-    const groups = {
-      room: ['room-identity-settings'],
-      audio: ['audio-devices','audio-quality'],
-      voice: ['processing'],
-      interface: ['interface-sounds'],
-      about: ['application-about'],
-      diagnostics: ['diagnostics']
-    };
-    const shown = SETTINGS_GROUPS[tab] || SETTINGS_GROUPS.audio; void groups;
+    const shown=SETTINGS_GROUPS[tab]||SETTINGS_GROUPS.audio;
+    preferences.change(tab);
     wrap.querySelectorAll('.settings-section').forEach(section => { section.hidden = !section.matches(shown); });
     wrap.querySelectorAll('[data-settings-tab]').forEach(button => {button.classList.toggle('active', button.dataset.settingsTab === tab);button.setAttribute('aria-pressed',String(button.dataset.settingsTab===tab));});
     const reset = wrap.querySelector('.settings-reset'); if (reset) { reset.hidden = !SETTINGS_SECTIONS[tab]; reset.dataset.tab = tab; }
   };
   wrap.querySelector('#resetSettingsSection')?.addEventListener('click', () => resetSettingsSection(wrap.querySelector('.settings-reset').dataset.tab));
-  wrap.querySelectorAll('[data-settings-tab]').forEach(button => button.addEventListener('click', () => { const q = wrap.querySelector('.settings-search'); if (q) q.value = ''; clearSettingsFilter(wrap); selectSettingsTab(button.dataset.settingsTab); try { localStorage.setItem('voxora-settings-tab', button.dataset.settingsTab); } catch {} }));
+  wrap.querySelectorAll('[data-settings-tab]').forEach(button => button.addEventListener('click', () => { const q = wrap.querySelector('.settings-search'); if (q) q.value = ''; selectSettingsTab(button.dataset.settingsTab); try { localStorage.setItem('voxora-settings-tab', button.dataset.settingsTab); } catch {} }));
   const savedTab = typeof initialSection === 'string' ? initialSection : localStorage.getItem('voxora-settings-tab');
   selectSettingsTab(Array.from(wrap.querySelectorAll('[data-settings-tab]')).some(b => b.dataset.settingsTab === savedTab) ? savedTab : 'audio');
-  // Search: show every section that mentions the words, and inside it only the matching rows.
-  const search = wrap.querySelector('.settings-search');
-  const searchStatus = document.createElement('p');
-  searchStatus.className = 'settings-search-feedback';
-  searchStatus.setAttribute('role', 'status');
-  content.prepend(searchStatus);
-  search?.addEventListener('input', () => {
-    const typed = search.value.trim().toLocaleLowerCase('ru');
-    // Drop the last letter so «эхо» finds «эха», «микрофоны» finds «микрофон».
-    const q = SETTINGS_SYNONYMS.find(([re]) => re.test(typed))?.[1] || (typed.length > 2 ? typed.slice(0, -1) : typed);
-    clearSettingsFilter(wrap);
-    content.scrollTop = 0;
-    searchStatus.textContent = '';
-    { const reset = wrap.querySelector('.settings-reset'); if (reset && typed.length >= 2) reset.hidden = true; }
-    if (typed.length < 2) { selectSettingsTab(wrap.querySelector('[data-settings-tab].active')?.dataset.settingsTab || 'audio'); return; }
-    let found = 0;
-    wrap.querySelectorAll('.settings-section').forEach(section => {
-      const heading = section.querySelector('.setting-heading')?.textContent.toLocaleLowerCase('ru').includes(q) || false;
-      const rows = [...section.querySelectorAll('.toggle-row, .noise-level, .check-all, .settings-transfer, .device-actions, .noise-fine')];
-      let hit = heading;
-      rows.forEach(row => { const m = row.textContent.toLocaleLowerCase('ru').includes(q); if (m) hit = true; row.classList.toggle('search-miss', !heading && !m); if (m && row.tagName === 'DETAILS') row.open = true; });
-      if (!hit && section.textContent.toLocaleLowerCase('ru').includes(q)) hit = true;
-      section.hidden = !hit; if (hit) found++;
-    });
-    const jumps = [...wrap.querySelectorAll('.settings-tabs > button:not([data-settings-tab])')].filter(b => SETTINGS_JUMP_WORDS[b.textContent.trim()]?.test(typed)).map(b => [b.textContent.trim(), () => b.click()]);
-    // Tray, start with Windows and the server address live in the «Твой сервер» window of the desktop app.
-    if (window.voxoraDesktop?.getConnection && /(^|\s)(тре|автозап|запуск|обновл|сворач|адрес|подключ)/.test(typed)) jumps.push(['Приложение и сервер', () => { close(); openDesktopServerModal(); }]);
-    if (/^сброс/.test(typed)) jumps.push(['Сбросить раздел', () => { const tab = wrap.querySelector('[data-settings-tab].active')?.dataset.settingsTab; search.value = ''; clearSettingsFilter(wrap); selectSettingsTab(SETTINGS_SECTIONS[tab] ? tab : 'audio'); wrap.querySelector('.settings-reset')?.scrollIntoView({block: 'center'}); wrap.querySelector('#resetSettingsSection')?.focus(); }]);
-    if (jumps.length) { const box = document.createElement('p'); box.className = 'settings-search-jump'; box.innerHTML = '<span>Это находится здесь:</span>'; for (const [label, run] of jumps) { const j = document.createElement('button'); j.type = 'button'; j.className = 'secondary-button'; j.textContent = label + ' →'; j.onclick = run; box.append(j); } wrap.querySelector('.settings-section')?.before(box); }
-    if (!found && !jumps.length) {
-      searchStatus.textContent = 'Ничего не найдено. Попробуй «микрофон», «клавиши» или «уведомления».';
-    } else {
-      searchStatus.textContent = 'Совпадений по разделам и действиям: ' + (found + jumps.length);
-    }
-  });
+  settingsFinder({wrap,content,preferences,groups:SETTINGS_GROUPS,select:selectSettingsTab,
+    canReset:id=>Object.hasOwn(SETTINGS_SECTIONS,id),signal:controller.signal,
+    openDesktop:window.voxoraDesktop?.getConnection?()=>{close();openDesktopServerModal();}:null});
   wrap.querySelector('#overlayToggle')?.addEventListener('change', e => { localStorage.setItem('voxora-overlay', e.currentTarget.checked ? '1' : '0'); syncGameOverlay(true); if (e.currentTarget.checked) showToast('Оверлей появится, когда переключишься в игру', 'good'); });
   wrap.querySelectorAll('[data-notify-kind]').forEach(box => box.addEventListener('change', () => saveNotifyPref(box.dataset.notifyKind, box.checked)));
   wrap.querySelector('#notifySeconds')?.addEventListener('change', e => saveNotifyPref('seconds', Number(e.currentTarget.value)));
@@ -5631,7 +5614,7 @@ function openSettings(initialSection) {
     const slider = audioPanel.querySelector('#' + id);
     slider.addEventListener('input',()=>applyMasterLevel(direction,slider.valueAsNumber));
   }
-  wrap.querySelector('#exportSettings')?.addEventListener('click', exportSettings);
+  wrap.querySelector('#exportSettings')?.addEventListener('click',()=>exportSettings({includeDrafts:!!wrap.querySelector('#vnWithDrafts')?.checked}));
   wrap.querySelector('#aboutWhatsNew')?.addEventListener('click', () => { if (!showWhatsNew({version: CLIENT_VERSION, icon})) showToast('Для этой версии список ещё не написан', 'neutral'); });
   wrap.querySelector('#aboutCopyReport')?.addEventListener('click', e => openCallReport(e.currentTarget));
   mountSupportReport(wrap.querySelector('[data-support-settings]'), () => ({

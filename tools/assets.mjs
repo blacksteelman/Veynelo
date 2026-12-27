@@ -6,6 +6,8 @@ import {spring, stagger} from 'motion-dom';
 import {fileURLToPath} from 'node:url';
 
 process.chdir(fileURLToPath(new URL('../', import.meta.url)));
+const {version} = JSON.parse(await readFile('package.json','utf8'));
+await writeFile('public/next/revision.js',`// Built from package.json by tools/assets.mjs\nexport const UI_REVISION=${JSON.stringify(version)};\n`);
 await prepareInk();
 await writeLucide();
 const fonts = 'public/vendor/fonts';

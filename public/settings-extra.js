@@ -1,16 +1,14 @@
-// Settings window, 12.0 layout: ten sections in one order — Звук, Голос, Видео, Трансляция, Уведомления, Клавиши, Вид,
-// Приложение, Сеть, О приложении (+ «Комната» for the owner). The old sections are kept and regrouped; the new ones
-// (Видео, Трансляция, Клавиши, Вид, Приложение, sound profiles) are built here. Old tab ids stay valid:
-// «interface» is Уведомления, «diagnostics» is Сеть.
+// Section ids are also used by the native shell and by the stored last selection.
+import {categories} from './next/preferences.js';
 const escHtml = v => String(v ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
 
-export const SETTINGS_TABS = [
-  ['audio', 'Звук', 'headphones'], ['voice', 'Голос', 'mic'], ['video', 'Видео', 'tv'], ['share', 'Трансляция', 'screen'],
-  ['interface', 'Уведомления', 'bell'], ['keys', 'Клавиши', 'settings'], ['look', 'Вид', 'palette'], ['app', 'Приложение', 'grid'],
-  ['diagnostics', 'Сеть', 'shield'], ['about', 'О приложении', 'spark'],
-];
+export const SETTINGS_TABS=categories.map(([id,title,glyph])=>[id,title,glyph]);
 // Which sections each tab shows (CSS selectors over .settings-section).
 export const SETTINGS_GROUPS = {
+  account: '.vn-id-settings',
+  themes: '.vn-palette-settings',
+  performance: '.vn-perf-settings',
+  updates: '.vn-updates',
   room: '.room-identity-settings',
   audio: '.audio-devices,.audio-quality,.audio-profiles',
   voice: '.processing',
@@ -28,7 +26,9 @@ export const EXTRA_RESET = {
   video: ['Видео', ['voxora-screen-view-low', 'voxora-screen-volume']],
   share: ['Трансляция', ['voxora-screen-options']],
   keys: ['Клавиши', ['voxora-keys', 'voxora-ptt']],
-  look: ['Вид', ['voxora-performance-mode', 'voxora-theme-sounds', 'voxora-olive-motion', 'voxora-olive-scene']],
+  performance:['Производительность',['voxora-performance-mode']],
+  themes:['Темы',[]],
+  look: ['Внешний вид', ['voxora-theme-sounds','voxora-start-sound','voxora-olive-motion','voxora-olive-scene','voxora-text-scale','voxora-enter-send']],
   app: ['Приложение', ['voxora-overlay', 'voxora-overlay-corner', 'voxora-overlay-speakers', 'voxora-autojoin', 'voxora-hints-12', 'voxora-hints']],
 };
 
@@ -90,8 +90,8 @@ export function markChanged(wrap) {
   }
 }
 
-export function restructureSettings({wrap, content, icon = () => '', close = () => {}, selectTab = () => {}, keys = [], keyLabel = c => c, openKeys = () => {}, openAppearance = () => {}, openActivity = () => {}, openMusic = () => {}, openServer = null, mountKeys = null, codecs = [],
-  scheme = () => 'dark', setScheme = () => {}, surface = () => 'glass', setSurface = () => {}, performance = () => 'auto', setPerformance = () => {}, toast = () => {}, storage = globalThis.localStorage, reload = () => location.reload(), inRoom = false} = {}) {
+export function restructureSettings({wrap, content, signal, icon = () => '', close = () => {}, selectTab = () => {}, keys = [], keyLabel = c => c, openKeys = () => {}, openAppearance = () => {}, openActivity = () => {}, openMusic = () => {}, openServer = null, mountKeys = null, codecs = [],
+  performance = () => 'auto', setPerformance = () => {}, toast = () => {}, storage = globalThis.localStorage, reload = () => location.reload(), inRoom = false} = {}) {
   const doc = wrap.ownerDocument, nav = wrap.querySelector('.settings-tabs');
   const get = k => { try { return storage.getItem(k); } catch { return null; } }, set = (k, v) => { try { storage.setItem(k, v); } catch {} };
   // ---- tabs: one order, one name each ----
@@ -165,18 +165,8 @@ export function restructureSettings({wrap, content, icon = () => '', close = () 
       push.querySelector('[data-push-note]').textContent = 'Не удалось загрузить настройки уведомлений.';
     });
   }
-  const look = section('look-settings', 'Вид', 'Тема, цвета и плавность. Дополнительные акценты — в окне «Оформление».',
-    `<span class="setting-label">Тема</span><div class="settings-choice look-surfaces" role="group" aria-label="Тема">${[
-      ['glass', 'VEYNELO', 'Обсидиан и тёплый янтарь'],
-      ['midnight', 'Полночь', 'Глубокий холодный синий'],
-      ['oled', 'OLED', 'Чистый чёрный фон'],
-      ['graphite', 'Графит', 'Сдержанная студия'],
-      ['aurora', 'Аврора', 'Изумрудный акцент'],
-      ['olive', 'Олива', 'Меню классической игры'],
-    ].map(([v, t, d]) => `<button type="button" data-look-surface="${v}" aria-pressed="${surface() === v}"><i class="look-swatch look-${v}" aria-hidden="true"><s></s><b></b><em></em></i><b>${t}</b><small>${d}</small></button>`).join('')}</div>
-     <span class="setting-label" data-scheme-part>Тёмная или светлая</span><div class="settings-choice" role="group" aria-label="Тёмная или светлая тема" data-scheme-part>${[['dark', 'Тёмная'], ['light', 'Светлая'], ['system', 'Как в системе']].map(([v, t]) => `<button type="button" data-look-scheme="${v}" aria-pressed="${scheme() === v}">${t}</button>`).join('')}</div>
-     <p class="settings-note" data-scheme-olive hidden>У «Оливы» один вид — тёмный.</p>
-     <label class="setting-label" for="lookPerformance">Плавность и эффекты</label><select id="lookPerformance">${[['auto', 'Авто — по мощности компьютера'], ['full', 'Полные эффекты'], ['balanced', 'Сбалансированно'], ['eco', 'Экономно — без лишнего движения']].map(([v, t]) => opt(v, t, performance())).join('')}</select>
+  const look = section('look-settings', 'Размер элементов', 'Выбери удобный масштаб для этого экрана.',
+    `     <label class="setting-label" for="lookPerformance">Плавность и эффекты</label><select id="lookPerformance">${[['auto', 'Авто — по мощности компьютера'], ['full', 'Полные эффекты'], ['balanced', 'Сбалансированно'], ['eco', 'Экономно — без лишнего движения']].map(([v, t]) => opt(v, t, performance())).join('')}</select>
      <label class="setting-label" for="textScale">Размер текста и кнопок</label><select id="textScale">${[['1', 'Обычный — 100 %'], ['1.15', 'Крупнее — 115 %'], ['1.3', 'Крупный — 130 %']].map(([v, t]) => opt(v, t, get('voxora-text-scale') || '1')).join('')}</select>
      ${toggle('enterSendToggle', 'Отправлять сообщение по Enter', 'Включено: Enter отправляет, Shift+Enter — новая строка. Выключено: Enter — новая строка, отправка по Ctrl+Enter.', get('voxora-enter-send') !== 'ctrl')}
      ${toggle('themeSoundsToggle', 'Звуки темы', 'Щелчки меню, открытие окон и запуск темы в «Терминале», «Зоне» и «Оливе». Сигналы о людях и сообщениях это не трогает.', get('voxora-theme-sounds') !== '0')}
@@ -185,9 +175,6 @@ export function restructureSettings({wrap, content, icon = () => '', close = () 
     <p class="settings-note settings-usage" data-usage hidden></p>
     <label class="setting-label" for="oliveScene">Фон «Оливы»</label><select id="oliveScene">${[['menu', 'Меню — чёрный фон, серый знак, как в старой игре'], ['hall', 'Зал — колонны идут навстречу'], ['skyline', 'Горизонт — силуэты на закате'], ['haze', 'Дымка — тёплый туман и искры']].map(([v, t]) => opt(v, t, get('voxora-olive-scene') || 'menu')).join('')}</select>
     <div class="settings-actions"><button type="button" class="secondary-button" id="settingsOpenLook">Тема, фон, аватар и рамка…</button></div>`);
-  look.querySelectorAll('[data-look-scheme]').forEach(b => b.onclick = () => { setScheme(b.dataset.lookScheme); look.querySelectorAll('[data-look-scheme]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
-  const schemeParts = () => { const isOlive = surface() === 'olive'; look.querySelectorAll('[data-scheme-part]').forEach(e => { e.hidden = isOlive; }); const note = look.querySelector('[data-scheme-olive]'); if (note) note.hidden = !isOlive; }; schemeParts();
-  look.querySelectorAll('[data-look-surface]').forEach(b => b.onclick = () => { setSurface(b.dataset.lookSurface); look.querySelectorAll('[data-look-surface]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); schemeParts(); });
   look.querySelector('#lookPerformance').onchange = e => setPerformance(e.target.value);
   look.querySelector('#enterSendToggle').onchange = e => { set('voxora-enter-send', e.target.checked ? 'enter' : 'ctrl'); markChanged(wrap); };
   look.querySelector('#startSoundToggle').onchange = e => { set('voxora-start-sound', e.target.checked ? '1' : '0'); markChanged(wrap); };
@@ -197,9 +184,9 @@ export function restructureSettings({wrap, content, icon = () => '', close = () 
   // What the app costs right now: the person sees it without the task manager.
   { const line = look.querySelector('[data-usage]'), bridge = globalThis.voxoraDesktop;
     if (line && bridge?.usage) { line.hidden = false; line.textContent = 'Сейчас VEYNELO занимает: считаю…';
-      const tick = async () => { if (!line.isConnected) return clearInterval(timer); const u = await bridge.usage().catch(() => null); if (!u) return;
+      const tick = async () => { if (!line.isConnected) return clearInterval(timer); if (doc.hidden || line.closest('[hidden]'))return; const u = await bridge.usage().catch(() => null); if (!u) return;
         line.textContent = `Сейчас VEYNELO занимает: процессор ${u.cpu < 0.1 ? 'меньше 0,1' : u.cpu.toFixed(1).replace('.', ',')}% · память ${u.memMb} МБ (все части приложения вместе). Окно настроек открыто — поэтому чуть больше, чем в покое.`; };
-      const timer = setInterval(tick, 2000); tick(); } }
+      const timer = setInterval(tick, 2000); signal?.addEventListener('abort',()=>clearInterval(timer),{once:true}); } }
   look.querySelector('#oliveScene').onchange = e => { set('voxora-olive-scene', e.target.value); dispatchEvent(new Event('voxora-olive-motion')); markChanged(wrap); };
   look.querySelector('#settingsOpenLook').onclick = () => { close(); openAppearance('interface'); };
   // Приложение
@@ -225,10 +212,6 @@ export function restructureSettings({wrap, content, icon = () => '', close = () 
   // ---- defaults visible + search highlight ----
   markChanged(wrap);
   wrap.addEventListener('change', () => markChanged(wrap));
-  const search = wrap.querySelector('.settings-search');
-  const repaint = () => { const typed = search.value.trim(); if (typed.length < 2) { clearHighlight(content); return; } highlightText(content, typed.length > 2 ? typed.slice(0, -1) : typed); };
-  search?.addEventListener('input', () => setTimeout(repaint, 0));
-  nav.addEventListener('click', e => { if (e.target.closest('[data-settings-tab]')) clearHighlight(content); });
   return {tabs: SETTINGS_TABS.map(t => t[0])};
 }
 
