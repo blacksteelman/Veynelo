@@ -2,12 +2,12 @@
 // partial copy or a mixed deployment. Trust still comes from HTTPS and the
 // original native update channel, not from a checksum in a JavaScript file.
 /* generated-shell */
-const CACHE = 'voxora-v17.0.41-next.1-6759d6418831ec24f627';
-const FILES_HASH = 'sha256-lvgsUiQYvzlBnACpM6iY++rYHrsHQBevaLniqJQvIoc=';
+const CACHE = 'voxora-v17.0.41-next.1-1b581e50c4ff402a85ee';
+const FILES_HASH = 'sha256-Dv3bEoL8cFs6AZKgc9G1xrauVN08YPTOXhs4MGECnaI=';
 const HASHES = [
   "sha256-jgaGcr5ya+AyeweMFLzp5iXxHykLHFwEp7Tr0/Vw8Vg=",
-  "sha256-sJ3lnqxbwMaA8w7oNq9gOmkrSOLAW//cLkAmENs/A0E=",
-  "sha256-6EMBhm4hIfIt7id/FmmyVbREtVlVG/bkPkgQV2unrYI=",
+  "sha256-CDgbwjmI/BX9EhnZAlhwMfci2u8NL11Cb4EYKcdlqCc=",
+  "sha256-YNzRCUu8GfA9tLHsckUTnJ6xGpT0nkGpIdBl9ee80UQ=",
   "sha256-ISxX1npxpxBSIAd1R56kLqPw4fUALBTJAPwogvH/qnI=",
   "sha256-704W/oQHQTrGV3281xlKTF52m8UTOE3VCaPb2ri+WLI=",
   "sha256-QVEn/PX2cYZJkvfVByWdW5aYkI8zPOCrXXF7PKJghtA=",
@@ -19,7 +19,7 @@ const HASHES = [
   "sha256-x6nnqngdd8zWzwPw1fwGRDPOONhp3qk53pwijbmTz5A=",
   "sha256-eJx8TrWC+7+5kr42WOKC7i6kXwDCHpVO1abu13/kdtE=",
   "sha256-OulsML/svoKeogKpHhbU2LaQk2w03HBhRDJ6YND8dnY=",
-  "sha256-wqiUjSDTw/KfkTQ65ZkF1Wkupk9GQVcvkrXRBVhsBIM=",
+  "sha256-6eXGF6p+/bueSZcVrX1lLNapz16F+VgHDWaq7X8Z5Jo=",
   "sha256-dTdi5yYgsDsYdLequlXBl7rGi5BU6jP5IY4/gm6DSas=",
   "sha256-9IF/Zw+WMSQLrsumY0aEAAZW3Y7bY/WZZwUU4TuyDeA=",
   "sha256-9IF/Zw+WMSQLrsumY0aEAAZW3Y7bY/WZZwUU4TuyDeA=",
@@ -144,7 +144,7 @@ const HASHES = [
   "sha256-l6FkdJ0jZEJPJjITA+Ot2xyO89IjGavBBnzwhvliQXI=",
   "sha256-MAp2eR3SxkGj0RU8SCN3xcb52qvScc1JgzK42GmSTfU=",
   "sha256-mCkUV0xh1cG2crJsl0cFRQUd7C2e2bB3AjfnW42T+tY=",
-  "sha256-4jop9IrCNAbMW84K2vCblVLGUOucmtvOuMT0Wz/A8gU=",
+  "sha256-1cKknQTCYsaN76hbJwMxy9HilSgr1uLE8bD4imVA5II=",
   "sha256-VV+S2qsmFLRzII2xxEzSs1LDatIL0VPfbgA+ZycXSlg=",
   "sha256-0vMAzbzQneP7Clff0snef4dtmby6xGUi3CNU4TtrLjY=",
   "sha256-uoL/JzpmgrVNv/1hNsLPWZfvVAKF9Kly4ybU1Xk6d9o=",
@@ -169,6 +169,7 @@ const HASHES = [
   "sha256-Zz1FzrdOdE2j24NHt2Uiz44Vjjdk79/tezWBihwNcdQ=",
   "sha256-W3RzEwoCJF3Xz+2oJ/ySGFg/tgf/Xh6tZ9HuoKDH+jg=",
   "sha256-j+GZ4nrwyzs/7IdogD7xbhfaX2IPFVK0a1WaJ4W59Mg=",
+  "sha256-1oF7boGrOge/3CfPWdCKGMn2AIcwsmk5HbfNumXX7sI=",
   "sha256-Wb2KEJpzWjzGl4RPkCzKBlpfS0pINeJLdy3CNyOvYho=",
   "sha256-z+m2pyIez97mMRkhqBmOZTbyekex5Mg8zGxAMoHRoYI=",
   "sha256-NotoKy4Zp76vKRnxeBIL02td/zSKhhBOatuCXvKtjHU=",
@@ -192,7 +193,7 @@ const HASHES = [
   "sha256-Xe7Rci75JMrkrgD1hhaaKxw4V7LuGg7Onmw4EVmd8aM=",
   "sha256-TZF7njurKqZ1nf0TH9Ui14AMPjmKPp+SDjHIoHsUAjM=",
   "sha256-c8AfEjxYQcX8mLoDBlo4x8xzsMvHLhArY5MIWmNXups=",
-  "sha256-rOEaBUDTgm2SDX2HlkDG7HiJXP/g1kLnRfGYH2UjKpg=",
+  "sha256-wGYECBNcfkjx7YNHrUj8xERa47jO6ydmWaDpuFm2Yrk=",
   "sha256-ZzCMXRVCbF8F5qbPZcWvqKxl0lER45so/7BXDqxpDVY=",
   "sha256-3kaBKO8+01kSObfBYfPiXk3yDyBKelTZPTJLH5H0eXs=",
   "sha256-13K2Vcm0y037wDjxMVKgjEyhAQ5qTLa3xCp0o+GNoc8=",
@@ -303,6 +304,8 @@ const layoutEntry = '/layout.js?v=17.0.41';
 const options = {cache:'reload',mode:'same-origin',credentials:'omit',redirect:'error'};
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
+    const installed=await caches.keys();
+    const upgraded=installed.some(name=>name!==CACHE&&/^voxora-v17\.\d+\.\d+-next\./.test(name));
     const cache = await caches.open(CACHE);
     try {
       const result = await fetch('/assets-v17.json',{...options,integrity:FILES_HASH});
@@ -321,12 +324,46 @@ self.addEventListener('install', event => {
       }
       const shell=await cache.match(documentShell);
       if (!shell || !(await shell.text()).includes(layoutEntry))throw Error('Неверная версия интерфейса');
-      await self.skipWaiting();
+      // Stock .41 has no voting protocol. Its own controllerchange handler
+      // defers reload on calls. Between Next releases, never replace the
+      // old offline graph while an open client needs it.
+      if(!upgraded||!self.registration.active)await self.skipWaiting();
     } catch(error) {
-      await caches.delete(CACHE);
+      if(!installed.includes(CACHE))await caches.delete(CACHE);
       throw error;
     }
   })());
+});
+function appWindow(client){
+  const {origin,pathname}=new URL(client.url);
+  return origin===self.location.origin && (pathname==='/'||pathname==='/index.html'||pathname.startsWith('/room/'));
+}
+function idleVote(client){
+  return new Promise(resolve=>{
+    const {port1,port2}=new MessageChannel();
+    const timer=setTimeout(()=>finish(false),1800);
+    const finish=ok=>{clearTimeout(timer);port1.close();resolve(ok);};
+    port1.onmessage=event=>finish(event.data===true);
+    try{client.postMessage({type:'veynelo:idle-vote'},[port2]);}
+    catch{finish(false);}
+  });
+}
+let collecting=null;
+async function promoteIdle(){
+  if(!self.registration.waiting)return;
+  const open=async()=>(await self.clients.matchAll({type:'window',includeUncontrolled:true})).filter(appWindow);
+  const current=await open();
+  if(!(await Promise.all(current.map(idleVote))).every(Boolean))return;
+  // Don't promote on the strength of votes from a stale list of windows.
+  const ids=new Set(current.map(c=>c.id));
+  if((await open()).some(c=>!ids.has(c.id)))return;
+  await self.skipWaiting();
+}
+self.addEventListener('message',event=>{
+  if(event.data?.type!=='veynelo:request-promotion'||event.source?.type!=='window'||
+      !appWindow(event.source))return;
+  collecting??=promoteIdle().finally(()=>collecting=null);
+  event.waitUntil(collecting);
 });
 self.addEventListener('activate',event=>{
   event.waitUntil((async()=>{

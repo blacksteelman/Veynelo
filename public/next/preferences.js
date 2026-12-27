@@ -235,7 +235,7 @@ export function mountPreferences(ctx) {
     <p data-build-status role="status"></p>
     <div class="settings-actions"><button type="button" id="vnCheck" class="secondary-button">${icon('rotate')}Проверить версии</button>
     <button type="button" id="vnRefresh" class="primary" hidden>${icon('download')}Обновить интерфейс</button></div>
-    <p class="settings-note" data-in-call>Во время разговора установка откладывается до выхода из комнаты.</p>`);
+    <p class="settings-note" data-in-call>Перед установкой заверши разговор, настройку комнаты и работу с сообщениями.</p>`);
   const updater=q('[data-app-updates-panel]');
   if(updater)web.append(updater);
   const buildStatus=(checked=false)=>{

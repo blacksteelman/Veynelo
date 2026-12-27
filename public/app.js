@@ -1,3 +1,4 @@
+import {coordinateShell} from './next/shell-update.js';
 import {editState,paintReview} from './next/edit-review.js';
 import {showReaction} from './next/reaction-motion.js';
 import {continuesRun,dayHeading,dayKey,timeLabel,updateTailButton,reachedLatest,atLiveEdge,watchReading,enterRow} from './next/reading.js';
@@ -354,7 +355,8 @@ installShortcutHints(document); // hover/focus hints with the key for dock and h
 installRipple(document); installRootState(document); // press ripple on primary buttons, dock and cards
 setTimeout(() => { if (state.phase !== 'room' && !document.querySelector('.modal-bg')) maybeShowWhatsNew({version: CLIENT_VERSION, icon}); }, 1400);
 installFramePace(); installAvatarStill({inCall: () => state.phase === 'room'}); setTimeout(()=>{if(state.noiseSuppression&&!document.hidden)warmNoise();},2500); setTimeout(() => installOpenInApp({mount:bar => { desktopOffer = bar; mountDesktopOffer(); }}).catch(() => {}), 2500); installTerminalWorld({tone: kind => playUiTone(kind)}); installOliveWorld({tone: kind => playUiTone(kind)}); window.__voxoraClickGuard = {redelivered: 0}; installClickGuard({onRedeliver: () => { window.__voxoraClickGuard.redelivered++; }}); document.addEventListener('change', e => { if (e.target?.id !== 'autojoinToggle') return; localStorage.setItem('voxora-autojoin', e.target.checked ? '1' : '0'); showToast(e.target.checked ? 'При следующем запуске VEYNELO зайдёт в последнюю комнату' : 'Автовход выключен', 'good'); });
-const firstSteps = installFirstSteps({recentRooms: () => recentRooms(), name: () => state.name, toast: (message, tone) => showToast(message, tone)}); installAppUpdateCard({icon, inRoom: updateBlocked, toast: (message, tone) => showToast(message, tone)});
+let unfinishedChat=()=>false;
+const firstSteps = installFirstSteps({recentRooms: () => recentRooms(), name: () => state.name, toast: (message, tone) => showToast(message, tone)}); installAppUpdateCard({icon, inRoom: shellBusy, toast: (message, tone) => showToast(message, tone)});
 installDialogKeys(document);
 // Own window frame (desktop on Windows): the top strip drags the window, the window buttons take the theme's ink.
 if (window.voxoraDesktop?.ownFrame) {
@@ -387,6 +389,7 @@ mailbox.subscribe((next,previous)=>{
   cancelChatComposerContext({restoreDraft:false,focus:false});
 });
 const channelsUi = createChannels({mailbox,getName: () => state.name.trim(),getLocalFace:()=>localProfile().avatarData, icon, toast: (message, kind) => showToast(message, kind), tone: kind => playUiTone(kind), joinRoom: (roomId, title, options) => joinRoomById(roomId, title, options), notify: payload => callDesktop('notify', payload)});
+unfinishedChat=channelsUi.unfinished;
 // The room chat is one more place for «переслать», the search over everything and links to messages.
 channelsUi.setRoom({get id() { return state.roomId; }, get title() { return state.roomTitle || state.roomId; }, active: () => state.phase === 'room' && Boolean(state.roomId), messages: () => state.chatMessages,
   send: payload => api('/api/chat/send', {...auth(), ...payload}),
@@ -804,9 +807,21 @@ function versionMismatchBanner() {
   if (!state.versionMismatch) return '';
   return `<div class="version-banner"><div><span>${icon('spark')}</span><div><b>Доступно обновление интерфейса</b><small>Сервер ${esc(state.serverVersion || 'новее')} · клиент ${CLIENT_VERSION}</small></div></div><button id="refreshClientBuild" type="button">Обновить</button></div>`;
 }
-function updateBlocked() {
-  return state.phase!=='lobby'||Boolean(state.selfId || state.screenStream || currentJoinAttempt ||
-    state.previewActive || document.querySelector('[data-pending-send],[data-uploading="true"]'));
+function updateReason(){
+  if(state.phase!=='lobby'||state.selfId||state.screenStream||currentJoinAttempt)return 'call';
+  if(state.previewActive||state.lobbyConnectOpen)return 'join';
+  if(unfinishedChat())return 'chat';
+  return '';
+}
+function updateBlocked(){return Boolean(updateReason());}
+function shellBusy(){
+  return updateReason()||(document.querySelector('.modal-bg,.vn-edit-review')?'dialog':'');
+}
+function updateHoldText(reason){
+  if(reason==='call')return 'Интерфейс обновится после разговора';
+  if(reason==='join')return 'Интерфейс обновится после выхода из настройки комнаты';
+  if(reason==='chat')return 'Интерфейс обновится, когда ты закончишь сообщение';
+  return 'Интерфейс обновится после закрытия окна настроек или формы';
 }
 const addressBlocked=()=>Boolean(afkMoving||updateBlocked()||readSession()||state.lobbyConnectOpen||
   document.querySelector('.modal-bg,.channel-sheet:not([hidden])'));
@@ -816,7 +831,7 @@ const pendingAddress=addressRecovery({
 });
 async function refreshClientBuild() {
   if (updateBlocked()) {
-    showToast('Интерфейс обновится после разговора','neutral');
+    showToast(updateHoldText(updateReason()),'neutral');
     reloadWhenFree();return;
   }
   try {
@@ -5638,7 +5653,7 @@ Object.assign(SETTINGS_SECTIONS, EXTRA_RESET);   // 12.0: Видео, Транс
 function resetSettingsSection(tab, {ask = true} = {}) {
   const section = Object.hasOwn(SETTINGS_SECTIONS,tab)?SETTINGS_SECTIONS[tab]:null;
   if(!section)return -1;
-  if(updateBlocked()){showToast('Сначала заверши разговор или проверку звука. Настройки сохранены.','neutral');return -1;}
+  if(updateBlocked()){showToast(updateReason()==='chat'?'Заверши работу с сообщением, затем сбрось настройки.':'Сначала заверши разговор или проверку звука. Настройки сохранены.','neutral');return -1;}
   if(ask&&!confirm(`Вернуть раздел «${section[0]}» к исходным настройкам? Интерфейс перезагрузится.${tab==='audio'?' Устройства вернутся к системным.':tab==='voice'&&state.listenFirst?' При следующем входе будет запрошен микрофон.':''}`))return -1;
   const fields={look:['density','textSize','radius','atmosphere','intensity'],
     themes:['surface','accent','mode','followRoom'],performance:['motion','motionMode']}[tab];
@@ -5868,7 +5883,7 @@ function openSettings(initialSection,initialTarget) {
   });
   const {stop:stopNetworkPanel,refresh:refreshLiveNetwork} = mountCallHealth(wrap,state,CLIENT_VERSION);
   const unmountUpdates = mountUpdateSettingsPanel(wrap.querySelector('[data-app-updates-panel]'), {
-    clientVersion: CLIENT_VERSION, inRoom: updateBlocked, toast: (message, tone) => showToast(message, tone),
+    clientVersion: CLIENT_VERSION, inRoom: updateReason, toast: (message, tone) => showToast(message, tone),
   });
   const close = () => {stopNetworkPanel();unmountUpdates?.();closeMicComparison?.();controller.abort();wrap.remove();restoreFocus(previousFocus);};
   for(const [title,before,action] of [['Оформление','interface',()=>openAppearance('interface')],['Активность','diagnostics',()=>collaborationFeatures.openActivity()]]){const button=document.createElement('button');button.type='button';button.innerHTML=icon(title==='Активность'?'game':'palette')+esc(title);button.onclick=()=>{close();action();};wrap.querySelector(`[data-settings-tab="${before}"]`).before(button);}
@@ -6576,7 +6591,7 @@ function reloadWhenFree() {
   if(reloadTimer)return;
   const check=()=>{
     reloadTimer=0;
-    if(updateBlocked()||document.querySelector('.modal-bg,[data-pending-send]')){
+    if(shellBusy()){
       reloadTimer=setTimeout(check,2500);
       return;
     }
@@ -7056,10 +7071,13 @@ async function bootstrap() {
       if (!hadController) {hadController=true;return;}
       if (reloadingForUpdate || !navigator.serviceWorker.controller) return;
       reloadingForUpdate = true;
-      showToast(updateBlocked()?'Интерфейс обновится после разговора':'Новая версия интерфейса готова', 'good');
+      showToast(shellBusy()?updateHoldText(shellBusy()):'Новая версия интерфейса готова', 'good');
       reloadWhenFree();
     });
-    navigator.serviceWorker.register('/sw.js', {updateViaCache:'none'}).then(registration => registration.update().catch(() => {})).catch(() => {});
+    navigator.serviceWorker.register('/sw.js', {updateViaCache:'none'}).then(registration=>{
+      coordinateShell(registration,{busy:shellBusy,tell:reason=>showToast(updateHoldText(reason),'neutral')});
+      if(!registration.waiting&&!registration.installing)registration.update().catch(()=>{});
+    }).catch(()=>{});
   }
   await restoration;
   if(document.documentElement.dataset.addressPending==='deferred')void pendingAddress.retry();

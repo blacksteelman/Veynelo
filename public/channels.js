@@ -149,7 +149,19 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
   let blocked = new Set();   // device ids of people in my block list: their messages are not shown
   const base = () => pathOf(conv);
   const body = extra => JSON.stringify({memberKey: key, name: getName() || 'Гость', ...extra});
-  async function call(path, extra = {}, {signal = AbortSignal.timeout(15_000),attempt} = {}) {
+  let writes=0;
+  function unfinished(){
+    if(writes||pendingSends.size)return true;
+    return Boolean(sheet&&(editing||replyTo||tray?.count()||sheet.querySelector('textarea')?.value||
+      document.activeElement?.matches?.('.channel-composer input[type=file]')));
+  }
+  async function call(path, extra = {}, options={}) {
+    const writing=/\/(?:send|edit|delete|react|pin|vote|forward|login|logout|register|link)$/.test(path);
+    if(writing)writes++;
+    try{return await post(path,extra,options);}
+    finally{if(writing)writes--;}
+  }
+  async function post(path, extra = {}, {signal = AbortSignal.timeout(15_000),attempt} = {}) {
     const wire=body(extra),owner=store;
     const res = await fetch(path, {method:'POST', headers:postHeaders(path,wire,attempt), body:wire, signal});
     const data = await res.json().catch(() => ({}));
@@ -1436,7 +1448,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
   // Full screen renders replace #app's children; watch only that level (not the subtree, so chat traffic is free).
   const appRoot = document.getElementById('app');
   if (appRoot) new MutationObserver(() => { if (document.querySelector('[data-channels-nav]:empty,[data-friends-nav]:empty')) paint(); }).observe(appRoot, {childList: true});
-  return {paint, setAccount, open, openDm, close, refresh, call, getJson, memberKey: () => key, on: fn => { listeners.add(fn); return () => listeners.delete(fn); },
+  return {unfinished, paint, setAccount, open, openDm, close, refresh, call, getJson, memberKey: () => key, on: fn => { listeners.add(fn); return () => listeners.delete(fn); },
     current: () => conv, isOpen: () => Boolean(conv), unreadCount: () => list.filter(unread).length, openPending, setPending, hidden, mentionCount: () => mentions.size,
     pending: () => pending, channels: () => list, attach: files => { if (!sheet || !tray) return false; tray.add(files); sheet.querySelector('textarea')?.focus(); return true; }, openGroup, setBlocked: next => { blocked = next instanceof Set ? next : new Set(); if (sheet) renderList(); }, memberId: () => me, setNavExtra: next => { navExtra = next; paint(); }, openSearch, openMessage, forwardDialog, toggleSaved, isSaved, linkOf, setRoom: next => { roomBridge = next; }, places};
 }
