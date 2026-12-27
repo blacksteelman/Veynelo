@@ -1,0 +1,4912 @@
+{
+  "suite": "qa/baseline_visual.py",
+  "mode": "full",
+  "serverVersion": "17.0.41",
+  "serverSha256": "7d11225107a8b74d47e85cdaea2a5482abd52b495b1857e9a352b5e3564e6f90",
+  "public": {
+    "files": 151,
+    "sha256": "7964a5d54d5a2a06ca9fc5cfafb13f5e45ab56c92fe0c457ee7e9192957e4a5c"
+  },
+  "environment": {
+    "chromium": "156.0.8078.79",
+    "playwright": "1.62.0",
+    "locale": "ru-RU",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "scale": 1,
+    "source": "Chromium virtual monitor, flite WAV, loopback TURN/TCP"
+  },
+  "shots": {
+    "01-home-empty": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 24,
+      "under24px": 0,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {},
+      "sha256": "359f432e0387b9c30048099f19aa4beccebfb353a650f8d878f7b61f8edeb7c3"
+    },
+    "02-account": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 5,
+      "under24px": 0,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {},
+      "sha256": "84e3d1f2fcbb56bd458aa034a42b43ae8a1719b50b9f11cb3e85c7ceb06bc27b"
+    },
+    "15-account-profile": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 5,
+      "under24px": 0,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {},
+      "sha256": "f5a2a4648a79f7a1ff4b7388e6ec5b91d37b84927df9c9af8685bf4f5da1b5b2"
+    },
+    "15-account-reopened": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 5,
+      "under24px": 0,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {},
+      "sha256": "2d6c7a4cbd32eabc53889f6806152c4d08150da13aedf6143d1bffc54fe6814d"
+    },
+    "16-friends": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 33,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 0,
+          "maxOverflow": 0
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        }
+      },
+      "sha256": "7f1c561ae6393cd039f56183678510add8fa6b47f8a99e686d918f1fa277c246"
+    },
+    "17-friend-profile": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 4,
+      "under24px": 0,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {},
+      "sha256": "14a39061b2d379acd77054af6b89522dcba23b9faebc6097d913484f645a830d"
+    },
+    "03-settings-audio": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 20,
+      "under24px": 0,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {},
+      "sha256": "5ef65a8ac20e0d2755ca29f82d34b4e3d8428bbfb7a57604ecb4532c81042b9d"
+    },
+    "sizes/settings-compact": {
+      "width": 860,
+      "height": 540,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 4,
+      "under24px": 0,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {},
+      "sha256": "78f47ca013c8fa0ef30110e340209abc72cc093588682facd426a935e054ab0d"
+    },
+    "04-settings-voice": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 14,
+      "under24px": 0,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {},
+      "sha256": "070d6f3a8305973247a7475f98f767dde331f75902bfb14d711a9247f86051bb"
+    },
+    "05-settings-video": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 12,
+      "under24px": 0,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {},
+      "sha256": "8a14012b158f28aa9697c201d9bd6eee02f9911c3f864a40c2da5a85ac4ca4a2"
+    },
+    "06-settings-share": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 12,
+      "under24px": 0,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {},
+      "sha256": "a707dd5e6232f6eee5653fb39d4e987df838b7fedb6d6b138adf8ad1b4e7c592"
+    },
+    "07-settings-interface": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 22,
+      "under24px": 0,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {},
+      "sha256": "e4beb198c43de326ff4bd7308eb6e222bd3c9ac2c90d7f25b08c293e2dfb987f"
+    },
+    "08-settings-keys": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 32,
+      "under24px": 0,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {},
+      "sha256": "3694c5e7b1a064276951d42a2b9e99e80859ae0a0bfe7a000c7e9603ef0eb659"
+    },
+    "09-settings-look": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 20,
+      "under24px": 0,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {},
+      "sha256": "e8d7e6690ac53188fe8293af022c135499612a6132a99cb647ab399ee286a62d"
+    },
+    "10-settings-app": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 15,
+      "under24px": 0,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {},
+      "sha256": "3e54bd4a11d1565ed360eca25da99d770b73eb0c97adfe40b11037171dbe4b43"
+    },
+    "11-settings-diagnostics": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 13,
+      "under24px": 0,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {},
+      "sha256": "0fe8359fb5c279e07c87a23031332966c39a2e597e1b815a9d1f9733fc6fdab8"
+    },
+    "12-settings-about": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 19,
+      "under24px": 4,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {},
+      "sha256": "9250efa6138846a11e7c3879dd75a0d7a4084379e562dd5c97fdee9dd4d3196d"
+    },
+    "13-settings-search": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 15,
+      "under24px": 0,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {},
+      "sha256": "86bb39009102efb74b74f9b6a0aea8786108de55d11566690d6ae45d6e88a972"
+    },
+    "14-voice-profile": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 16,
+      "under24px": 0,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {},
+      "sha256": "c734e3da1871af614e121ca12f40a8a1ae8007d5cfa8ca2c4cf23ccb0b464c46"
+    },
+    "sizes/profile-compact": {
+      "width": 860,
+      "height": 540,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 9,
+      "under24px": 0,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {},
+      "sha256": "c5cfca9f395c4d2b60be7abeb8bb6662d62f28a4db9bc46c920ddc7d1295c042"
+    },
+    "18-channel-picker": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 0,
+      "under24px": 0,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {},
+      "sha256": "287fba08212ea6edfea708128a58ac5b5954601f83d2c357c40e49c5e2b3d260"
+    },
+    "18-channel": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 35,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 0,
+          "maxOverflow": 0
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        }
+      },
+      "sha256": "7d6147e06a7bdac582fbd1876f2af7173f363c8af04bd2b779fe89a908ce1067"
+    },
+    "19-message-menu": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 35,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 0,
+          "maxOverflow": 0
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        }
+      },
+      "sha256": "af81ef20a6de9ae8f21fe15792f17d4f7d172c4d40ef6cbf1734983d14c99604"
+    },
+    "20-room-create": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 33,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {
+        "friendStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 0,
+          "maxOverflow": 0
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        }
+      },
+      "sha256": "2430a9280070a1f55eb73f5e1b7fd1b148251133e5c41cd4cb19dcb7886ac0ef"
+    },
+    "21-home": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 52,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 8,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": true,
+              "clientWidth": 584,
+              "scrollWidth": 584,
+              "rangeWidth": 131,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": true,
+              "clientWidth": 595,
+              "scrollWidth": 595,
+              "rangeWidth": 178.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 702,
+              "scrollWidth": 702,
+              "rangeWidth": 142.3,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 702,
+              "scrollWidth": 702,
+              "rangeWidth": 124.7,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 108
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 244,
+          "available": 211,
+          "visible": true
+        }
+      },
+      "sha256": "84b976ad95493b7dfe2f89ee510dacccf3f3540007b56318f943239ba4897a9f"
+    },
+    "22-room-menu": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 53,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 9,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": true,
+              "clientWidth": 584,
+              "scrollWidth": 584,
+              "rangeWidth": 131,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": true,
+              "clientWidth": 595,
+              "scrollWidth": 595,
+              "rangeWidth": 178.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 702,
+              "scrollWidth": 702,
+              "rangeWidth": 142.3,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 702,
+              "scrollWidth": 702,
+              "rangeWidth": 124.7,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 108
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 244,
+          "available": 211,
+          "visible": true
+        }
+      },
+      "sha256": "f2263513ab053a4d0c40b9d5d18d934c877bd01416248ce2b834a90830b13c76"
+    },
+    "themes/midnight-dark": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "midnight",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 52,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 8,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": true,
+              "clientWidth": 582,
+              "scrollWidth": 582,
+              "rangeWidth": 131,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": true,
+              "clientWidth": 593,
+              "scrollWidth": 593,
+              "rangeWidth": 178.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 142.3,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 124.7,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 108
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 244,
+          "available": 211,
+          "visible": true
+        }
+      },
+      "sha256": "ec5a8778d932eb548408bc5f1f202ee87b033a841b42479ede302dd683d59266"
+    },
+    "themes/midnight-light": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "midnight",
+      "mode": "light",
+      "overflowX": 0,
+      "targets": 52,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 8,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": true,
+              "clientWidth": 582,
+              "scrollWidth": 582,
+              "rangeWidth": 131,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": true,
+              "clientWidth": 593,
+              "scrollWidth": 593,
+              "rangeWidth": 178.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 142.3,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 124.7,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 108
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 244,
+          "available": 211,
+          "visible": true
+        }
+      },
+      "sha256": "f4935073e21410614b7115174038cc401cce1fec218aa56312727f95736a1cf9"
+    },
+    "themes/oled-dark": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "oled",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 52,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 8,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": true,
+              "clientWidth": 582,
+              "scrollWidth": 582,
+              "rangeWidth": 131,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": false,
+              "clientWidth": 709,
+              "scrollWidth": 709,
+              "rangeWidth": 178.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 142.3,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 124.7,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 108
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 244,
+          "available": 211,
+          "visible": true
+        }
+      },
+      "sha256": "43327953e91789b8a23595b3b32fb0536b0d3fd3a20ca78db919aaf090b42014"
+    },
+    "themes/oled-light": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "oled",
+      "mode": "light",
+      "overflowX": 0,
+      "targets": 52,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 8,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": true,
+              "clientWidth": 582,
+              "scrollWidth": 582,
+              "rangeWidth": 131,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": false,
+              "clientWidth": 709,
+              "scrollWidth": 709,
+              "rangeWidth": 178.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 142.3,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 124.7,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 108
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 244,
+          "available": 211,
+          "visible": true
+        }
+      },
+      "sha256": "d4cfc5e254591fdca62a556cac632a90f714a5c0e15bc42b8322ccd6fefc6d07"
+    },
+    "themes/graphite-dark": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "graphite",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 52,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 8,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": true,
+              "clientWidth": 582,
+              "scrollWidth": 582,
+              "rangeWidth": 131,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": false,
+              "clientWidth": 709,
+              "scrollWidth": 709,
+              "rangeWidth": 178.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 142.3,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 124.7,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 108
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 244,
+          "available": 211,
+          "visible": true
+        }
+      },
+      "sha256": "c2dda795041804e83d53163935f6c4a2b379cfa4771eab83de3e90843461a1b2"
+    },
+    "themes/graphite-light": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "graphite",
+      "mode": "light",
+      "overflowX": 0,
+      "targets": 52,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 8,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": true,
+              "clientWidth": 582,
+              "scrollWidth": 582,
+              "rangeWidth": 131,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": true,
+              "clientWidth": 593,
+              "scrollWidth": 593,
+              "rangeWidth": 178.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 142.3,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 124.7,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 108
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 244,
+          "available": 211,
+          "visible": true
+        }
+      },
+      "sha256": "0cf8969d66275ef191a34a0bbd5bae7d78fb75e063aa4357c89d90b1b5ffb87c"
+    },
+    "themes/aurora-dark": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "aurora",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 52,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 8,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": true,
+              "clientWidth": 582,
+              "scrollWidth": 582,
+              "rangeWidth": 131,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": true,
+              "clientWidth": 593,
+              "scrollWidth": 593,
+              "rangeWidth": 178.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 142.3,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 124.7,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 108
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 244,
+          "available": 211,
+          "visible": true
+        }
+      },
+      "sha256": "2ff9ddb6066ce5349578f17f4bb28ec292b4596accafaffc747779ad5a7476c4"
+    },
+    "themes/aurora-light": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "aurora",
+      "mode": "light",
+      "overflowX": 0,
+      "targets": 52,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 8,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": true,
+              "clientWidth": 582,
+              "scrollWidth": 582,
+              "rangeWidth": 131,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": true,
+              "clientWidth": 593,
+              "scrollWidth": 593,
+              "rangeWidth": 178.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 142.3,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 124.7,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 108
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 244,
+          "available": 211,
+          "visible": true
+        }
+      },
+      "sha256": "c5bf8e9e143f7935ab195517d7b0b1fbedb00fc0eebed116316e0e316ebd2bf5"
+    },
+    "themes/olive-dark": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "olive",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 53,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 8,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 2,
+          "maxOverflow": 137,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": true,
+              "clientWidth": 29,
+              "scrollWidth": 131,
+              "rangeWidth": 131,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": true,
+              "clientWidth": 41,
+              "scrollWidth": 178,
+              "rangeWidth": 178.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 148,
+              "scrollWidth": 148,
+              "rangeWidth": 142.3,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 148,
+              "scrollWidth": 148,
+              "rangeWidth": 124.7,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 140
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 121
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 227,
+          "available": 379,
+          "visible": true
+        }
+      },
+      "sha256": "b268aeafff47626c4199d95334842e06166c76f46d3af9c6d61029e80ee2f9f4"
+    },
+    "themes/olive-light": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "olive",
+      "mode": "light",
+      "overflowX": 0,
+      "targets": 53,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 8,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 2,
+          "maxOverflow": 137,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": true,
+              "clientWidth": 29,
+              "scrollWidth": 131,
+              "rangeWidth": 131,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": true,
+              "clientWidth": 41,
+              "scrollWidth": 178,
+              "rangeWidth": 178.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 148,
+              "scrollWidth": 148,
+              "rangeWidth": 142.3,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 148,
+              "scrollWidth": 148,
+              "rangeWidth": 124.7,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 140
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 121
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 227,
+          "available": 379,
+          "visible": true
+        }
+      },
+      "sha256": "a12c01d30c1789ee936bafec8fddabf616470240f6f30367bf7f277fd4016642"
+    },
+    "themes/zone-dark": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "zone",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 63,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 16,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": true,
+              "clientWidth": 591,
+              "scrollWidth": 591,
+              "rangeWidth": 124.3,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": false,
+              "clientWidth": 710,
+              "scrollWidth": 710,
+              "rangeWidth": 170.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 708,
+              "scrollWidth": 708,
+              "rangeWidth": 134.8,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 708,
+              "scrollWidth": 708,
+              "rangeWidth": 116.6,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 128
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 117
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 227,
+          "available": 930,
+          "visible": true
+        }
+      },
+      "sha256": "ec6475beb8a0ba282d4290bddc573dc7338b20708b23e6da754e1fe605687796"
+    },
+    "themes/zone-light": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "zone",
+      "mode": "light",
+      "overflowX": 0,
+      "targets": 63,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 16,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": true,
+              "clientWidth": 589,
+              "scrollWidth": 589,
+              "rangeWidth": 124.3,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": false,
+              "clientWidth": 708,
+              "scrollWidth": 708,
+              "rangeWidth": 170.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 706,
+              "scrollWidth": 706,
+              "rangeWidth": 134.8,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 706,
+              "scrollWidth": 706,
+              "rangeWidth": 116.6,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 128
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 117
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 227,
+          "available": 930,
+          "visible": true
+        }
+      },
+      "sha256": "e5ee926f87533d62101a8cf52dc52b493c2d54a620e2f9c360372c8a68f8d2ff"
+    },
+    "themes/neon-dark": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "neon",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 52,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 8,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": true,
+              "clientWidth": 582,
+              "scrollWidth": 582,
+              "rangeWidth": 131,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": true,
+              "clientWidth": 593,
+              "scrollWidth": 593,
+              "rangeWidth": 178.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 142.3,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 124.7,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 108
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 244,
+          "available": 211,
+          "visible": true
+        }
+      },
+      "sha256": "ca82c2592d29d88169449071d77ad2d8eba0000cecc274f47cf5c989a0318558"
+    },
+    "themes/neon-light": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "neon",
+      "mode": "light",
+      "overflowX": 0,
+      "targets": 52,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 8,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": true,
+              "clientWidth": 582,
+              "scrollWidth": 582,
+              "rangeWidth": 131,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": false,
+              "clientWidth": 709,
+              "scrollWidth": 709,
+              "rangeWidth": 178.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 142.3,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 124.7,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 108
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 244,
+          "available": 211,
+          "visible": true
+        }
+      },
+      "sha256": "7693f6068658aa8ed9e1d7bc3d4cfcf99db914d6675958ba8a9e14be312e4754"
+    },
+    "themes/terminal-dark": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "terminal",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 55,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 8,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": true,
+              "clientWidth": 556,
+              "scrollWidth": 556,
+              "rangeWidth": 128.4,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": true,
+              "clientWidth": 565,
+              "scrollWidth": 565,
+              "rangeWidth": 176.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 673,
+              "scrollWidth": 673,
+              "rangeWidth": 139.7,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 673,
+              "scrollWidth": 673,
+              "rangeWidth": 120.8,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 131
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 120
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 236,
+          "available": 900,
+          "visible": true
+        }
+      },
+      "sha256": "92f2c226be9df08438dbf2c89c63dbbae4b46a1ce8ae7891d90e38cbbf44d603"
+    },
+    "themes/terminal-light": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "terminal",
+      "mode": "light",
+      "overflowX": 0,
+      "targets": 52,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 8,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": true,
+              "clientWidth": 589,
+              "scrollWidth": 589,
+              "rangeWidth": 125.2,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": true,
+              "clientWidth": 597,
+              "scrollWidth": 597,
+              "rangeWidth": 183,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 707,
+              "scrollWidth": 707,
+              "rangeWidth": 144.5,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 707,
+              "scrollWidth": 707,
+              "rangeWidth": 125.2,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 144
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 133
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 278,
+          "available": 934,
+          "visible": true
+        }
+      },
+      "sha256": "18ddadb9825740ac55041754cf9d0a3896ee1d2579fc3fdffc73a105dd00ca85"
+    },
+    "themes/hearth-dark": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "hearth",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 52,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 8,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": true,
+              "clientWidth": 582,
+              "scrollWidth": 582,
+              "rangeWidth": 131,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": true,
+              "clientWidth": 593,
+              "scrollWidth": 593,
+              "rangeWidth": 178.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 142.3,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 124.7,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 108
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 244,
+          "available": 211,
+          "visible": true
+        }
+      },
+      "sha256": "6886c2a922c5e68c7f4213b299f2f37154f518ba256e946c50f9f18952360da5"
+    },
+    "themes/hearth-light": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "hearth",
+      "mode": "light",
+      "overflowX": 0,
+      "targets": 52,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 8,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": false,
+              "clientWidth": 709,
+              "scrollWidth": 709,
+              "rangeWidth": 131,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": true,
+              "clientWidth": 593,
+              "scrollWidth": 593,
+              "rangeWidth": 178.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 142.3,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 124.7,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 108
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 244,
+          "available": 211,
+          "visible": true
+        }
+      },
+      "sha256": "b0a7fc1962371021efa094921a52d8f8735ce0ab97bd68fb421d8537954a066d"
+    },
+    "themes/slate-dark": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "slate",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 52,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 8,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": false,
+              "clientWidth": 709,
+              "scrollWidth": 709,
+              "rangeWidth": 131,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": true,
+              "clientWidth": 593,
+              "scrollWidth": 593,
+              "rangeWidth": 178.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 142.3,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 124.7,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 108
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 244,
+          "available": 211,
+          "visible": true
+        }
+      },
+      "sha256": "1129705eef81f04274564299861ee7c30819febb7a5e241587f53f01db7a498c"
+    },
+    "themes/slate-light": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "slate",
+      "mode": "light",
+      "overflowX": 0,
+      "targets": 52,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 8,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": true,
+              "clientWidth": 582,
+              "scrollWidth": 582,
+              "rangeWidth": 131,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": false,
+              "clientWidth": 709,
+              "scrollWidth": 709,
+              "rangeWidth": 178.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 142.3,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 124.7,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 108
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 244,
+          "available": 211,
+          "visible": true
+        }
+      },
+      "sha256": "f7e088f6f82cc8d9e6eca32f824f336a586b42786bc267f45ebc34349ff4e4ce"
+    },
+    "themes/warm-dark": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "warm",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 52,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 8,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": false,
+              "clientWidth": 709,
+              "scrollWidth": 709,
+              "rangeWidth": 131,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": true,
+              "clientWidth": 593,
+              "scrollWidth": 593,
+              "rangeWidth": 178.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 142.3,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 124.7,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 108
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 244,
+          "available": 211,
+          "visible": true
+        }
+      },
+      "sha256": "6a3848ad67adbb4916bf581f0b0f800b96439115d6a6dd8634e17670975880f3"
+    },
+    "themes/warm-light": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "warm",
+      "mode": "light",
+      "overflowX": 0,
+      "targets": 52,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 8,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": true,
+              "clientWidth": 582,
+              "scrollWidth": 582,
+              "rangeWidth": 131,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": true,
+              "clientWidth": 593,
+              "scrollWidth": 593,
+              "rangeWidth": 178.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 142.3,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 124.7,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 108
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 244,
+          "available": 211,
+          "visible": true
+        }
+      },
+      "sha256": "b9ff0563bb76f9481d7519ffae25c6b4cef54c72dbff2a1a08b5bf074a5cd3db"
+    },
+    "themes/ink-dark": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "ink",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 52,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 8,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": true,
+              "clientWidth": 582,
+              "scrollWidth": 582,
+              "rangeWidth": 131,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": false,
+              "clientWidth": 709,
+              "scrollWidth": 709,
+              "rangeWidth": 178.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 142.3,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 124.7,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 108
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 244,
+          "available": 211,
+          "visible": true
+        }
+      },
+      "sha256": "8d18d83ff93b83a068ee002eac199c2dd7725b36340a701b2d9f4678df08cd85"
+    },
+    "themes/ink-light": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "ink",
+      "mode": "light",
+      "overflowX": 0,
+      "targets": 52,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 8,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": true,
+              "clientWidth": 582,
+              "scrollWidth": 582,
+              "rangeWidth": 131,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": true,
+              "clientWidth": 593,
+              "scrollWidth": 593,
+              "rangeWidth": 178.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 142.3,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 700,
+              "scrollWidth": 700,
+              "rangeWidth": 124.7,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 108
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 244,
+          "available": 211,
+          "visible": true
+        }
+      },
+      "sha256": "3abccdbd0b3f481dd5061c73352e20386140bca65ce21bdbd91c56bc493af668"
+    },
+    "themes/glass-light": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "light",
+      "overflowX": 0,
+      "targets": 52,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 8,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": false,
+              "clientWidth": 711,
+              "scrollWidth": 711,
+              "rangeWidth": 131,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": true,
+              "clientWidth": 595,
+              "scrollWidth": 595,
+              "rangeWidth": 178.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 702,
+              "scrollWidth": 702,
+              "rangeWidth": 142.3,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 702,
+              "scrollWidth": 702,
+              "rangeWidth": 124.7,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 108
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 244,
+          "available": 211,
+          "visible": true
+        }
+      },
+      "sha256": "24689eb7433b00fd94d466d9cd2b7480e9aaf923b23d179b432d2978f1459fe0"
+    },
+    "themes/glass-dark": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 52,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 8,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": true,
+              "clientWidth": 584,
+              "scrollWidth": 584,
+              "rangeWidth": 131,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": true,
+              "clientWidth": 595,
+              "scrollWidth": 595,
+              "rangeWidth": 178.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 702,
+              "scrollWidth": 702,
+              "rangeWidth": 142.3,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 702,
+              "scrollWidth": 702,
+              "rangeWidth": 124.7,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 108
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 244,
+          "available": 211,
+          "visible": true
+        }
+      },
+      "sha256": "8cfe9e6853c90f386eaa8a94aa1d2059c7fa01c9429180ff34516ebd0530a9a3"
+    },
+    "sizes/home-compact": {
+      "width": 1024,
+      "height": 660,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 47,
+      "under24px": 2,
+      "partOutside": 4,
+      "overlapPairs": 6,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 3,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": true,
+              "clientWidth": 284,
+              "scrollWidth": 284,
+              "rangeWidth": 131,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": true,
+              "clientWidth": 295,
+              "scrollWidth": 295,
+              "rangeWidth": 178.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 402,
+              "scrollWidth": 402,
+              "rangeWidth": 142.3,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 402,
+              "scrollWidth": 402,
+              "rangeWidth": 124.7,
+              "visible": false
+            }
+          ],
+          "scroll": {
+            "max": 132,
+            "top": 0
+          }
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 108
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 244,
+          "available": 646,
+          "visible": true
+        }
+      },
+      "sha256": "cebe527c77cf4bcd9f7adef426c6d06db9e10ad42cdf2993da3891590afe5dae"
+    },
+    "sizes/home-compact-scrolled": {
+      "width": 1024,
+      "height": 660,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 47,
+      "under24px": 2,
+      "partOutside": 1,
+      "overlapPairs": 8,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": true,
+              "clientWidth": 284,
+              "scrollWidth": 284,
+              "rangeWidth": 131,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": true,
+              "clientWidth": 295,
+              "scrollWidth": 295,
+              "rangeWidth": 178.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 402,
+              "scrollWidth": 402,
+              "rangeWidth": 142.3,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 402,
+              "scrollWidth": 402,
+              "rangeWidth": 124.7,
+              "visible": true
+            }
+          ],
+          "scroll": {
+            "max": 132,
+            "top": 132
+          }
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 108
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 244,
+          "available": 646,
+          "visible": true
+        }
+      },
+      "sha256": "eb741869388837cd0715f375224ff968c70439c4948bed178650fb5b680bb5ec"
+    },
+    "sizes/home-hd": {
+      "width": 1920,
+      "height": 1080,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 52,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 8,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": true,
+              "clientWidth": 584,
+              "scrollWidth": 584,
+              "rangeWidth": 131,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": true,
+              "clientWidth": 595,
+              "scrollWidth": 595,
+              "rangeWidth": 178.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 702,
+              "scrollWidth": 702,
+              "rangeWidth": 142.3,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 702,
+              "scrollWidth": 702,
+              "rangeWidth": 124.7,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 108
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 244,
+          "available": 211,
+          "visible": true
+        }
+      },
+      "sha256": "dd972ef317f476f3abf0955a2583ee1ea88ab0a07fd1cc7a6999e33a69c99bbd"
+    },
+    "sizes/home-hd-125": {
+      "width": 1536,
+      "height": 864,
+      "scale": 1.25,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 52,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 8,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": true,
+              "clientWidth": 584,
+              "scrollWidth": 584,
+              "rangeWidth": 131,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": true,
+              "clientWidth": 595,
+              "scrollWidth": 595,
+              "rangeWidth": 178.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 702,
+              "scrollWidth": 702,
+              "rangeWidth": 142.3,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 702,
+              "scrollWidth": 702,
+              "rangeWidth": 124.7,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 108
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 244,
+          "available": 211,
+          "visible": true
+        }
+      },
+      "sha256": "0129218519dc2fcad5b043b91fadcdc58219c5e875c553cc40c7c7c8ffa38873"
+    },
+    "sizes/home-qhd": {
+      "width": 2560,
+      "height": 1440,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 52,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 8,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": true,
+              "clientWidth": 584,
+              "scrollWidth": 584,
+              "rangeWidth": 131,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": true,
+              "clientWidth": 595,
+              "scrollWidth": 595,
+              "rangeWidth": 178.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 702,
+              "scrollWidth": 702,
+              "rangeWidth": 142.3,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 702,
+              "scrollWidth": 702,
+              "rangeWidth": 124.7,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 108
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 244,
+          "available": 211,
+          "visible": true
+        }
+      },
+      "sha256": "760ac0ce1fbe550f1d2031fa36eb23e81ed236059db6762b7a43bf4f88f3d5bc"
+    },
+    "sizes/home-uhd": {
+      "width": 3840,
+      "height": 2160,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 52,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 8,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": true,
+              "clientWidth": 584,
+              "scrollWidth": 584,
+              "rangeWidth": 131,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": true,
+              "clientWidth": 595,
+              "scrollWidth": 595,
+              "rangeWidth": 178.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 702,
+              "scrollWidth": 702,
+              "rangeWidth": 142.3,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 702,
+              "scrollWidth": 702,
+              "rangeWidth": 124.7,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 108
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 244,
+          "available": 211,
+          "visible": true
+        }
+      },
+      "sha256": "153d94c924c94bcdee74dd8421e70f592b21810dd31488eab29658fdeebdfda8"
+    },
+    "sizes/home-uhd-200": {
+      "width": 1920,
+      "height": 1080,
+      "scale": 2,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 52,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 8,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": true,
+              "clientWidth": 584,
+              "scrollWidth": 584,
+              "rangeWidth": 131,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": true,
+              "clientWidth": 595,
+              "scrollWidth": 595,
+              "rangeWidth": 178.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 702,
+              "scrollWidth": 702,
+              "rangeWidth": 142.3,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 702,
+              "scrollWidth": 702,
+              "rangeWidth": 124.7,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 108
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 244,
+          "available": 211,
+          "visible": true
+        }
+      },
+      "sha256": "6e25a2795975fe7105c0fd8f35fd035d7ddbe47bcccec000b96b74364a2b45a6"
+    },
+    "sizes/home-dense": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 52,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 8,
+      "fit": {
+        "roomTitles": {
+          "labels": 4,
+          "visible": 4,
+          "truncated": 0,
+          "maxOverflow": 0,
+          "rows": [
+            {
+              "position": 0,
+              "speaking": true,
+              "clientWidth": 584,
+              "scrollWidth": 584,
+              "rangeWidth": 131,
+              "visible": true
+            },
+            {
+              "position": 1,
+              "speaking": true,
+              "clientWidth": 595,
+              "scrollWidth": 595,
+              "rangeWidth": 178.4,
+              "visible": true
+            },
+            {
+              "position": 2,
+              "speaking": false,
+              "clientWidth": 702,
+              "scrollWidth": 702,
+              "rangeWidth": 142.3,
+              "visible": true
+            },
+            {
+              "position": 3,
+              "speaking": false,
+              "clientWidth": 702,
+              "scrollWidth": 702,
+              "rangeWidth": 124.7,
+              "visible": true
+            }
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 108
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        },
+        "placeholder": {
+          "fontPx": 14,
+          "width": 244,
+          "available": 211,
+          "visible": true
+        }
+      },
+      "sha256": "114f08eee60a61879a51d3ab5ace193d57156a3d54aa15c4d23b2cc265628932"
+    },
+    "23-connect": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 37,
+      "under24px": 2,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 72
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 94
+        }
+      },
+      "sha256": "7b0011e2c1dcfa0d5c29cc8f471e840aefed67eeb988c8cbd034eb26624f9e7f"
+    },
+    "24-voice-grid": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 37,
+      "under24px": 1,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {
+        "heading": {
+          "clientWidth": 174,
+          "scrollWidth": 174,
+          "rangeWidth": 174.3,
+          "visible": true
+        },
+        "volume": {
+          "count": 2,
+          "reachableAtCenter": 2,
+          "controls": [
+            true,
+            true
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 0,
+          "truncated": 0,
+          "maxOverflow": 0
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 0,
+          "truncated": 0,
+          "maxOverflow": 0
+        }
+      },
+      "sha256": "0feb953fb873490ffb0c338427a60e7a484750140dc212c7fd5f169c56e4a981"
+    },
+    "25-voice-stage": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 37,
+      "under24px": 1,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {
+        "heading": {
+          "clientWidth": 174,
+          "scrollWidth": 174,
+          "rangeWidth": 174.3,
+          "visible": true
+        },
+        "volume": {
+          "count": 1,
+          "reachableAtCenter": 1,
+          "controls": [
+            true
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 0,
+          "truncated": 0,
+          "maxOverflow": 0
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 0,
+          "truncated": 0,
+          "maxOverflow": 0
+        }
+      },
+      "sha256": "fb92c70a2c80687bb9a3b8f1a010493bdf5cf5cc95ce600fba22c22883ee0b28"
+    },
+    "26-voice-compact": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 37,
+      "under24px": 1,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {
+        "heading": {
+          "clientWidth": 174,
+          "scrollWidth": 174,
+          "rangeWidth": 174.3,
+          "visible": true
+        },
+        "volume": {
+          "count": 2,
+          "reachableAtCenter": 2,
+          "controls": [
+            true,
+            true
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 0,
+          "truncated": 0,
+          "maxOverflow": 0
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 0,
+          "truncated": 0,
+          "maxOverflow": 0
+        }
+      },
+      "sha256": "807b054ac18ff2a12a8e7c9f107988853ec7283e282230fb2d59f41b1400c3f1"
+    },
+    "26-voice-muted": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 37,
+      "under24px": 1,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {
+        "heading": {
+          "clientWidth": 174,
+          "scrollWidth": 174,
+          "rangeWidth": 174.3,
+          "visible": true
+        },
+        "volume": {
+          "count": 2,
+          "reachableAtCenter": 2,
+          "controls": [
+            true,
+            true
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 0,
+          "truncated": 0,
+          "maxOverflow": 0
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 0,
+          "truncated": 0,
+          "maxOverflow": 0
+        }
+      },
+      "sha256": "33144dc1869b34da4634a7eec628ef1a813302c97e2733f704eca2ca8a5867d7"
+    },
+    "27-voice-field": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 38,
+      "under24px": 1,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {
+        "heading": {
+          "clientWidth": 174,
+          "scrollWidth": 174,
+          "rangeWidth": 174.3,
+          "visible": true
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 0,
+          "truncated": 0,
+          "maxOverflow": 0
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 0,
+          "truncated": 0,
+          "maxOverflow": 0
+        }
+      },
+      "sha256": "6218d9f013e1a3d91c45b264b4e3dd2a26a8eb2de4ff55d41610b1a69dc8481d"
+    },
+    "28-self-menu": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 15,
+      "under24px": 0,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {},
+      "sha256": "db6cce4d8607a4e2626fc9ed5a43ee8c04300199943881930bfb7e56a1ae0425"
+    },
+    "28-participant-menu": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 11,
+      "under24px": 0,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {},
+      "sha256": "510c3312eba1a7f1cbdf4cf952668bcb15498f5127721c2a0c00923d6fe2c7ce"
+    },
+    "29-participant": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 4,
+      "under24px": 0,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {},
+      "sha256": "0232068d0b8c30293bf0c898ffce5fef4d7f1d54c235046fa0aeb363de2b4f68"
+    },
+    "30-room-chat": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 45,
+      "under24px": 1,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {
+        "heading": {
+          "clientWidth": 174,
+          "scrollWidth": 174,
+          "rangeWidth": 174.3,
+          "visible": true
+        },
+        "roomChat": {
+          "messages": 7,
+          "lastVisible": true,
+          "top": 0,
+          "bottomGap": 0
+        },
+        "volume": {
+          "count": 2,
+          "reachableAtCenter": 2,
+          "controls": [
+            true,
+            true
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 0,
+          "truncated": 0,
+          "maxOverflow": 0
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 0,
+          "truncated": 0,
+          "maxOverflow": 0
+        }
+      },
+      "sha256": "f5724a139d9441e2442739bbc8a7cb7c83d6f9ee6d6a49d9c830ef8728b81c6c"
+    },
+    "sizes/chat-compact": {
+      "width": 1024,
+      "height": 660,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 37,
+      "under24px": 1,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {
+        "heading": {
+          "clientWidth": 174,
+          "scrollWidth": 174,
+          "rangeWidth": 174.3,
+          "visible": true
+        },
+        "roomChat": {
+          "messages": 7,
+          "lastVisible": false,
+          "top": 0,
+          "bottomGap": 184
+        },
+        "volume": {
+          "count": 2,
+          "reachableAtCenter": 1,
+          "controls": [
+            true,
+            false
+          ],
+          "scroll": {
+            "max": 102,
+            "top": 0
+          }
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 0,
+          "truncated": 0,
+          "maxOverflow": 0
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 0,
+          "truncated": 0,
+          "maxOverflow": 0
+        }
+      },
+      "sha256": "0ad8400031cd213e42edb447cc89cff684734c27ea26501d1eb1ab9f02e98c85"
+    },
+    "sizes/chat-compact-scrolled": {
+      "width": 1024,
+      "height": 660,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 37,
+      "under24px": 1,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {
+        "heading": {
+          "clientWidth": 174,
+          "scrollWidth": 174,
+          "rangeWidth": 174.3,
+          "visible": true
+        },
+        "roomChat": {
+          "messages": 7,
+          "lastVisible": true,
+          "top": 184,
+          "bottomGap": 0
+        },
+        "volume": {
+          "count": 2,
+          "reachableAtCenter": 2,
+          "controls": [
+            true,
+            true
+          ],
+          "scroll": {
+            "max": 102,
+            "top": 102
+          }
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 0,
+          "truncated": 0,
+          "maxOverflow": 0
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 0,
+          "truncated": 0,
+          "maxOverflow": 0
+        }
+      },
+      "sha256": "29cc7fe510b8c60580cf11c61bf05cd5217fc8536b3eff21c3da1d99b846eb84"
+    },
+    "sizes/chat-hd": {
+      "width": 1920,
+      "height": 1080,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 51,
+      "under24px": 1,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {
+        "heading": {
+          "clientWidth": 174,
+          "scrollWidth": 174,
+          "rangeWidth": 174.3,
+          "visible": true
+        },
+        "roomChat": {
+          "messages": 7,
+          "lastVisible": true,
+          "top": 0,
+          "bottomGap": 0
+        },
+        "volume": {
+          "count": 2,
+          "reachableAtCenter": 2,
+          "controls": [
+            true,
+            true
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 44
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 0,
+          "truncated": 0,
+          "maxOverflow": 0
+        }
+      },
+      "sha256": "3c438cda62d4631dd6a24dd7dff99f76480646e6d4b7c7097d974edc4c352255"
+    },
+    "sizes/chat-hd-125": {
+      "width": 1536,
+      "height": 864,
+      "scale": 1.25,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 44,
+      "under24px": 1,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {
+        "heading": {
+          "clientWidth": 174,
+          "scrollWidth": 174,
+          "rangeWidth": 174.3,
+          "visible": true
+        },
+        "roomChat": {
+          "messages": 7,
+          "lastVisible": true,
+          "top": 0,
+          "bottomGap": 0
+        },
+        "volume": {
+          "count": 2,
+          "reachableAtCenter": 2,
+          "controls": [
+            true,
+            true
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 0,
+          "truncated": 0,
+          "maxOverflow": 0
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 0,
+          "truncated": 0,
+          "maxOverflow": 0
+        }
+      },
+      "sha256": "831da68e363368f3e7e93d1798ba0315e926d8b6c119e22afba230c25238e9d5"
+    },
+    "sizes/chat-qhd": {
+      "width": 2560,
+      "height": 1440,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 58,
+      "under24px": 3,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {
+        "heading": {
+          "clientWidth": 174,
+          "scrollWidth": 174,
+          "rangeWidth": 174.3,
+          "visible": true
+        },
+        "roomChat": {
+          "messages": 7,
+          "lastVisible": true,
+          "top": 0,
+          "bottomGap": 0
+        },
+        "volume": {
+          "count": 2,
+          "reachableAtCenter": 2,
+          "controls": [
+            true,
+            true
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 44
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 66
+        }
+      },
+      "sha256": "c3addb4468ea01c35ad2e6a9605d519f2daef802e2e5f37b4b23014040191d60"
+    },
+    "sizes/chat-uhd": {
+      "width": 3840,
+      "height": 2160,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 58,
+      "under24px": 3,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {
+        "heading": {
+          "clientWidth": 174,
+          "scrollWidth": 174,
+          "rangeWidth": 174.3,
+          "visible": true
+        },
+        "roomChat": {
+          "messages": 7,
+          "lastVisible": true,
+          "top": 0,
+          "bottomGap": 0
+        },
+        "volume": {
+          "count": 2,
+          "reachableAtCenter": 2,
+          "controls": [
+            true,
+            true
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 2,
+          "truncated": 2,
+          "maxOverflow": 44
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 66
+        }
+      },
+      "sha256": "20cf92163d0b2e2415f079e5a7b145651513d96c715664968a43855049c52f72"
+    },
+    "sizes/chat-uhd-200": {
+      "width": 1920,
+      "height": 1080,
+      "scale": 2,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 51,
+      "under24px": 1,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {
+        "heading": {
+          "clientWidth": 174,
+          "scrollWidth": 174,
+          "rangeWidth": 174.3,
+          "visible": true
+        },
+        "roomChat": {
+          "messages": 7,
+          "lastVisible": true,
+          "top": 0,
+          "bottomGap": 0
+        },
+        "volume": {
+          "count": 2,
+          "reachableAtCenter": 2,
+          "controls": [
+            true,
+            true
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 1,
+          "truncated": 1,
+          "maxOverflow": 44
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 0,
+          "truncated": 0,
+          "maxOverflow": 0
+        }
+      },
+      "sha256": "56dac1760a79b947b3d5a230375d1df4bfa1bfdd6967c4c1d47220f939d0d400"
+    },
+    "31-room-reaction": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 57,
+      "under24px": 1,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {
+        "heading": {
+          "clientWidth": 174,
+          "scrollWidth": 174,
+          "rangeWidth": 174.3,
+          "visible": true
+        },
+        "roomChat": {
+          "messages": 7,
+          "lastVisible": true,
+          "top": 0,
+          "bottomGap": 0
+        },
+        "volume": {
+          "count": 2,
+          "reachableAtCenter": 2,
+          "controls": [
+            true,
+            true
+          ],
+          "scroll": null
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 0,
+          "truncated": 0,
+          "maxOverflow": 0
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 0,
+          "truncated": 0,
+          "maxOverflow": 0
+        }
+      },
+      "sha256": "36a2bbecb91e6c91afecbf2fe579fac1e06776e68e93d42d358dfa1a00fbb680"
+    },
+    "32-share-options": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 5,
+      "under24px": 0,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {},
+      "sha256": "929a8ac924a90778264df77a582fe91d4ef1052cad841b578a64b97d9dea2261"
+    },
+    "33-stream": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 39,
+      "under24px": 1,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {
+        "heading": {
+          "clientWidth": 174,
+          "scrollWidth": 174,
+          "rangeWidth": 174.3,
+          "visible": true
+        },
+        "volume": {
+          "count": 2,
+          "reachableAtCenter": 0,
+          "controls": [
+            false,
+            false
+          ],
+          "scroll": {
+            "max": 144,
+            "top": 0
+          }
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 0,
+          "truncated": 0,
+          "maxOverflow": 0
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 0,
+          "truncated": 0,
+          "maxOverflow": 0
+        }
+      },
+      "sha256": "3415fded39d639d9f99af2599283123241f90df78e78cfdc59fcbc41d8193923"
+    },
+    "33-stream-scrolled": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 40,
+      "under24px": 1,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {
+        "heading": {
+          "clientWidth": 174,
+          "scrollWidth": 174,
+          "rangeWidth": 174.3,
+          "visible": true
+        },
+        "volume": {
+          "count": 2,
+          "reachableAtCenter": 2,
+          "controls": [
+            true,
+            true
+          ],
+          "scroll": {
+            "max": 144,
+            "top": 144
+          }
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 0,
+          "truncated": 0,
+          "maxOverflow": 0
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 0,
+          "truncated": 0,
+          "maxOverflow": 0
+        }
+      },
+      "sha256": "984486f1efbe6fdd967562d218538deb57015220d87b27395974e2bd108ee501"
+    },
+    "34-stream-full": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 4,
+      "under24px": 0,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {
+        "friendStatus": {
+          "labels": 2,
+          "visible": 0,
+          "truncated": 0,
+          "maxOverflow": 0
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 0,
+          "truncated": 0,
+          "maxOverflow": 0
+        }
+      },
+      "sha256": "fb9b5953bcf450076093543166b3aa1922010e5b0c72c728fb9bc929de36cc75"
+    },
+    "35-stream-chat": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 48,
+      "under24px": 1,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {
+        "heading": {
+          "clientWidth": 174,
+          "scrollWidth": 174,
+          "rangeWidth": 174.3,
+          "visible": true
+        },
+        "roomChat": {
+          "messages": 7,
+          "lastVisible": true,
+          "top": 0,
+          "bottomGap": 0
+        },
+        "volume": {
+          "count": 2,
+          "reachableAtCenter": 0,
+          "controls": [
+            false,
+            false
+          ],
+          "scroll": {
+            "max": 181,
+            "top": 0
+          }
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 0,
+          "truncated": 0,
+          "maxOverflow": 0
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 0,
+          "truncated": 0,
+          "maxOverflow": 0
+        }
+      },
+      "sha256": "fda2f72dbae2ef22c9c533529a7ef2fe5430c4c13debcab24522eb232329c6d1"
+    },
+    "35-stream-chat-scrolled": {
+      "width": 1440,
+      "height": 900,
+      "scale": 1,
+      "surface": "glass",
+      "mode": "dark",
+      "overflowX": 0,
+      "targets": 49,
+      "under24px": 1,
+      "partOutside": 0,
+      "overlapPairs": 0,
+      "fit": {
+        "heading": {
+          "clientWidth": 174,
+          "scrollWidth": 174,
+          "rangeWidth": 174.3,
+          "visible": true
+        },
+        "roomChat": {
+          "messages": 7,
+          "lastVisible": true,
+          "top": 0,
+          "bottomGap": 0
+        },
+        "volume": {
+          "count": 2,
+          "reachableAtCenter": 2,
+          "controls": [
+            true,
+            true
+          ],
+          "scroll": {
+            "max": 181,
+            "top": 181
+          }
+        },
+        "friendStatus": {
+          "labels": 2,
+          "visible": 0,
+          "truncated": 0,
+          "maxOverflow": 0
+        },
+        "ownStatus": {
+          "labels": 1,
+          "visible": 0,
+          "truncated": 0,
+          "maxOverflow": 0
+        }
+      },
+      "sha256": "27de73a62798d4c972e6d125a7fe30f59423aae6ccfe0538d1c13a934a6ac5ba"
+    }
+  },
+  "cspSha256": "31856f9438fe4c4ac3f4485a4c9ca022bb78119ea8bc4e50e1558e6fb345cc7f",
+  "accounts": {
+    "registered": 3,
+    "friends": 2,
+    "savedAbout": 3,
+    "savedStatus": 0,
+    "readBackAbout": 3,
+    "readBackStatus": 0
+  },
+  "channel": {
+    "received": [
+      8,
+      8,
+      8
+    ],
+    "reply": true,
+    "reaction": true,
+    "image": true,
+    "firstEmojiClickable": false,
+    "menuItems": 5,
+    "menuClickable": 0
+  },
+  "directory": {
+    "active": 2,
+    "empty": 2
+  },
+  "themes": {
+    "midnight-dark": {
+      "surface": "midnight",
+      "mode": "dark",
+      "density": "balanced",
+      "persisted": true,
+      "tokens": {
+        "bg": "#080c15",
+        "ink": "#eef4ff",
+        "panel": "#0f1523",
+        "soft": "#6b7d9e",
+        "muted": "#97a8c4",
+        "accent": "#60a5fa",
+        "on-accent": "#000000"
+      },
+      "contrast": {
+        "ink": 16.51,
+        "muted": 7.57,
+        "soft": 4.39,
+        "onAccent": 8.26
+      }
+    },
+    "midnight-light": {
+      "surface": "midnight",
+      "mode": "light",
+      "density": "balanced",
+      "persisted": true,
+      "tokens": {
+        "bg": "#eff4fc",
+        "ink": "#0f1c33",
+        "panel": "#ffffff",
+        "soft": "#667996",
+        "muted": "#445878",
+        "accent": "#60a5fa",
+        "on-accent": "#000000"
+      },
+      "contrast": {
+        "ink": 17.01,
+        "muted": 7.21,
+        "soft": 4.43,
+        "onAccent": 8.26
+      }
+    },
+    "oled-dark": {
+      "surface": "oled",
+      "mode": "dark",
+      "density": "balanced",
+      "persisted": true,
+      "tokens": {
+        "bg": "#000000",
+        "ink": "#f5f7fa",
+        "panel": "#090b0f",
+        "soft": "#697282",
+        "muted": "#98a1b0",
+        "accent": "#ff9c62",
+        "on-accent": "#000000"
+      },
+      "contrast": {
+        "ink": 18.35,
+        "muted": 7.56,
+        "soft": 4.06,
+        "onAccent": 10.18
+      }
+    },
+    "oled-light": {
+      "surface": "oled",
+      "mode": "light",
+      "density": "balanced",
+      "persisted": true,
+      "tokens": {
+        "bg": "#f7f7f8",
+        "ink": "#111318",
+        "panel": "#ffffff",
+        "soft": "#707685",
+        "muted": "#525866",
+        "accent": "#ff9c62",
+        "on-accent": "#000000"
+      },
+      "contrast": {
+        "ink": 18.58,
+        "muted": 7.13,
+        "soft": 4.55,
+        "onAccent": 10.18
+      }
+    },
+    "graphite-dark": {
+      "surface": "graphite",
+      "mode": "dark",
+      "density": "balanced",
+      "persisted": true,
+      "tokens": {
+        "bg": "#101216",
+        "ink": "#f1f3f7",
+        "panel": "#16191f",
+        "soft": "#717887",
+        "muted": "#9ea5b3",
+        "accent": "#8b95ff",
+        "on-accent": "#000000"
+      },
+      "contrast": {
+        "ink": 15.85,
+        "muted": 7.11,
+        "soft": 3.97,
+        "onAccent": 7.84
+      }
+    },
+    "graphite-light": {
+      "surface": "graphite",
+      "mode": "light",
+      "density": "balanced",
+      "persisted": true,
+      "tokens": {
+        "bg": "#f3f5f9",
+        "ink": "#1c273a",
+        "panel": "#ffffff",
+        "soft": "#6b798e",
+        "muted": "#536077",
+        "accent": "#8b95ff",
+        "on-accent": "#000000"
+      },
+      "contrast": {
+        "ink": 14.99,
+        "muted": 6.35,
+        "soft": 4.42,
+        "onAccent": 7.84
+      }
+    },
+    "aurora-dark": {
+      "surface": "aurora",
+      "mode": "dark",
+      "density": "balanced",
+      "persisted": true,
+      "tokens": {
+        "bg": "#090d12",
+        "ink": "#edf7f5",
+        "panel": "#10171f",
+        "soft": "#6e8b88",
+        "muted": "#9ab5b2",
+        "accent": "#34d399",
+        "on-accent": "#000000"
+      },
+      "contrast": {
+        "ink": 16.51,
+        "muted": 8.27,
+        "soft": 4.91,
+        "onAccent": 10.92
+      }
+    },
+    "aurora-light": {
+      "surface": "aurora",
+      "mode": "light",
+      "density": "balanced",
+      "persisted": true,
+      "tokens": {
+        "bg": "#eff7f5",
+        "ink": "#0f2421",
+        "panel": "#ffffff",
+        "soft": "#62847f",
+        "muted": "#3f635e",
+        "accent": "#34d399",
+        "on-accent": "#000000"
+      },
+      "contrast": {
+        "ink": 16.22,
+        "muted": 6.65,
+        "soft": 4.1,
+        "onAccent": 10.92
+      }
+    },
+    "olive-dark": {
+      "surface": "olive",
+      "mode": "dark",
+      "density": "dense",
+      "persisted": true,
+      "tokens": {
+        "bg": "#3e4637",
+        "ink": "#dfe5d8",
+        "panel": "#4c5844",
+        "soft": "#8c9585",
+        "muted": "#d0d9c4",
+        "accent": "#c4b550",
+        "on-accent": "#000000"
+      },
+      "contrast": {
+        "ink": 5.86,
+        "muted": 5.17,
+        "soft": 2.42,
+        "onAccent": 10.07
+      }
+    },
+    "olive-light": {
+      "surface": "olive",
+      "mode": "light",
+      "density": "dense",
+      "persisted": true,
+      "tokens": {
+        "bg": "#3e4637",
+        "ink": "#dfe5d8",
+        "panel": "#4c5844",
+        "soft": "#8c9585",
+        "muted": "#a0aa95",
+        "accent": "#c4b550",
+        "on-accent": "#000000"
+      },
+      "contrast": {
+        "ink": 5.86,
+        "muted": 3.11,
+        "soft": 2.42,
+        "onAccent": 10.07
+      }
+    },
+    "zone-dark": {
+      "surface": "zone",
+      "mode": "dark",
+      "density": "balanced",
+      "persisted": true,
+      "tokens": {
+        "bg": "#12151a",
+        "ink": "#d6dade",
+        "panel": "#171b21",
+        "soft": "#6a727b",
+        "muted": "#a6aeb8",
+        "accent": "#e3a23a",
+        "on-accent": "#000000"
+      },
+      "contrast": {
+        "ink": 12.3,
+        "muted": 7.71,
+        "soft": 3.54,
+        "onAccent": 9.5
+      }
+    },
+    "zone-light": {
+      "surface": "zone",
+      "mode": "light",
+      "density": "balanced",
+      "persisted": true,
+      "tokens": {
+        "bg": "#12151a",
+        "ink": "#d6dade",
+        "panel": "#171b21",
+        "soft": "#6a727b",
+        "muted": "#a6aeb8",
+        "accent": "#e3a23a",
+        "on-accent": "#000000"
+      },
+      "contrast": {
+        "ink": 12.3,
+        "muted": 7.71,
+        "soft": 3.54,
+        "onAccent": 9.5
+      }
+    },
+    "neon-dark": {
+      "surface": "neon",
+      "mode": "dark",
+      "density": "balanced",
+      "persisted": true,
+      "tokens": {
+        "bg": "#0b0320",
+        "ink": "#fdf3ff",
+        "panel": "#170935e6",
+        "soft": "#9c86d6",
+        "muted": "#c9b6ff",
+        "accent": "#ff2fb3",
+        "on-accent": "#000000"
+      },
+      "contrast": {
+        "ink": 17.39,
+        "muted": 10.39,
+        "soft": 6.08,
+        "onAccent": 6.31
+      }
+    },
+    "neon-light": {
+      "surface": "neon",
+      "mode": "light",
+      "density": "balanced",
+      "persisted": true,
+      "tokens": {
+        "bg": "#fbf2ff",
+        "ink": "#2a0845",
+        "panel": "#ffffffe6",
+        "soft": "#8e6aa8",
+        "muted": "#6b3d8f",
+        "accent": "#ff2fb3",
+        "on-accent": "#000000"
+      },
+      "contrast": {
+        "ink": 17.08,
+        "muted": 7.74,
+        "soft": 4.36,
+        "onAccent": 6.31
+      }
+    },
+    "terminal-dark": {
+      "surface": "terminal",
+      "mode": "dark",
+      "density": "balanced",
+      "persisted": true,
+      "tokens": {
+        "bg": "#020b04",
+        "ink": "#8dffae",
+        "panel": "#04140a",
+        "soft": "#2c9a50",
+        "muted": "#44d672",
+        "accent": "#39ff7a",
+        "on-accent": "#000000"
+      },
+      "contrast": {
+        "ink": 15.36,
+        "muted": 10.01,
+        "soft": 5.27,
+        "onAccent": 15.76
+      }
+    },
+    "terminal-light": {
+      "surface": "terminal",
+      "mode": "light",
+      "density": "balanced",
+      "persisted": true,
+      "tokens": {
+        "bg": "#e4f0dc",
+        "ink": "#0d3a1a",
+        "panel": "#eef7e8",
+        "soft": "#4f8a5d",
+        "muted": "#2d6b3c",
+        "accent": "#0d6b2c",
+        "on-accent": "#ffffff"
+      },
+      "contrast": {
+        "ink": 11.67,
+        "muted": 5.82,
+        "soft": 3.73,
+        "onAccent": 6.65
+      }
+    },
+    "hearth-dark": {
+      "surface": "hearth",
+      "mode": "dark",
+      "density": "balanced",
+      "persisted": true,
+      "tokens": {
+        "bg": "#14110f",
+        "ink": "#f2ebe3",
+        "panel": "#1b1714",
+        "soft": "#7d7167",
+        "muted": "#a89b8e",
+        "accent": "#e9a15b",
+        "on-accent": "#000000"
+      },
+      "contrast": {
+        "ink": 15.07,
+        "muted": 6.57,
+        "soft": 3.76,
+        "onAccent": 9.71
+      }
+    },
+    "hearth-light": {
+      "surface": "hearth",
+      "mode": "light",
+      "density": "balanced",
+      "persisted": true,
+      "tokens": {
+        "bg": "#f5efe7",
+        "ink": "#2a221c",
+        "panel": "#fffcf8",
+        "soft": "#8a7d72",
+        "muted": "#6c6056",
+        "accent": "#e9a15b",
+        "on-accent": "#000000"
+      },
+      "contrast": {
+        "ink": 15.28,
+        "muted": 5.96,
+        "soft": 3.91,
+        "onAccent": 9.71
+      }
+    },
+    "slate-dark": {
+      "surface": "slate",
+      "mode": "dark",
+      "density": "balanced",
+      "persisted": true,
+      "tokens": {
+        "bg": "#151d23",
+        "ink": "#e9f0f3",
+        "panel": "#1d2830",
+        "soft": "#75878f",
+        "muted": "#9bacb8",
+        "accent": "#7bd4b0",
+        "on-accent": "#000000"
+      },
+      "contrast": {
+        "ink": 13.03,
+        "muted": 6.43,
+        "soft": 4.02,
+        "onAccent": 11.89
+      }
+    },
+    "slate-light": {
+      "surface": "slate",
+      "mode": "light",
+      "density": "balanced",
+      "persisted": true,
+      "tokens": {
+        "bg": "#f1f5f6",
+        "ink": "#1a2a30",
+        "panel": "#ffffff",
+        "soft": "#6a7c83",
+        "muted": "#4f6168",
+        "accent": "#7bd4b0",
+        "on-accent": "#000000"
+      },
+      "contrast": {
+        "ink": 14.81,
+        "muted": 6.48,
+        "soft": 4.35,
+        "onAccent": 11.89
+      }
+    },
+    "warm-dark": {
+      "surface": "warm",
+      "mode": "dark",
+      "density": "dense",
+      "persisted": true,
+      "tokens": {
+        "bg": "#1c1918",
+        "ink": "#f3ece6",
+        "panel": "#272321",
+        "soft": "#85786e",
+        "muted": "#b6a79c",
+        "accent": "#ebb47d",
+        "on-accent": "#000000"
+      },
+      "contrast": {
+        "ink": 13.31,
+        "muted": 6.67,
+        "soft": 3.64,
+        "onAccent": 11.36
+      }
+    },
+    "warm-light": {
+      "surface": "warm",
+      "mode": "light",
+      "density": "dense",
+      "persisted": true,
+      "tokens": {
+        "bg": "#f6f1ec",
+        "ink": "#2b231e",
+        "panel": "#fffdfa",
+        "soft": "#8a7c71",
+        "muted": "#6b5f55",
+        "accent": "#ebb47d",
+        "on-accent": "#000000"
+      },
+      "contrast": {
+        "ink": 15.19,
+        "muted": 6.1,
+        "soft": 3.98,
+        "onAccent": 11.36
+      }
+    },
+    "ink-dark": {
+      "surface": "ink",
+      "mode": "dark",
+      "density": "balanced",
+      "persisted": true,
+      "tokens": {
+        "bg": "#090c12",
+        "ink": "#e8eef8",
+        "panel": "#101620",
+        "soft": "#6f7d92",
+        "muted": "#9aa8bb",
+        "accent": "#ff9c62",
+        "on-accent": "#000000"
+      },
+      "contrast": {
+        "ink": 15.56,
+        "muted": 7.51,
+        "soft": 4.34,
+        "onAccent": 10.18
+      }
+    },
+    "ink-light": {
+      "surface": "ink",
+      "mode": "light",
+      "density": "balanced",
+      "persisted": true,
+      "tokens": {
+        "bg": "#f2f4f8",
+        "ink": "#161f2e",
+        "panel": "#ffffff",
+        "soft": "#697690",
+        "muted": "#4f5c72",
+        "accent": "#ff9c62",
+        "on-accent": "#000000"
+      },
+      "contrast": {
+        "ink": 16.54,
+        "muted": 6.76,
+        "soft": 4.57,
+        "onAccent": 10.18
+      }
+    },
+    "glass-light": {
+      "surface": "glass",
+      "mode": "light",
+      "density": "balanced",
+      "persisted": true,
+      "tokens": {
+        "bg": "#f4f5f9",
+        "ink": "#141822",
+        "panel": "#ffffff",
+        "soft": "#6d778c",
+        "muted": "#525c70",
+        "accent": "#ff9c62",
+        "on-accent": "#000000"
+      },
+      "contrast": {
+        "ink": 17.74,
+        "muted": 6.72,
+        "soft": 4.5,
+        "onAccent": 10.18
+      }
+    },
+    "glass-dark": {
+      "surface": "glass",
+      "mode": "dark",
+      "density": "balanced",
+      "persisted": true,
+      "tokens": {
+        "bg": "#0b0d12",
+        "ink": "#f3f5f9",
+        "panel": "#11141c",
+        "soft": "#6d768a",
+        "muted": "#9aa4b8",
+        "accent": "#ff9c62",
+        "on-accent": "#000000"
+      },
+      "contrast": {
+        "ink": 16.87,
+        "muted": 7.34,
+        "soft": 4.04,
+        "onAccent": 10.18
+      }
+    }
+  },
+  "voice": {
+    "start": [
+      [
+        {
+          "localRelayOnly": true,
+          "tcp": true,
+          "relayPair": true,
+          "sent": 55,
+          "received": 53,
+          "encoded": 0,
+          "decoded": 0,
+          "videoCodec": ""
+        },
+        {
+          "localRelayOnly": true,
+          "tcp": true,
+          "relayPair": true,
+          "sent": 51,
+          "received": 49,
+          "encoded": 0,
+          "decoded": 0,
+          "videoCodec": ""
+        }
+      ],
+      [
+        {
+          "localRelayOnly": true,
+          "tcp": true,
+          "relayPair": true,
+          "sent": 321,
+          "received": 324,
+          "encoded": 0,
+          "decoded": 0,
+          "videoCodec": ""
+        },
+        {
+          "localRelayOnly": true,
+          "tcp": true,
+          "relayPair": true,
+          "sent": 60,
+          "received": 62,
+          "encoded": 0,
+          "decoded": 0,
+          "videoCodec": ""
+        }
+      ],
+      [
+        {
+          "localRelayOnly": true,
+          "tcp": true,
+          "relayPair": true,
+          "sent": 325,
+          "received": 322,
+          "encoded": 0,
+          "decoded": 0,
+          "videoCodec": ""
+        },
+        {
+          "localRelayOnly": true,
+          "tcp": true,
+          "relayPair": true,
+          "sent": 57,
+          "received": 59,
+          "encoded": 0,
+          "decoded": 0,
+          "videoCodec": ""
+        }
+      ]
+    ],
+    "end": [
+      [
+        {
+          "localRelayOnly": true,
+          "tcp": true,
+          "relayPair": true,
+          "sent": 138,
+          "received": 135,
+          "encoded": 0,
+          "decoded": 0,
+          "videoCodec": ""
+        },
+        {
+          "localRelayOnly": true,
+          "tcp": true,
+          "relayPair": true,
+          "sent": 134,
+          "received": 131,
+          "encoded": 0,
+          "decoded": 0,
+          "videoCodec": ""
+        }
+      ],
+      [
+        {
+          "localRelayOnly": true,
+          "tcp": true,
+          "relayPair": true,
+          "sent": 405,
+          "received": 407,
+          "encoded": 0,
+          "decoded": 0,
+          "videoCodec": ""
+        },
+        {
+          "localRelayOnly": true,
+          "tcp": true,
+          "relayPair": true,
+          "sent": 144,
+          "received": 146,
+          "encoded": 0,
+          "decoded": 0,
+          "videoCodec": ""
+        }
+      ],
+      [
+        {
+          "localRelayOnly": true,
+          "tcp": true,
+          "relayPair": true,
+          "sent": 414,
+          "received": 413,
+          "encoded": 0,
+          "decoded": 0,
+          "videoCodec": ""
+        },
+        {
+          "localRelayOnly": true,
+          "tcp": true,
+          "relayPair": true,
+          "sent": 161,
+          "received": 165,
+          "encoded": 0,
+          "decoded": 0,
+          "videoCodec": ""
+        }
+      ]
+    ],
+    "portraits": 3,
+    "muteAndDeafenRestored": true
+  },
+  "roomChat": {
+    "received": [
+      7,
+      7,
+      7
+    ],
+    "reply": true,
+    "reaction": true
+  },
+  "afterScrollSlider": {
+    "clicked": true,
+    "moved": true,
+    "restored": true
+  },
+  "sharing": {
+    "start": [
+      [
+        {
+          "localRelayOnly": true,
+          "tcp": true,
+          "relayPair": true,
+          "sent": 7670,
+          "received": 7631,
+          "encoded": 0,
+          "decoded": 61,
+          "videoCodec": "video/H264"
+        },
+        {
+          "localRelayOnly": true,
+          "tcp": true,
+          "relayPair": true,
+          "sent": 7666,
+          "received": 7688,
+          "encoded": 0,
+          "decoded": 0,
+          "videoCodec": ""
+        }
+      ],
+      [
+        {
+          "localRelayOnly": true,
+          "tcp": true,
+          "relayPair": true,
+          "sent": 7896,
+          "received": 7959,
+          "encoded": 66,
+          "decoded": 0,
+          "videoCodec": ""
+        },
+        {
+          "localRelayOnly": true,
+          "tcp": true,
+          "relayPair": true,
+          "sent": 7635,
+          "received": 7673,
+          "encoded": 64,
+          "decoded": 0,
+          "videoCodec": ""
+        }
+      ],
+      [
+        {
+          "localRelayOnly": true,
+          "tcp": true,
+          "relayPair": true,
+          "sent": 7969,
+          "received": 7904,
+          "encoded": 0,
+          "decoded": 71,
+          "videoCodec": "video/H264"
+        },
+        {
+          "localRelayOnly": true,
+          "tcp": true,
+          "relayPair": true,
+          "sent": 7701,
+          "received": 7677,
+          "encoded": 0,
+          "decoded": 0,
+          "videoCodec": ""
+        }
+      ]
+    ],
+    "end": [
+      [
+        {
+          "localRelayOnly": true,
+          "tcp": true,
+          "relayPair": true,
+          "sent": 7762,
+          "received": 7724,
+          "encoded": 0,
+          "decoded": 121,
+          "videoCodec": "video/H264"
+        },
+        {
+          "localRelayOnly": true,
+          "tcp": true,
+          "relayPair": true,
+          "sent": 7758,
+          "received": 7783,
+          "encoded": 0,
+          "decoded": 0,
+          "videoCodec": ""
+        }
+      ],
+      [
+        {
+          "localRelayOnly": true,
+          "tcp": true,
+          "relayPair": true,
+          "sent": 7986,
+          "received": 8052,
+          "encoded": 125,
+          "decoded": 0,
+          "videoCodec": ""
+        },
+        {
+          "localRelayOnly": true,
+          "tcp": true,
+          "relayPair": true,
+          "sent": 7725,
+          "received": 7763,
+          "encoded": 123,
+          "decoded": 0,
+          "videoCodec": ""
+        }
+      ],
+      [
+        {
+          "localRelayOnly": true,
+          "tcp": true,
+          "relayPair": true,
+          "sent": 8054,
+          "received": 7988,
+          "encoded": 0,
+          "decoded": 125,
+          "videoCodec": "video/H264"
+        },
+        {
+          "localRelayOnly": true,
+          "tcp": true,
+          "relayPair": true,
+          "sent": 7786,
+          "received": 7761,
+          "encoded": 0,
+          "decoded": 0,
+          "videoCodec": ""
+        }
+      ]
+    ],
+    "requested": {
+      "height": 720,
+      "fps": 30,
+      "codec": "auto",
+      "displayAudio": false
+    },
+    "remotePlayers": [
+      {
+        "width": 1280,
+        "height": 720,
+        "dropped": 58,
+        "total": 100,
+        "paused": false
+      },
+      {
+        "width": 1280,
+        "height": 720,
+        "dropped": 40,
+        "total": 68,
+        "paused": false
+      }
+    ],
+    "stoppedAll": true
+  },
+  "pageErrors": 0,
+  "blockedRequests": 0
+}
