@@ -1,3 +1,4 @@
+import {move} from './next/move.js';
 import {connectBeam,engrave,backingScale,fieldColors} from './next/field.js';
 import {volumeFromRadius,radiusFromVolume,fieldGeometry,orbitMetrics,distributeAngles,nearAngle,captionPlan,touches,ringMarkup} from './next/orbit.js';
 export {volumeFromRadius,radiusFromVolume,fieldGeometry};
@@ -786,6 +787,15 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     refresh(){if(!root)return;if(focusId&&!state.participants.has(focusId))releaseFocus();sync();restart();},
     reaction(fromId,toId,emoji){reaction(fromId,toId,emoji);},
     soundEvent(id,emoji,title){return soundEvent(id,emoji,title);},
+    showBroadcast(id){
+      // The stage heading already names the presenter. A second floating
+      // text bubble obscures a compact seat. Animate the actual status icon.
+      const badge=nodes.get(id)?.el.querySelector('.field-screen');
+      if(!badge)return;
+      move(badge,'broadcast',[
+        {opacity:.4,scale:'.78'},{opacity:1,scale:'1.13',offset:.62},{opacity:1,scale:'1'}
+      ],{kind:'panel'});
+    },
     offerGreeting(id){offerGreeting(id);},
     burst(id,emoji){return burst(id,emoji);},
     highlight(id,ms=2400){const n=nodes.get(id);if(!n)return false;n.el.classList.remove('is-mentioned');void n.el.offsetWidth;n.el.classList.add('is-mentioned');setTimeout(()=>n.el.classList.remove('is-mentioned'),ms);return true;},

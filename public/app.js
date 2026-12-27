@@ -4325,7 +4325,7 @@ function openEvents() {
     if(started)addRoomEvent('screen', `${peer.name} в эфире`,'','🖥️');
     state.participants.set(data.peerId,{...peer,screenSharing:Boolean(data.active),screenAudio:Boolean(data.audio),screenPaused:Boolean(data.paused),screenMarks:data.marks!==false}); collaborationFeatures.refreshScreenStage(); liveField.refresh();
     if(started)playUiTone('status');
-    if(started)liveField.soundEvent(data.peerId,'🖥️','В эфире');
+    if(started)liveField.showBroadcast(data.peerId);
   });
   listen('peer-profile', e => {
     if (state.eventSource !== es) return;

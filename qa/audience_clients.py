@@ -104,8 +104,17 @@ def run(f,old,group,shots):
         join(guest,lead.url,'Марк')
         for p in (lead,guest,observer):wait_audio(p,28500)
         assert not guest.evaluate('!!document.querySelector("#vnViews")')
+        observer.set_viewport_size(dict(width=320,height=580))
         lead.bring_to_front()
         start(lead,720,30,True)
+        observer.wait_for_selector('.v6-stage-heading>.event-line[data-kind=screen].is-visible')
+        observer.wait_for_selector('[data-screen-start][aria-description]')
+        out['liveNotice']=observer.eval_on_selector('.event-line-text','e=>({overflow:e.scrollWidth-e.clientWidth,visible:e.getBoundingClientRect().width>0})')
+        observer.wait_for_selector('.live-field .field-screen')
+        assert not observer.locator('.live-field .field-sound').count()
+        save(observer,shots,'video-orbit-event-320')
+        assert out['liveNotice']['visible'] and out['liveNotice']['overflow']<=1,out['liveNotice']
+        observer.set_viewport_size(dict(width=1480,height=900))
         watch(lead)
         watch(guest)
         observer.wait_for_selector('#screenStage.screen-collapsed')
@@ -253,9 +262,10 @@ if __name__=='__main__':
     parser.add_argument('out',type=Path)
     parser.add_argument('--baseline',type=Path,required=True)
     parser.add_argument('--shots',type=Path)
+    parser.add_argument('--public',type=Path)
     args=parser.parse_args()
     assert hashlib.sha256((args.baseline/'app.js').read_bytes()).hexdigest()==ORIGINAL
     prepare()
-    with Fixture(public=args.baseline,turn=False) as old,Fixture() as f,sync_playwright() as api,browser_tabs(api,'speech') as a,browser_tabs(api,'model') as b,browser_tabs(api,'viewer') as c:
+    with Fixture(public=args.baseline,turn=False) as old,Fixture(args.public) as f,sync_playwright() as api,browser_tabs(api,'speech') as a,browser_tabs(api,'model') as b,browser_tabs(api,'viewer') as c:
         result=run(f,old,[a,b,c],args.shots)
         args.out.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
