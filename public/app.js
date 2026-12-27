@@ -3278,7 +3278,7 @@ function participantCard(p) {
   const owner = p.id === state.roomOwnerId;
   const link = state.peers.get(p.id);
   const cs = self ? 'local' : (link?.pc.connectionState || 'new');
-  const subtitle = p.deafened ? 'Звук выключен' : p.muted ? 'Микрофон выключен' : speakingNow(p) ? 'Говорит сейчас' : self ? (state.ptt ? 'По нажатию' : 'Микрофон включён') : connectionSubtitle(link, cs);
+  const subtitle = p.deafened ? 'Без звука' : p.muted ? 'Без микрофона' : speakingNow(p) ? 'Говорит' : self ? (state.ptt ? 'По нажатию' : 'На связи') : connectionSubtitle(link, cs);
   const route = self ? '' : routeBadge(link, cs);
   return participantTile({
     peer:p,self,owner,subtitle,route,quality:self?'local':link?.quality||'checking',
@@ -3354,7 +3354,10 @@ function refreshPeerTelemetry(peerId) {
       existing.replaceWith(box.firstElementChild);
     }
     const stateLine = card.querySelector('[data-peer-state]');
-    if (stateLine && !p.muted && !speakingNow(p)) stateLine.textContent = connectionSubtitle(link, cs);
+    if(stateLine&&!p.muted&&!p.deafened&&!speakingNow(p)){
+      const status=connectionSubtitle(link,cs);
+      if(stateLine.textContent!==status)stateLine.textContent=stateLine.title=status;
+    }
   }
   refreshConnectionUi();
 }
@@ -3419,7 +3422,8 @@ function refreshSpeakingUi(peerId) {
       const self = p.id === state.selfId;
       const link = state.peers.get(p.id);
       const cs = self ? 'local' : (link?.pc?.connectionState || 'new');
-      line.textContent = p.deafened ? 'Звук выключен' : p.muted ? 'Микрофон выключен' : speaking ? 'Говорит сейчас' : self ? (state.ptt ? 'По нажатию' : 'Микрофон включён') : connectionSubtitle(link, cs);
+      const status = p.deafened ? 'Без звука' : p.muted ? 'Без микрофона' : speaking ? 'Говорит' : self ? (state.ptt ? 'По нажатию' : 'На связи') : connectionSubtitle(link, cs);
+      if(line.textContent!==status)line.textContent=line.title=status;
     }
     const micState = card.querySelector('.mic-state');
     if (micState) {
@@ -5984,7 +5988,7 @@ function setRoomView(value) {
   selectSegment(document.getElementById('vnViews'),next);
   runRoomViewTransition(() => {
     state.roomView = next; state.compactRoom = next === 'compact';
-    saveAppearancePrefs(); applyAppearance(); mountLiveFieldIfNeeded(); applyStageLead();
+    saveAppearancePrefs(); applyAppearance(); mountLiveFieldIfNeeded(); arrangeSeats(); applyStageLead();
     const button = document.getElementById('roomViewQuick');
     if (button) { button.title = `Вид: ${roomViewName(next)}`; const label = button.querySelector('[data-room-view-label]'); if (label) label.textContent = roomViewName(next); }
     applyActiveSpeaker(true);
@@ -6249,7 +6253,7 @@ function cleanupAll({keepMicrophone = false} = {}) {
   state.lastSignalingHeartbeatAt = 0;
   for (const id of [...state.peers.keys()]) closePeer(id);
   voiceMeters.close();
-  voiceDisplay.stop();resetSeats();stageDirector.reset();
+  voiceDisplay.stop();resetSeats();stageDirector.reset();state.stagePinnedId='';state.stageLeadId='';
   autoLevel.reset();voiceOutApplied.clear();
   eventLine.clear();
   liveField.destroy();

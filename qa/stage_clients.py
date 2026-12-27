@@ -59,11 +59,15 @@ GEOMETRY="""()=> {
  let centers=0;
  for (const [index,card] of cards.entries()){
    const base=rect(card),get=q=>card.querySelector(q);
+  if(cards.length<=6&&innerWidth>=975&&innerHeight>=670&&document.documentElement.dataset.roomView!=='compact'){
+     const area=rect(card.parentElement);
+     check(base.bottom<=area.bottom+2&&base.top>=area.top-1,'below viewport '+index);
+  }
    const ring=rect(get('.avatar-wrap')),avatar=rect(get('.vn-seated'));
    check(base.width>0&&base.height>0,'hidden tile');
    const dx=ring.left+ring.width/2-avatar.left-avatar.width/2,dy=ring.top+ring.height/2-avatar.top-avatar.height/2;
    centers=Math.max(centers,Math.hypot(dx,dy));
-   const targets=['.vn-user-hit','.vn-seat-more','.volume-row input','.volume-row button','.vn-card-profile','.vn-user-title','.person-state'].map(get).filter(n=>n&&where(n));
+   const targets=['.vn-user-hit','.vn-pin-seat','.vn-seat-more','.volume-row input','.volume-row button','.vn-card-profile','.vn-user-title','.person-state'].map(get).filter(n=>n&&where(n));
    for(const [i,target] of targets.entries()){
      let r=rect(target);
      check(r.top>=base.top-1&&r.bottom<=base.bottom+1&&r.left>=base.left-1&&r.right<=base.right+1,index+' clipped '+target.className);
@@ -111,10 +115,30 @@ def stage(f,b,where=None):
     p.wait_for_selector('.stage-lead.speaking',timeout=17000)
     save(p,where,'03-stage',65)
     result['layouts'].append(p.evaluate(GEOMETRY))
+    alternate=p.locator('.person-card:not(.stage-lead)').first
+    key=alternate.get_attribute('data-peer-card')
+    target=p.locator('[data-peer-card="'+key+'"]')
+    target.locator('.vn-pin-seat').click()
+    p.mouse.move(5,5)
+    p.wait_for_timeout(2850)
+    assert target.locator('.vn-pin-seat').get_attribute('aria-pressed')=='true'
+    assert 'stage-lead' in target.get_attribute('class')
+    result['pinnedPersonPreserved']=True
+    save(p,where,'stage-pinned')
+    target.locator('.vn-pin-seat').press('Enter')
+    assert target.locator('.vn-pin-seat').get_attribute('aria-pressed')=='false'
+    result['keyboardUnpin']=True
     for label,title in [('Круг','04-field'),('Список','05-compact')]:
         switch(p,label)
         save(p,where,title)
         if label=='Список':result['layouts'].append(p.evaluate(GEOMETRY))
+    p.set_viewport_size(dict(width=390,height=740))
+    for v in ('Список','Плитки','Сцена'):
+        switch(p,v)
+        result['layouts'].append(p.evaluate(GEOMETRY))
+    p.set_viewport_size(dict(width=1536,height=864))
+    switch(p,'Плитки')
+    save(p,where,'panorama-call')
     # Role and the latest participant count must remain accurate after churn.
     extras=[]
     try:
@@ -128,6 +152,8 @@ def stage(f,b,where=None):
             for v in ('Плитки','Сцена','Список'):
                 switch(p,v)
                 result['layouts'].append(p.evaluate(GEOMETRY))
+                if count in [6,12] and v!='Список':
+                    save(p,where,('mosaic' if v=='Плитки' else 'stage')+'-'+str(count))
     finally:
         for c in extras:
             try:c.leave()

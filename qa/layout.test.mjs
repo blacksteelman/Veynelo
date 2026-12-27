@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {seatPlan,stageWait} from '../public/next/people.js';
+import {stagePlan,seatPlan,stageWait} from '../public/next/people.js';
 import {modeFor,milliseconds,stagger} from '../public/next/move.js';
 import {initials} from '../public/next/portrait.js';
 
@@ -38,4 +38,15 @@ test('first grapheme and compound names remain intact',()=>{
   assert.equal(initials('  Лев Лосев  '),'ЛЛ');
   assert.equal(initials('Анна Смирнова III'),'АС');
   assert.equal(initials('🥷🏾 Alex'),'🥷🏾');
+});
+
+test('central area selects panorama, gallery, filmstrip and a separate orbit on the same roster',()=>{
+  for(const [view,w,n,want] of [['grid',706,3,'panorama'],['grid',465,3,'mosaic'],['grid',1200,12,'mosaic'],['field',646,12,'orbit'],['stage',876,5,'focus'],['stage',472,3,'stack'],['compact',767,8,'list']]){
+    const s=stagePlan(n,w,534,view);
+    assert.equal(s.layout,want);
+    assert.ok(s.columns*s.rows>=n||view==='field');
+    const watch=stagePlan(n,w,223,view,true);
+    assert.equal(watch.layout,'monitor');
+    assert.equal(watch.columns,n);
+  }
 });

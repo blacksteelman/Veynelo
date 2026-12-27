@@ -21,32 +21,61 @@ export function seatPlan(count,width,height) {
   const rest=n%result.columns;
   return {...result,offset:rest?result.columns-rest:0};
 }
-let watch;
-export function resetSeats(){watch?.disconnect();watch=null;}
+// The same DOM represents all four modes and docks below an active video.
+// Absolute viewport breakpoints are not useful here. The actual centre can be
+// much narrower when someone has the chat, a channel or a mixer open.
+export function stagePlan(n,w,h,view,watching=false) {
+  const count=Math.max(1,n);
+  if(watching)return {layout:'monitor',columns:count,rows:1,offset:0};
+  if(view==='field')return {layout:'orbit',columns:1,rows:1,offset:0};
+  if(view==='compact')return {layout:'list',columns:1,rows:count,offset:0};
+  if(view==='stage'&&count>1){
+    const columns=Math.max(1,Math.min(4,count-1,Math.floor((w-18)/218)));
+    return {layout:w>=530?'focus':'stack',columns,rows:1+Math.ceil((count-1)/columns),offset:0};
+  }
+  if(count<=3&&w>=Math.min(count*192+18,612)){
+    return {layout:'panorama',columns:count,rows:1,offset:0};
+  }
+  const plan=seatPlan(count,Math.max(160,w-28),Math.max(100,h-38));
+  return {layout:'mosaic',columns:plan.columns,rows:plan.rows,offset:plan.offset};
+}
+let watch,screenWatch,tracked,update;
+export function resetSeats(){
+  watch?.disconnect();screenWatch?.disconnect();
+  watch=screenWatch=tracked=update=undefined;
+}
 export function arrangeSeats(grid=document.querySelector('.people-grid')) {
+  if(grid&&tracked===grid){update(true);return;}
   resetSeats();
-  if (!grid)return;
+  if(!grid)return;
+  const host=grid.parentElement;
+  const screen=host.querySelector('#screenStage');
+  tracked=grid;
   let key='';
-  const update=()=>{
+  update=(force=false)=>{
     if(!grid.isConnected)return;
+    const watching=screen?.matches(':not([hidden]):not(.screen-mini):not(.screen-collapsed)');
+    const view=document.documentElement.dataset.roomView;
     const count=grid.children.length;
-    const host=grid.parentElement;
-    const plan=seatPlan(count,host.clientWidth-36,host.clientHeight-92);
-    const {columns,rows,offset}=plan;
-    const next=`${columns}/${rows}/${count}`;
-    if(next===key)return;
+    const {layout,columns,rows,offset}=stagePlan(count,host.clientWidth,host.clientHeight-56,view,watching);
+    const next=`${layout}/${columns}/${rows}/${count}`;
+    if(!force&&next===key)return;
     key=next;
+    grid.dataset.seats=layout;
     grid.style.setProperty('--vn-cols',columns);
     grid.style.setProperty('--vn-rows',rows);
-    grid.style.setProperty('--vn-side-count',Math.max(1,count-1));
     for(const [idx,tile] of [...grid.children].entries()){
       const start=offset&&idx===(rows-1)*columns ? offset+1:'auto';
       tile.style.setProperty('--vn-col-start',start);
     }
   };
   update();
-  watch=new ResizeObserver(update);
-  watch.observe(grid.parentElement);
+  watch=new ResizeObserver(()=>update?.());
+  watch.observe(host);
+  if(screen){
+    screenWatch=new MutationObserver(()=>update?.());
+    screenWatch.observe(screen,{attributes:true,attributeFilter:['class','hidden']});
+  }
 }
 
 export function activityScale(){
@@ -70,6 +99,7 @@ export function participantTile({peer,self,owner,quality,subtitle,avatar,badges,
     <div class="vn-seat-info">
       ${role?`<span class="vn-role">${icon(owner?'crown':peer.canSpeak===false?'headphones':'profile')}${role}</span>`:''}
       ${route}
+      <button type="button" class="vn-pin-seat" aria-label="Закрепить на сцене · ${name}" aria-pressed="false" title="Закрепить на сцене">${icon('pin')}</button>
       <button class="peer-inspect vn-seat-more" ${inspect} type="button" aria-label="${openLabel}" aria-haspopup="dialog" title="${openLabel}">${icon(self?'settings':'more')}</button>
     </div>
     <div class="person-top">
@@ -82,13 +112,13 @@ export function participantTile({peer,self,owner,quality,subtitle,avatar,badges,
           ${self&&owner?'<small class="vn-self-label">ты</small>':''}
           ${badges}${quiet?'<small class="quiet-tag">Без звука у тебя</small>':''}
         </div>
-        <div class="person-state" data-peer-state="${id}">${esc(subtitle)}</div>
+        <div class="person-state" title="${esc(subtitle)}" data-peer-state="${id}">${esc(subtitle)}</div>
         <span data-person-game>${activity}</span>
         <veynelo-profile-music compact peer="${id}"></veynelo-profile-music>
       </div>
     </div>
     ${self?`<div class="vn-my-sound">
-      <button class="vn-card-profile" type="button" data-edit-profile title="Изменить профиль">${icon('profile')}Мой профиль</button>
+      <button class="vn-card-profile" type="button" data-edit-profile title="Изменить профиль">${icon('profile')}<span>Мой профиль</span></button>
       ${meter('Микрофон в комнате','vnSelfMeter')}
     </div>`:`<div class="volume-row vn-range">
       <button type="button" data-peer-mute="${id}" aria-label="Заглушить у себя · ${name}" aria-pressed="${quiet}" title="${quiet?'Вернуть звук':'Заглушить у себя'}">${icon(quiet?'volumeOff':'headphones')}</button>
@@ -118,11 +148,11 @@ export function stageFocus(state) {
     challenger='';leadSince=candidateSince=lockedUntil=0;
   }
   function arm(ms){clearTimeout(ticket);ticket=setTimeout(update,Math.ceil(ms));}
-  function update(){
+  function update(manual=false){
     clearTimeout(ticket);ticket=0;
     const grid=state.phase==='room'&&document.querySelector('.people-grid');
     if (!grid||state.roomView!=='stage'){
-      if (grid)grid.querySelector('.stage-lead')?.classList.remove('stage-lead');
+      if(grid)grid.querySelector('.stage-lead')?.classList.remove('stage-lead');
       return reset();
     }
     if(host!==grid) {
@@ -130,6 +160,15 @@ export function stageFocus(state) {
       for(const ev of ['pointerdown','pointerup','pointercancel','lostpointercapture','focusout','wheel']){
         grid.addEventListener(ev,defer,{signal:abort.signal,passive:true,capture:true});
       }
+      grid.addEventListener('click',e=>{
+        const pin=e.target.closest('.vn-pin-seat');
+        if(!pin)return;
+        const card=pin.closest('[data-peer-card]');
+        const id=card.dataset.peerCard;
+        state.stagePinnedId=state.stagePinnedId===id?'':id;
+        update(true);
+        card.scrollIntoView({behavior:'instant',block:'nearest',inline:'nearest'});
+      },{signal:abort.signal});
       // A pointer can be released outside a card (e.g. a button drag).
       const release=event=>{if(held.has(event.pointerId))defer(event);};
       for (const ev of ['pointerup','pointercancel'])window.addEventListener(ev,release,{signal:abort.signal,passive:true});
@@ -137,11 +176,19 @@ export function stageFocus(state) {
     }
     const cards=[...grid.children];
     const current=grid.querySelector('.stage-lead');
-    const find=id=>id&&cards.find(c=>c.dataset.peerCard===id);
+    const find=id=>id?cards.find(c=>c.dataset.peerCard===id):null;
     const now=performance.now();
-    const target=find(state.activeSpeakerId)||current||find(state.stageLeadId)||cards.find(c=>c.dataset.peerCard!==state.selfId)||cards[0];
+    const pinned=find(state.stagePinnedId);
+    if(!pinned)state.stagePinnedId='';
+    const was=grid.querySelector('.vn-pin-seat[aria-pressed=true]');
+    const active=pinned?.querySelector('.vn-pin-seat');
+    if((was||null)!==(active||null)){
+      if(was){was.title='Закрепить на сцене';was.setAttribute('aria-pressed','false');}
+      if(active){active.title='Автоматически выбирать говорящего';active.setAttribute('aria-pressed','true');}
+    }
+    const target=pinned||find(state.activeSpeakerId)||current||find(state.stageLeadId)||cards.find(c=>c.dataset.peerCard!==state.selfId)||cards[0];
     if(!target || current===target){challenger='';return;}
-    if (current) {
+    if (current&&!manual&&!pinned) {
       if(challenger!==target.dataset.peerCard){
         challenger=target.dataset.peerCard;candidateSince=now;
       }
