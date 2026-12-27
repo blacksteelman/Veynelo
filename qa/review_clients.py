@@ -33,6 +33,7 @@ STATES="""()=>[...__qaPeers].filter(x=>x.connectionState==='connected')
 def matrix(p,shots,which):
     rows=[]
     for w,h in [(1440,900),(1920,1080),(1024,600),(865,529),(768,560),(675,625),(512,590),(390,720),(320,545),(736,380),(446,400)]:
+        note(which,w,h)
         p.set_viewport_size(dict(width=w,height=h))
         p.wait_for_timeout(285)
         row=p.evaluate(MEASURE)

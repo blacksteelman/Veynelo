@@ -106,3 +106,17 @@ test('Hotplug preserves exact choice, ignores out-of-order enumeration, cleans u
   assert.equal(pending.length,4);
   assert.equal(renders,2);
 });
+
+import {cameraProfile} from '../public/next/camera.js';
+import {createBudget,videoCeilings} from '../public/next/video-budget.js';
+test('Camera rate is bounded by both the request and the physical source. Display profile unchanged',()=>{
+  const desktop={...profile,priority:'motion',bitrate:5000000};
+  const budget=createBudget();
+  const cam=cameraProfile(desktop);
+  const above=cameraProfile({...desktop,height:2160,width:3840,bitrate:28000000});
+  assert.equal(videoCeilings(desktop,budget).bitrate,5000000);
+  assert.equal(videoCeilings(cam,budget).bitrate,2200000);
+  assert.equal(videoCeilings(cam,budget,false,{height:480,width:640}).bitrate,950000);
+  assert.equal(videoCeilings(above,budget,false,{height:720,width:1280,frameRate:30}).bitrate,2200000);
+  assert.equal(videoCeilings(cam,budget,false,{height:1080,width:1920,frameRate:60}).bitrate,2200000);
+});

@@ -1,3 +1,4 @@
+import {cameraBitrate} from './camera.js';
 // Congestion is local to each RTCPeerConnection. A viewer on Wi-Fi must not
 // reduce the capture resolution for the room. The browser still drives GCC/RTX.
 // We only lower sustained ceilings and probe upwards after stable RTCP samples.
@@ -50,9 +51,13 @@ export function videoCeilings(profile, budget, economy = false, source = {}) {
   const sourceWidth = Number(source?.width) || profile.width;
   const base = Math.max(1,sourceHeight / profile.height,sourceWidth / profile.width);
   const factor = Math.min(Math.max(1, Math.min(sourceHeight,sourceWidth)/180),base*requestedScale);
+  const rate=profile.source==='camera'
+    ? Math.min(profile.bitrate,cameraBitrate(Math.min(sourceHeight,sourceWidth),
+      Number(source.frameRate)||profile.fps,profile.priority))
+    : profile.bitrate;
   const fps = [120,60,smooth ? 60 : 30,30,smooth ? 30 : 20,15][step];
   return {
-    bitrate:Math.round(Math.max(175000,profile.bitrate * Math.min(economy ? 1/3 : 1,ratios[step]))),
+    bitrate:Math.round(Math.max(175000,rate * Math.min(economy ? 1/3 : 1,ratios[step]))),
     fps:Math.min(profile.fps,economy ? 30 : 120,fps),
     scale:Math.max(1,Math.round(factor*1000)/1000),
     degradationPreference: smooth ? 'maintain-framerate' : 'maintain-resolution'

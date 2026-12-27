@@ -21,6 +21,19 @@ export function cameraInputs(list) {
   return entries;
 }
 
+// Sharing slides at the screen preset's bitrate is expensive for a face
+// camera in a mesh call. A ceiling is per recipient, not a promised bitrate.
+export function cameraBitrate(height,fps,priority){
+  const base=height<=480?950000:height<=720?2200000:height<=1080?3800000:
+    height<=1440?6100000:10400000;
+  const rate=fps>60?2.25:fps>30?1.55:1;
+  return Math.round(base*rate*(priority==='detail'?1.14:1));
+}
+export function cameraProfile(profile){
+  return {...profile,source:'camera',
+    bitrate:Math.min(profile.bitrate,cameraBitrate(profile.height,profile.fps,profile.priority))};
+}
+
 export function cameraConstraints({width,height,fps},deviceId='') {
   // Exact values for dimensions often exclude physical webcams. The sender
   // budget is still bounded by the selected profile and real frame size.

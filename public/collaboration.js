@@ -1,5 +1,5 @@
 import {createEncoderGuide,encoderOrder} from './next/encoder-guide.js';
-import {cameraAvailable,cameraTrack,requestLocalCamera,takeCamera} from './next/camera.js';
+import {cameraAvailable,cameraProfile,cameraTrack,requestLocalCamera,takeCamera} from './next/camera.js';
 import {uniqueWindows} from './next/capture-review.js';
 import {programVolume,readVolume,readShare} from './next/screen-preferences.js';
 import {createMultiview} from './next/multiview.js';
@@ -67,6 +67,8 @@ export function screenQualityProfile({quality=1080,fps=60,priority='detail'}={})
   const frames=[30,60,120].includes(Number(fps))?Number(fps):30;
   return {height,width:SCREEN_WIDTH[height],fps:frames,priority:priority==='motion'?'motion':'detail',bitrate:Math.min(50_000_000,SCREEN_BITRATE[height]*(frames===120?2.5:frames===60?1.6:1))};
 }
+const broadcastProfile=options=>options.source==='camera'
+  ?cameraProfile(screenQualityProfile(options)):screenQualityProfile(options);
 export function screenCaptureOptions(options={}) {
   const {audio=false}=options,profile=screenQualityProfile(options);
   return {video:{frameRate:{ideal:profile.fps,max:profile.fps},width:{ideal:profile.width,max:profile.width},height:{ideal:profile.height,max:profile.height}},
@@ -978,7 +980,7 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
       if (!next) return false;
       const active = screenStream;
       const track = rawTrack || active.getVideoTracks()[0];
-      const target=screenQualityProfile(next);
+      const target=broadcastProfile({...next,source:screenWanted?.source});
       await applyCaptureLimit(track,target);
       if (active !== screenStream || screenBusy || track.readyState!=='live') return false;
       screenQuality=target;
@@ -1069,7 +1071,7 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
       if(valid())refreshScreenStage();
     };
     setupProjection({view,profile:ownCamera()?screenWanted:screenQualityProfile({quality:720,fps:30,priority:'motion'}),
-      codec:ownCamera()?screenCodec:'auto',calculate:screenQualityProfile,encoders,replaceCamera:true,
+      codec:ownCamera()?screenCodec:'auto',calculate:broadcastProfile,encoders,replaceCamera:true,
       onCamera:previewCamera,onStart:(options,stream)=>changeScreenSource(stream,options),cleanup,valid});
   }
 
@@ -1082,7 +1084,8 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
     const active=screenStream, old=active.getVideoTracks()[0];
     const oldAudio=active.getAudioTracks()[0];
     const mode=!cameraOptions&&(oldAudio?.enabled || gate.resumeSound(oldAudio)) ? captureAudioMode : 'none';
-    const target=cameraOptions?screenQualityProfile(cameraOptions):screenQuality;
+    const target=cameraOptions?broadcastProfile(cameraOptions):ownCamera()
+      ?screenQualityProfile({quality:screenQuality.height,fps:screenQuality.fps,priority:screenQuality.priority}):screenQuality;
     const browserSound=['system','tab'].includes(mode);
     const options={quality:screenWanted?.height||screenQuality.height,fps:screenWanted?.fps||screenQuality.fps,
       priority:screenQuality.priority,codec:screenCodec,audio:browserSound,systemAudio:mode==='system'};
@@ -1111,6 +1114,7 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
         await Promise.allSettled(links.map(configureScreenSender));
         throw new Error('Источник недоступен. Продолжаем предыдущую трансляцию.');
       }
+      const fromCamera=ownCamera();
       stopRegion(false);
       nativeAudioStop?.();
       nativeAudioStop=null;
@@ -1128,9 +1132,9 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
       if(screenPaused)gate.replacePausedSound(sound);
       if (sound) { active.addTrack(sound); watchAudio(active,sound); }
       captureAudioMode=sound?mode:'none';
-      if(cameraOptions){
+      if(cameraOptions||fromCamera){
         screenQuality=screenWanted=target;
-        screenCodec=cameraOptions.codec;
+        if(cameraOptions)screenCodec=cameraOptions.codec;
         activeCodecs=encoderOrder(target.priority,encoders.peek(target));
       }
       adopted=true;
@@ -1258,7 +1262,7 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
     };
     const cleanup=()=>{if(sourcePickerClose===view.close)sourcePickerClose=null;};
     sourcePickerClose=view.close;
-    setupProjection({view,profile:screenQualityProfile(latest),codec,calculate:screenQualityProfile,encoders,
+    setupProjection({view,profile:screenQualityProfile(latest),codec,calculate:broadcastProfile,encoders,
       onStart:startScreen,onCamera:previewCamera,onPreview:canInspect?inspect:null,windows:()=>desktop.getApplicationAudioWindows(),cleanup,valid});
   }
   async function selectProcessAudio(current) {
@@ -1294,7 +1298,7 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
     const credentials = auth();
     let candidate=approved,provisionalAudio=null;
     try{
-      screenQuality=screenQualityProfile(options);screenWanted=screenQuality;
+      screenQuality=broadcastProfile(options);screenWanted=screenQuality;
       // Do not await capabilities before getDisplayMedia: keep user activation.
       void encoders.check(screenQuality);
       if(SCREEN_CODECS.some(([id])=>id===options.codec))screenCodec=options.codec;
@@ -1796,7 +1800,7 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
     const capture=stream?.getVideoTracks()[0]?.getSettings?.()||{};
     const audioStatus=slot.querySelector('[data-screen-audio-status]');
     const width=video.videoWidth||capture.width, height=video.videoHeight||capture.height;
-    const baseLabel=(isSelf&&ownCamera()?'Микрофон отдельно':owner.screenAudio?'Со звуком':'Без звука')+(width && height?' · '+width+'×'+height:'');
+    const baseLabel=(isSelf&&ownCamera()?'Микрофон отдельно':owner.screenAudio?'Звук источника':'Только видео')+(width && height?' · '+width+'×'+height:'');
     if (audioStatus.firstChild?.nodeType!==3 || audioStatus.firstChild.nodeValue!==baseLabel) audioStatus.textContent=baseLabel;
     screenMonitor.setPlayer(slot,owner.id,isSelf,view.watching);
     { const t=slot.querySelector('[data-screen-more-toggle]'),m=slot.querySelector('[data-screen-more]'); if(t&&m){ t.hidden=!view.watching; if(!view.watching)m.hidden=true; } }

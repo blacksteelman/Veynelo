@@ -428,3 +428,8 @@
     .screen-options-modal:has(.vn-projection)>header>div p {font-size:var(--vn-note)!important;margin:0!important}
   }
 }
+@layer vn-responsive {
+  .screen-options-modal #vnSourceKind button span {font:inherit!important;line-height:1.3!important;letter-spacing:normal!important;text-transform:none!important;color:inherit!important}
+  .screen-options-modal #vnSourceKind button[aria-checked=true] span {color:var(--vn-ink)!important;font-weight:590!important}
+  .screen-options-modal:has(.vn-projection)>header>div:has(#vnSourceKind) p:not(.is-error) {color:var(--vn-detail)!important}
+}
