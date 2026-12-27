@@ -243,5 +243,5 @@ export function makeConsole(state,actions) {
     desktop?.removeEventListener('change',syncView);
     panel=button=group=root=dismiss=desktop=null;
   }
-  return {mount,refresh,refreshPeople,refreshPerson,health,meterValue,destroy,hide,syncView};
+  return {mount,open:()=>toggle(true),refresh,refreshPeople,refreshPerson,health,meterValue,destroy,hide,syncView};
 }

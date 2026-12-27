@@ -2,6 +2,7 @@
 import {icons} from 'lucide';
 import {writeFile,copyFile} from 'node:fs/promises';
 const names={
+  enterKey:'CornerDownLeft',micOff:'MicOff',game:'Gamepad2',
   stageFocus:'Square',stageGrid:'LayoutGrid',stageRail:'PanelRight',stageFit:'Scan',
   zoomIn:'ZoomIn',zoomOut:'ZoomOut',zoomReset:'ScanSearch',speakerOn:'Volume2',speakerOff:'VolumeX',screenLink:'MonitorUp',
   bold:'Bold',italic:'Italic',strike:'Strikethrough',inlineCode:'Code',quote:'TextQuote',

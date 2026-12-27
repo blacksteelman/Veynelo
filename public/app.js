@@ -1,6 +1,8 @@
 import {showReaction} from './next/reaction-motion.js';
 import {continuesRun,dayHeading,dayKey,timeLabel,watchReading,enterRow} from './next/reading.js';
 import {settingsFinder} from './next/settings-search.js';
+import {showQuick} from './next/quick.js';
+import {quickItems} from './next/quick-items.js';
 import {mountPreferences} from './next/preferences.js';
 import {appendQuote,mountPen,refreshPen,commitText} from './next/composer.js';
 import {messageActions,installContextMenus} from './next/menus.js';
@@ -5401,71 +5403,38 @@ function openAppearance(focus = '') {
   openAppearanceStudio({state, esc, icon, syncLevels:voiceDisplay.sync, avatarMarkup, avatarFileToData, pushProfile, avatarStorage, changeRoom, applyAppearance, saveAppearancePrefs, renderRoom, renderLobby, showToast, resolvedPerformanceMode, PROFILE_ACCENTS, ROOM_EMBLEMS}, typeof focus === 'string' ? focus : '');
 }
 
-// Palette rows use the same icon set as the rest of the app (glyphs stay as a fallback).
-const PALETTE_ICONS = {watch:'tv',invite:'link',mic:'mic',deafen:'headphones',ptt:'volume',soundboard:'music',view:'grid',appearance:'palette',events:'clock',repair:'refresh',settings:'settings'};
-function openCommandPalette() {
-  document.querySelector('.command-palette-bg')?.remove();
-  const wrap = document.createElement('div');
-  wrap.className = 'modal-bg command-palette-bg';
-  const quickSounds = quickSoundItems();
-  const actions = [
-    {id:'invite', icon:'↗', title:'Пригласить друзей', hint:'Ссылка и системное меню поделиться', keys:keyLabel(keymap.invite), run:()=>copyInvite()},
-    {id:'mic', icon:'🎙', title:state.muted?'Включить микрофон':'Выключить микрофон', hint:state.ptt?'Сейчас включено «Говорить по нажатию»':'Мгновенное переключение', keys:keyLabel(keymap.mute), run:()=>!state.ptt&&setMuted(!state.muted)},
-    {id:'deafen', icon:'🎧', title:state.deafened?'Вернуть звук':'Не слышать никого', hint:'Голоса и саундборд', keys:keyLabel(keymap.deafen), run:()=>toggleDeafen()},
-    {id:'ptt', icon:'PTT', title:state.ptt?'Выключить «Говорить по нажатию»':'Включить «Говорить по нажатию»', hint:'Говорить только пока удерживаешь кнопку', keys:'', run:()=>togglePtt()},
-    {id:'soundboard', icon:'♫', title:'Открыть саундборд', hint:'Мяу, кря и свои звуки', keys:keyLabel(keymap.soundboard), run:()=>openSoundboard()},
-    {id:'view', icon:'▦', title:`Вид комнаты: ${roomViewName(state.roomView)}`, hint:'Выбрать расположение участников', keys:'', run:()=>openRoomView()},
-    {id:'appearance', icon:'✦', title:'Профиль и оформление VEYNELO', hint:'Аватар, тема, рамка и анимации', keys:keyLabel(keymap.appearance), run:()=>openAppearance()},
-    {id:'events', icon:'≡', title:'События комнаты', hint:'Что происходило в текущей сессии', keys:'', run:()=>openRoomEvents()},
-    {id:'repair', icon:'↻', title:'Восстановить связь', hint:'Перепроверить связь с сервером и людьми', keys:'', run:()=>repairConnections(null)},
-    {id:'watch', icon:'📺', title:'Смотреть вместе', hint:'YouTube или видеофайл — у всех синхронно', keys:keyLabel(keymap.watch), run:()=>watchTogether.start()},
-    {id:'settings', icon:'⚙', title:'Настройки', hint:'Устройства, звук и диагностика', keys:keyLabel(keymap.settings), run:()=>openSettings()},
-    ...quickSounds.map((item,index)=>({id:`sound-${item.key}`,icon:item.emoji,title:`Звук: ${item.name}`,hint:`Любимый звук · Alt+${index+1}`,keys:`Alt+${index+1}`,run:()=>runSoundboardItem(item)}))
-  ];
-  // 12.0: rooms, channels, people, settings and windows — from the lobby as well as from a room.
-  const inRoom = state.phase === 'room', openTab = tab => openSettings(tab);
-  const everywhere = [
-    ...collaborationFeatures.rooms().map(room => ({id: 'room-' + room.id, iconName: 'headphones', title: room.title, hint: `Комната${room.participants ? ' · в ней ' + room.participants : ''}${room.topic ? ' · ' + room.topic : ''}`, keys: '', run: () => inRoom ? (state.roomId === room.id ? showToast('Ты уже в этой комнате', 'neutral') : collaborationFeatures.openRoom(room.id)) : enterRoomById(room.id, room.title)})),
-    ...channelsUi.channels().map(c => ({id: 'channel-' + c.id, iconName: 'hash', title: '#' + c.name, hint: 'Канал', keys: '', run: () => channelsUi.open(c.id)})),
-    {id:'contacts',iconName:'contact',title:'Друзья и беседы',hint:'Все контакты, избранные и заявки',keys:'',run:()=>friendsUi.contacts()},
-    ...friendsUi.friends().map(friend => ({id: 'friend-' + friend.id, iconName: 'users', title: friend.name, hint: 'Друг · написать лично', keys: '', run: () => channelsUi.openDm({id: friend.id, name: friend.name})})),
-    ...friendsUi.groups().map(g => ({id: 'group-' + g.id, iconName: 'users', title: g.name, hint: 'Беседа', keys: '', run: () => channelsUi.openGroup({id: g.id, name: g.name})})),
-    ...[['audio', 'Настройки: звук и устройства'], ['voice', 'Настройки: обработка голоса, шум, эхо'], ['interface', 'Настройки: сигналы и уведомления'], ['diagnostics', 'Настройки: диагностика связи'], ['about', 'Настройки: о приложении, перенос настроек']].map(([tab, title]) => ({id: 'settings-' + tab, iconName: 'settings', title, hint: 'Открыть раздел настроек', keys: '', run: () => openTab(tab)})),
-    {id: 'search-all', iconName: 'search', title: 'Поиск по всей переписке', hint: 'Каналы, личные сообщения, чат комнаты', keys: '', run: () => channelsUi.openSearch()},
-    {id: 'saved', iconName: 'bookmark', title: 'Сохранённое', hint: 'Сообщения, которые ты отложил', keys: '', run: () => channelsUi.openSearch({saved: true})},
-    {id: 'schedule', iconName: 'calendar', title: 'События сервера', hint: 'Назначить встречу, отметить «иду»', keys: '', run: () => scheduleUi.open()},
-    {id: 'notify-center', iconName: 'bell', title: 'Центр уведомлений', hint: 'Что ты пропустил сегодня и вчера', keys: keyLabel(keymap.notifications), run: () => notifyCenter.toggle()},
-    {id: 'keys', iconName: 'settings', title: 'Клавиши', hint: 'Назначить свои клавиши для действий', keys: '', run: () => openKeys()},
-    ...(window.voxoraDesktop?.setOverlay ? [{id: 'overlay', iconName: 'game', title: 'Оверлей поверх игр', hint: 'Включить, выбрать угол экрана, «только говорящие»', keys: '', run: () => { openSettings(); setTimeout(() => { document.querySelector('.settings-modal-v55 [data-settings-tab="app"]')?.click(); document.querySelector('.settings-modal-v55 #overlayToggle')?.focus(); }, 80); }}] : []),
-    {id: 'profile', iconName: 'users', title: 'Мой профиль', hint: 'Статус, «о себе», шапка, чёрный список', keys: '', run: () => friendsUi.profileDialog()},
-    ...(inRoom ? [] : [{id: 'look', iconName: 'palette', title: 'Оформление', hint: 'Тема, цвета, аватар', keys: '', run: () => openAppearance()}]),
-    ...(window.voxoraDesktop?.getConnection ? [{id: 'server', iconName: 'server', title: 'Серверы и приложение', hint: 'Переключить сервер, трей, автозапуск', keys: '', run: () => openDesktopServerModal()}] : [])
-  ];
-  const all = [...(inRoom ? actions : []), ...everywhere];
-  wrap.innerHTML = `<section class="modal command-palette"><div class="command-search"><span>${icon('search')}</span><input id="commandSearch" autocomplete="off" placeholder="Комната, канал, человек, настройка или действие…" aria-label="Быстрый переход"><kbd>Esc</kbd></div><div class="command-list" id="commandList"></div><footer><span>↑↓ выбрать · Enter выполнить</span><span><kbd>Ctrl</kbd> + <kbd>K</kbd></span></footer></section>`;
-  const list = wrap.querySelector('#commandList');
-  const input = wrap.querySelector('#commandSearch');
-  let visible = all.slice(); let selected = 0;
-  const markSelected = () => {
-    list.querySelectorAll('[data-command-index]').forEach(btn => {
-      btn.classList.toggle('selected', (Number(btn.dataset.commandIndex) || 0) === selected);
-    });
-  };
-  const draw = () => {
-    list.innerHTML = visible.length ? visible.map((a,i)=>`<button class="command-item ${i===selected?'selected':''}" data-command-index="${i}"><i>${a.iconName?icon(a.iconName):PALETTE_ICONS[a.id]?icon(PALETTE_ICONS[a.id]):esc(a.icon||'')}</i><span><b>${esc(a.title)}</b><small>${esc(a.hint)}</small></span>${a.keys?`<kbd>${esc(a.keys)}</kbd>`:''}</button>`).join('') : `<div class="command-empty"><b>Ничего не найдено</b><span>Попробуй «звук», «оформление» или «связь».</span></div>`;
-    list.querySelectorAll('[data-command-index]').forEach(btn=>btn.addEventListener('mouseenter',()=>{selected=Number(btn.dataset.commandIndex)||0;markSelected();}));
-    list.querySelectorAll('[data-command-index]').forEach(btn=>btn.addEventListener('click',()=>execute(Number(btn.dataset.commandIndex)||0)));
-  };
-  const close = () => { document.removeEventListener('keydown', onKey, true); wrap.remove(); };
-  const execute = index => { const action=visible[index]; if(!action)return; close(); setTimeout(()=>action.run(),0); };
-  const filter = () => { const q=String(input.value||'').trim().toLowerCase(); const words=q.split(/\s+/).filter(Boolean); visible=all.filter(a=>{const hay=`${a.title} ${a.hint} ${a.id}`.toLocaleLowerCase('ru');return words.every(w=>hay.includes(w));}); if(q.length>=2)visible.push({id:'search-query',iconName:'search',title:`Искать «${String(input.value).trim()}» в переписке`,hint:'Каналы, личные сообщения, чат комнаты',keys:'',run:()=>channelsUi.openSearch({query:String(input.value).trim()})}); selected=0; draw(); };
-  const onKey = e => {
-    if(e.key==='Escape'){e.preventDefault();close();return;}
-    if(e.key==='ArrowDown'){e.preventDefault();if(visible.length){selected=(selected+1)%visible.length;draw();list.querySelector('.selected')?.scrollIntoView({block:'nearest'});}return;}
-    if(e.key==='ArrowUp'){e.preventDefault();if(visible.length){selected=(selected-1+visible.length)%visible.length;draw();list.querySelector('.selected')?.scrollIntoView({block:'nearest'});}return;}
-    if(e.key==='Enter'){e.preventDefault();execute(selected);}
-  };
-  document.body.appendChild(wrap); draw(); input.addEventListener('input',filter); wrap.addEventListener('mousedown',e=>{if(e.target===wrap)close()}); document.addEventListener('keydown',onKey,true); setTimeout(()=>input.focus(),0);
+function openCommandPalette(){
+  if(document.querySelector('.modal-bg:not(.command-palette-bg)'))return;
+  const seat=state.selfId,account=mailbox.current;
+  const share=document.getElementById('shareScreen');
+  const ready=()=>share?.isConnected&&!share.disabled&&share.dataset.shareState==='idle';
+  const {muted,deafened,ptt}=state;
+  const commands=quickItems({
+    state,people:sortedParticipantList(),bridge:window.voxoraDesktop,rooms:collaborationFeatures.rooms(),
+    channels:channelsUi,friends:friendsUi,settings:openSettings,sounds:quickSoundItems(),
+    keys:Object.fromEntries(Object.entries(keymap).map(([key,value])=>[key,keyLabel(value)])),
+    hasOutput:'setSinkId' in HTMLMediaElement.prototype&&typeof AudioContext!=='undefined'&&'setSinkId' in AudioContext.prototype,
+    run:{
+      mixer:studio.open,chat:()=>{setAnduMobilePanel('chat');document.getElementById('chatComposer')?.focus();},
+      mute:()=>{if(!state.ptt&&!state.deafened)setMuted(!muted);},
+      deafen:()=>{if(state.deafened===deafened)toggleDeafen();},
+      ptt:()=>{if(state.ptt===ptt)togglePtt();},
+      share:ready()?()=>{if(ready())share.click();}:null,invite:copyInvite,view:setRoomView,
+      choose:openRoomView,watch:()=>watchTogether.start(),events:openRoomEvents,
+      soundboard:openSoundboard,sound:runSoundboardItem,repair:()=>repairConnections(null),
+      schedule:()=>scheduleUi.open(),inbox:()=>notifyCenter.toggle(),look:openAppearance,
+      keys:openKeys,servers:openDesktopServerModal,
+      person:id=>{if(participant(id))participantInspector.open(id,document.getElementById('vnCommands'));},
+      room:room=>{
+        if(!seat)return enterRoomById(room.id,room.title);
+        if(state.roomId===room.id){setAnduMobilePanel('');return;}
+        return collaborationFeatures.openRoom(room.id);
+      }
+    }
+  });
+  showQuick({commands,mailbox,findMessages:query=>channelsUi.openSearch({query}),
+    valid:()=>seat===state.selfId&&account===mailbox.current,
+    failed:()=>showToast('Действие недоступно. Открой поиск ещё раз.','warn')});
 }
 
 function openShortcuts() {
@@ -5594,7 +5563,7 @@ async function playOutputTest(button,signal) {
   }
 }
 
-function openSettings(initialSection) {
+function openSettings(initialSection,initialTarget) {
   document.querySelector('.settings-modal-v55 #closeModal')?.click();
   const supportsOutput = typeof HTMLMediaElement !== 'undefined' && 'setSinkId' in HTMLMediaElement.prototype && typeof AudioContext!=='undefined' && 'setSinkId' in AudioContext.prototype;
   const wrap = document.createElement('div'); wrap.className = 'modal-bg';
@@ -5784,9 +5753,10 @@ function openSettings(initialSection) {
   wrap.querySelectorAll('[data-settings-tab]').forEach(button => button.addEventListener('click', () => { const q = wrap.querySelector('.settings-search'); if (q) q.value = ''; selectSettingsTab(button.dataset.settingsTab); try { localStorage.setItem('voxora-settings-tab', button.dataset.settingsTab); } catch {} }));
   const savedTab = typeof initialSection === 'string' ? initialSection : localStorage.getItem('voxora-settings-tab');
   selectSettingsTab(Array.from(wrap.querySelectorAll('[data-settings-tab]')).some(b => b.dataset.settingsTab === savedTab) ? savedTab : 'audio');
-  settingsFinder({wrap,content,preferences,groups:SETTINGS_GROUPS,select:selectSettingsTab,
+  const jumpToSetting=settingsFinder({wrap,content,preferences,groups:SETTINGS_GROUPS,select:selectSettingsTab,
     canReset:id=>Object.hasOwn(SETTINGS_SECTIONS,id),signal:controller.signal,
     openDesktop:window.voxoraDesktop?.getConnection?()=>{close();openDesktopServerModal();}:null});
+  if(typeof initialTarget==='string')requestAnimationFrame(()=>{if(wrap.isConnected)jumpToSetting(savedTab,initialTarget);});
   wrap.querySelector('#overlayToggle')?.addEventListener('change', e => { localStorage.setItem('voxora-overlay', e.currentTarget.checked ? '1' : '0'); syncGameOverlay(true); if (e.currentTarget.checked) showToast('Оверлей появится, когда переключишься в игру', 'good'); });
   wrap.querySelector('#vnNoticePrivacy')?.addEventListener('change',e=>{
     saveNotifyPref('privacy',e.target.value);updateNotificationPrivacy();
@@ -6597,7 +6567,7 @@ window.addEventListener('drop', async e => {
   toRoomChat();
 });
 // Ctrl+K works in the lobby too (inside a room the main key handler opens it).
-window.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.code === 'KeyK' && state.phase !== 'room' && !document.querySelector('.command-palette-bg')) { e.preventDefault(); openCommandPalette(); } });
+window.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.code === 'KeyK' && !e.repeat && !e.isComposing && !e.defaultPrevented && state.phase === 'lobby' && !document.querySelector('.modal-bg')) { e.preventDefault(); openCommandPalette(); } });
 function handleDesktopTrayAction(action) {
   if (action === 'leave') { if (state.phase === 'room') leaveRoom(); return; }
   if (action.startsWith('status:')) { if (state.phase === 'room') { social.setStatus(action.slice(7)); syncDesktopRoomState(); } return; }

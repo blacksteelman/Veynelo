@@ -9,7 +9,7 @@ import {segments,bindSegments,selectSegment} from './segments.js';
 // Keep the original route names. Desktop shortcuts and previously saved
 // sessions continue to open a valid location.
 export const categories=[
-  ['account','Учётная запись','Личный профиль и вход на сервер'],
+  ['account','Учётная запись','profile','Личный профиль и вход на сервер'],
   ['audio','Устройства','headphones','Микрофон, наушники и проверка звука'],
   ['voice','Голос','mic','Чувствительность и обработка речи'],
   ['video','Видео','video','Качество и громкость при просмотре'],

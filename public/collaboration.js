@@ -1543,6 +1543,7 @@ export function createCollaborationFeatures({state, onLocalShare=()=>{},esc, ico
       button.setAttribute('aria-label', label);
       if(button.dataset.liveLabel!==label)button.innerHTML = `${pending ? '<svg class="vx-g" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8m0-8l-8 8"></path></svg>' : icon('screen')}<small>${live ? 'Остановить' : pending ? 'Отменить' : 'Экран'}</small>`;
       button.dataset.liveLabel=label;
+      button.dataset.shareState=live?'live':pending?'pending':'idle';
     }
     const slot=document.getElementById('screenStage');if(!slot)return;
     const owners=[...state.participants.values()].filter(peer=>peer.screenSharing);

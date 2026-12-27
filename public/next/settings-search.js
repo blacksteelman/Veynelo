@@ -2,7 +2,7 @@ import {escapeText as esc} from './controls.js';
 import {icon} from './icons.js';
 import {scrolling} from './move.js';
 
-const shortcuts=[
+export const shortcuts=[
   ['audio','#micSelect','Микрофон','устройства ввода запись звук голос'],
   ['audio','#outputSelect','Наушники и колонки','устройство вывода динамики аудио звук'],
   ['audio','#inputVoiceLevel','Громкость микрофона','усиление вход свой голос'],
@@ -73,7 +73,9 @@ export function settingsFinder({wrap,content,preferences,groups,select,canReset,
     if(!node?.isConnected)return;
     const details=node.closest('details');
     if(details&&!details.open)details.open=true;
-    const focus=node.matches('input,select,button,textarea,summary')?node:node.querySelector('button:not([disabled]),select,input:not([disabled])');
+    const focus=node.matches('input,select,button,textarea,summary')?node:
+      node.querySelector('[role=radio][aria-checked=true]:not([disabled]),[aria-selected=true]:not([disabled])')||
+      node.querySelector('button:not([disabled]),select,input:not([disabled])');
     const box=node.closest('.toggle-row,.audio-device-field,label')||node;
     box.classList.add('vn-match');
     box.scrollIntoView({behavior:scrolling(),block:'center'});
@@ -156,4 +158,5 @@ export function settingsFinder({wrap,content,preferences,groups,select,canReset,
   };
   input.addEventListener('keydown',keyboard,{signal});
   result.addEventListener('keydown',keyboard,{signal});
+  return go;
 }
