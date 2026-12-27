@@ -2,6 +2,8 @@
 import {icons} from 'lucide';
 import {writeFile,copyFile} from 'node:fs/promises';
 const names={
+  stageFocus:'Square',stageGrid:'LayoutGrid',stageRail:'PanelRight',stageFit:'Scan',
+  zoomIn:'ZoomIn',zoomOut:'ZoomOut',zoomReset:'ScanSearch',speakerOn:'Volume2',speakerOff:'VolumeX',screenLink:'MonitorUp',
   bold:'Bold',italic:'Italic',strike:'Strikethrough',inlineCode:'Code',quote:'TextQuote',
   typeMark:'CaseSensitive', listMark:'List',paperclip:'Paperclip',mention:'AtSign',smiling:'Smile',
   phone:'Phone',panelFold:'PanelLeftClose',panelUnfold:'PanelLeftOpen',wave:'AudioWaveform',dot:'Dot',

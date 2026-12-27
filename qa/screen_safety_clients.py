@@ -55,6 +55,24 @@ def run(f,b):
     out['viewerOutputWhenProgramPresent']=True
     out['before']=lead.evaluate(STATE)
     assert out['before']['program'] and out['before']['video'] and out['before']['microphone'],out['before']
+    lead.evaluate("""()=>{
+      const target=document.querySelector('[data-screen-pause] [data-transport]');
+      window.__paths={changes:0,finished:0,attached:true};
+      const trace=new MutationObserver(()=>{
+        __paths.changes++;
+        const shapes=new Set();
+        const t0=performance.now();
+        function paint(){
+          const value=getComputedStyle(target).d;
+          shapes.add(value);
+          if(performance.now()-t0<300)return requestAnimationFrame(paint);
+          if(shapes.size>1)__paths.finished++;
+          __paths.attached=__paths.attached&&target.isConnected;
+        }
+        paint();
+      });
+      trace.observe(target,{attributes:true,attributeFilter:['data-transport']});
+    }""")
     def lost_after_commit(route):
         r=route.fetch()
         assert r.ok,r.status
@@ -87,6 +105,10 @@ def run(f,b):
     until(lead,"()=>("+STATE+")().video")
     out['explicitAudioMuteSurvivesPause']=not lead.evaluate(STATE)['program']
     assert out['explicitAudioMuteSurvivesPause']
+    lead.wait_for_timeout(390)
+    out['playerMorph']=lead.evaluate('__paths')
+    assert out['playerMorph']['attached'] and out['playerMorph']['changes']>=4,out['playerMorph']
+    assert out['playerMorph']['finished']>=1,out['playerMorph']
     lead.click('#shareScreen')
     viewer.wait_for_selector('#screenStage',state='hidden')
     out['errors']=lead.faults+viewer.faults

@@ -108,7 +108,7 @@ export function setupProjection({view,profile,codec,calculate,encoders,onStart})
 export function playerButtons(slot) {
   const names=[
     ['fullscreen',slot.classList.contains('screen-expanded')?'smaller':'expand','На весь экран'],
-    ['mini','pip','Мини-плеер'],['draw','draw','Указка'],['pause',slot.classList.contains('screen-paused')?'play':'pause',null],
+    ['mini','pip','Мини-плеер'],['draw','draw','Указка'],
     ['more-toggle','more','Ещё'],['fit','zoom'],['pip','pip'],['economy','leaf'],['source-change','switchSource'],
     ['region','crop'],['marks-allow','pen'],['shot','snap'],['shot-chat','chat'],['popout','front']
   ];

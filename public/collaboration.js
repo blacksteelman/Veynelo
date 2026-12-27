@@ -1,3 +1,4 @@
+import {transportLabel} from './next/glyphs.js';
 import {createShareGate,hasProgramAudio} from './next/screen-safety.js';
 import {filterRoomDirectory,inlineEntry,catalogue,catalogueRow,patchCatalogue,bindCatalogue} from './next/directory.js';
 import {cropSource} from './next/crop.js';
@@ -1656,7 +1657,7 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, change
       canvas.classList.toggle('is-drawing',drawMode);slot.classList.toggle('screen-drawing',drawMode);
       const allow=slot.querySelector('[data-screen-marks-allow]');allow.hidden=!isSelf;allow.textContent=owner.screenMarks===false?'Разрешить метки зрителей':'Запретить метки зрителей';allow.setAttribute('aria-pressed',String(owner.screenMarks!==false));
       // Pause: the presenter's button; viewers keep the last frame under a note.
-      const pause=slot.querySelector('[data-screen-pause]');pause.hidden=!isSelf;pause.disabled=Boolean(changingAudio||gate.pending()||screenBusy);pause.textContent=screenPaused?'Продолжить показ':'Пауза';pause.setAttribute('aria-pressed',String(screenPaused));
+      const pause=slot.querySelector('[data-screen-pause]');pause.hidden=!isSelf;pause.disabled=Boolean(changingAudio||gate.pending()||screenBusy);transportLabel(pause,screenPaused);pause.setAttribute('aria-pressed',String(screenPaused));
       const freeze=slot.querySelector('[data-screen-freeze]'),note=slot.querySelector('.screen-paused-note'),paused=Boolean(owner.screenPaused);
       if(paused&&freeze.hidden&&!isSelf&&video.videoWidth){freeze.width=video.videoWidth;freeze.height=video.videoHeight;freeze.getContext('2d').drawImage(video,0,0);}
       freeze.hidden=!paused||isSelf||!freeze.width;note.hidden=!paused;note.textContent=isSelf?'Пауза — зрители видят последний кадр':'Пауза — ведущий остановил показ';
