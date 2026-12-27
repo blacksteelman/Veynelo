@@ -1,0 +1,106 @@
+/* One editor for rooms, channels and DMs. The text area keeps IME,
+   selection, spellcheck and the WebView undo stack. */
+@layer vn-scenes {
+  :is(#workspaceChat,.channel-sheet) form.vn-pen {
+    --vn-write-edge:clamp(10px,3.8cqw,22px);
+    display:flex!important;flex-direction:column!important;align-items:stretch!important;position:relative!important;flex:none!important;gap:0!important;
+    width:calc(100% - 2*var(--vn-write-edge))!important;min-width:0!important;max-width:856px!important;height:auto!important;min-height:0!important;max-height:none!important;
+    padding:8px 9px 7px!important;margin:6px auto max(var(--vn-write-edge),env(safe-area-inset-bottom))!important;
+    border:1px solid var(--vn-edge)!important;background:var(--vn-raised)!important;border-radius:var(--vn-r)!important;box-shadow:var(--vn-low)!important;
+    outline:0!important;overflow:visible!important;transform:none!important;
+    transition:background var(--vn-hover-ms),box-shadow var(--vn-hover-ms),border-color var(--vn-hover-ms)!important;
+  }
+  :is(#workspaceChat,.channel-sheet) form.vn-pen:focus-within {
+    outline:0!important;border-color:color-mix(in srgb,var(--vn-action) 64%,var(--vn-edge))!important;
+    box-shadow:0 0 0 2px color-mix(in srgb,var(--vn-action) 8%,transparent)!important;
+  }
+  :is(#workspaceChat,.channel-sheet) form.vn-pen>textarea {
+    display:block!important;position:static!important;flex:none!important;order:2!important;width:100%!important;min-width:0!important;max-width:100%!important;
+    min-height:35px!important;max-height:min(148px,25vh)!important;field-sizing:fixed!important;
+    padding:4px 5px 7px!important;margin:0!important;box-sizing:border-box!important;border:0!important;outline:0!important;box-shadow:none!important;background:none!important;
+    font:445 var(--vn-type)/1.47 var(--vn-ui)!important;color:var(--vn-ink)!important;caret-color:var(--vn-action)!important;
+    resize:none!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;overflow-y:auto!important;scrollbar-width:thin!important;overscroll-behavior:contain!important;
+  }
+  :is(#workspaceChat,.channel-sheet) form.vn-pen>textarea::placeholder {opacity:1!important;color:var(--vn-muted)!important;font-weight:430!important}
+  :is(#workspaceChat,.channel-sheet) form.vn-pen .vn-pen-counter {
+    position:absolute!important;inset:auto 20px 51px auto!important;z-index:1!important;pointer-events:none!important;
+    background:var(--vn-raised)!important;color:var(--vn-muted)!important;font:515 var(--vn-note)/1.35 var(--vn-mono)!important;
+    padding:3px 4px!important;border-radius:var(--vn-small)!important;
+  }
+  :is(#workspaceChat,.channel-sheet) form.vn-pen:has(.vn-pen-counter:not([hidden])) textarea {padding-right:44px!important}
+  :is(#workspaceChat,.channel-sheet) form.vn-pen .vn-pen-counter.vn-limit {color:var(--vn-caution)!important}
+  :is(#workspaceChat,.channel-sheet) form.vn-pen :is(.vn-pen-actions,.vn-format-bar) {
+    position:relative!important;display:flex!important;align-items:center!important;flex-flow:row nowrap!important;flex:none!important;justify-content:flex-start!important;gap:clamp(1px,.6cqw,5px)!important;
+    order:3!important;width:100%!important;min-width:0!important;max-width:100%!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:none!important;
+  }
+  :is(#workspaceChat,.channel-sheet) form.vn-pen .vn-format-bar {order:1!important;padding-bottom:6px!important;margin-bottom:4px!important;border-bottom:1px solid var(--vn-border)!important}
+  :is(#workspaceChat,.channel-sheet) form.vn-pen :is(.vn-pen-actions,.vn-format-bar)>button {
+    display:grid!important;place-items:center!important;position:relative!important;inset:auto!important;order:0!important;flex:0 1 auto!important;min-width:24px!important;max-width:none!important;width:clamp(25px,9.2cqw,34px)!important;height:32px!important;
+    min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;box-sizing:border-box!important;opacity:1!important;background:none!important;box-shadow:none!important;outline-offset:-1px!important;
+    color:var(--vn-muted)!important;font-size:var(--vn-sm)!important;border:0!important;border-radius:var(--vn-inner)!important;cursor:pointer!important;
+    transition:color var(--vn-hover-ms),background var(--vn-hover-ms),transform var(--vn-press-ms)!important;
+  }
+  :is(#workspaceChat,.channel-sheet) form.vn-pen :is(.vn-pen-actions,.vn-format-bar)>button::before,
+  :is(#workspaceChat,.channel-sheet) form.vn-pen :is(.vn-pen-actions,.vn-format-bar)>button::after {content:none!important;display:none!important}
+  :is(#workspaceChat,.channel-sheet) form.vn-pen :is(.vn-pen-actions,.vn-format-bar)>button svg {display:block!important;width:18px!important;height:18px!important;font-size:inherit!important;stroke-width:1.8!important;fill:none!important;margin:0!important;color:inherit!important}
+  :is(#workspaceChat,.channel-sheet) form.vn-pen .vn-pen-actions [data-pen=format] svg {width:22px!important;height:22px!important}
+  :is(#workspaceChat,.channel-sheet) form.vn-pen .vn-format-bar button svg {width:16px!important;height:16px!important;stroke-width:1.95!important}
+  :is(#workspaceChat,.channel-sheet) form.vn-pen :is(.vn-pen-actions,.vn-format-bar)>button:hover {color:var(--vn-ink)!important;background:var(--vn-hover)!important}
+  :is(#workspaceChat,.channel-sheet) form.vn-pen :is(.vn-pen-actions,.vn-format-bar)>button:is([aria-expanded=true],[aria-pressed=true]) {background:var(--vn-accent-bg)!important;color:var(--vn-action)!important}
+  :is(#workspaceChat,.channel-sheet) form.vn-pen :is(.vn-pen-actions,.vn-format-bar)>button:active {transform:scale(.95)!important;background:var(--vn-press)!important}
+  :is(#workspaceChat,.channel-sheet) form.vn-pen .vn-pen-actions>button[type=submit] {
+    display:grid!important;flex:none!important;order:12!important;position:static!important;width:35px!important;height:34px!important;margin-left:auto!important;
+    border-radius:var(--vn-inner)!important;color:var(--design-on-accent)!important;background:var(--vn-accent)!important;
+  }
+  :is(#workspaceChat,.channel-sheet):not(:has(.attach-chip)) form.vn-pen-empty .vn-pen-actions>button[type=submit] {color:var(--vn-action)!important;background:var(--vn-accent-bg)!important}
+  :is(#workspaceChat,.channel-sheet) form.vn-pen .vn-pen-actions>button[type=submit]:hover {filter:none!important;background:var(--vn-action)!important;color:var(--design-on-accent)!important}
+  :is(#workspaceChat,.channel-sheet) form.vn-pen button:is(:disabled,[aria-disabled=true]) {opacity:.62!important;cursor:default!important;filter:none!important}
+  :is(#workspaceChat,.channel-sheet) form.vn-pen :is([hidden],[type=file],#chatSendStatus:empty),
+  :is(#workspaceChat,.channel-sheet) form.vn-pen>small {display:none!important}
+  #workspaceChat #chatForm #chatSendStatus:not(:empty){order:-2!important;min-width:0!important;padding:3px 5px 7px!important;line-height:1.35!important;white-space:normal!important;overflow-wrap:anywhere!important}
+  #workspaceChat #chatForm #chatComposeContext:not([hidden]) {
+    display:flex!important;flex:none!important;align-items:center!important;position:static!important;gap:7px!important;min-height:40px!important;max-width:100%!important;min-width:0!important;
+    background:var(--vn-tint)!important;padding:5px 6px!important;margin:0 0 6px!important;border:0!important;border-left:2px solid var(--vn-action)!important;border-radius:0 var(--vn-small) var(--vn-small) 0!important;color:var(--vn-ink)!important;
+  }
+  #workspaceChat #chatComposeContext:not([hidden])>div {min-width:0!important;flex:1!important;display:grid!important;gap:1px!important}
+  #workspaceChat #chatComposeContext:not([hidden])>div :is(small,b) {max-width:100%!important;min-width:0!important;white-space:nowrap!important;text-overflow:ellipsis!important;overflow:hidden!important;font:510 var(--vn-note)/1.35 var(--vn-ui)!important;color:var(--vn-detail)!important}
+  #workspaceChat #chatComposeContext:not([hidden])>div b {font-weight:625!important;color:var(--vn-ink)!important}
+  #workspaceChat #chatComposeContext:not([hidden]) button {margin:0!important;align-self:center!important;display:grid!important;place-items:center!important;border:0!important;box-shadow:none!important;border-radius:50%!important;width:28px!important;height:28px!important;padding:0!important;min-width:0!important;min-height:0!important;color:var(--vn-detail)!important;background:none!important}
+  #workspaceChat #chatComposeContext:not([hidden]) button:hover {background:var(--vn-hover)!important}
+  #workspaceChat #chatComposeContext:not([hidden]) svg {width:15px!important;height:15px!important}
+  #workspaceChat .vn-room-preview:not([hidden]),.channel-sheet .channel-preview:not([hidden]){
+    flex:none!important;display:block!important;max-width:856px!important;width:calc(100% - 28px)!important;max-height:clamp(76px,20vh,210px)!important;min-height:0!important;overflow:auto!important;
+    margin:4px auto!important;padding:10px 13px!important;border:1px solid var(--vn-border)!important;border-radius:var(--vn-inner)!important;box-shadow:none!important;
+    background:var(--vn-panel)!important;color:var(--vn-ink)!important;word-break:normal!important;overflow-wrap:anywhere!important;font:440 var(--vn-type)/1.47 var(--vn-ui)!important;
+  }
+  #workspaceChat .vn-room-preview:not([hidden])::before {display:block!important;content:"Предпросмотр"!important;margin:0 0 4px!important;color:var(--vn-muted)!important;font:550 var(--vn-note)/1.35 var(--vn-ui)!important}
+  #workspaceChat .vn-room-preview>p {color:inherit!important;font:inherit!important;margin:0!important;white-space:pre-wrap!important}
+  :is(#workspaceChat,.channel-sheet) form.vn-pen .chat-mention-picker:not([hidden]) {
+    position:absolute!important;z-index:31!important;inset:auto auto calc(100% + 6px) 0!important;box-shadow:var(--vn-high)!important;border:1px solid var(--vn-edge)!important;border-radius:var(--vn-r)!important;
+    padding:5px!important;min-width:min(240px,100%)!important;width:auto!important;max-width:100%!important;max-height:min(43vh,240px)!important;overflow:auto!important;background:var(--vn-elevated)!important;color:var(--vn-ink)!important;
+  }
+  :is(#workspaceChat,.channel-sheet) form.vn-pen .chat-mention-picker:not([hidden]) button {
+    display:flex!important;align-items:center!important;justify-content:flex-start!important;min-width:0!important;width:100%!important;padding:6px 9px!important;min-height:33px!important;border:0!important;margin:0!important;background:none!important;box-shadow:none!important;
+    color:var(--vn-detail)!important;font:475 var(--vn-sm)/1.38 var(--vn-ui)!important;border-radius:var(--vn-inner)!important;
+  }
+  :is(#workspaceChat,.channel-sheet) form.vn-pen .chat-mention-picker:not([hidden]) button[aria-selected=true] {background:var(--vn-accent-bg)!important;color:var(--vn-action)!important}
+}
+@layer vn-responsive {
+  @container vn-reading (max-width:315px){
+    :is(#workspaceChat,.channel-sheet) form.vn-pen {--vn-write-edge:8px;padding-inline:5px!important}
+    :is(#workspaceChat,.channel-sheet) form.vn-pen .vn-pen-actions>button[type=submit] {width:31px!important;height:32px!important}
+    :is(#workspaceChat,.channel-sheet) form.vn-pen .vn-pen-actions>button svg {width:16px!important;height:16px!important}
+  }
+  @media(max-height:585px) {
+    :is(#workspaceChat,.channel-sheet) form.vn-pen>textarea {max-height:86px!important;min-height:32px!important}
+    :is(#workspaceChat,.channel-sheet) form.vn-pen {padding-block:5px!important;margin-bottom:7px!important}
+    :is(#workspaceChat,.channel-sheet) form.vn-pen .vn-format-bar {padding-block:0!important}
+  }
+}
+@layer vn-access {
+  :is(#workspaceChat,.channel-sheet) form.vn-pen:focus-within,
+  :is(#workspaceChat,.channel-sheet) form.vn-pen textarea:focus-visible {outline:0!important}
+  @media(forced-colors:active){
+    :is(#workspaceChat,.channel-sheet) form.vn-pen:focus-within {outline:2px solid Highlight!important}
+  }
+}

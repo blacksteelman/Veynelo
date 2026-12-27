@@ -2,6 +2,7 @@
 // Reactions are stored with the message on the server (so people who join later see them);
 // the set is fixed and validated on both sides. Mentions are plain text ("@Имя") that the
 // client recognises against the people currently in the room — nothing extra is stored.
+import {mentionText} from './chat-links.js';
 import {emojiArt} from './next/emoji.js';
 import {isEmoji} from './emoji-picker.js';
 // Quick row; any other emoji comes from the full picker ("＋").
@@ -36,7 +37,7 @@ const boundary = ch => !ch || !/[\p{L}\p{N}_]/u.test(ch);
 
 // Ids of people mentioned in a text: "@Имя" followed by a non-letter (or the end).
 export function mentionedIds(text, people) {
-  const source = String(text || ''), lower = source.toLocaleLowerCase('ru'), found = new Set(), taken = new Set();
+  const source = mentionText(text), lower = source.toLocaleLowerCase('ru'), found = new Set(), taken = new Set();
   for (const person of namesOf(people)) {
     const needle = '@' + person.name.toLocaleLowerCase('ru');
     let at = lower.indexOf(needle);
@@ -72,11 +73,15 @@ export function highlightMentions(html, people, selfId, esc) {
 }
 
 // "@" in the composer opens a short list of people in the room; ↑/↓, Enter/Tab, Escape.
-export function attachMentionPicker({input, people, esc, onInsert = () => {}}) {
+let mentionSequence=0;
+export function attachMentionPicker({input, people, esc, replace, onInsert = () => {}}) {
   if (!input || input.__mentionPicker) return;
   input.__mentionPicker = true;
   const box = document.createElement('div');
   box.className = 'chat-mention-picker'; box.setAttribute('role', 'listbox'); box.setAttribute('aria-label', 'Упомянуть участника'); box.hidden = true;
+  box.id='mention-list-'+(++mentionSequence);
+  input.setAttribute('aria-controls',box.id);
+  input.setAttribute('aria-autocomplete','list');
   input.closest('form')?.append(box);
   let items = [], active = 0, start = -1;
   const query = () => {
@@ -87,17 +92,26 @@ export function attachMentionPicker({input, people, esc, onInsert = () => {}}) {
   };
   const close = () => { box.hidden = true; items = []; start = -1; input.removeAttribute('aria-activedescendant'); };
   const paint = () => {
-    box.innerHTML = items.map((p, i) => `<button type="button" role="option" id="mention-opt-${i}" aria-selected="${i === active}" data-mention-index="${i}">@${esc(p.name)}</button>`).join('');
+    box.innerHTML = items.map((p, i) => `<button type="button" role="option" tabindex="-1" id="${box.id}-opt-${i}" aria-selected="${i === active}" data-mention-index="${i}">@${esc(p.name)}</button>`).join('');
     box.hidden = !items.length;
-    if (items.length) input.setAttribute('aria-activedescendant', `mention-opt-${active}`);
+    if (!items.length) return close();
+    box.children[active]?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+    input.setAttribute('aria-activedescendant', `${box.id}-opt-${active}`);
   };
   const pick = index => {
-    const person = items[index]; if (!person || start < 0) return close();
-    const caret = input.selectionStart ?? input.value.length;
-    const insert = `@${person.name} `;
-    input.value = input.value.slice(0, start) + insert + input.value.slice(caret);
-    const pos = start + insert.length; input.setSelectionRange(pos, pos);
-    close(); input.dispatchEvent(new Event('input', {bubbles: true})); onInsert(person); input.focus();
+    const person=items[index];
+    if (!person||start<0||query()?.at!==start||input.readOnly||input.disabled) return close();
+    const end=input.selectionStart??input.value.length;
+    const text=`@${person.name} `,a=start+text.length;
+    const change={start,end,text,a,b:a};
+    if(replace){
+      if(!replace(change))return close();
+    }else{
+      if(input.maxLength>=0&&input.value.length+text.length-end+start>input.maxLength)return close();
+      input.setRangeText(text,start,end,'end');
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+    }
+    close();onInsert(person);input.focus({preventScroll:true});
   };
   input.addEventListener('input', () => {
     const q = query(); if (!q) return close();
@@ -106,14 +120,16 @@ export function attachMentionPicker({input, people, esc, onInsert = () => {}}) {
     start = q.at; active = 0; paint();
   });
   input.addEventListener('keydown', event => {
-    if (box.hidden) return;
+    if (box.hidden||event.isComposing||event.keyCode===229) return;
+    if (query()?.at!==start) return close();
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); active = (active + (event.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length; paint(); }
     else if (event.key === 'Enter' || event.key === 'Tab') { event.preventDefault(); event.stopImmediatePropagation(); pick(active); }
     else if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); close(); }
   }, true);
   box.addEventListener('mousedown', event => event.preventDefault());
   box.addEventListener('click', event => { const b = event.target.closest('[data-mention-index]'); if (b) pick(Number(b.dataset.mentionIndex)); });
-  input.addEventListener('blur', () => setTimeout(close, 120));
+  input.addEventListener('click',()=>{ if(!box.hidden&&query()?.at!==start)close(); });
+  input.addEventListener('blur', () => setTimeout(()=>{ if(input.ownerDocument.activeElement!==input) close(); }, 120));
 }
 
 // Phone: swipe a message to the right to reply to it (touch only; vertical scrolling is left alone).

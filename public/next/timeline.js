@@ -1,3 +1,4 @@
+import {enterRow} from './reading.js';
 // Variable-height list for conversations. The list itself retains delegated mouse,
 // keyboard and swipe handlers. A row is not replaced on a neighbouring edit.
 const WINDOW_AT = 48;
@@ -116,13 +117,16 @@ export function createTimeline(box, afterPaint) {
     if (disposed) return;
     const follow = stick || (!keepTop && nearEnd(box));
     const anchor = !follow && (keepTop || !virtual) && readAnchor();
+    const appended=follow&&rows.length&&rows.at(-1).key===next.at(-2)?.key
+      &&next.at(-1)?.key!==rows.at(-1).key;
     rows = next;
     box.dataset.rows = String(rows.length);
     if (virtual) virtual.setOptions(options(lib));
     paint();
     virtual?._willUpdate();
-    if (follow) end();
-    else if (anchor) restore(anchor);
+    if (follow)end();
+    else if(anchor)restore(anchor);
+    if(appended)enterRow(nodes.get(rows.at(-1).key)?.el);
     if (!virtual && rows.length >= WINDOW_AT && !pending) {
       pending = true;
       loadVirtual().then(library => {

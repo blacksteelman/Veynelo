@@ -37,6 +37,16 @@ def live(p):
 def textrow(p,text):
     return p.locator('article[data-mid]').filter(has=p.locator('.chat-rich').get_by_text(text,exact=True)).first
 
+def toolbar(p,row,act):
+    row.hover()
+    button=row.locator('[data-act='+act+']')
+    if button.is_visible():
+        button.click()
+        return
+    row.locator('[data-vn-message-actions]').click()
+    menu={'delete':'trash','react':'smile'}.get(act,act)
+    p.locator('.vn-context [data-menu='+menu+']').click()
+
 def enter(p,message):
     p.fill('.channel-composer textarea',message)
     p.press('.channel-composer textarea','Enter')
@@ -81,19 +91,19 @@ def run(origin,destination):
         original=textrow(pb,first)
         assert original.locator('[data-act=edit]').count()==0
         original.hover()
-        original.locator('[data-act=reply]').click()
+        toolbar(pb,original,'reply')
         enter(pb,'@'+a.name+' Готов '+tag)
         sent(pb)
         pa.wait_for_selector('article[data-mid] .vox-chat-reply-ref')
         record(out,'replyAndMention',bool(pa.locator('.channel-list .chat-mention').count()))
         original.hover()
-        original.locator('[data-act=react]').click()
+        toolbar(pb,original,'react')
         pb.locator('.emoji-picker-grid [data-emoji]').first.click()
         textrow(pa,first).locator('.chat-reaction').wait_for()
         record(out,'reactionAndEmojiPicker')
         row=textrow(pa,first)
         row.hover()
-        row.locator('[data-act=edit]').click()
+        toolbar(pa,row,'edit')
         updated='Встречаемся в восемь '+tag
         enter(pa,updated)
         sent(pa);textrow(pb,updated).wait_for()
@@ -102,13 +112,13 @@ def run(origin,destination):
         topic(pc)
         remote=textrow(pc,updated)
         remote.hover()
-        remote.locator('[data-act=edit]').wait_for()
-        remote.locator('[data-act=edit]').click()
+        remote.locator('[data-act=edit]').wait_for(state='attached')
+        toolbar(pc,remote,'edit')
         edit2='План изменился '+tag
         enter(pc,edit2);sent(pc);textrow(pb,edit2).wait_for()
         record(out,'secondDeviceCanEdit')
         textrow(pa,edit2).hover()
-        textrow(pa,edit2).locator('[data-act=delete]').click()
+        toolbar(pa,textrow(pa,edit2),'delete')
         textrow(pb,edit2).wait_for(state='detached')
         record(out,'delete')
         file={'name':'Тайминг '+tag+'.txt','buffer':'Привет'.encode(),'mimeType':'text/plain'}
@@ -202,7 +212,8 @@ def run(origin,destination):
         record(out,'roomFileOnlyAfterResume')
         msg=pa.locator('article[data-chat-message]').filter(has_text=room+'!').first
         msg.hover()
-        msg.locator('[data-chat-delete]').click()
+        msg.locator('[data-vn-message-actions]').click()
+        pa.locator('.vn-context [data-menu=trash]').click()
         pb.locator('#voxChatList').get_by_text(room+'!',exact=True).wait_for(state='detached')
         record(out,'roomDelete')
         faults=[e for x in (pa,pb,pc) for e in x.faults]

@@ -2,6 +2,11 @@ import {anchorSurface} from './anchor.js';
 import {icon} from './icons.js';
 import {escapeText as esc} from './controls.js';
 
+// Rows are virtualized. Look up capabilities at open time and use the
+// controller's current message, account and rights when executing them.
+const feeds=new WeakMap();
+export function messageActions(host,provider){feeds.set(host,provider);}
+
 // Roving focus and typeahead follow the WAI-ARIA menu pattern / Radix menu.
 // Action availability is always inherited from the controller for that view.
 export function installContextMenus({state,profile,peer,volume,mute,solo,copy,roomUrl,toast,doc=document}){
@@ -9,7 +14,7 @@ export function installContextMenus({state,profile,peer,volume,mute,solo,copy,ro
   let current=null;
   function actions(row){
     const entries=[];
-    const use=(name,label,run,tone='')=>entries.push({name,label,run,tone});
+    const use=(name,label,run,tone='',key=name)=>entries.push({name,label,run,tone,key});
     const from=(selector,name,title,tone)=>{
       const original=row.querySelector(selector);
       if(!original||original.disabled||original.hidden||original.getAttribute('aria-disabled')==='true')return;
@@ -24,18 +29,21 @@ export function installContextMenus({state,profile,peer,volume,mute,solo,copy,ro
     if(row.matches('.vox-chat-message')){
       from('[data-chat-reply],[data-act=reply]','reply','Ответить');
       from('[data-chat-react-open],[data-act=react]','smile','Добавить реакцию');
+      const feed=row.closest('.channel-sheet,#workspaceChat');
+      const provide=feeds.get(feed);
+      const extras=provide?.(row)||[];
       if(row.querySelector('[data-chat-copy]'))from('[data-chat-copy]','copy','Скопировать сообщение');
-      else {
+      else if(!extras.some(x=>x.key==='copy')){
         const text=row.querySelector('.chat-rich')?.innerText;
         if(text)use('copy','Скопировать текст',()=>copyValue(text,'Текст скопирован'));
       }
       from('[data-chat-forward]','forward','Переслать');
       from('[data-chat-save]','bookmark');
       from('[data-chat-pin]','pin');
-      from('[data-act=history]','clock','История изменений');
+      for(const {key,icon,label,run} of extras)use(icon,label,run,'',key);
+      if(!extras.some(x=>x.key==='history'))from('[data-act=history]','clock','История изменений');
       from('[data-thread]','chat','Открыть ответы');
       from('[data-chat-edit],[data-act=edit]','edit','Редактировать');
-      from('[data-act=more]','more','Другие действия');
       from('[data-chat-delete],[data-act=delete]','trash','Удалить','danger');
     }else if(row.matches('[data-channel-open]')){
       const label=row.querySelector('b')?.textContent;
@@ -67,17 +75,19 @@ export function installContextMenus({state,profile,peer,volume,mute,solo,copy,ro
     }
     return entries;
   }
-  function open(row,point) {
+  function open(row,point,control) {
     const items=actions(row);
     if(!items.length)return false;
     current?.(false);
-    const trigger=doc.activeElement;
+    const trigger=control||doc.activeElement;
+    if(control)control.setAttribute('aria-expanded','true');
+    if(row.matches('.vox-chat-message'))row.classList.add('vn-actions-open');
     const node=doc.createElement('div');
     node.className='vn-popover vn-context';
     node.setAttribute('role','menu');
     node.setAttribute('aria-label','Действия');
-    node.innerHTML=items.map(({name,label,tone},i)=>
-      `<button tabindex="${i?-1:0}" type="button" role="menuitem" data-tone="${tone}">${icon(name)}<span>${esc(label)}</span></button>`).join('');
+    node.innerHTML=items.map(({name,label,tone,key},i)=>
+      `<button tabindex="${i?-1:0}" type="button" role="menuitem" data-menu="${esc(key)}" data-tone="${tone}">${icon(name)}<span>${esc(label)}</span></button>`).join('');
     doc.body.append(node);
     const choices=Array.from(node.children);
     const ctrl=new AbortController();
@@ -86,6 +96,8 @@ export function installContextMenus({state,profile,peer,volume,mute,solo,copy,ro
     function close(restore=true){
       if(ctrl.signal.aborted)return;
       ctrl.abort();stop?.();node.remove();
+      control?.setAttribute('aria-expanded','false');
+      row.classList.remove('vn-actions-open');
       if(current===close)current=null;
       if(restore){
         const previous=trigger?.isConnected&&trigger!==doc.body?trigger:row.matches('button')?row:row.querySelector('button:not(:disabled)');
@@ -127,9 +139,14 @@ export function installContextMenus({state,profile,peer,volume,mute,solo,copy,ro
     doc.addEventListener('scroll',e=>{if(!node.contains(e.target))close(false);},capture);
     doc.addEventListener('visibilitychange',()=>close(false),capture);
     doc.defaultView.addEventListener('blur',()=>close(false),{signal:ctrl.signal});
-    stop=anchorSurface(node,row,{point,placement:'bottom-start',gap:point?2:6,ready:()=>focus(0),detached:()=>close(false)});
+    stop=anchorSurface(node,control||row,{point,placement:control?'bottom-end':'bottom-start',gap:point?2:6,ready:()=>focus(0),detached:()=>close(false)});
     return true;
   }
+  doc.addEventListener('click',event=>{
+    const control=event.target.closest('.vox-chat-actions [data-vn-message-actions]');
+    const row=control?.closest('.vox-chat-message');
+    if(row&&!row.closest('[inert]')&&open(row,null,control))event.preventDefault();
+  });
   doc.addEventListener('contextmenu',event=>{
     if(event.defaultPrevented||event.shiftKey||event.target.closest('input,textarea,[contenteditable],a,video,img:not(.vn-portrait-image)'))return;
     const row=event.target.closest(targets);

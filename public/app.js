@@ -1,6 +1,8 @@
+import {continuesRun,dayHeading,dayKey,timeLabel,watchReading,enterRow} from './next/reading.js';
 import {settingsFinder} from './next/settings-search.js';
 import {mountPreferences} from './next/preferences.js';
-import {installContextMenus} from './next/menus.js';
+import {appendQuote,mountPen,refreshPen,commitText} from './next/composer.js';
+import {messageActions,installContextMenus} from './next/menus.js';
 import {audioGlyph,switchGlyph} from './next/glyphs.js';
 import {beforeMove,afterMove,cancelMoves,reveal} from './next/move.js';
 import {stageFocus,activityScale,participantTile,arrangeSeats,resetSeats} from './next/people.js';
@@ -35,7 +37,7 @@ import {openEmojiPicker,isEmoji,insertEmoji} from './emoji-picker.js';
 import {POLL_KEYS,parsePoll,pollMarkup,openPollComposer} from './chat-polls.js';
 import {prepareChatImage,chatImageMarkup,openImageViewer} from './chat-media.js';
 import {createWatchTogether} from './watch-together.js';
-import {linkifyHtml,formatChatHtml,plainChatText,youtubeCardMarkup} from './chat-links.js';
+import {bindSpoilers,formatChatHtml,plainChatText,previewText,youtubeCardMarkup} from './chat-links.js';
 import {richChatHtml,bindCodeCopy} from './chat-rich.js';
 import {safeUrl,createAttachTray,filesMarkup,bindGallery,previewSlot,fillPreviews} from './chat-files.js?v=17.0.41';
 import {installAppUpdateCard, mountUpdateSettingsPanel} from './app-update.js';
@@ -349,7 +351,7 @@ const channelsUi = createChannels({getName: () => state.name.trim(),getLocalFace
 // The room chat is one more place for «переслать», the search over everything and links to messages.
 channelsUi.setRoom({get id() { return state.roomId; }, get title() { return state.roomTitle || state.roomId; }, active: () => state.phase === 'room' && Boolean(state.roomId), messages: () => state.chatMessages,
   send: payload => api('/api/chat/send', {...auth(), ...payload}),
-  open: id => { if (!document.getElementById('chatComposer')?.getClientRects().length) document.getElementById('chatToggle')?.click(); setTimeout(() => jumpToChatMessage(id), 260); }});
+  open: id => { if(channelsUi.isOpen())channelsUi.close(); if (!document.getElementById('chatComposer')?.getClientRects().length) document.getElementById('chatToggle')?.click(); setTimeout(() => jumpToChatMessage(id), 260); }});
 const friendsUi = createFriends({conversations: channelsUi, icon, localAvatar:()=>localProfile().avatarData,readPhoto:avatarFileToData, toast: (message, kind) => showToast(message, kind), tone: kind => playUiTone(kind), notify: payload => callDesktop('notify', payload), joinRoom: (id, title) => { if (state.phase === 'room') return showToast(state.roomId === id ? 'Ты уже в этой комнате' : 'Сначала выйди из текущей комнаты', state.roomId === id ? 'neutral' : 'warn'); state.roomId = id; state.roomTitle = title || id; state.roomPassword = ''; state.lobbyConnectOpen = true; state.lobbyRoomIntent = 'join'; state.lobbySelectedRoom = null; state.error = ''; renderLobby(); if (state.name.trim()) joinRoom(); }, onAccount: account => { if (account?.name && !state.name.trim()) { state.name = account.name; localStorage.setItem('voxora-name', state.name); if (state.phase !== 'room') renderLobby(); } }});
 // Invite links (/i/<token> → /room/<id>?invite=<token>): the token travels to /api/join; an expired one is explained.
 state.inviteToken = (() => { const v = new URLSearchParams(location.search).get('invite') || ''; if (v === 'expired') setTimeout(() => showToast('Приглашение устарело или уже использовано — попроси новую ссылку', 'warn'), 900); return /^[a-f0-9]{24}$/.test(v) ? v : ''; })();
@@ -2310,7 +2312,31 @@ function refreshAnduSidePanels() {
 // 14.0 К2: on a phone the side panels follow the finger — see touch-gestures.js
 installTouchGestures({inRoom: () => state.phase === 'room', openPanel: () => { const shell = document.querySelector('.andu-shell'); return shell?.classList.contains('mobile-channels-open') ? 'channels' : shell?.classList.contains('mobile-members-open') ? 'members' : ''; }, setPanel: panel => setAnduMobilePanel(panel)});
 let chatReadingPosition = null;
+function roomChatVisible(){
+  return state.chatOpen&&!document.hidden&&!channelsUi.isOpen();
+}
+function revealMissedChat(){
+  if(state.phase!=='room'||!roomChatVisible())return;
+  const list=document.getElementById('voxChatList');
+  if(!list)return;
+  const unread=state.chatUnread;
+  if(unread){
+    state.chatUnreadFrom=state.chatMessages.find(m=>m.id===state.chatFirstUnreadId)?.id||state.chatMessages[0]?.id||'';
+    state.chatFirstUnreadId='';
+    state.chatUnread=0;
+    refreshChatBadge();
+  }
+  const readingUp=list.scrollHeight-list.scrollTop-list.clientHeight>=90;
+  if(readingUp)state.chatNewBelow+=unread;
+  refreshChatMessages();
+  if(unread&&!readingUp&&!chatSearch.opened){
+    const divider=list.querySelector('.chat-unread-divider');
+    if(divider)list.scrollTop+=divider.getBoundingClientRect().top-list.getBoundingClientRect().top-12;
+  }
+}
+channelsUi.on(type=>{if(type==='closed')queueMicrotask(revealMissedChat);});
 function setAnduMobilePanel(panel = '') {
+  if(panel==='chat'&&channelsUi.isOpen())channelsUi.close();
   const shell = document.querySelector('.andu-shell'); if (!shell) return;
   const channels = panel === 'channels', members = panel === 'members', chat = panel === 'chat';
   const channelsToggle = document.getElementById('mobileChannelsToggle');
@@ -2379,7 +2405,7 @@ function restoreRoomHistory(chat, recovering = false) {
   if (!recovering) return;
   const fresh = page.filter(m => m.peerId !== state.selfId && !before.has(m.id) && (!last || m.at >= last.at));
   if (fresh.length) {
-    if (!state.chatOpen || document.hidden) {
+    if (!roomChatVisible()) {
       if (!state.chatUnread) state.chatFirstUnreadId = fresh[0].id;
       state.chatUnread += fresh.length;
     } else state.chatNewBelow += fresh.length;
@@ -2390,7 +2416,7 @@ function restoreRoomHistory(chat, recovering = false) {
 function receiveRoomMessage(message) {
   if (!message.id || (!message.text && !message.image && !message.files?.length) || state.chatMessages.some(item => item.id === message.id)) return;
   const chatList = document.getElementById('voxChatList');
-  const readingHistory = Boolean(state.chatOpen && chatList && chatList.scrollHeight-chatList.scrollTop-chatList.clientHeight >= 90);
+  const readingHistory = Boolean(roomChatVisible() && chatList && chatList.scrollHeight-chatList.scrollTop-chatList.clientHeight >= 90);
   if (message.at >= (state.chatMessages.at(-1)?.at || 0)) {
     state.chatMessages.push(message);
     if (state.chatMessages.length > 150) state.chatMessages.shift();
@@ -2401,7 +2427,7 @@ function receiveRoomMessage(message) {
   const mentionsMe = message.peerId !== state.selfId && mentioned.includes(state.selfId);
   if (mentionsMe) { playUiTone('mention'); eventLine.announce({kind:'mention', title:`${message.name} зовёт тебя`, detail:message.text.replace(/\s+/g,' ').slice(0,60)}); }
   if (message.peerId !== state.selfId) {
-    const shouldUnread = !state.chatOpen || document.hidden;
+    const shouldUnread = !roomChatVisible();
     if (shouldUnread) {
       if (!state.chatUnread) state.chatFirstUnreadId = message.id;
       state.chatUnread += 1;
@@ -2439,18 +2465,20 @@ function normalizeChatMessage(value) {
     reactions:normalizeReactions(source.reactions)
   };
 }
-function chatTime(value) {
-  try { return new Date(Number(value) || Date.now()).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}); } catch { return ''; }
-}
+const chatTime=timeLabel;
+const messageParts=new Intl.Segmenter('ru',{granularity:'grapheme'});
 function jumboEmoji(text) {
-  const parts = [...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(String(text||'').trim())].map(s=>s.segment).filter(s=>s.trim());
+  const parts=[];
+  for(const {segment} of messageParts.segment(String(text||'').trim())){
+    if(!segment.trim())continue;
+    parts.push(segment);
+    if(parts.length>3)return false;
+  }
   return parts.length > 0 && parts.length <= 3 && parts.every(isEmoji);
 }
 // One line of a room message: search marks, mentions, links, **bold**… (chat-rich.js adds code blocks, quotes, lists).
-function roomChatInline(escaped) {
-  const q = chatSearch.query ? esc(chatSearch.query).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : '';
-  const marked = q ? escaped.replace(new RegExp(q, 'gi'), m => `<mark>${m}</mark>`) : escaped;
-  return formatChatHtml(linkifyHtml(highlightMentions(marked, state.participants.values(), state.selfId, esc)));
+function roomChatInline(escaped,query=chatSearch.query) {
+  return formatChatHtml(escaped, value=>highlightMentions(value, state.participants.values(), state.selfId, esc), query?esc(query):'');
 }
 let roomTray = null;
 const roomMarkup = new WeakMap();
@@ -2482,11 +2510,12 @@ function renderChatMessage(message,prev) {
   const jumbo = jumboEmoji(message.text), poll = parsePoll(message.text), roulette = !poll && parseRoulette(message.text);
   const divider = state.chatUnreadFrom === message.id ? '<div class="chat-unread-divider" role="separator"><span>Новые сообщения</span></div>' : '';
   // Several messages in a row from one person within five minutes read as one group (no repeated avatar and name).
-  const cont = Boolean(prev && !divider && !message.replyTo?.id && prev.peerId === message.peerId && message.at - prev.at < 300000);
+  const cont = continuesRun(message,prev,!!divider);
+  const date = (!prev||dayKey(message.at)!==dayKey(prev.at))?dayHeading(message.at):'';
   const picture=cont?'':portrait(message.name);
   const speaker=person&&!cont?`<button type="button" data-chat-person="${esc(message.peerId)}"
     aria-label="Профиль ${esc(message.name)}">${picture}</button>`:picture;
-  return `<article class="vox-chat-message ${own?'own':''} ${cont?'is-cont':''} ${mentionsMe?'mentions-me':''} ${jumbo?'is-jumbo':''}" data-chat-message="${esc(message.id)}" style="--who:rgb(var(--voice-${who}))">${divider}<div class="vox-chat-avatar">${cont?`<time class="vox-chat-cont-time">${esc(chatTime(message.at))}</time>`:speaker}</div><div class="vox-chat-bubble"><header><b>${highlightText(message.name,chatSearch.query,esc)}${own?' · ты':''}</b><time>${esc(chatTime(message.at))}</time>${message.editedAt?'<em>изменено</em>':''}<span class="vox-chat-actions"><button type="button" data-chat-reply="${esc(message.id)}" aria-label="Ответить на сообщение">${icon('reply')}</button><button type="button" data-chat-react-open="${esc(message.id)}" aria-label="Реакция на сообщение" aria-expanded="${state.chatReactPicker===message.id}">${icon('smile')}</button><button type="button" data-chat-copy="${esc(message.id)}" aria-label="Копировать сообщение">${icon('copy')}</button><button type="button" data-chat-forward="${esc(message.id)}" aria-label="Переслать сообщение" title="Переслать в канал или в личку">${icon('forward')}</button><button type="button" data-chat-save="${esc(message.id)}" aria-label="${channelsUi.isSaved(message.id)?'Убрать из сохранённого':'Сохранить себе'}" aria-pressed="${channelsUi.isSaved(message.id)}" title="${channelsUi.isSaved(message.id)?'Убрать из сохранённого':'Сохранить себе'}">${icon('bookmark')}</button>${state.selfId===state.roomOwnerId?`<button type="button" data-chat-pin="${esc(message.id)}" aria-label="${state.chatPinnedId===message.id?'Открепить':'Закрепить'} сообщение" title="${state.chatPinnedId===message.id?'Открепить':'Закрепить'}">${icon('pin')}</button>`:''}${own?`<button type="button" data-chat-edit="${esc(message.id)}" aria-label="Редактировать сообщение">${icon('edit')}</button>`:''}${canDelete?`<button type="button" data-chat-delete="${esc(message.id)}" aria-label="Удалить сообщение">${icon('trash')}</button>`:''}</span></header>${reply}${message.forwardFrom?`<div class="chat-forwarded">${icon('forward')}<span>Переслано от <b>${esc(message.forwardFrom)}</b></span></div>`:''}${roulette?rouletteMarkup(message,roulette,esc,!spunRoulettes.has(message.id)&&Date.now()-message.at<9000):poll?pollMarkup(message,poll,state.selfId,esc):message.text?`<div class="chat-rich">${richChatHtml(message.text,roomChatInline)}</div>${youtubeCardMarkup(message.text,esc)}${previewSlot(message.text)}`:''}${chatImageMarkup(message,esc)}${filesMarkup(message.files,icon)}${reactionsMarkup(poll?{...message,reactions:(message.reactions||[]).filter(x=>!POLL_KEYS.includes(x.emoji))}:message,state.selfId,esc)}${state.chatReactPicker===message.id?reactionPickerMarkup(message.id,esc):''}</div></article>`;
+  return `<article class="vox-chat-message ${own?'own':''} ${cont?'is-cont':''} ${mentionsMe?'mentions-me':''} ${jumbo?'is-jumbo':''}" data-chat-message="${esc(message.id)}" style="--who:rgb(var(--voice-${who}))">${date}${divider}<div class="vox-chat-avatar">${cont?`<time class="vox-chat-cont-time">${esc(chatTime(message.at))}</time>`:speaker}</div><div class="vox-chat-bubble"><header><b>${highlightText(message.name,chatSearch.query,esc)}${own?' · ты':''}</b><time>${esc(chatTime(message.at))}</time>${message.editedAt?'<em>изменено</em>':''}<span class="vox-chat-actions"><button type="button" data-chat-reply="${esc(message.id)}" aria-label="Ответить на сообщение">${icon('reply')}</button><button type="button" data-chat-react-open="${esc(message.id)}" aria-label="Реакция на сообщение" aria-expanded="${state.chatReactPicker===message.id}">${icon('smile')}</button><button type="button" data-chat-copy="${esc(message.id)}" aria-label="Копировать сообщение">${icon('copy')}</button><button type="button" data-chat-forward="${esc(message.id)}" aria-label="Переслать сообщение" title="Переслать в канал или в личку">${icon('forward')}</button><button type="button" data-chat-save="${esc(message.id)}" aria-label="${channelsUi.isSaved(message.id)?'Убрать из сохранённого':'Сохранить себе'}" aria-pressed="${channelsUi.isSaved(message.id)}" title="${channelsUi.isSaved(message.id)?'Убрать из сохранённого':'Сохранить себе'}">${icon('bookmark')}</button>${state.selfId===state.roomOwnerId?`<button type="button" data-chat-pin="${esc(message.id)}" aria-label="${state.chatPinnedId===message.id?'Открепить':'Закрепить'} сообщение" title="${state.chatPinnedId===message.id?'Открепить':'Закрепить'}">${icon('pin')}</button>`:''}${own?`<button type="button" data-chat-edit="${esc(message.id)}" aria-label="Редактировать сообщение">${icon('edit')}</button>`:''}${canDelete?`<button type="button" data-chat-delete="${esc(message.id)}" aria-label="Удалить сообщение">${icon('trash')}</button>`:''}<button type="button" data-vn-message-actions aria-label="Действия с сообщением" aria-haspopup="menu" aria-expanded="false" title="Ещё">${icon('more')}</button></span></header>${reply}${message.forwardFrom?`<div class="chat-forwarded">${icon('forward')}<span>Переслано от <b>${esc(message.forwardFrom)}</b></span></div>`:''}${roulette?rouletteMarkup(message,roulette,esc,!spunRoulettes.has(message.id)&&Date.now()-message.at<9000):poll?pollMarkup(message,poll,state.selfId,esc):message.text?`<div class="chat-rich">${richChatHtml(message.text,roomChatInline)}</div>${youtubeCardMarkup(message.text,esc)}${previewSlot(previewText(message.text))}`:''}${chatImageMarkup(message,esc)}${filesMarkup(message.files,icon)}${reactionsMarkup(poll?{...message,reactions:(message.reactions||[]).filter(x=>!POLL_KEYS.includes(x.emoji))}:message,state.selfId,esc)}${state.chatReactPicker===message.id?reactionPickerMarkup(message.id,esc):''}</div></article>`;
 }
 function chatTypingCopy() {
   const active = [...state.chatTypers.values()].filter(item => Date.now() - item.at < 5000).map(item => item.name);
@@ -2496,7 +2525,8 @@ function chatTypingCopy() {
 }
 function chatNewBelowLabel() {
   const count = Math.max(0, Math.min(99,state.chatNewBelow));
-  if (count <= 1) return 'Новое сообщение';
+  if (!count) return 'К последнему';
+  if (count === 1) return 'Новое сообщение';
   const last = count % 10, lastTwo = count % 100;
   const word = last === 1 && lastTwo !== 11 ? 'новое сообщение' : last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? 'новых сообщения' : 'новых сообщений';
   return `${count} ${word}`;
@@ -2515,8 +2545,9 @@ function chatPanelMarkup() {
     <header><div><span>${icon('chat')}</span><div><b id="roomChatHeading" tabindex="-1">Чат комнаты</b><small title="${esc(state.roomTitle || state.roomId)}">${esc(state.roomTitle || state.roomId)}</small></div></div><div class="chat-header-actions"><button id="chatSearchToggle" type="button" aria-label="Найти сообщение" title="Поиск · Ctrl+F" aria-expanded="${chatSearch.opened}">${icon('search')}</button><button id="closeChatPanel" type="button" aria-label="Вернуться к звонку" title="Вернуться к звонку"><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d="M13 8H3m5-5L3 8l5 5"></path></svg><span>К звонку</span></button></div></header>
     ${chatSearch.markup()}
     <div id="chatPinnedBar"></div>
-    <div id="voxChatList" class="vox-chat-list" aria-live="polite">${!state.chatOpen?'':state.chatMessages.length?state.chatMessages.map(chatMessageMarkup).join(''):`<div class="vox-chat-empty"><span>${icon('chat')}</span><b>Нет сообщений</b><p>Напиши первое сообщение в комнате.</p></div>`}</div>
-    <button id="chatJumpLatest" class="vox-chat-jump" type="button" ${state.chatNewBelow?'':'hidden'}>${esc(chatNewBelowLabel())} <span><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M8,3v10M4,9l4,4l4,-4></path></svg></span></button><div id="chatTyping" class="vox-chat-typing">${esc(chatTypingCopy())}</div>
+    <div class="vn-room-reading">
+    <div id="voxChatList" class="vox-chat-list" role="log" aria-label="История комнаты" aria-live="polite" aria-relevant="additions" tabindex="0">${!state.chatOpen?'':state.chatMessages.length?state.chatMessages.map(chatMessageMarkup).join(''):`<div class="vox-chat-empty"><span>${icon('chat')}</span><b>Нет сообщений</b><p>Напиши первое сообщение в комнате.</p></div>`}</div>
+    <button id="chatJumpLatest" class="vox-chat-jump" type="button" ${state.chatNewBelow?'':'hidden'}>${esc(chatNewBelowLabel())} <span><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M8,3v10M4,9l4,4l4,-4></path></svg></span></button></div><div id="chatTyping" class="vox-chat-typing">${esc(chatTypingCopy())}</div>
     <div id="chatAttachments" class="room-attachments" hidden></div><form id="chatForm" class="vox-chat-composer has-tools"><div id="chatComposeContext" class="vox-chat-compose-context" ${state.chatReplyTo||state.chatEditingId?'':'hidden'}>${chatComposerContextMarkup()}</div><textarea id="chatComposer" maxlength="1000" rows="1" placeholder="${state.chatEditingId?'Измени сообщение':'Написать в чат…'}" aria-label="Сообщение в чат" aria-describedby="chatSendStatus">${esc(state.chatDraft)}</textarea><button type="button" class="chat-emoji-button" data-chat-attach aria-label="Прикрепить файлы" title="Файлы и картинки — можно несколько, можно перетащить или вставить (Ctrl+V)">${icon('image')}</button><input type="file" multiple data-chat-file hidden><button type="button" class="chat-emoji-button" data-chat-roulette aria-label="Рулетка" title="Рулетка — случайный выбор для всех">${icon('dice')}</button><button type="button" class="chat-emoji-button" data-chat-poll aria-label="Создать опрос" title="Опрос">${icon('chart')}</button><button type="button" class="chat-emoji-button" data-chat-emoji aria-label="Эмодзи" title="Эмодзи">${icon('smile')}</button><button type="submit" aria-label="${state.chatEditingId?'Сохранить изменения':'Отправить сообщение'}" aria-disabled="${Boolean(state.chatSending)}">${state.chatEditingId?icon('edit'):icon('send')}</button><div id="chatSendStatus" class="chat-send-status" role="status"></div><small><span id="chatCounter">${state.chatDraft.length}</span>/1000 · Enter отправляет, Shift+Enter — новая строка</small></form></aside>`;
 }
 function refreshChatBadge() {
@@ -2621,7 +2652,7 @@ function cancelChatComposerContext({restoreDraft=true, focus=true} = {}) {
 function refreshChatComposerContext(focus = true) {
   const context = document.getElementById('chatComposeContext');
   const input = document.getElementById('chatComposer');
-  const submit = document.querySelector('#chatForm>button[type="submit"]');
+  const submit = document.querySelector('#chatForm button[type="submit"]');
   if (context) {
     context.innerHTML = chatComposerContextMarkup();
     context.hidden = !(state.chatReplyTo || state.chatEditingId);
@@ -2629,11 +2660,12 @@ function refreshChatComposerContext(focus = true) {
   }
   if (input) {
     input.value = state.chatDraft;
-    input.placeholder = state.chatEditingId ? 'Измени сообщение' : `Сообщение для #${state.roomTitle || state.roomId}`;
+    input.placeholder = state.chatEditingId ? 'Измени сообщение' : 'Написать в чат…';
     input.style.height = 'auto'; input.style.height = `${Math.min(132,input.scrollHeight)}px`;
     const counter = document.getElementById('chatCounter'); if (counter) counter.textContent = String(state.chatDraft.length);
   }
   if (submit) { submit.innerHTML = state.chatEditingId ? icon('edit') : icon('send'); submit.setAttribute('aria-label',state.chatEditingId?'Сохранить изменения':'Отправить сообщение'); }
+  refreshPen(input);
   if (focus && input?.isConnected) {
     input.focus({preventScroll:true});
     if (state.chatEditingId) input.setSelectionRange(input.value.length,input.value.length);
@@ -2703,7 +2735,6 @@ function bindChatActions(root = document) {
   root.querySelectorAll?.('[data-chat-forward]').forEach(button => button.addEventListener('click', () => { const m = state.chatMessages.find(x => x.id === button.dataset.chatForward); if (m) channelsUi.forwardDialog(m, roomPlace()); }));
   root.querySelectorAll?.('[data-chat-save]').forEach(button => button.addEventListener('click', () => { const m = state.chatMessages.find(x => x.id === button.dataset.chatSave); if (m) { channelsUi.toggleSaved(m, roomPlace()); const on = channelsUi.isSaved(m.id); button.setAttribute('aria-pressed', String(on)); button.title = on ? 'Убрать из сохранённого' : 'Сохранить себе'; } }));
   { const listBox = root.getElementById?.('voxChatList') || (root.matches?.('#voxChatList,[data-chat-message]') ? root : null); if (listBox) fillPreviews(listBox, channelsUi.memberKey()).catch(() => {}); }
-  root.querySelectorAll?.('.chat-spoiler').forEach(el => { const show = () => el.classList.add('is-open'); el.addEventListener('click', show); el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(); } }); });
   for(const clip of root.querySelectorAll?.('[data-chat-message] .chat-file-media video')||[]){
     if(clip.parentElement.querySelector('[data-watch-clip]'))continue;
     const button=document.createElement('button');
@@ -2750,21 +2781,33 @@ async function toggleChatReaction(messageId, emoji) {
   }
   catch (error) { showToast(error.message || 'Реакция не дошла', 'warn'); refreshChatMessages(false); }
 }
-function refreshChatJump() {
-  const button = document.getElementById('chatJumpLatest'); if (!button) return;
-  button.hidden = state.chatNewBelow < 1;
-  button.innerHTML = `${esc(chatNewBelowLabel())} <span><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M8,3v10M4,9l4,4l4,-4></path></svg></span>`;
+let disconnectChatReading=null;
+function refreshChatJump(remaining) {
+  const button=document.getElementById('chatJumpLatest');
+  if(!button)return;
+  if(remaining==null){
+    const list=document.getElementById('voxChatList');
+    remaining=list?list.scrollHeight-list.clientHeight-list.scrollTop:0;
+  }
+  const hidden=remaining<90&&!state.chatNewBelow;
+  if(button.hidden!==hidden)button.hidden=hidden;
+  if(hidden||button.dataset.count===String(state.chatNewBelow))return;
+  button.dataset.count=String(state.chatNewBelow);
+  button.innerHTML=`<span>${esc(chatNewBelowLabel())}</span>${icon('arrow')}`;
 }
 function refreshChatMessages(scrollToEnd = false) {
-  if (!state.chatOpen) return;
+  if (!roomChatVisible()) return;
   const list = document.getElementById('voxChatList');
   if (!list) return;
   const nearEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 90;
   const previousTop = list.scrollTop;
   const listTop=list.getBoundingClientRect().top;
-  const anchor=nearEnd?null:[...list.children].find(element=>element.getBoundingClientRect().bottom>listTop);
+  const anchor=nearEnd&&!chatSearch.query?null:[...list.children].find(element=>element.getBoundingClientRect().bottom>listTop);
   const anchorId=anchor?.dataset.chatMessage, anchorTop=anchor?.getBoundingClientRect().top;
+  const last=list.lastElementChild?.dataset.chatMessage;
+  const incoming=nearEnd&&!chatSearch.query&&last&&last!==state.chatMessages.at(-1)?.id&&state.chatMessages.at(-2)?.id===last;
   reconcileMessages(list,state.chatMessages,chatMessageMarkup,bindChatActions);
+  if(incoming)enterRow(list.lastElementChild);
   startRouletteSpins(list);
   const pinned = document.getElementById('chatPinnedBar');
   if (pinned) { const html = pinnedBarMarkup(); if (pinned.innerHTML !== html) { pinned.innerHTML = html; pinned.querySelector('[data-chat-jump-message]')?.addEventListener('click', e => document.querySelector(`[data-chat-message="${CSS.escape(e.currentTarget.dataset.chatJumpMessage)}"]`)?.scrollIntoView({block:'center', behavior:motionAllowed()?'smooth':'auto'})); } }
@@ -2795,9 +2838,9 @@ function setChatSendFeedback(message) {
 function refreshChatSendingUi() {
   const sending = Boolean(state.chatSending);
   const input = document.getElementById('chatComposer');
-  const submit = document.querySelector('#chatForm>button[type="submit"]');
+  const submit = document.querySelector('#chatForm button[type="submit"]');
   const status = document.getElementById('chatSendStatus');
-  if (input) input.readOnly = sending;
+  if (input){input.readOnly=sending;refreshPen(input);}
   if (submit) submit.setAttribute('aria-disabled', String(sending));
   if (status) {
     const failed = chatSendFeedback?.peerId === state.selfId ? chatSendFeedback.message : '';
@@ -2965,8 +3008,9 @@ function wireChatPanel(root = document) {
   root.getElementById?.('closeChatPanel')?.addEventListener('click', () => setAnduMobilePanel(''));
   const form = root.getElementById?.('chatForm');
   const input = root.getElementById?.('chatComposer');
+  mountPen(form,{room:true,notify:showToast,renderPreview:text=>richChatHtml(text,line=>roomChatInline(line,''))});
   refreshChatSendingUi();
-  attachMentionPicker({input, esc, people: () => [...state.participants.values()].filter(p => p.id !== state.selfId)});
+  attachMentionPicker({input, esc, replace:edit=>commitText(input,edit,showToast), people: () => [...state.participants.values()].filter(p => p.id !== state.selfId)});
   const attach = form?.querySelector('[data-chat-attach]'), fileInput = form?.querySelector('[data-chat-file]');
   attach?.addEventListener('click', () => fileInput?.click());
   const trayHost = root.getElementById?.('chatAttachments');
@@ -2978,7 +3022,12 @@ function wireChatPanel(root = document) {
   const panel = form?.closest('.vox-chat-panel');
   if (panel && !panel.dataset.dropBound) { panel.dataset.dropBound = '1';
     panel.addEventListener('dragover', e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); panel.classList.add('is-drop'); } });
-    bindGallery(panel); bindCodeCopy(panel, (m, k) => showToast(m, k));
+    messageActions(panel,row=>{
+      const message=state.chatMessages.find(x=>x.id===row.dataset.chatMessage);
+      return !message?.text||parsePoll(message.text)||parseRoulette(message.text)||!row.querySelector('.chat-rich')?[]:
+        [{key:'quote',icon:'quote',label:'Цитировать',run:()=>appendQuote(input,plainChatText(message.text),showToast)}];
+    });
+    bindGallery(panel); bindSpoilers(panel); bindCodeCopy(panel, (m, k) => showToast(m, k));
     panel.addEventListener('click', e => { const link = e.target.closest('a.chat-link'), hit = link && link.href.startsWith(location.origin + '/') && /#m\/(channel|dm|room)\/([A-Za-z0-9_-]{2,60})\/([0-9a-f-]{36})$/.exec(link.href); if (hit) { e.preventDefault(); channelsUi.openMessage(hit[1], hit[2], hit[3]); } });
     panel.addEventListener('dragleave', e => { if (!panel.contains(e.relatedTarget)) panel.classList.remove('is-drop'); });
     panel.addEventListener('drop', e => { panel.classList.remove('is-drop'); const picked = [...(e.dataTransfer?.files || [])]; if (picked.length) { e.preventDefault(); addFiles(picked); document.getElementById('chatComposer')?.focus(); } }); }
@@ -3010,8 +3059,8 @@ function wireChatPanel(root = document) {
   input?.addEventListener('blur', () => announceChatTyping(false));
   const list = root.getElementById?.('voxChatList');
   if(list)rememberMessages(list,state.chatMessages,chatMessageMarkup);
-  list?.addEventListener('scroll', () => { if (list.scrollHeight-list.scrollTop-list.clientHeight < 55 && state.chatNewBelow) { state.chatNewBelow=0; refreshChatJump(); } }, {passive:true});
-  root.getElementById?.('chatJumpLatest')?.addEventListener('click', () => { state.chatNewBelow=0; if(list)list.scrollTo({top:list.scrollHeight,behavior:motionAllowed()?'smooth':'auto'}); refreshChatJump(); });
+  disconnectChatReading?.();
+  disconnectChatReading=list?watchReading(list,{status:refreshChatJump,clear:()=>{state.chatNewBelow=0;},allowMotion:motionAllowed}):null;
   root.getElementById?.('chatComposeContext')?.querySelector('[data-chat-context-cancel]')?.addEventListener('click', () => cancelChatComposerContext());
   bindChatActions(root);
 }
@@ -6244,6 +6293,7 @@ function cleanupAll({keepMicrophone = false} = {}) {
   workspaceLayoutCleanup?.();workspaceLayoutCleanup=null;
   document.querySelector('.settings-modal-v55 #closeModal')?.click();
   participantInspector.close(false);
+  disconnectChatReading?.();disconnectChatReading=null;
   chatSearch.reset();
   collaborationFeatures.cleanup();
   stopRoomTicker();
@@ -6363,7 +6413,7 @@ async function handleVisibilityLifecycle() {
     scheduleTelemetryLoop(14_000);
     return;
   }
-  if (state.chatOpen && state.chatUnread) { state.chatUnread = 0; state.chatFirstUnreadId = ''; refreshChatBadge(); }
+  revealMissedChat();
   // 13.0: after a long time away (a locked phone, another app) the server connection is checked now, not when the
   // heartbeat finally looks old; the microphone gets a moment to come back before it is asked for again
   visibleSince = Date.now();
@@ -6473,7 +6523,7 @@ window.addEventListener('keydown', e => {
   if (e.key==='Escape' && chatSearch.opened && state.chatOpen) {e.preventDefault();chatSearch.close();return;}
   if (e.key === 'Escape' && document.querySelector('.andu-shell.mobile-channels-open, .andu-shell.mobile-members-open, .andu-shell.chat-panel-open')) { e.preventDefault(); setAnduMobilePanel(''); return; }
   if ((e.ctrlKey || e.metaKey) && e.code === 'KeyK') { e.preventDefault(); openCommandPalette(); return; }
-  if ((e.ctrlKey || e.metaKey) && e.code === 'KeyJ') { e.preventDefault(); setAnduMobilePanel(state.chatOpen ? '' : 'chat'); return; }
+  if ((e.ctrlKey || e.metaKey) && e.code === 'KeyJ') { e.preventDefault(); setAnduMobilePanel(state.chatOpen&&!channelsUi.isOpen() ? '' : 'chat'); return; }
   if (['INPUT','TEXTAREA','SELECT'].includes(e.target?.tagName) || e.target?.isContentEditable) return;
   if (state.ptt && e.code === pttKeyCode()) { e.preventDefault(); pttKeyHeld = true; setMuted(false, {cue:'ptt'}); return; }
   // Single keys are the person's own choice (keymap.js, «Клавиши»); they work only inside this window.
