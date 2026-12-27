@@ -4,6 +4,7 @@ param(
     [Parameter(Mandatory)] [string] $Audio,
     [Parameter(Mandatory)] [string] $Address,
     [Parameter(Mandatory)] [string] $Output,
+    [string] $UpdatePublicKey,
     [switch] $EmbedPayload
 )
 
@@ -19,6 +20,15 @@ $source = $source.Replace('__CLIENT_SHA256__', (Get-FileHash -LiteralPath $Clien
 $source = $source.Replace('__LOADER_SHA256__', (Get-FileHash -LiteralPath $Loader).Hash)
 $source = $source.Replace('__AUDIO_SHA256__', (Get-FileHash -LiteralPath $Audio).Hash)
 $source = $source.Replace('__ADDRESS_SHA256__', (Get-FileHash -LiteralPath $Address).Hash)
+if ($EmbedPayload) {
+    # Embedded upgrades retain the already installed trust anchor.
+    $source = $source.Replace('__PUBLIC_KEY_SHA256__', 'not-embedded')
+} else {
+    if (-not $UpdatePublicKey) { throw 'Supply the existing channel public key file.' }
+    $keyText = [IO.File]::ReadAllText((Resolve-Path -LiteralPath $UpdatePublicKey).Path).Trim()
+    if ($keyText -cnotmatch '^[0-9a-f]{64}$') { throw 'Invalid public key file.' }
+    $source = $source.Replace('__PUBLIC_KEY_SHA256__', (Get-FileHash -LiteralPath $UpdatePublicKey -Algorithm SHA256).Hash)
+}
 $source = $source.Replace('__RELEASE_VERSION__', $version)
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
 $generated = "$outputPath.cs"

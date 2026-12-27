@@ -31,7 +31,7 @@ internal static class LegacySetup
     private static readonly bool Embedded = Package.GetManifestResourceInfo(Client) != null;
 
     private static readonly string[] PayloadDigests = {
-        "__CLIENT_SHA256__", "__LOADER_SHA256__", "__AUDIO_SHA256__", "__ADDRESS_SHA256__"
+        "__CLIENT_SHA256__", "__LOADER_SHA256__", "__AUDIO_SHA256__", "__ADDRESS_SHA256__", "__PUBLIC_KEY_SHA256__"
     };
 
     [STAThread]
@@ -322,6 +322,64 @@ internal static class LegacySetup
         }
     }
 
+    // The installer signature authenticates the compiled digests. The
+    // NSIS public key must be the exact companion file from that build,
+    // including on fresh installs with no local trust anchor yet.
+    internal static void PrepareVerifiedStage(string stage, string parent)
+    {
+        StagePayload(stage);
+        using (var sha = SHA256.Create())
+        {
+            for (int i = 0; i < PayloadDigests.Length; i++)
+            {
+                if (Embedded && Payload[i] == KeyName) continue;
+                using (var file = File.OpenRead(Path.Combine(stage, Payload[i])))
+                {
+                    string digest = BitConverter.ToString(sha.ComputeHash(file)).Replace("-", "");
+                    if (!String.Equals(digest, PayloadDigests[i], StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidDataException("Нарушена целостность файла " + Payload[i] + ".");
+                }
+            }
+        }
+        string existingKey = Path.Combine(parent, KeyName);
+        if (!Embedded && File.Exists(existingKey) &&
+            !String.Equals(File.ReadAllText(existingKey).Trim(), File.ReadAllText(Path.Combine(stage, KeyName)).Trim(),
+                StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("В папке используется другой ключ обновлений.");
+    }
+
+    // Keep any unrecovered .old files in the private staging directory.
+    // Never start an installation that may contain a mixture of two releases.
+    internal static bool RestoreFiles(List<Tuple<string, string>> changed, Action<string> report)
+    {
+        bool complete = true;
+        for (int i = changed.Count - 1; i >= 0; i--)
+        {
+            var pair = changed[i];
+            try
+            {
+                if (pair.Item2 == null)
+                {
+                    if (File.Exists(pair.Item1)) File.Delete(pair.Item1);
+                }
+                else if (File.Exists(pair.Item1))
+                {
+                    File.Replace(pair.Item2, pair.Item1, null);
+                }
+                else
+                {
+                    File.Move(pair.Item2, pair.Item1);
+                }
+            }
+            catch (Exception restoreError)
+            {
+                complete = false;
+                report("Откат " + pair.Item1 + ": " + restoreError.Message);
+            }
+        }
+        return complete;
+    }
+
     private static void Install(string target, bool restart)
     {
         CheckWebView();
@@ -331,22 +389,7 @@ internal static class LegacySetup
         var changed = new List<Tuple<string, string>>();
         try
         {
-            StagePayload(stage);
-            using (var sha = SHA256.Create())
-            {
-                for (int i = 0; i < PayloadDigests.Length; i++)
-                using (var file = File.OpenRead(Path.Combine(stage, Payload[i])))
-                {
-                    string digest = BitConverter.ToString(sha.ComputeHash(file)).Replace("-", "");
-                    if (!String.Equals(digest, PayloadDigests[i], StringComparison.OrdinalIgnoreCase))
-                        throw new InvalidDataException("Нарушена целостность файла " + Payload[i] + ".");
-                }
-            }
-            string existingKey = Path.Combine(parent, KeyName);
-            if (!Embedded && File.Exists(existingKey) &&
-                !String.Equals(File.ReadAllText(existingKey).Trim(), File.ReadAllText(Path.Combine(stage, KeyName)).Trim(),
-                    StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("В папке используется другой ключ обновлений.");
+            PrepareVerifiedStage(stage, parent);
             if (File.Exists(target))
             {
                 if (!IsClient(target, true))
@@ -393,25 +436,8 @@ internal static class LegacySetup
         }
         catch
         {
-            for (int i = changed.Count - 1; i >= 0; i--)
-            {
-                var pair = changed[i];
-                try
-                {
-                    if (pair.Item2 == null)
-                    {
-                        if (File.Exists(pair.Item1)) File.Delete(pair.Item1);
-                    }
-                    else
-                    {
-                        File.Replace(pair.Item2, pair.Item1, null);
-                    }
-                }
-                catch (Exception restoreError)
-                {
-                    Log("Откат " + pair.Item1 + ": " + restoreError.Message);
-                }
-            }
+            if (!RestoreFiles(changed, Log))
+                throw new IOException("Не удалось полностью восстановить клиент. Резервные файлы сохранены в " + stage);
             DeleteStage(stage);
             if (restart && changed.Count > 0 && File.Exists(target))
                 Process.Start(new ProcessStartInfo(target) { UseShellExecute = false, WorkingDirectory = parent });
@@ -422,7 +448,7 @@ internal static class LegacySetup
 
     private static void DeleteStage(string stage)
     {
-        // The updater owns only the four extracted files and their temporary copies.
+        // The updater owns only the extracted files and their temporary copies.
         try
         {
             foreach (string file in Directory.GetFiles(stage)) File.Delete(file);

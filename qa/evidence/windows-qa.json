@@ -1,7 +1,7 @@
 {
   "host_version": "17.0.41",
-  "size": 3175302,
-  "installer_sha256": "ab5f25e719cd4351d67e64c51d5ba5950f3df8d9787e91c4f3dff5d968331121",
+  "size": 3175627,
+  "installer_sha256": "c13f4457139f97eed58592661f52cb531802bc673f1e797e93f7a6a26d7888e1",
   "entries_verified": [
     "InstallClient.exe",
     "VEYNELO.exe",
@@ -10,10 +10,24 @@
     "update-public-key.txt",
     "veynelo-address.exe"
   ],
-  "rust_helper_sha256": "3b075b06fd2fd5873c7f967b3b5dd1b261c5baebf74377e72ee1b308b6e8548a",
+  "rust_helper_sha256": "fca3ffd3b741e8432434c0e2c9eed9a7f6371d67bcf857302d646f0d78206af1",
   "test_key": true,
   "authenticode": "NotSigned",
   "signed_release": false,
   "windows_executed": false,
-  "installer_kept": false
+  "installer_kept": false,
+  "preflight_test_runtime": "Mono (Linux)",
+  "checked_preflight": [
+    "valid new installation",
+    "same public key",
+    "other installed public key rejected",
+    "different public key rejected before first installation",
+    "4 altered payloads rejected"
+  ],
+  "checked_file_recovery": [
+    "replace",
+    "remove new file",
+    "restore missing file",
+    "keep backup on incomplete recovery"
+  ]
 }

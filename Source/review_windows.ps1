@@ -38,7 +38,7 @@ if ((Get-ReleaseHash (Join-Path $review $name)) -ne $receipt.installerSha256) {
     throw 'The original unsigned NSIS setup differs from the export.'
 }
 $payload = [ordered]@{}
-foreach ($file in 'VEYNELO.exe', 'InstallClient.exe', 'Voxora.ProcessAudio.exe', 'WebView2Loader.dll') {
+foreach ($file in 'VEYNELO.exe', 'InstallClient.exe', 'Voxora.ProcessAudio.exe', 'WebView2Loader.dll', 'veynelo-address.exe') {
     $path = Join-Path $windows $file
     $payload[$path] = $receipt.inputs.$file
 }

@@ -21,7 +21,8 @@ def run(options):
             raise RuntimeError('Unrecognized native input '+p)
     old.check_windows_binary_version(src/'Windows/VEYNELO.exe', release)
     sp.run(['cargo','build','--locked','--release','--target','x86_64-pc-windows-gnu','-p','veynelo-address'],cwd=root/'native',check=True)
-    binary=root/'native/target/x86_64-pc-windows-gnu/release/veynelo-address.exe'
+    target_dir=Path(os.environ.get('CARGO_TARGET_DIR','target'))
+    binary=(root/'native'/target_dir/'x86_64-pc-windows-gnu/release/veynelo-address.exe').resolve(strict=True)
     with tempfile.TemporaryDirectory(prefix='veynelo-nsis-') as tmp:
         stage=Path(tmp).resolve()
         setup=stage/f'Voxora-Setup-{release}-x64.exe'
@@ -43,7 +44,7 @@ def run(options):
         }
         source=(root/'Source/LegacySetup.cs').read_text(encoding='utf-8-sig')
         source=source.replace('__RELEASE_VERSION__',release)
-        for name,flag in [('CLIENT','CLIENT_FILE'),('AUDIO','AUDIO_HELPER_FILE'),('LOADER','WEBVIEW_LOADER_FILE'),('ADDRESS','ADDRESS_HELPER_FILE')]:
+        for name,flag in [('CLIENT','CLIENT_FILE'),('AUDIO','AUDIO_HELPER_FILE'),('LOADER','WEBVIEW_LOADER_FILE'),('ADDRESS','ADDRESS_HELPER_FILE'),('PUBLIC_KEY','UPDATE_KEY_FILE')]:
             source=source.replace('__'+name+'_SHA256__',digest(defs[flag]).upper())
         code=stage/'LegacySetup.cs'
         code.write_text(source,encoding='utf-8-sig')
@@ -55,6 +56,17 @@ def run(options):
             compiler=['mcs']
         sp.run(compiler+['/nologo','/target:winexe','/platform:x64','/optimize+','/win32icon:'+str(defs['APP_ICON']),
             '/out:'+str(defs['INSTALL_HELPER_FILE']),'/reference:System.Windows.Forms.dll','/reference:Microsoft.CSharp.dll',str(code)],cwd=stage,check=True)
+        # Exercise the very same C# preflight and rollback logic on private
+        # copies only. The probe entry point is never present in the package.
+        probe_dir=stage/'checks'
+        probe_dir.mkdir()
+        for raw in ('CLIENT_FILE','ADDRESS_HELPER_FILE','AUDIO_HELPER_FILE','WEBVIEW_LOADER_FILE','UPDATE_KEY_FILE'):
+            shutil.copyfile(defs[raw],probe_dir/defs[raw].name)
+        probe=probe_dir/'InstallerProbe.exe'
+        sp.run(compiler+['/nologo','/target:exe','/platform:x64','/main:InstallerProbe','/out:'+str(probe),
+            '/reference:System.Windows.Forms.dll','/reference:Microsoft.CSharp.dll',str(code),str(root/'qa/InstallerProbe.cs')],
+            cwd=probe_dir,check=True)
+        sp.run(([str(probe)] if os.name=='nt' else ['mono',str(probe)]),cwd=probe_dir,check=True,timeout=25)
         flag='/' if os.name=='nt' else '-'
         sp.run(['makensis',flag+'V2',*[flag+'D'+k+'='+str(v) for k,v in defs.items()],str(root/'Source/WindowsSetup.nsi')],cwd=stage,check=True)
         unpack=stage/'unpack'
@@ -79,6 +91,10 @@ def run(options):
             'entries_verified':sorted(expected),'rust_helper_sha256':digest(binary),
             'test_key':not bool(options.public_key),'authenticode':'NotSigned',
             'signed_release':False,'windows_executed':False,'installer_kept':bool(options.out),
+            'preflight_test_runtime':'Windows .NET' if os.name=='nt' else 'Mono (Linux)',
+            'checked_preflight':['valid new installation','same public key','other installed public key rejected',
+                'different public key rejected before first installation','4 altered payloads rejected'],
+            'checked_file_recovery':['replace','remove new file','restore missing file','keep backup on incomplete recovery'],
         }
         text=json.dumps(report,indent=2)
         print(text)
