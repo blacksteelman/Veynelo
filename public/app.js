@@ -33,6 +33,7 @@ import {createNotifyCenter} from './notify-center.js';
 import {maybeShowWhatsNew, showWhatsNew} from './whats-new.js';
 import {parseRoulette,rouletteMarkup,spinRoulette,openRouletteComposer,chatCommand} from './chat-roulette.js';
 import {icon} from './next/icons.js';
+import {homeHeader,homeNav,homeIntro,serverLabel,placeUtilities} from './next/home.js';
 import {installControls,attachSliders,paintSlider} from './next/controls.js';
 installControls();
 import {installTerminalWorld} from './terminal-world.js';
@@ -701,13 +702,14 @@ function lobbyPreflightChecks() {
   const secure = window.isSecureContext || isLocalAddress();
   return [
     {tone:state.healthOk?'ready':'bad', title:'Сервер', copy:state.healthOk ? `${state.healthLatencyMs || '—'} мс` : 'нет ответа'},
-    {tone:secure?'ready':'bad', title:'HTTPS', copy:secure ? 'защищено' : 'обязателен'},
+    {tone:secure?'ready':'bad', title:isLocalAddress()&&location.protocol!=='https:'?'Доступ':'HTTPS', copy:isLocalAddress()&&location.protocol!=='https:'?'локальный':secure?'защищено':'обязателен'},
     microphonePermissionLabel(),
     {tone:typeof RTCPeerConnection === 'function'?'ready':'bad', title:'WebRTC', copy:typeof RTCPeerConnection === 'function' ? 'доступен' : 'не найден'}
   ];
 }
 function lobbyPreflightMarkup() {
   const checks = lobbyPreflightChecks();
+  if (!state.healthChecked&&!state.healthOk)checks[0]={tone:'pending',title:'Сервер',copy:'проверка…'};
   const ready = checks.filter(item => item.tone === 'ready').length;
   return `<section class="lobby-preflight" aria-label="Готовность к подключению"><header><div><b>Готовность к звонку</b><small>${ready}/${checks.length} проверок готовы</small></div><button id="runLobbyPreflight" type="button" ${state.lobbyPreflightBusy?'disabled':''}>${state.lobbyPreflightBusy?'Проверяем…':'Проверить'}</button></header><div>${checks.map(item=>`<span class="${item.tone}"><i></i><b>${item.title}</b><small>${item.copy}</small></span>`).join('')}</div></section>`;
 }
@@ -719,7 +721,7 @@ async function refreshMicrophonePermission() {
     state.micPermission = result.state || 'unknown';
     micPermissionWatch?.abort();
     micPermissionWatch = new AbortController();
-    result.addEventListener?.('change', () => { state.micPermission = result.state || 'unknown'; if (state.phase === 'lobby') renderLobby(); }, {signal:micPermissionWatch.signal});
+    result.addEventListener?.('change', () => { state.micPermission = result.state || 'unknown'; updatePreflight(); }, {signal:micPermissionWatch.signal});
   } catch {}
 }
 async function runLobbyPreflight(button) {
@@ -734,7 +736,7 @@ async function runLobbyPreflight(button) {
     else showToast('Базовая проверка пройдена', 'good');
   } finally {
     state.lobbyPreflightBusy = false;
-    if (state.phase === 'lobby') renderLobby();
+    updatePreflight();
   }
 }
 function bindVersionRefresh() {
@@ -1754,13 +1756,15 @@ function renderLobby() {
   const presenceCollapsed = document.documentElement.classList.contains('vx-presence-collapsed');
   app.innerHTML = `
   <main class="voxora-v55 lobby-v55 workspace-v6 product-v7 classic-lobby ${entering?'lobby-enter':''} ${state.lobbyConnectOpen || state.error || state.phase==='joining'?'connect-open':''}">
-    <header class="v55-topbar"><button id="classicNavToggle" class="secondary-button classic-nav-toggle" type="button" aria-label="Меню и друзья">${icon('menu')}</button><button id="lobbyConnectNav" class="v55-brand" aria-label="VEYNELO — к списку комнат">${brandLockup({badge:window.voxoraDesktop?.desktop?'Desktop':''})}</button><div class="lobby-utility-group" aria-label="Инструменты сервера и профиля"><button id="lobbyMusic" type="button">${icon('music')}<span>Музыка</span></button><button id="lobbyOwner" type="button">${icon('crown')}<span>Мой сервер</span></button></div><div class="v55-top-actions">${state.installPrompt?`<button id="installApp">Установить приложение</button>`:''}<button id="lobbyHow">Справка</button><button id="lobbyServer" class="v55-health"><i class="${state.healthOk?'ready':''}"></i>${window.voxoraDesktop?.desktop?(isLocalAddress()?'Локальное ядро':esc(location.host)):(state.healthOk?'Сервер доступен':'Соединение')}</button><button id="lobbyPresenceToggle" class="secondary-button" type="button" aria-pressed="${!presenceCollapsed}" aria-label="Показать или скрыть статусы на сервере" title="Кто в сети на сервере">${icon('users')}</button></div></header>
+    ${homeHeader(state,{local:isLocalAddress(),presenceCollapsed})}
     ${versionMismatchBanner()}
     <section class="v55-workspace">
-      <aside class="v55-sidebar"><div class="v55-sidebar-head"><span>Комнаты</span></div><nav><button class="active" id="newRoomRail"><span><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M8,3v10M3,8h10></path></svg></span><div><b>Создать комнату</b><small>Новая голосовая комната</small></div></button>${recentRooms().length ? `<p class="v55-sidebar-label">Недавние</p>${recentRooms().map(room => { const label = recentLabel(room); return `<button type="button" data-recent-room="${esc(room)}" title="${esc(label)}"><span class="inline-room-tile">${roomTile({id:room,title:label},{size:'s'})}</span><div><b>${esc(label)}</b><small>Открыть</small></div></button>`; }).join('')}` : ''}</nav><div class="channels-nav" data-channels-nav></div><div class="channels-nav friends-nav" data-friends-nav></div><div class="v55-sidebar-links"><button id="lobbySounds">${icon('music')} Саундборд</button><button id="lobbyP2P">${icon('headphones')} Качество связи</button><button id="lobbySettings" title="Устройства, шумоподавление, сигналы, оформление — без входа в комнату">${icon('settings')} Настройки</button><button id="lobbyServerRail">${icon('globe')} Сервер</button></div><footer class="v55-sidebar-profile"><button id="lobbySidebarProfile" type="button" title="${esc(state.name.trim() || 'Настроить профиль и аватар')}">${avatarMarkup({id:'lobby-sidebar-profile',name:state.name || 'V',speaking:false,profile:localProfile()},'dock-avatar')}<div><b>${esc(state.name.trim() || 'Профиль')}</b><small>${state.healthOk ? 'В сети' : 'Не в сети'}</small></div></button></footer></aside>
+      ${homeNav({recent:recentRooms(),label:recentLabel,name:state.name.trim(),online:state.healthOk,
+        avatar:avatarMarkup({id:'lobby-sidebar-profile',name:state.name || 'V',speaking:false,profile:localProfile()},'dock-avatar')})}
       <section class="v55-connect-surface">
-        <div class="v55-connect-copy">${state.serverNotice ? `<p class="server-notice" role="note"><b>Объявление</b><span>${esc(state.serverNotice)}</span></p>` : ''}<div class="lobby-header-main"><div class="lobby-intro"><h1><span class="lobby-greet">Голосовые комнаты</span></h1><p class="lobby-status-line" data-lobby-status role="status">${state.healthOk ? 'Сервер на связи' : 'Подключение к серверу…'}</p></div><div class="lobby-primary-actions"><div class="lobby-primary-group"><button id="lobbyQuickSetup" type="button" class="lobby-quick-setup">${icon('mic')}Проверить звук</button>${recentRooms()[0]?`<button type="button" class="lobby-return" data-recent-room="${esc(recentRooms()[0])}" title="${esc('Вернуться в ' + recentLabel(recentRooms()[0]))}">${roomTile({id:recentRooms()[0],title:recentLabel(recentRooms()[0])},{size:'s'})}<span>${esc(recentLabel(recentRooms()[0]))}</span></button>`:''}<button id="lobbyJoinByAddress" type="button">${icon('link')}Войти по ссылке</button></div></div></div></div>
+        ${homeIntro({notice:state.serverNotice,online:state.healthOk,lastRoom:recentRooms()[0],lastName:recentLabel(recentRooms()[0])})}
         <section id="lobbyConnectCard" class="v55-connect-form ${addressMode?'by-link':''} ${state.lobbySelectedRoom?'lobby-existing-room':''}">
+          <div class="vn-entry-main">
           <div class="connect-form-heading">
             ${creating?'<div class="create-room-preview"></div>':`<span>${icon(addressMode?'link':'headphones')}</span>`}
             <div><h2>${creating?'Создать комнату':addressMode?'Войти по ссылке':'Войти в комнату'}</h2>${creating?'<p id="roomPreviewCaption"></p>':''}</div>
@@ -1794,12 +1798,14 @@ function renderLobby() {
           ${!window.isSecureContext && !isLocalAddress() ? '<div class="error soft">Для микрофона через интернет нужен HTTPS. Сам сервер может уже работать — браузер просто блокирует микрофон на HTTP.</div>' : ''}
           ${state.error ? `<div class="error" role="alert">${esc(state.error)}</div>` : ''}
           <div class="andu-connect-actions"><button id="join" class="andu-join-button" ${state.phase === 'joining' ? 'disabled' : ''}>${state.phase === 'joining' ? '<span class="spinner"></span><span>Подключаю…</span>' : `<span>${state.lobbyRoomIntent==='create'?'Создать и войти':'Подключиться'}</span><b><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M3,8h10M9,4l4,4l-4,4></path></svg></b>`}</button></div>
-          <div class="entry-checks">
+          </div>
+          <aside class="entry-checks" aria-label="Проверка устройств и связи">
+            <div class="vn-entry-art" aria-hidden="true"><img alt="" src="/next/headset.webp" loading="lazy" width="220" height="220"></div>
             ${state.previewActive ? `<div class="mic-check active"><div class="mic-check-copy"><span class="mic-check-icon">${icon('mic')}</span><div><b>Микрофон готов</b><small id="lobbyMicCopy">Скажи что-нибудь</small></div></div><div class="lobby-meter"><i id="lobbyMicFill" style="width:${Math.round(state.inputLevel*100)}%"></i></div><button id="stopMicTest" class="mini-action">Остановить</button></div>` : `<button type="button" id="testMic">${icon('mic')} Проверить микрофон</button>`}
-            <details class="v55-preflight"><summary>${icon('globe')} Диагностика связи ${icon('chevron')}</summary>${lobbyPreflightMarkup()}
+            <details class="v55-preflight" ${matchMedia('(min-width: 1160px)').matches?'open':''}><summary>${icon('globe')} Диагностика связи ${icon('chevron')}</summary>${lobbyPreflightMarkup()}
               <p class="v55-encryption">${icon('lock')} Медиапоток защищён WebRTC и не сохраняется на сервере.</p>
             </details>
-          </div>
+          </aside>
         </section>
         <section class="lobby-discovery-panel" aria-label="Комнаты на сервере"></section>
       </section>
@@ -1883,25 +1889,46 @@ function renderLobby() {
   document.getElementById('lobbySidebarProfile')?.addEventListener('click',()=>openAppearance('avatar'));
   document.getElementById('lobbyPresenceToggle')?.addEventListener('click', togglePeoplePanel);
   document.getElementById('lobbyQuickSetup')?.addEventListener('click',()=>openSettings('audio'));
-  attachCreatePreview(card,{normalizeRoom,maxParticipants:state.maxRoomSize||6});
-  const createButton=document.getElementById('newRoomRail');createButton.innerHTML=`${icon('headphones')}Создать комнату`;document.querySelector('.lobby-primary-group')?.append(createButton);
-  const overview=document.createElement('button');overview.type='button';overview.className='active';overview.innerHTML=`${icon('users')}<b>Комнаты</b>`;overview.onclick=()=>{state.lobbyConnectOpen=false;state.error='';renderLobby();};document.querySelector('.v55-sidebar nav')?.prepend(overview);
+  attachCreatePreview(card,{normalizeRoom,maxParticipants:()=>state.maxRoomSize||6});
+  document.getElementById('vnFind').onclick=openCommandPalette;
+  document.getElementById('vnGoHome').onclick=()=>{
+    if (state.lobbyConnectOpen) document.getElementById('closeLobbyConnect')?.click();
+    else app.querySelector('.v55-connect-surface').scrollTop=0;
+  };
   document.querySelectorAll('[data-recent-room]').forEach(button => button.addEventListener('click', e => {
     // 12.0: one click goes straight in (the form opens only when there is no name yet or the room asks for a password).
     enterRoomById(e.currentTarget.dataset.recentRoom || state.roomId);
   }));
   document.getElementById('installApp')?.addEventListener('click', installApp);
   document.getElementById('runLobbyPreflight')?.addEventListener('click', e => runLobbyPreflight(e.currentTarget));
-  document.getElementById('classicNavToggle')?.addEventListener('click', () => document.documentElement.classList.toggle('vx-classic-nav-open'));
-  app.querySelector('.v55-connect-surface')?.addEventListener('click', () => document.documentElement.classList.remove('vx-classic-nav-open'));
-  app.querySelector('.v55-sidebar')?.addEventListener('click', e => { if (e.target.closest('button')) document.documentElement.classList.remove('vx-classic-nav-open'); });
-  document.getElementById('lobbyConnectNav')?.addEventListener('click', () => {state.lobbyConnectOpen=false;renderLobby();});
+  const toggle=document.getElementById('classicNavToggle');
+  const setNav=open=>{
+    document.documentElement.classList.toggle('vx-classic-nav-open',open);
+    toggle.setAttribute('aria-expanded',String(open));
+  };
+  setNav(false);
+  toggle.onclick=()=>{
+    const open=toggle.getAttribute('aria-expanded')!=='true';
+    if (open&&!document.documentElement.classList.contains('vx-presence-collapsed'))document.getElementById('lobbyPresenceToggle').click();
+    setNav(open);
+    if (open)document.getElementById('vnGoHome').focus({preventScroll:true});
+  };
+  document.getElementById('lobbyPresenceToggle').addEventListener('click',()=>setNav(false));
+  app.querySelector('.v55-connect-surface').addEventListener('click',()=>setNav(false));
+  app.querySelector('.v55-sidebar').addEventListener('click',e=>{
+    if(e.target.closest('button:not([data-vn-fold])'))setNav(false);
+  });
+  app.querySelector('.v55-sidebar').addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&toggle.getAttribute('aria-expanded')==='true'){e.preventDefault();setNav(false);toggle.focus();}
+  });
+  document.getElementById('lobbyConnectNav').onclick=()=>document.getElementById('vnGoHome').click();
   const openServerPanel = () => window.voxoraDesktop?.desktop ? openDesktopServerModal() : openLobbyInfo('server');
   document.getElementById('lobbyServerRail')?.addEventListener('click', openServerPanel);
   document.getElementById('lobbyMusic')?.addEventListener('click', () => collaborationFeatures.openMusic());
   document.getElementById('lobbyOwner')?.addEventListener('click', openOwnerPanel);
   document.getElementById('lobbyHow')?.addEventListener('click', () => openLobbyInfo('how'));
   mountThemeSwitch();
+  placeUtilities();
   document.getElementById('lobbySounds')?.addEventListener('click', () => openLobbyInfo('sounds'));
   document.getElementById('lobbyP2P')?.addEventListener('click', () => openLobbyInfo('p2p'));
   document.getElementById('lobbySettings')?.addEventListener('click', openSettings);
@@ -6450,6 +6477,33 @@ async function tryRestoreSession() {
   }
 }
 
+function updatePreflight() {
+  const checks=app.querySelector('.lobby-preflight');
+  if (!checks || state.phase!=='lobby')return;
+  const focused=document.activeElement?.id==='runLobbyPreflight';
+  checks.outerHTML=lobbyPreflightMarkup();
+  const retry=document.getElementById('runLobbyPreflight');
+  retry?.addEventListener('click',e=>runLobbyPreflight(e.currentTarget));
+  if (focused)retry?.focus({preventScroll:true});
+}
+// Keep health and permission updates local. Rebuilding this page would
+// replace a focused password field and trigger another directory GET.
+function paintLobbyHealth() {
+  const server=app.querySelector('.lobby-v55 #lobbyServer');
+  if(!server)return;
+  server.innerHTML=serverLabel(state,isLocalAddress());
+  server.setAttribute('aria-label',state.healthOk?'Сервер доступен':'Нет связи с сервером');
+  const me=app.querySelector('#lobbySidebarProfile small');
+  if(me){me.dataset.online=String(state.healthOk);me.textContent=state.healthOk?'В сети':'Не в сети';}
+  const banner=app.querySelector('.lobby-v55 > .version-banner');
+  if(state.versionMismatch&&!banner) {
+    app.querySelector('.v55-topbar').insertAdjacentHTML('afterend',versionMismatchBanner());
+    bindVersionRefresh();
+  }
+  if(!state.versionMismatch)banner?.remove();
+  updatePreflight();
+  app.querySelector('#lobbyConnectCard')?.__paintCreatePreview?.();
+}
 async function loadHealth() {
   try {
     const started = performance.now();
@@ -6467,9 +6521,8 @@ async function loadHealth() {
     state.serverRuntime = String(info.runtime || '');
     state.serverDeployment = String(info.deployment || '');
     if (Number.isFinite(info.maxRoomSize)) state.maxRoomSize = info.maxRoomSize;
-    if (state.phase === 'lobby') renderLobby();
   } catch { state.healthOk = false; }
-  finally { state.healthChecked = true; }
+  finally { state.healthChecked = true; paintLobbyHealth(); }
 }
 
 // Read-only support hook: the same text as «Посмотреть отчёт» (no secrets).

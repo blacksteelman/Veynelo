@@ -1,3 +1,4 @@
+import {groupNavigation} from './next/home.js';
 // Friends and optional account ([data-friends-nav] in the lobby and room sidebars). Uses the conversation module
 // (channels.js) for the server calls, the live stream and direct-message sheets.
 // 12.0: profile card (about, banner, status with expiry, local time), a private note about a person, the block list,
@@ -66,7 +67,7 @@ export function createFriends({conversations, icon, toast = () => {}, tone = () 
   }
   function paint() {
     document.querySelectorAll('[data-friends-nav]').forEach(nav => {
-      const html = markup(); if (nav.dataset.html === html && nav.innerHTML) return; nav.dataset.html = html; nav.innerHTML = html;
+      const html = markup(); if (nav.dataset.html === html && nav.innerHTML) return; nav.dataset.html = html; nav.innerHTML = html; groupNavigation(nav);
       nav.querySelector('[data-friends-retry]')?.addEventListener('click', refresh);
       nav.querySelector('[data-account-open]')?.addEventListener('click', () => accountDialog());
       nav.querySelector('[data-account-logout-others]')?.addEventListener('click', async e => { const b = e.currentTarget; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Точно?'; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.textContent = 'Другие'; } }, 4000); return; }

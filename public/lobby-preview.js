@@ -99,10 +99,11 @@ export function attachCreatePreview(form, {normalizeRoom, maxParticipants = 6}) 
     const locked = Boolean(password.value);
     box.innerHTML = roomTile({id:slug,title:name},{size:'m',lock:locked});
     box.title = name;
-    caption.textContent = `${slug ? '# ' + slug : 'Без адреса'} · до ${maxParticipants} чел.`;
+    caption.textContent = `${slug ? '# ' + slug : 'Без адреса'} · до ${typeof maxParticipants==='function'?maxParticipants():maxParticipants} чел.`;
     caption.title = caption.textContent;
     status.textContent = [listed.checked?'В каталоге':'Скрыта',locked?'с паролем':'без пароля'].join(' · ');
   };
+  form.__paintCreatePreview=paint;
   for (const input of [title, address, password, listed]) input.addEventListener('input', paint);
   paint();
 }

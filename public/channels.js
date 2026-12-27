@@ -1,3 +1,4 @@
+import {groupNavigation} from './next/home.js';
 // Conversations: server text channels and direct messages between friends (server.mjs handleChannels / handleAccounts).
 // Channel list lives in [data-channels-nav] (lobby and room sidebars); a conversation opens in a side sheet with
 // paging, live updates, unread, drafts, search, replies, own edit/delete, reactions, pictures and call invites.
@@ -82,7 +83,7 @@ export function createChannels({getName, icon, toast = () => {}, tone = () => {}
   }
   function paint() {
     document.querySelectorAll('[data-channels-nav]').forEach(nav => {
-      const html = navMarkup(); if (nav.dataset.html === html && nav.innerHTML) return; nav.dataset.html = html; nav.innerHTML = html;
+      const html = navMarkup(); if (nav.dataset.html === html && nav.innerHTML) return; nav.dataset.html = html; nav.innerHTML = html; groupNavigation(nav);
       nav.querySelectorAll('[data-channel-open]').forEach(b => b.onclick = () => open(b.dataset.channelOpen));
       nav.querySelector('[data-channel-create]').onclick = createDialog;
       nav.querySelector('[data-global-search]').onclick = () => openSearch();

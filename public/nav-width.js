@@ -9,17 +9,41 @@ export function clampNav(px, viewport = 1280) {
 export function nearEdge(x, rect, slack = 5) { return Boolean(rect) && rect.width > 40 && Math.abs(x - rect.right) <= slack; }
 export function installNavWidth({doc = document, win = window, storage = localStorage} = {}) {
   const root = doc.documentElement, panel = () => doc.querySelector('.v55-sidebar, .andu-channels');
-  const apply = px => { if (px === NAV_DEFAULT) root.style.removeProperty('--desk-nav'); else root.style.setProperty('--desk-nav', px + 'px'); root.classList.toggle('vx-nav-folded', px === NAV_FOLDED); };
+  const apply = px => {
+    for (const key of ['--desk-nav','--vn-nav-user']) {
+      if(px===NAV_DEFAULT)root.style.removeProperty(key);
+      else if(root.style.getPropertyValue(key)!==px+'px')root.style.setProperty(key,px+'px');
+    }
+    root.classList.toggle('vx-nav-folded',px===NAV_FOLDED);
+  };
   const wide = () => win.innerWidth > 900;
-  let saved = NAV_DEFAULT; try { saved = clampNav(storage.getItem(NAV_KEY) || NAV_DEFAULT, win.innerWidth); } catch {}
+  let saved = NAV_DEFAULT; try { saved = clampNav(storage.getItem(NAV_KEY) || NAV_DEFAULT, Math.max(1280,win.innerWidth)); } catch {}
   const sync = () => apply(wide() ? clampNav(saved, win.innerWidth) : NAV_DEFAULT); sync(); win.addEventListener('resize', sync);
-  let drag = null;
+  doc.addEventListener('click',e=>{
+    if(!e.target.closest?.('[data-vn-unfold-nav]'))return;
+    saved=NAV_DEFAULT;
+    try{storage.removeItem(NAV_KEY);}catch{}
+    sync();
+    doc.querySelector('#vnGoHome,#mainVoiceChannel')?.focus({preventScroll:true});
+    win.dispatchEvent(new Event('resize'));
+  });
+  let drag = null, frame=0, pendingX=0;
+  const probe=()=>{
+    frame=0;
+    if(drag)return;
+    const possible=pendingX>=NAV_FOLDED-6&&pendingX<=NAV_MAX+6&&wide();
+    const hit=possible&&!doc.querySelector('.modal-bg')&&nearEdge(pendingX,panel()?.getBoundingClientRect());
+    root.classList.toggle('vx-nav-edge',Boolean(hit));
+  };
   doc.addEventListener('pointermove', e => {
     if (drag) { const px = clampNav(drag.start + (e.clientX - drag.x), win.innerWidth); saved = px; apply(px); return; }
-    root.classList.toggle('vx-nav-edge', wide() && !doc.querySelector('.modal-bg') && nearEdge(e.clientX, panel()?.getBoundingClientRect()));
+    if(e.pointerType==='touch')return;
+    pendingX=e.clientX;
+    if((pendingX>NAV_MAX+6||pendingX<NAV_FOLDED-6)&&!root.classList.contains('vx-nav-edge'))return;
+    if(!frame)frame=win.requestAnimationFrame(probe);
   }, {passive: true});
   doc.addEventListener('pointerdown', e => {
-    if (e.button !== 0 || !root.classList.contains('vx-nav-edge')) return;
+    if (e.button !== 0 || !wide() || e.clientX > NAV_MAX+6 || doc.querySelector('.modal-bg')) return;
     const rect = panel()?.getBoundingClientRect(); if (!nearEdge(e.clientX, rect)) return;
     e.preventDefault(); drag = {x: e.clientX, start: rect.width}; root.classList.add('vx-nav-drag');
   }, true);

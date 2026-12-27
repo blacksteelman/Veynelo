@@ -427,18 +427,17 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
     if (!directoryLoaded && !directoryError) return `<div class="directory-empty directory-loading" role="status"><b>Загружаем комнаты</b><span>Получаем список с этого сервера.</span><div class="directory-skeleton" aria-hidden="true"><i></i><i></i><i></i></div></div>`;
     if (directoryError) return `<div class="directory-empty is-error" role="status">${emptyMark('refresh-cw')}<b>Каталог недоступен</b><span>${esc(directoryError)}</span><button type="button" data-directory-retry>Повторить</button></div>`;
     const rooms = filterRoomDirectory(directory,compact?lobbyDirectoryQuery:directoryQuery,compact?lobbyDirectoryFilter:directoryFilter);
-    if (compact && !directory.length) return `<div class="first-room" role="status">
-      <svg class="empty-orbit" width="152" height="120" viewBox="0 0 152 120" fill="none" aria-hidden="true">
-        <g stroke="currentColor"><circle cx="76" cy="60" r="55" stroke-dasharray="2 6" opacity=".46"/><circle cx="76" cy="60" r="39" opacity=".5"/><circle cx="76" cy="60" r="26" opacity=".25"/></g>
-        <g stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><path d="M62 56v8M69 50v20M76 45v30M83 53v14M90 57v6"/></g>
-        <g fill="currentColor"><circle cx="43" cy="39" r="4"/><circle cx="102" cy="89" r="3"/><circle cx="123" cy="31" r="2.5"/></g>
-      </svg><b>Открытых комнат пока нет</b><span>Создай комнату или войди по ссылке от друга.</span></div>`;
+    if (compact && !directory.length) return `<section class="vn-quiet" aria-labelledby="vnStart">
+      <div class="vn-quiet-icon">${icon('headphones')}</div>
+      <div><h2 id="vnStart">Здесь пока тихо</h2><p>Открой первую комнату или войди по приглашению. А пока можно проверить, как тебя слышно.</p></div>
+      <button class="vn-button" data-tone="surface" type="button" data-vn-check>${icon('mic')}Проверить звук</button>
+    </section>`;
     if (!rooms.length) return directory.length
       ? `<div class="directory-empty">${emptyMark('search')}<b>Ничего не найдено</b><span>Измени запрос или сбрось фильтры каталога.</span><button type="button" data-directory-reset>Сбросить фильтры</button></div>`
       : `<div class="directory-empty">${emptyMark('sparkles')}<b>Комнат пока нет</b><span>Создай комнату, чтобы начать разговор.</span><button type="button" data-directory-create>Создать первую комнату</button></div>`;
     const roomCard=room=>{
         const current=state.phase==='room'&&state.roomId===room.id,full=room.participants>=room.maxParticipants;
-        const status=current?'Ты здесь':room.closed?'Вход закрыт':full?'Заполнена':room.protected?'Нужен пароль':room.active?'Присоединиться':'Открыть комнату';
+        const status=current?'Ты здесь':room.closed?'Вход закрыт':full?'Заполнена':room.protected?'Нужен пароль':room.active?'Присоединиться':'Войти';
         const people = Array.isArray(room.people) ? room.people : [];
         if (compact) {
           const favourite = favourites.has(room.id);
@@ -450,7 +449,7 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
             ? `<span class="directory-entry-avatars" aria-hidden="true">${people.slice(0, 4).map(person => {
                 const ini = esc([...String(person.name || '?').trim()][0]?.toUpperCase() || '?');
                 const pic = typeof person.avatar === 'string' && /^(\/api\/|data:image\/)/.test(person.avatar) ? person.avatar : '';
-                return `<i class="${person.speaking ? 'is-speaking' : ''}" style="--av-h:${hueOf(person.name)}" title="${esc(person.name)}${person.speaking ? ' — говорит' : ''}">${pic ? `<img src="${esc(pic)}" alt="">` : ini}</i>`;
+                return `<i class="${person.speaking ? 'is-speaking' : ''}" style="--av-h:${hueOf(person.name)}" title="${esc(person.name)}${person.speaking ? ' — говорит' : ''}">${pic ? `<img src="${esc(pic)}" alt="" loading="lazy" decoding="async">` : ini}</i>`;
               }).join('')}${room.participants > Math.min(4, people.length) ? `<i class="is-more">+${room.participants - Math.min(4, people.length)}</i>` : ''}</span>`
             : '';
           const liveNote = room.speaking
@@ -464,12 +463,12 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
               <span class="directory-entry-info"><b title="${esc(room.title)}">${esc(room.title)}</b>
                 <small title="${esc(people.map(p => p.name).join(', '))}">${esc(room.topic || (people.length ? people.slice(0, 2).map(person => person.name).join(', ') + (people.length > 2 ? ` +${people.length - 2}` : '') : occupancy))}</small>
               </span>
-              <span class="directory-room-meta"><b>${room.participants}<small> / ${room.maxParticipants}</small></b></span>
-              <span class="directory-entry-foot">${avStack}${liveNote}<span class="directory-entry-action">${room.active && !current && !room.closed && !room.protected && !full ? 'Войти' : status}${!disabled ? icon('arrow') : ''}</span></span>
+              <span class="directory-room-meta" aria-label="Участники">${icon('users')}<b>${room.participants}<small> / ${room.maxParticipants}</small></b></span>
+              <span class="directory-entry-foot">${avStack}${liveNote}</span><span class="directory-entry-action">${room.active && !current && !room.closed && !room.protected && !full ? 'Войти' : status}${!disabled ? icon('arrow') : ''}</span>
             </button>
             <div class="directory-entry-tools">
               <button type="button" data-directory-fav="${esc(room.id)}" aria-pressed="${favourite}"
-                aria-label="${favourite ? 'Убрать из избранного' : 'В избранное'}" title="${favourite ? 'Убрать из избранного' : 'В избранное'}"><span aria-hidden="true">${favourite ? '★' : '☆'}</span></button>
+                aria-label="${favourite ? 'Убрать из избранного' : 'В избранное'}" title="${favourite ? 'Убрать из избранного' : 'В избранное'}">${icon('star')}</button>
               <button type="button" data-directory-folder="${esc(room.id)}" aria-haspopup="menu"
                 aria-label="Папка комнаты" title="${folder ? esc(folder.name) : 'Положить в папку'}">${icon('folder')}</button>
             </div>
@@ -613,7 +612,7 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
     root.querySelectorAll('[data-folder-rename]').forEach(button=>button.onclick=()=>{const folder=folders.find(x=>x.id===button.dataset.folderRename);if(folder)folderMenu(button,{rename:folder});});
     root.querySelectorAll('[data-folder-delete]').forEach(button=>button.onclick=()=>{folders=folders.filter(x=>x.id!==button.dataset.folderDelete);saveFolders();showToast('Папка убрана — комнаты остались в общем списке','good');});
     // Drag a room card onto a folder header (or onto a common group to take it out of its folder).
-    root.querySelectorAll('[data-directory-room][draggable=true]').forEach(cardEl=>{cardEl.ondragstart=event=>{event.dataTransfer.setData('text/voxora-room',cardEl.dataset.directoryRoom);event.dataTransfer.effectAllowed='move';root.classList.add('is-room-drag');};cardEl.ondragend=()=>{root.classList.remove('is-room-drag');root.querySelectorAll('.is-drop-target').forEach(x=>x.classList.remove('is-drop-target'));};});
+    root.querySelectorAll('[data-directory-room][draggable=true]').forEach(cardEl=>{cardEl.ondragstart=event=>{event.dataTransfer.setData('text/voxora-room',cardEl.dataset.directoryRoom);event.dataTransfer.effectAllowed='move';root.classList.add('is-room-drag');cardEl.classList.add('vn-dragging');};cardEl.ondragend=()=>{cardEl.classList.remove('vn-dragging');root.classList.remove('is-room-drag');root.querySelectorAll('.is-drop-target').forEach(x=>x.classList.remove('is-drop-target'));};});
     root.querySelectorAll('[data-folder],[data-folder-out]').forEach(zone=>{
       zone.ondragover=event=>{if(![...event.dataTransfer.types].includes('text/voxora-room'))return;event.preventDefault();event.dataTransfer.dropEffect='move';zone.classList.add('is-drop-target');};
       zone.ondragleave=event=>{if(!zone.contains(event.relatedTarget))zone.classList.remove('is-drop-target');};
@@ -643,7 +642,7 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
     const small=document.getElementById('serverRoomDirectory');
     if(small){
       const markup=directoryMarkup(true);
-      if(directoryMarkupByList.get(small)!==markup){
+      if(directoryMarkupByList.get(small)!==markup&&!small.querySelector('.vn-dragging')){
         const focused=document.activeElement?.dataset?.directoryRoom;
         const scroll=small.scrollTop;
         const first=Boolean(small.querySelector('.directory-loading'));
@@ -667,7 +666,7 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
     tools?.classList.toggle('short-list',directoryLoaded&&!directoryError&&directory.length<4&&lobbyDirectoryFilter==='all');
     const lobbyStatus = document.querySelector('[data-lobby-status]');
     if (lobbyStatus) lobbyStatus.textContent = directoryLoaded && !directoryError && !directory.length
-      ? '' : statusText;
+      ? 'Создай место для разговора или присоединись к друзьям.' : statusText;
     const summary=document.querySelector('[data-directory-summary]');
     if(summary)summary.textContent=statusText;
     paintDirectory();
@@ -684,7 +683,7 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
     if(document.querySelector('.room-directory-modal'))return;
     if(preserveFilters!==true){directoryQuery='';directoryFilter='all';}
     const owner=state.phase==='room'&&state.selfId===state.roomOwnerId;
-    const view=modal('room-directory-modal','Каталог комнат','Все открытые для каталога комнаты этого сервера.',`<div class="feature-body"><div class="directory-toolbar"><label class="directory-search">${icon('search')}<input data-directory-search type="search" placeholder="Комната, участник или игра" aria-label="Поиск комнат" autocomplete="off"></label><button data-directory-refresh class="secondary-button" aria-label="Обновить комнаты">${icon('refresh')}</button></div><div class="directory-filters" role="group" aria-label="Показать комнаты"><button data-directory-filter="all" aria-pressed="true">Все</button><button data-directory-filter="active" aria-pressed="false">Активные</button><button data-directory-filter="empty" aria-pressed="false">Пустые</button></div><p class="directory-count" data-directory-count role="status"></p><div data-directory-list>${directoryMarkup()}</div><footer class="directory-footer"><span>Обновляется каждые 15 секунд.<br>Скрытые комнаты доступны по ссылке.</span>${owner?'<button data-delete-current-room class="room-delete-link">Удалить текущую комнату</button>':'<span>Удаление — в настройках комнаты,<br>только для её хозяина.</span>'}</footer></div>`);
+    const view=modal('room-directory-modal','Каталог комнат','Все открытые для каталога комнаты этого сервера.',`<div class="feature-body"><div class="directory-toolbar"><label class="directory-search">${icon('search')}<input class="vn-bare" data-directory-search type="search" placeholder="Комната, участник или игра" aria-label="Поиск комнат" autocomplete="off"></label><button data-directory-refresh class="secondary-button" aria-label="Обновить комнаты">${icon('refresh')}</button></div><div class="directory-filters" role="group" aria-label="Показать комнаты"><button data-directory-filter="all" aria-pressed="true">Все</button><button data-directory-filter="active" aria-pressed="false">Активные</button><button data-directory-filter="empty" aria-pressed="false">Пустые</button></div><p class="directory-count" data-directory-count role="status"></p><div data-directory-list>${directoryMarkup()}</div><footer class="directory-footer"><span>Обновляется каждые 15 секунд.<br>Скрытые комнаты доступны по ссылке.</span>${owner?'<button data-delete-current-room class="room-delete-link">Удалить текущую комнату</button>':'<span>Удаление — в настройках комнаты,<br>только для её хозяина.</span>'}</footer></div>`);
     view.wrap.querySelector('[data-directory-search]').value=directoryQuery;
     paintDirectory();bindDirectory(view.wrap,view.close);
     view.wrap.querySelector('[data-directory-search]').oninput=event=>{directoryQuery=event.target.value;paintDirectory();};
@@ -717,10 +716,13 @@ export function createCollaborationFeatures({state, esc, icon, api, auth, member
     document.getElementById('newRoomListed')?.addEventListener('change',event=>{state.roomListed=event.target.checked;});
 
     document.querySelectorAll('[data-open-directory]').forEach(button=>button.onclick=openDirectory);
-    if(discovery)bindDirectory(discovery);
+    if(discovery){
+      discovery.addEventListener('click',e=>{if(e.target.closest('[data-vn-check]'))openMicCheck();});
+      bindDirectory(discovery);
+    }
     if(discovery){
       const toolbar=document.createElement('div');toolbar.className='product-directory-tools';
-      toolbar.innerHTML=`<label class="product-directory-search">${icon('search')}<input type="search" data-lobby-directory-search placeholder="Найти комнату, участника или игру" aria-label="Комната, участник или игра" aria-keyshortcuts="/" title="«/» — сюда, стрелки — по комнатам, Enter — войти" autocomplete="off"><kbd aria-hidden="true">/</kbd></label><div class="product-directory-controls"><div class="directory-filters" role="group" aria-label="Фильтр комнат">${[['all','Все'],['active','Сейчас общаются'],['empty','Пустые']].map(([value,label])=>`<button type="button" data-lobby-directory-filter="${value}" aria-pressed="${lobbyDirectoryFilter===value}">${label}<span data-filter-count="${value}"></span></button>`).join('')}</div><select class="directory-sort" data-lobby-directory-sort aria-label="Порядок комнат" title="Порядок комнат (избранные всегда первыми)"><option value="default">Как на сервере</option><option value="name">По названию</option><option value="people">По числу людей</option></select><button type="button" class="directory-refresh directory-folder-new" data-lobby-folder-new aria-label="Новая папка комнат" title="Новая папка: сгруппировать комнаты в списке">${icon('folder')}<span>Папка</span></button><button type="button" class="directory-refresh" data-lobby-directory-refresh aria-label="Обновить каталог">${icon('refresh')}<span>Обновить</span></button></div><p data-lobby-directory-result role="status" aria-live="polite"></p>`;
+      toolbar.innerHTML=`<label class="product-directory-search">${icon('search')}<input class="vn-bare" type="search" data-lobby-directory-search placeholder="Поиск комнат" aria-label="Комната, участник или игра" aria-keyshortcuts="/" title="«/» — сюда, стрелки — по комнатам, Enter — войти" autocomplete="off"><kbd aria-hidden="true">/</kbd></label><div class="product-directory-controls"><div class="directory-filters" role="group" aria-label="Фильтр комнат">${[['all','Все'],['active','В разговоре'],['empty','Свободны']].map(([value,label])=>`<button type="button" data-lobby-directory-filter="${value}" aria-pressed="${lobbyDirectoryFilter===value}">${label}<span data-filter-count="${value}"></span></button>`).join('')}</div><select class="directory-sort" data-lobby-directory-sort aria-label="Порядок комнат" title="Порядок комнат (избранные всегда первыми)"><option value="default">Как на сервере</option><option value="name">По названию</option><option value="people">По числу людей</option></select><span class="vn-sort-icon" aria-hidden="true">${icon('sliders')}</span><button type="button" class="directory-refresh directory-folder-new" data-lobby-folder-new aria-label="Новая папка комнат" title="Новая папка: сгруппировать комнаты в списке">${icon('folder')}<span>Папка</span></button><button type="button" class="directory-refresh" data-lobby-directory-refresh aria-label="Обновить каталог">${icon('refresh')}<span>Обновить</span></button></div><p data-lobby-directory-result role="status" aria-live="polite"></p>`;
       discovery.querySelector('.server-directory-head')?.after(toolbar);
       const search=toolbar.querySelector('input');search.value=lobbyDirectoryQuery;
       search.addEventListener('input',()=>{lobbyDirectoryQuery=search.value;paintLobbyDirectory();});
