@@ -1,0 +1,95 @@
+{
+  "sha256": "c699ec35c1e31a79dfa7cbdf622dcd56bdd849b29297df241505a75657ea8db2",
+  "serviceAdapter": "systemctl show, read only",
+  "privateNetwork": true,
+  "checks": [
+    "original server ready",
+    "two live clients and chat",
+    "normal executable",
+    "one file verify",
+    "reject unknown mode",
+    "reject wrong independently supplied digest",
+    "preflight preserves roots and produces no backup",
+    "same sessions before update",
+    "installed without restart",
+    "changed three selectors only",
+    "one immutable slot",
+    "stock executable, signature and owner key intact",
+    "same room and history",
+    "other client receives post-switch chat",
+    "same authenticated users",
+    "browser routes activate same HTML",
+    "verified rollback files",
+    "idempotent second invocation",
+    "manual rollback and sessions",
+    "rollback idempotent",
+    "active tabs still have original slot",
+    "reapply after rollback",
+    "unchanged data, site and signed channel",
+    "test process never restarted",
+    "temporary approval state removed"
+  ],
+  "native": "17.0.41",
+  "operations": [
+    {
+      "mode": "--verify",
+      "expected": true,
+      "code": 0,
+      "ms": 694
+    },
+    {
+      "mode": "--replace",
+      "expected": false,
+      "code": 2,
+      "ms": 3
+    },
+    {
+      "mode": "install",
+      "expected": false,
+      "code": 1,
+      "ms": 103
+    },
+    {
+      "mode": "--check",
+      "expected": true,
+      "code": 0,
+      "ms": 888
+    },
+    {
+      "mode": "install",
+      "expected": true,
+      "code": 0,
+      "ms": 1261
+    },
+    {
+      "mode": "install",
+      "expected": true,
+      "code": 0,
+      "ms": 798
+    },
+    {
+      "mode": "--rollback",
+      "expected": true,
+      "code": 0,
+      "ms": 904
+    },
+    {
+      "mode": "--rollback",
+      "expected": true,
+      "code": 0,
+      "ms": 584
+    },
+    {
+      "mode": "install",
+      "expected": true,
+      "code": 0,
+      "ms": 1214
+    }
+  ],
+  "slot": "vnext-7c14b890a1cc228fccd6",
+  "roots": {
+    "assets-v17.json": "effa88ceececa602bd882986577524200f7127cead11cf97c00ce55e35ecd1e5",
+    "index.html": "df1f8c4d2b37cb9b8834960dd5fb67a457c134419f019a474d94375ef0424b92",
+    "sw.js": "38b4d0696539c7b0380172665ae06a6fcb2fdfed1b0f2b0e719ff079c6c14e9c"
+  }
+}

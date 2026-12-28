@@ -36,7 +36,7 @@ update="""async()=>{
   });
   return state;
 }"""
-def execute(path,baseline=None):
+def execute(path,baseline=None,overlay=None):
     next_pair=baseline=='--next'
     with tempfile.TemporaryDirectory() as tmp:
         folder=Path(tmp)/'public'
@@ -81,8 +81,13 @@ def execute(path,baseline=None):
                 from update_work import revision,PENDING,RESOURCE
                 assert not a.evaluate(RESOURCE)
                 revision(folder.parent)
+            elif overlay:
+                slot=json.loads((Path(overlay)/'SLOT.json').read_text())
+                shutil.copytree(Path(overlay)/'public',folder,dirs_exist_ok=True)
+                report['slot']=slot['slot']
+                report['uiInventory']=slot['source']
             else:shutil.copytree(HERE/'public',folder,dirs_exist_ok=True)
-            victim=folder/'next'/'voice-link.js'
+            victim=(folder/slot['slot'] if overlay else folder)/'next'/'voice-link.js'
             data=victim.read_bytes()
             victim.write_bytes(data+b'\n// intentional incomplete QA copy\n')
             result=a.evaluate(update)

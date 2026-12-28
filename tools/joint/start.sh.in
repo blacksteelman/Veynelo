@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+umask 077
+
+# VEYNELO 17.0.41
+# VEYNELO-JOINT-1
+payload_hash='@@PAYLOAD@@'
+payload_first_line='@@FIRST_LINE@@'
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+ulimit -c 0
+
+case "${1:-}" in
+    --help|-h)
+        printf '%s\n' 'VEYNELO NEXT · @@UI@@ · Linux x64 + Windows v17' \
+          'Запуск: sudo bash <файл.sh> <SHA256 из сообщения о выпуске>' \
+          'Дополнительный последний параметр:' \
+          '  --verify     Проверить только содержимое файла, без прав root и без доступа к серверу.' \
+          '  --check      Проверить работающую службу, канал Ed25519 и совместимость без установки.' \
+          '  --rollback   Вернуть прежний интерфейс из проверенной резервной копии этой ревизии.' \
+          'Версия Rust 17.0.41 сохраняется. На сервере 17.0.41 служба не перезапускается.'
+        exit 0;;
+esac
+[[ $# -ge 1 && $# -le 2 && "${1:-}" =~ ^[a-f0-9]{64}$ ]] ||
+    { echo 'Нужна полная команда с SHA-256 из сообщения выпуска. Изменений нет.' >&2; exit 2; }
+case "${2:-}" in
+    ''|--verify|--check|--rollback) ;;
+    *) echo 'Неверный режим. Используйте --help.' >&2; exit 2;;
+esac
+
+exec /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LANG=C.UTF-8 /usr/bin/python3 -I -B - "$0" "$@" <<'VEYNELO_PYTHON'
+@@OWNER@@
+
+VERSION = '17.0.41'
+UI = '@@UI@@'
+NATIVE = @@NATIVE@@
+PAYLOAD_SHA = '@@PAYLOAD@@'
+PAYLOAD_SIZE = @@LENGTH@@
+PAYLOAD_LINE = @@FIRST_LINE@@
+SLOT_SHA = '@@SLOT@@'
+
+@@RELEASE@@
+
+try:
+    launch(sys.argv[1:])
+except (Exception, KeyboardInterrupt) as failure:
+    raise SystemExit(f'Обновление VEYNELO NEXT остановлено. {failure}')
+
+VEYNELO_PYTHON
+exit 1
