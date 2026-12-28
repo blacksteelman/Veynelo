@@ -1,0 +1,164 @@
+{
+  "test": "Loopback HTTP + SSE, one IPv4, no media or WebRTC",
+  "requestedClients": 24,
+  "joinIntervalMs": 1000,
+  "readConcurrency": 6,
+  "direct": {
+    "serverVersion": "17.0.41",
+    "heartbeatMs": 20000,
+    "before": {
+      "server": {
+        "rssMiB": 5.7,
+        "cpuSeconds": 0.0,
+        "fileDescriptors": 11
+      },
+      "supervisor": {
+        "rssMiB": 1.7,
+        "cpuSeconds": 0.0,
+        "fileDescriptors": 12
+      }
+    },
+    "livePeers": 24,
+    "liveRooms": 4,
+    "openStreams": 48,
+    "rampSeconds": 23.17,
+    "channelDeliveries": 48,
+    "roomDeliveries": 24,
+    "roomStreamsWithHeartbeat": 24,
+    "channelAckAndAllSseMs": [
+      3.43,
+      3.71
+    ],
+    "roomAckAndAllSseMs": [
+      1.07,
+      1.31,
+      0.95,
+      0.91
+    ],
+    "connected": {
+      "server": {
+        "rssMiB": 7.61,
+        "cpuSeconds": 0.12,
+        "fileDescriptors": 60
+      },
+      "supervisor": {
+        "rssMiB": 1.7,
+        "cpuSeconds": 0.02,
+        "fileDescriptors": 12
+      }
+    },
+    "afterDisconnect": {
+      "server": {
+        "rssMiB": 6.38,
+        "cpuSeconds": 0.15,
+        "fileDescriptors": 12
+      },
+      "supervisor": {
+        "rssMiB": 1.7,
+        "cpuSeconds": 0.02,
+        "fileDescriptors": 12
+      }
+    },
+    "durationSeconds": 43.21,
+    "httpMs": {
+      "samples": 174,
+      "p50": 1.01,
+      "p95": 7.07,
+      "max": 14.94
+    },
+    "joinMs": {
+      "samples": 24,
+      "p50": 1.53,
+      "p95": 7.32,
+      "max": 7.72
+    },
+    "historyMs": {
+      "samples": 96,
+      "p50": 1.19,
+      "p95": 13.14,
+      "max": 14.94
+    },
+    "non200": 0,
+    "peersAfterLeave": 0,
+    "cleanShutdown": true
+  },
+  "guarded": {
+    "serverVersion": "17.0.41",
+    "heartbeatMs": 20000,
+    "before": {
+      "server": {
+        "rssMiB": 5.88,
+        "cpuSeconds": 0.0,
+        "fileDescriptors": 12
+      },
+      "supervisor": {
+        "rssMiB": 1.78,
+        "cpuSeconds": 0.01,
+        "fileDescriptors": 13
+      }
+    },
+    "livePeers": 24,
+    "liveRooms": 4,
+    "openStreams": 48,
+    "rampSeconds": 23.16,
+    "channelDeliveries": 48,
+    "roomDeliveries": 24,
+    "roomStreamsWithHeartbeat": 24,
+    "channelAckAndAllSseMs": [
+      3.16,
+      6.82
+    ],
+    "roomAckAndAllSseMs": [
+      1.47,
+      1.23,
+      1.33,
+      1.26
+    ],
+    "connected": {
+      "server": {
+        "rssMiB": 7.64,
+        "cpuSeconds": 0.11,
+        "fileDescriptors": 59
+      },
+      "supervisor": {
+        "rssMiB": 3.66,
+        "cpuSeconds": 0.09,
+        "fileDescriptors": 109
+      }
+    },
+    "afterDisconnect": {
+      "server": {
+        "rssMiB": 6.43,
+        "cpuSeconds": 0.13,
+        "fileDescriptors": 11
+      },
+      "supervisor": {
+        "rssMiB": 1.81,
+        "cpuSeconds": 0.1,
+        "fileDescriptors": 13
+      }
+    },
+    "durationSeconds": 43.2,
+    "httpMs": {
+      "samples": 174,
+      "p50": 1.51,
+      "p95": 6.36,
+      "max": 15.91
+    },
+    "joinMs": {
+      "samples": 24,
+      "p50": 1.95,
+      "p95": 6.36,
+      "max": 11.04
+    },
+    "historyMs": {
+      "samples": 96,
+      "p50": 1.76,
+      "p95": 9.47,
+      "max": 10.89
+    },
+    "non200": 0,
+    "peersAfterLeave": 0,
+    "cleanShutdown": true
+  }
+}

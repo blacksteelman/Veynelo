@@ -9,9 +9,12 @@ from gzip import GzipFile
 import json,tarfile,subprocess,os,re
 ROOT=Path(__file__).resolve().parents[1]
 ORIGINAL='7d11225107a8b74d47e85cdaea2a5482abd52b495b1857e9a352b5e3564e6f90'
-LAB_BUNDLE='5cb09713235e88a8c61e741b79bf074263b19bd3623834791f8e12eca0bd5687'
-LAB_EXE='b9d6c6f3dfe75a21611a9142ad17f9bc567d68a7bb7ac09136cdb29a0d94d37e'
-PROGRAMS={'start.sh','lab/veynelo-lab','Linux/veynelo-server'}
+LAB_BUNDLE='e242f505f3c7e9f496751cc67a011bea3d27d31da1e16266492bb6fa21e462c7'
+LAB_EXE='e07e263e1d03dd87ea82252740ced8e3447a3f824705e54b085bdcd6f1dbaa05'
+PROGRAMS={'start.sh','lab/veynelo-lab','lab/turnserver','Linux/veynelo-server'}
+RELAY_FILES=('sources.json','notices/coturn-BSD-3-Clause.txt',
+             'notices/Libevent.txt','notices/OpenSSL-Apache-2.0.txt',
+             'notices/musl.txt','notices/musl-debian.txt','README_RU.md')
 
 def digest(data):
     return sha256(data).hexdigest()
@@ -52,7 +55,22 @@ def lab_payload(archive,approved):
     if approved==LAB_BUNDLE and digest(inventory['veynelo-lab'])!=LAB_EXE:raise ValueError('Mismatched lab build')
     return {'lab/'+name:content for name,content in inventory.items()}
 
-def assemble(server,supervisor,approved):
+def relay_payload(executable):
+    if executable.is_symlink() or executable.stat().st_size > 24*1024*1024:
+        raise ValueError('Unsafe relay file')
+    data = executable.read_bytes()
+    expected = (ROOT/'native/veynelo-lab/turn.sha256').read_text().strip()
+    if digest(data) != expected:
+        raise ValueError('The relay checksum does not match the supervisor')
+    result = {'lab/turnserver': data}
+    for name in RELAY_FILES:
+        path = ROOT / 'tools/relay' / name
+        if path.is_symlink() or not path.is_file() or path.stat().st_size == 0:
+            raise ValueError('Missing relay notice')
+        result['lab/relay/' + name] = path.read_bytes()
+    return result
+
+def assemble(server,supervisor,approved,relay):
     if server.is_symlink() or server.stat().st_size>32*1024*1024:raise ValueError('Unsafe server file')
     core=server.read_bytes()
     if digest(core)!=ORIGINAL:raise ValueError('Expected the original Linux 17.0.41 server')
@@ -62,6 +80,7 @@ def assemble(server,supervisor,approved):
     validate(payload,payload['SHA256SUMS'],'SHA256SUMS')
     del payload['SHA256SUMS']
     payload.update(lab_payload(supervisor,approved))
+    payload.update(relay_payload(relay))
     for name in ['start.sh','README_RU.md']:
         payload[name]=(ROOT/'tools/local'/name).read_bytes()
     payload['Linux/veynelo-server']=core
@@ -96,12 +115,13 @@ def publish_local(out,tag,payload):
 if __name__=='__main__':
     parser=ArgumentParser()
     parser.add_argument('--server',type=Path,required=True)
+    parser.add_argument('--relay',type=Path,required=True)
     parser.add_argument('--lab',type=Path,required=True)
     parser.add_argument('--lab-sha256',default=LAB_BUNDLE,help='Only for an independently verified rebuild of the local helper')
     parser.add_argument('--out',type=Path,default=ROOT/'dist')
     args=parser.parse_args()
-    payload,meta=assemble(args.server,args.lab,args.lab_sha256)
+    payload,meta=assemble(args.server,args.lab,args.lab_sha256,args.relay)
     tag='VEYNELO-'+meta['ui']+'-linux-x86_64-local-'+digest(payload['SHA256SUMS'])[:10]
     filename,checksum=publish_local(args.out,tag,payload)
     print(json.dumps(dict(file=str(filename),sha256=checksum,size=filename.stat().st_size,
-        files=len(payload),protocol=meta['protocol'],ui=meta['ui'],lab=digest(payload['lab/veynelo-lab']))))
+        files=len(payload),protocol=meta['protocol'],ui=meta['ui'],lab=digest(payload['lab/veynelo-lab']),relay=digest(payload['lab/turnserver']))))

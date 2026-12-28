@@ -4,8 +4,17 @@ set -eu
 umask 077
 base=$(CDPATH= cd -P -- "$(dirname -- "$0")" && pwd -P)
 cd "$base"
+media=0
+if [ "${1:-}" = "--media" ]; then
+  media=1
+  shift
+  if [ -n "${VEYNELO_TEST_TURN_PORT:-}" ]; then
+    echo 'Выберите встроенный либо уже запущенный локальный TURN.' >&2
+    exit 2
+  fi
+fi
 if [ "$#" -gt 1 ]; then
-  printf '%s\n' 'Запустите ./start.sh [порт]' >&2
+  printf '%s\n' 'Запустите ./start.sh [--media] [порт]' >&2
   exit 2
 fi
 port=${1:-18741}
@@ -23,7 +32,9 @@ fi
 profile=${VEYNELO_TEST_PROFILE:-"$base/profile-$port"}
 set -- serve --server "$base/Linux/veynelo-server" --public "$base/public" \
   --profile "$profile" --port "$port" --guarded --restarts 1
-if [ -n "${VEYNELO_TEST_TURN_PORT:-}" ]; then
+if [ "$media" = "1" ]; then
+  set -- "$@" --local-turn "$base/lab/turnserver"
+elif [ -n "${VEYNELO_TEST_TURN_PORT:-}" ]; then
   if [ -z "${TURN_SECRET:-}" ]; then
     printf '%s\n' 'Для уже работающего локального TURN нужен TURN_SECRET.' >&2
     exit 2

@@ -3,7 +3,7 @@ use super::{
     cli::Serve,
     emit, guard,
     host::{self, Host},
-    require,
+    relay, require,
     transport::{Backend, local},
 };
 use serde_json::json;
@@ -85,7 +85,19 @@ async fn running(
 
 pub(super) async fn serve(config: Serve) -> Result<()> {
     let mut signals = Signals::install()?;
-    let host = Host::open(&config)?;
+    let mut host = Host::open(&config)?;
+    let local_turn = match &config.local_turn {
+        Some(path) => Some(relay::start(path, config.port, &mut host).await?),
+        None => None,
+    };
+    let outcome = supervise(&config, &host, &mut signals).await;
+    if let Some(local_turn) = local_turn {
+        local_turn.stop().await?;
+    }
+    outcome
+}
+
+async fn supervise(config: &Serve, host: &Host, signals: &mut Signals) -> Result<()> {
     for generation in 0..=config.restarts {
         let reserved = TcpListener::bind(local(config.port))
             .await
@@ -115,10 +127,10 @@ pub(super) async fn serve(config: Serve) -> Result<()> {
             "ready",
             json!({
                 "version":VERSION, "protocol":2, "port":config.port, "guarded":config.guarded,
-                "generation":generation, "pid":child.id(), "turn":config.turn_port.is_some()
+                "generation":generation, "pid":child.id(), "turn":config.turn_port.is_some()||config.local_turn.is_some()
             }),
         );
-        let reason = running(&mut signals, &mut child, &backend, guard.as_ref()).await;
+        let reason = running(signals, &mut child, &backend, guard.as_ref()).await;
         let drained = match guard {
             Some(guard) => guard.drain().await,
             None => true,

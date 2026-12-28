@@ -3,12 +3,12 @@ use std::{collections::BTreeMap, ffi::OsString, path::PathBuf};
 
 pub(super) const USAGE: &str = "\
 veynelo-lab serve --server FILE --public DIR --profile DIR --port 1024..65535
-                  [--guarded] [--restarts 0..3] [--turn-port 1024..65535]
+                  [--guarded] [--restarts 0..3] [--turn-port 1024..65535 | --local-turn FILE]
 veynelo-lab snapshot --profile DIR --out NEW_DIR
 veynelo-lab restore --snapshot DIR --out NEW_DIR
 
 Linux x86_64 · 17.0.41 · 127.0.0.1 only · no root
-Use a new private lab profile. Set TURN_SECRET only with --turn-port.";
+Use a new private lab profile. Set TURN_SECRET only with --turn-port.\n--local-turn needs --guarded and the pinned local coturn build.";
 
 pub(super) struct Serve {
     pub server: PathBuf,
@@ -18,6 +18,7 @@ pub(super) struct Serve {
     pub guarded: bool,
     pub restarts: u8,
     pub turn_port: Option<u16>,
+    pub local_turn: Option<PathBuf>,
 }
 
 pub(super) enum Command {
@@ -58,7 +59,13 @@ pub(super) fn parse(mut args: impl Iterator<Item = OsString>) -> Result<Command>
             let profile = path("--profile")?;
             let port_number = port(fields.remove("--port").ok_or(USAGE_ERROR)?)?;
             let turn_port = fields.remove("--turn-port").map(port).transpose()?;
+            let local_turn = fields.remove("--local-turn").map(PathBuf::from);
+            let guarded = fields.remove("--guarded").is_some();
             require(turn_port != Some(port_number), "usage")?;
+            require(
+                local_turn.is_none() || (turn_port.is_none() && guarded),
+                "usage",
+            )?;
             let restarts = match fields.remove("--restarts") {
                 None => 1,
                 Some(v) => v
@@ -74,7 +81,8 @@ pub(super) fn parse(mut args: impl Iterator<Item = OsString>) -> Result<Command>
                 port: port_number,
                 turn_port,
                 restarts,
-                guarded: fields.remove("--guarded").is_some(),
+                guarded,
+                local_turn,
             })
         }
         Some("snapshot") => Command::Snapshot {
@@ -111,11 +119,15 @@ mod tests {
             "--turn-port 18234",
             "--turn-port 443",
             "--guarded --guarded",
+            "--local-turn file",
+            "--guarded --turn-port 20779 --local-turn file",
+            "--guarded --local-turn one --local-turn two",
             "--profile",
             "--upstream foo",
         ] {
             assert!(parse_with(&format!("{args} {suffix}")).is_err());
         }
+        assert!(parse_with(&format!("{args} --guarded --local-turn local/bin")).is_ok());
         assert!(parse_with(&args.replace("18234", "80")).is_err());
         assert!(parse_with("snapshot --profile here --out other --guarded").is_err());
         assert!(parse_with("restore --snapshot here --out other").is_ok());

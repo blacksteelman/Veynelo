@@ -2,7 +2,7 @@
 server's working directory or home directory. No authentication data in reports.
 """
 from pathlib import Path
-import secrets, tempfile, subprocess, os, shutil, time, socket, urllib.request
+import hashlib, secrets, tempfile, subprocess, os, shutil, time, socket, urllib.request
 
 HERE=Path(__file__).resolve().parents[1]
 def free_tcp():
@@ -39,6 +39,13 @@ class Fixture:
         self.config=self.home/'turn.conf'
         try:
             if self.turn:
+                with self.bin.open("rb") as binary:
+                    relay_hash=hashlib.file_digest(binary,"sha256").hexdigest()
+                included=relay_hash==(HERE/"native/veynelo-lab/turn.sha256").read_text().strip()
+                # 4.19.2 has removed --no-dtls. The packaged binary has no
+                # database support and no CLI by default. Legacy Debian 4.6.1
+                # still needs explicit flags and its private database path.
+                extra="" if included else f"no-dtls\nno-cli\nuserdb={self.home}/turn-db\n"
                 self.config.write_text(f"""listening-port={self.port_turn}
 listening-ip=127.0.0.1
 relay-ip=127.0.0.1
@@ -49,14 +56,12 @@ use-auth-secret
 static-auth-secret={self.secret}
 no-udp
 no-tls
-no-dtls
-no-cli
-no-multicast-peers
+{extra}no-multicast-peers
 no-tcp-relay
 denied-peer-ip=0.0.0.0-255.255.255.255
 allowed-peer-ip=127.0.0.1
 allow-loopback-peers
-userdb={self.home}/turn-db
+denied-peer-ip=::-ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
 pidfile={self.home}/turn.pid
 log-file=stdout
 relay-threads=2

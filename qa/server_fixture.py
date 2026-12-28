@@ -24,7 +24,9 @@ def checked(value, name):
 
 
 class Lab(Fixture):
-    def __init__(self, public=None, *, guarded=True, restarts=1, turn=False):
+    def __init__(self, public=None, *, guarded=True, restarts=1, turn=False, local_turn=None):
+        checked(not local_turn or (guarded and not turn), 'incompatible local media mode')
+        self.local_turn = Path(local_turn).resolve(strict=True) if local_turn else None
         super().__init__(public=public, turn=turn)
         default = HERE / "native" / "target" / "debug" / "veynelo-lab"
         self.lab = Path(os.environ.get("VEYNELO_LAB", default)).resolve(strict=True)
@@ -46,6 +48,8 @@ class Lab(Fixture):
         if self.guarded:
             self.command += ["--guarded"]
         env = self.env.copy()
+        if self.local_turn:
+            self.command += ['--local-turn', self.local_turn]
         if self.turn:
             self.command += ["--turn-port", str(self.port_turn)]
             env["TURN_SECRET"] = self.secret
@@ -116,6 +120,9 @@ class Lab(Fixture):
             raise AssertionError("supervisor shutdown timed out") from None
         checked(code == 0, "supervisor exit status")
         events = self.events()
+        if self.local_turn:
+            checked(events[-1]["event"] == "relay_stopped" and events[-1]["clean"], "unclean relay stop")
+            events = events[:-1]
         checked(events[-1]["event"] == "stopped" and events[-1]["clean"], "unclean child stop")
 
     def offline(self, *args, error=None):

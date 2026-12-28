@@ -12,6 +12,7 @@ import os
 import subprocess
 import tarfile
 import tempfile
+import tomllib
 from pathlib import Path
 
 import server_licenses
@@ -42,6 +43,8 @@ WORK_DIR="$(mktemp -d)"
 ```
 
 После события `ready` откройте `http://127.0.0.1:18741/`. Удалите `--guarded` для прямого режима. С ним отправки с заголовком `X-Veynelo-Operation` получают временные квитанции. Перезапуск сбрасывает их. При неоднозначном подтверждении сверяйте историю до повтора.
+
+Тестовый комплект запускает локальный ретранслятор командой `./start.sh --media`. Для этого `veynelo-lab` принимает `--local-turn ФАЙЛ` только вместе с `--guarded`. Проверяется точная сумма программы coturn из `native/veynelo-lab/turn.sha256`. Сам ретранслятор с лицензиями прилагается к полному комплекту, отдельно с этой утилитой он не поставляется.
 
 После Ctrl+C дождитесь чистого выхода. Оба назначения должны быть новыми. Содержимое копии приватное и не шифруется.
 
@@ -84,7 +87,8 @@ def collect(binary, kind):
 
 def package(directory, kind, binary):
     files = collect(binary, kind)
-    base = f"veynelo-lab-0.1.0-linux-x86_64-{kind}"
+    version = tomllib.loads((ROOT / "native/veynelo-lab/Cargo.toml").read_text())["package"]["version"]
+    base = f"veynelo-lab-{version}-linux-x86_64-{kind}"
     output = directory / f"{base}.tar.gz"
     # No current clock, absolute paths, ambient filesystem metadata or profiles.
     with tempfile.NamedTemporaryFile(dir=directory) as temp:

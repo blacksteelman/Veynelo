@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 from local import browser, create, join, open_lobby, wait_audio
 from server_fixture import Lab, checked
 from video_clients import instrumented
+from voice_checks import observe, audible
 from voice_clients import capture, listen
 from voice_recovery import active, changed, mark
 
@@ -21,6 +22,7 @@ def sample(clients):
     data = capture(clients, 6)
     for d in data:
         checked(d["route"] == "relay" and d["energy"] > 0, "no active TURN audio")
+        checked(audible(d), "playback silence")
         checked(d["packetsSent"] > 0 and d["packetsReceived"] > 0, "RTP stopped")
         checked(d["sendCodec"].lower() == d["recvCodec"].lower() == "audio/opus", "voice codec")
     return data
@@ -37,6 +39,7 @@ def run(report):
                 route.abort()
 
         for page in clients:
+            page.add_init_script(script=observe)
             page.context.route("**/*", local_only)
         open_lobby(a, lab.origin)
         create(a, "Аудиосвязь", "Алёна")

@@ -49,6 +49,10 @@ fn check_public(dir: &Path) -> Result<()> {
 }
 
 fn binary(path: &Path) -> Result<File> {
+    checked_binary(path, SERVER_SHA256)
+}
+
+pub(super) fn checked_binary(path: &Path, expected: &str) -> Result<File> {
     let mut file = File::options()
         .read(true)
         .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
@@ -59,7 +63,7 @@ fn binary(path: &Path) -> Result<File> {
         "unsafe_binary",
     )?;
     require(
-        backup::hash(&mut file, None)? == SERVER_SHA256,
+        backup::hash(&mut file, None)? == expected,
         "binary_mismatch",
     )?;
     Ok(file)
@@ -127,6 +131,10 @@ impl Host {
             profile,
             turn,
         })
+    }
+
+    pub(super) fn set_relay(&mut self, port: u16, secret: String) {
+        self.turn = Some((port, secret));
     }
 
     pub fn spawn(&self, port: u16) -> Result<Child> {

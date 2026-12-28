@@ -137,7 +137,7 @@ def static_binary(path):
     return path.read_bytes()
 
 
-def image(busybox, server, lab):
+def image(busybox, server, lab, relay=None):
     archive = Initramfs()
     for name in ("dev", "proc", "sys", "work", "etc", "bin", "public"):
         archive.add(name, stat.S_IFDIR | 0o755)
@@ -151,7 +151,18 @@ def image(busybox, server, lab):
     # This is an API smoke test. No browser is started in the guest.
     archive.file("public/index.html", (HERE / "public" / "index.html").read_bytes())
     archive.file("init", INIT.encode(), 0o755)
-    archive.file("probe", PROBE.encode(), 0o755)
+    script = PROBE
+    if relay is not None:
+        if sha(relay) != (HERE / 'native/veynelo-lab/turn.sha256').read_text().strip():
+            raise ValueError('Expected the pinned local turnserver')
+        archive.file("bin/turnserver", static_binary(relay), 0o755)
+        script = script.replace('--guarded >', '--guarded --local-turn /bin/turnserver >')
+        script = script.replace("echo 'LAB ready'", """grep -q '"event":"relay_ready"' events
+echo 'LAB relay'
+echo 'LAB ready'""")
+        script = script.replace("echo 'LAB stopped'", """grep -q '"clean":true,"event":"relay_stopped"' events
+echo 'LAB stopped'""")
+    archive.file("probe", script.encode(), 0o755)
     archive.add("TRAILER!!!", 0)
     return gzip.compress(archive.data, compresslevel=1, mtime=0)
 
@@ -169,7 +180,7 @@ def run(args):
         raise SystemExit("Expected the supplied 17.0.41 server")
     with tempfile.TemporaryDirectory(prefix="veynelo-kernel-") as folder:
         initrd = Path(folder) / "initrd.gz"
-        initrd.write_bytes(image(args.busybox, server, lab))
+        initrd.write_bytes(image(args.busybox, server, lab, args.relay))
         cmd = [
             args.qemu, "-no-user-config", "-nodefaults", "-accel", "tcg,thread=single",
             "-icount", "shift=1,sleep=off", "-smp", "1", "-m", "384M",
@@ -186,6 +197,8 @@ def run(args):
     # Extract only fixed test markers. No credential-bearing diagnostic bytes.
     marks = re.findall(r"^LAB ([a-z_]+(?: [a-z0-9_.+-]+)?)\r?$", result.stdout.decode(errors="replace"), re.M)
     normal = ["unprivileged", "ready", "subscribed", "receipt", "delivered", "stopped", "restored", "finished"]
+    if args.relay:
+        normal.insert(1, "relay")
     expected = normal
     if args.expect_refusal:
         expected = ["unprivileged", "refused " + args.expect_refusal, "finished"]
@@ -197,6 +210,8 @@ def run(args):
         "qemu": subprocess.check_output([args.qemu, "--version"], text=True).splitlines()[0],
         "networkAdapters": 0, "guestUser": 1000, "stages": marks[1:],
     }
+    if args.relay:
+        report["localRelaySha256"] = sha(args.relay)
     args.report.write_text(json.dumps(report, indent=2) + "\n")
     print(report["kernel"], report["stages"])
 
@@ -205,6 +220,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("report", type=Path)
     parser.add_argument("--kernel", type=Path, required=True)
+    parser.add_argument("--relay", type=Path)
     parser.add_argument("--busybox", type=Path, required=True)
     parser.add_argument("--qemu", default="qemu-system-x86_64")
     parser.add_argument("--bios", type=Path)

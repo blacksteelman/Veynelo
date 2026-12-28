@@ -14,11 +14,11 @@ from video_clients import start,watch
 from stage_clients import save
 
 class Kit(Lab):
-    def __init__(self,folder,turn):
+    def __init__(self,folder,turn,embedded=False):
         self.kit=folder
         os.environ['VEYNELO_QA_SERVER']=str(folder/'Linux/veynelo-server')
         os.environ['VEYNELO_LAB']=str(folder/'lab/veynelo-lab')
-        super().__init__(public=folder/'public',guarded=True,turn=turn)
+        super().__init__(public=folder/'public',guarded=True,turn=turn,local_turn=folder/'lab/turnserver' if embedded else None)
     def start_host(self):
         self.runs+=1
         self.profile=self.kit/('profile-'+str(self.port))
@@ -26,9 +26,12 @@ class Kit(Lab):
         env=dict(self.env)
         if self.turn:env.update(VEYNELO_TEST_TURN_PORT=str(self.port_turn),TURN_SECRET=self.secret)
         with self.telemetry.open('xb') as log:
-            self.host=subprocess.Popen([self.kit/'start.sh',str(self.port)],cwd=self.home,env=env,
+            args = [self.kit/'start.sh'] + (['--media'] if self.local_turn else []) + [str(self.port)]
+            self.host=subprocess.Popen(args,cwd=self.home,env=env,
                  stdin=subprocess.DEVNULL,stdout=log,stderr=self.log)
         self.wait_ready(0)
+        if self.local_turn:
+            assert any(e["event"]=="relay_ready" for e in self.events())
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
@@ -43,6 +46,17 @@ def check_files(root,out):
         assert proc.returncode==1 and not list(root.glob('profile-*'))
     finally:before.write_bytes(pristine)
     record(out,'corruptFileRejectedBeforeStartup')
+    turn = root/'lab/turnserver'
+    original = turn.read_bytes()
+    turn.write_bytes(original + b'qa')
+    try:
+        proc = subprocess.run([root/'start.sh','--media','29988'],cwd=root,timeout=4,capture_output=True)
+        assert proc.returncode == 1 and not list(root.glob('profile-*'))
+    finally:turn.write_bytes(original)
+    wrong = subprocess.run([root/'start.sh','--media'],cwd=root,capture_output=True,
+                           env={'PATH':os.environ['PATH'],'VEYNELO_TEST_TURN_PORT':'19901'},timeout=4)
+    assert wrong.returncode == 2 and not list(root.glob('profile-*'))
+    record(out,'mediaIntegrityAndExclusiveMode')
     with Kit(root,False) as f:
         local=Client(f.origin,'Проверка')
         assert local.get('/api/ready')['version']=='17.0.41'
@@ -117,6 +131,7 @@ if __name__=='__main__':
     arg.add_argument('out',type=Path)
     arg.add_argument('--files-only',action='store_true')
     arg.add_argument('--shots',type=Path)
+    arg.add_argument('--external-turn',action='store_true',help='Use separate QA fixture')
     args=arg.parse_args()
     if sha(args.archive.read_bytes())!=args.sha256:raise ValueError('Wrong package')
     result={'sha256':args.sha256,'scope':'Fresh extraction in private dir. Local supervisor, stock .41, loopback. Browser session uses virtual camera, WAV microphone, coturn TCP only.'}
@@ -127,5 +142,7 @@ if __name__=='__main__':
         folder,=Path(home).iterdir()
         check_files(folder,result)
         if not args.files_only:
-            with Kit(folder,True) as f,browser() as b:check_browser(f,b,result,args.shots)
+            result['embeddedRelay'] = not args.external_turn
+            with Kit(folder,args.external_turn,not args.external_turn) as f,browser() as b:
+                check_browser(f,b,result,args.shots)
     args.out.write_text(json.dumps(result,indent=2,ensure_ascii=False)+'\n')

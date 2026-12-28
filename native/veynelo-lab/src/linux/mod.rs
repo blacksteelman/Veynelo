@@ -4,6 +4,7 @@ mod guard;
 mod host;
 mod profile;
 mod receipts;
+mod relay;
 mod supervisor;
 mod transport;
 
