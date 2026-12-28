@@ -2,12 +2,12 @@
 // partial copy or a mixed deployment. Trust still comes from HTTPS and the
 // original native update channel, not from a checksum in a JavaScript file.
 /* generated-shell */
-const CACHE = 'voxora-v17.0.41-next.1-bd94d27daa5ce1648d5c';
-const FILES_HASH = 'sha256-3F6iJ5tCFwyU/QAlNV7AaBVCkKhd8ecvHDd7P2l9rG0=';
+const CACHE = 'voxora-v17.0.41-next.1-d6aa9a2d5bb989b9c317';
+const FILES_HASH = 'sha256-qnLQW/Ifqh0zWJmZGARKb2qaskexsOzbWyI77CABIVA=';
 const HASHES = [
   "sha256-jgaGcr5ya+AyeweMFLzp5iXxHykLHFwEp7Tr0/Vw8Vg=",
   "sha256-CDgbwjmI/BX9EhnZAlhwMfci2u8NL11Cb4EYKcdlqCc=",
-  "sha256-ckbCir6REQJOI3OUjIVqEMafxY9kbArzNq2cYjI8uzM=",
+  "sha256-CqX8X4wtPbFBllZLz5XBBgCNnftHYCK2/2Pt/aPbBS0=",
   "sha256-ISxX1npxpxBSIAd1R56kLqPw4fUALBTJAPwogvH/qnI=",
   "sha256-704W/oQHQTrGV3281xlKTF52m8UTOE3VCaPb2ri+WLI=",
   "sha256-QVEn/PX2cYZJkvfVByWdW5aYkI8zPOCrXXF7PKJghtA=",
@@ -83,6 +83,7 @@ const HASHES = [
   "sha256-Kuwf0WYU0CJ9S/pUswxnkeO2n8VRLX966MECn9jTN24=",
   "sha256-B8pHLsbGsYH1Q4kDd1zQuCexpx32QfOKzahaeDDqn2I=",
   "sha256-mVLpfw5xlmgzYnfWjadc5n41MJcQRBtHHUeNG9Mt03M=",
+  "sha256-Y80jFA93LuLGzgePByOpOKMhxlmG2mV/giFjbq6Xql4=",
   "sha256-+NNrVg1meArxOolbXl3Tc39KYDQAmAnsfR7waizfzq0=",
   "sha256-K4iulujt1joIrYuCju5KLs0ZS1NLffquc/JG7iudX2g=",
   "sha256-uNXUTlHHAAqSGdZcp+P3EZKJdnFJciFL/c7bQOTRN58=",
@@ -123,6 +124,7 @@ const HASHES = [
   "sha256-VtPIk3m07SfsV0pgFPLEk906xmtBXA4VkHxU7Xhd6iY=",
   "sha256-RZDJdJ3RrPQDm6namwDVT7G8TK2sJ9auaOAcUL3R/hk=",
   "sha256-YVWh6LNvl2U4srTtg8gPfAw+hRY2jGxaEAZYKTICGMw=",
+  "sha256-e/l4novqC+wrC1ebxoaKK7jQv1vds/ANCfuIYxn/+O8=",
   "sha256-mHvSTLrqQ4e99GCKK2kBDFw4g+KCNsSNT6E5P0CjmfM=",
   "sha256-hEN6tUWqWDJmOuZKGApE6BJtmGNImcLXsN66Gs2SsXw=",
   "sha256-9EPs/tHHVzo7w7PovuJGI937SiPHUZexiqWv9ZTp5zA=",
@@ -144,8 +146,8 @@ const HASHES = [
   "sha256-osw7pfrzbA9+fWF0SId6fHFjFzxmdv9Ju/gMCMZPHWk=",
   "sha256-l6FkdJ0jZEJPJjITA+Ot2xyO89IjGavBBnzwhvliQXI=",
   "sha256-MAp2eR3SxkGj0RU8SCN3xcb52qvScc1JgzK42GmSTfU=",
-  "sha256-Bz1bbKaF/0+AoskG+vFljNzkRD3CO1wCFVFQwgfVp3A=",
-  "sha256-JjWqk0WWdTUJy5QG1E+cs1+RPINrrBYMU9b1CZd/3h4=",
+  "sha256-H+x34THMsBsrpN/+8USLBEWXrdrO2BDrCvv+wBuzKek=",
+  "sha256-Yyr5x/3F9SbbD8Z/XxlGLs749vWpWciCTh9a+3SXgmk=",
   "sha256-VV+S2qsmFLRzII2xxEzSs1LDatIL0VPfbgA+ZycXSlg=",
   "sha256-0vMAzbzQneP7Clff0snef4dtmby6xGUi3CNU4TtrLjY=",
   "sha256-9a19uiwrzQOCR0XIHW0D0Y2GkXfX4ECcukKG2xYhEfo=",
@@ -304,7 +306,7 @@ const HASHES = [
   "sha256-zydy8ZbR9MBP1ayBKmwAPa83cZjghKbapt2fbikDeqM=",
   "sha256-Cbl8XExLHVL9JtW5dG0pdRjynxvrT8CqoJr5uB56JUg=",
   "sha256-l5uJVvYzZJt+IuDnUwWOIX39AAC2/QZdKfqua9/deJY=",
-  "sha256-KdM80hVnyySTiBJNGdMHMg/z2dHV0ssp0zlpILVxdOc=",
+  "sha256-N6T6mFj25iVDuU+B7oFmf/1pT26STFGk40vl+7wCcQo=",
   "sha256-EYnD0QyrNhrx2kSkaOVJQfrU5Pi9z4+u7K9HFti3/ek=",
   "sha256-18wRF8aLdm/D4gzNT3R1Tk9sEEICY1geeF/p7KQxWNw="
 ];
@@ -393,8 +395,8 @@ async function reuseMedia(source,cache,request) {
     let data;
     if(encoding===null){
       if(!Number.isSafeInteger(size)||size<=0||size>2*1024*1024)return false;
-      data=await old.clone().arrayBuffer();
-      if(data.byteLength!==size)return false;
+      data=await readMediaBody(old,size);
+      if(data?.byteLength!==size)return false;
     }else if((mime==='font/woff2'||mime==='audio/ogg')&&encoding==='gzip'){
       data=await readMediaBody(old,mime==='font/woff2'?128*1024:192*1024);
       if(!data)return false;

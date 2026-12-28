@@ -1,3 +1,4 @@
+import {writeNotices} from './credits.mjs';
 import {renderWorker} from './worker.mjs';
 import {writeShell} from './shell.mjs';
 import {createHash} from 'node:crypto';
@@ -66,6 +67,8 @@ for(const file of await readdir(virtual+'/dist/esm')) {
   const code=await readFile(virtual+'/dist/esm/'+file,'utf8');
   await writeFile('public/vendor/virtual/'+file,code.replaceAll('process.env.NODE_ENV','"production"').replace(/^\/\/# sourceMappingURL=.*$/gm,''));
 }
+
+await writeNotices();
 
 // Preserve the complete original list (including versioned aliases and licences).
 const manifest = 'public/assets-v17.json';

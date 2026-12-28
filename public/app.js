@@ -55,6 +55,7 @@ import {createFriends} from './friends.js';
 import {createSchedule} from './schedule.js';
 import {loadKeymap,observeKeymap,actionForKey,keyLabel,openKeymapDialog,mountKeymapEditor,KEY_ACTIONS} from './keymap.js';
 import {createNotifyCenter} from './notify-center.js';
+import {UI_REVISION} from './next/revision.js';
 import {maybeShowWhatsNew, showWhatsNew} from './whats-new.js';
 import {rouletteText,parseRoulette,rouletteMarkup,spinRoulette,openRouletteComposer,chatCommand} from './chat-roulette.js';
 import {icon} from './next/icons.js';
@@ -366,7 +367,7 @@ installShortcutHints(document, (action,label) => {
   return {label,key:code?keyLabel(code):action==='chat'?'Ctrl J':''};
 });
 installRipple(document); installRootState(document); // press ripple on primary buttons, dock and cards
-setTimeout(() => { if (state.phase !== 'room' && !document.querySelector('.modal-bg')) maybeShowWhatsNew({version: CLIENT_VERSION, icon}); }, 1400);
+setTimeout(() => { if (!shellBusy() && !document.hidden) maybeShowWhatsNew({version: CLIENT_VERSION, icon,bindDialog,restoreFocus}); }, 1400);
 installFramePace(); installAvatarStill({inCall: () => state.phase === 'room'}); setTimeout(()=>{if(state.noiseSuppression&&!document.hidden)warmNoise();},2500); setTimeout(() => installOpenInApp({mount:bar => { desktopOffer = bar; mountDesktopOffer(); }}).catch(() => {}), 2500); installTerminalWorld({tone: kind => playUiTone(kind)}); installOliveWorld({tone: kind => playUiTone(kind)}); window.__voxoraClickGuard = {redelivered: 0}; installClickGuard({onRedeliver: () => { window.__voxoraClickGuard.redelivered++; }}); document.addEventListener('change', e => { if (e.target?.id !== 'autojoinToggle') return; localStorage.setItem('voxora-autojoin', e.target.checked ? '1' : '0'); showToast(e.target.checked ? 'При следующем запуске VEYNELO зайдёт в последнюю комнату' : 'Автовход выключен', 'good'); });
 let unfinishedChat=()=>false;
 const firstSteps = installFirstSteps({recentRooms: () => recentRooms(), name: () => state.name, toast: (message, tone) => showToast(message, tone)}); installAppUpdateCard({icon, inRoom: shellBusy, toast: (message, tone) => showToast(message, tone)});
@@ -5986,7 +5987,33 @@ function openSettings(initialSection,initialTarget) {
   // Each section gets its icon (same Lucide set as the rest of the app).
   const SETTINGS_ICONS={room:'crown',audio:'headphones',voice:'mic',interface:'volume',diagnostics:'shield',about:'spark',appearance:'palette',activity:'game'};
   wrap.querySelectorAll('.settings-tabs [data-settings-tab]').forEach(b=>{const name=SETTINGS_ICONS[b.dataset.settingsTab]||(/Оформ/.test(b.textContent)?'palette':/Игр/.test(b.textContent)?'game':'');if(name&&!b.querySelector('svg'))b.insertAdjacentHTML('afterbegin',icon(name));});
-  content.insertAdjacentHTML('beforeend',`<section class="settings-section application-about"><span class="about-mark">${markSvg({size:56,tile:true})}</span><h2 aria-label="VEYNELO">${wordmarkSvg({height:40})}</h2><p>Голос, игры и общение на вашем сервере.</p><dl><div><dt>Продукт</dt><dd>Команда VEYNELO</dd></div><div><dt>Разделы</dt><dd><a href="/welcome" target="_blank" rel="noopener">О продукте</a> · <a href="/changelog" target="_blank" rel="noopener">Обновления</a> · <a href="/privacy" target="_blank" rel="noopener">Приватность</a> · <a href="/terms" target="_blank" rel="noopener">Правила</a></dd></div></dl><dl class="about-facts"><div><dt>Версия</dt><dd>${CLIENT_VERSION}</dd></div><div><dt>Сервер</dt><dd>${esc(location.host)}${state.serverVersion ? ` · версия ${esc(state.serverVersion)}` : ''}</dd></div></dl><div class="about-actions"><button type="button" class="secondary-button" id="aboutWhatsNew">Что нового</button><button type="button" class="secondary-button" id="aboutCopyReport">Посмотреть отчёт о связи</button></div><div data-app-updates-panel></div><details class="about-licenses"><summary>Сообщить о проблеме или предложить функцию</summary><p>Отчёт готовится на этом устройстве. Вы сами решаете, кому его отправить.</p><div data-support-settings></div></details><details class="about-licenses"><summary>Лицензии</summary><ul><li>Значки интерфейса — Lucide (ISC).</li><li>Шумоподавление — @sapphi-red/web-noise-suppressor (MIT) и RNNoise (BSD, обёртка Apache-2.0).</li><li>Компоненты оболочки Windows — Wry и Tao.</li><li>Звуки интерфейса и тем — собственные, синтезируются в приложении.</li><li>Записи животных в саундборде — лицензии в файле SOUND_LICENSES.md на сервере.</li></ul></details><div class="settings-transfer"><button type="button" class="secondary-button" id="exportSettings">Сохранить настройки в файл</button><button type="button" class="secondary-button" id="importSettings">Загрузить из файла</button><input type="file" id="importSettingsFile" accept="application/json,.json" hidden><small>Имя, аватар, оформление и настройки. Для входа в аккаунт понадобится пароль.</small></div></section>`);
+  content.insertAdjacentHTML('beforeend',`<section class="settings-section application-about">
+    <div class="vn-update-title vn-about-heading">${markSvg({size:52})}<div>
+      <h2 aria-label="VEYNELO">${wordmarkSvg({height:23})}</h2><span>Голос, игры и общение на своём сервере</span>
+    </div></div>
+    <dl class="about-facts">
+      <div><dt>Интерфейс</dt><dd>${esc(UI_REVISION)}</dd></div>
+      <div><dt>Базовая версия</dt><dd>${esc(CLIENT_VERSION)}</dd></div>
+      <div><dt>Сервер</dt><dd>${esc(location.host)}${state.serverVersion ? ` · ${esc(state.serverVersion)}` : ''}</dd></div>
+    </dl>
+    <div class="about-actions"><button type="button" class="secondary-button" id="aboutWhatsNew">${icon('orbit')}Что нового</button><button type="button" class="secondary-button" id="aboutCopyReport">${icon('pulse')}Отчёт о связи</button></div>
+    <div data-app-updates-panel></div><details class="about-licenses"><summary>Сообщить о проблеме или предложить функцию</summary><p>Отчёт готовится на этом устройстве. Вы сами решаете, кому его отправить.</p><div data-support-settings></div></details><details class="about-licenses" data-vn-licenses>
+      <summary>Лицензии и авторы</summary>
+      <p>Звуки интерфейса создаются в VEYNELO. В приложении для Windows используются Wry и Tao.</p>
+      <p role="status" class="settings-note" data-legal-status></p>
+      <button type="button" class="secondary-button" data-legal-retry hidden>Повторить загрузку</button>
+      <div class="vn-notices" data-notices hidden>
+        <label>Компонент<select aria-controls="vnNoticeText" data-legal-select></select></label>
+        <b id="vnNoticeLabel"></b>
+        <pre id="vnNoticeText" tabindex="0" role="region" aria-labelledby="vnNoticeLabel"></pre>
+      </div>
+    </details>
+    <div class="settings-transfer"><button type="button" class="secondary-button" id="exportSettings">Сохранить настройки в файл</button><button type="button" class="secondary-button" id="importSettings">Загрузить из файла</button><input type="file" id="importSettingsFile" accept="application/json,.json" hidden><small>Имя, аватар, оформление и настройки. Для входа в аккаунт понадобится пароль.</small></div>
+    <footer class="vn-about-links"><span>Команда VEYNELO</span><a href="/welcome" target="_blank" rel="noopener">О продукте</a>
+      <a href="/changelog" target="_blank" rel="noopener">Обновления</a>
+      <a href="/privacy" target="_blank" rel="noopener">Приватность</a>
+      <a href="/terms" target="_blank" rel="noopener">Правила</a></footer>
+    </section>`);
   content.insertAdjacentHTML('beforeend','<div class="settings-reset" hidden><button type="button" class="secondary-button" id="resetSettingsSection">Сбросить раздел</button><small>Вернёт настройки этого раздела к исходным. Остальные разделы не изменятся.</small></div>');
   const previousFocus=document.activeElement,controller=new AbortController();
   const audioPanel = content.querySelector('.audio-devices');
@@ -6071,7 +6098,7 @@ function openSettings(initialSection,initialTarget) {
     slider.addEventListener('input',()=>applyMasterLevel(direction,slider.valueAsNumber));
   }
   wrap.querySelector('#exportSettings')?.addEventListener('click',()=>exportSettings({includeDrafts:!!wrap.querySelector('#vnWithDrafts')?.checked}));
-  wrap.querySelector('#aboutWhatsNew')?.addEventListener('click', () => { if (!showWhatsNew({version: CLIENT_VERSION, icon})) showToast('Для этой версии список ещё не написан', 'neutral'); });
+  wrap.querySelector('#aboutWhatsNew')?.addEventListener('click', () => { if (!showWhatsNew({version: CLIENT_VERSION, icon,bindDialog,restoreFocus})) showToast('Для этой версии список ещё не написан', 'neutral'); });
   wrap.querySelector('#aboutCopyReport')?.addEventListener('click', e => openCallReport(e.currentTarget));
   mountSupportReport(wrap.querySelector('[data-support-settings]'), () => ({
     layout: 'classic', environment: window.voxoraDesktop?.desktop ? 'desktop' : 'browser',

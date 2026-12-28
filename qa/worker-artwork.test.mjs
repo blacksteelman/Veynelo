@@ -54,7 +54,7 @@ async function simulate({setup=[previous],tweak=()=>{},target=victim,fail='',cry
       const body=await readFile(new URL(path.slice(1),root));
       const source={path,url:request.url,type:'basic',body,redirected:false,status:200,
         headers:new Headers({'content-type':path.endsWith('.webp')?'image/webp':'font/woff2','content-length':String(body.length)}),
-        clone(){return {arrayBuffer:async()=>source.body}}};
+        clone(){return new Response(source.body)}};
       if(path===target)tweak(source);
       return source;
     }
@@ -96,6 +96,8 @@ test('changed bytes, privacy headers, incomplete responses and disk errors cause
     t=>t.headers.set('Content-Type','text/html'),
     t=>t.headers.set('Cache-Control','private'),
     t=>t.headers.set('Content-Length','100000000'),
+    t=>t.headers.set('Content-Length','13'),
+    t=>t.headers.set('Content-Length',String(t.body.length+1)),
     t=>t.headers.set('Content-Encoding','gzip'),
     t=>t.headers.delete('Content-Length'),
     t=>{t.type='opaque';},

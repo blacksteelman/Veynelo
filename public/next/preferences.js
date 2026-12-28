@@ -1,3 +1,4 @@
+import {installNotices} from './legal.js';
 import {SCHEMES,DESIGN_PRESETS,normalizeDesign,saveDesign} from '../design.js';
 import {icon} from './icons.js';
 import {escapeText as esc,paintSlider} from './controls.js';
@@ -59,6 +60,7 @@ export function mountPreferences(ctx) {
   const header=root.querySelector(':scope>header');
   const list=Array.from(nav.querySelectorAll('[data-settings-tab]'));
   wrap.classList.add('vn-preferences');
+  installNotices(q('[data-vn-licenses]'),signal);
   const brand=document.createElement('div');
   brand.className='vn-settings-label';brand.innerHTML=icon('settings');
   brand.append(q('#settingsTitle'));
@@ -240,6 +242,7 @@ export function mountPreferences(ctx) {
     <div><dt>Протокол связи</dt><dd data-server-protocol></dd></div></dl>
     <p data-build-status role="status"></p>
     <div class="settings-actions"><button type="button" id="vnCheck" class="secondary-button">${icon('rotate')}Проверить версии</button>
+    <button type="button" class="secondary-button" id="vnReleaseNotes">${icon('orbit')}Что нового</button>
     <button type="button" id="vnRefresh" class="primary" hidden>${icon('download')}Обновить интерфейс</button></div>
     <p class="settings-note" data-in-call>Во время разговора обновление отложено. VEYNELO дождётся выхода из комнаты и завершения работы с сообщениями.</p>`);
   const updater=q('[data-app-updates-panel]');
@@ -258,6 +261,7 @@ export function mountPreferences(ctx) {
     else if(available){
       tone='available';
       text=published?.state==='restored'?'На сервере восстановлен исходный интерфейс 17.0.41.':
+        published?.state==='changed'&&published?.version===UI_REVISION?'На сервере другая сборка с тем же номером.':
         'На сервере доступна другая версия интерфейса.';
     }else if(!compatible){tone='error';text='Версия сервера или протокол отличаются. Проверь совместимость перед обновлением.';}
     else if(published?.state==='unknown'){
@@ -285,6 +289,7 @@ export function mountPreferences(ctx) {
       buildStatus();
     }finally{button.disabled=false;button.removeAttribute('aria-busy');}
   };
+  q('#vnReleaseNotes').onclick=()=>q('#aboutWhatsNew').click();
   q('#vnRefresh').onclick=()=>{close();refreshBuild();};
   let previous='';
   function change(tab){

@@ -1,5 +1,15 @@
-// «Что нового»: shown once after updating to a release listed here (keyed by major.minor), not on a first install.
-// Add an entry for every release that brings something people should know about.
+import {UI_REVISION} from './next/revision.js';
+import {move,stagger,reveal,cancelOn} from './next/move.js';
+import {escapeText} from './next/controls.js';
+
+// Revision-specific highlights, with the original history preserved.
+const CURRENT=[
+  ['orbit','Круг в голосовой комнате','Выбери «Круг» в меню вида. По световому кольцу вокруг аватара видно, кто говорит.'],
+  ['chat','Переписка','Вернись к непрочитанным сообщениям. Если отправить текст не удалось, его можно вернуть в редактор.'],
+  ['screen','Демонстрация экрана','Выбирай профиль передачи и меняй источник, не закрывая показ. Качество подстраивается под соединение зрителя.'],
+  ['sliders','Настройки','Найди нужный параметр через поиск. Проверь левый и правый каналы наушников и выбери, сколько анимации оставить.']
+];
+
 const RELEASES = {
   '17.0': {title: 'Два вида VEYNELO', items: [['settings','Интерфейс','В настройках можно переключиться между привычным видом и видом с кругом участников.'], ['mic','Звук и чат','Модель шумоподавления загружается заранее. Enter отправляет сообщение в выбранном режиме.']]},
   '14.0': {title: 'Большое обновление', items: [
@@ -100,39 +110,65 @@ const RELEASES = {
     ['spark', 'Быстрее и легче', 'Интерфейс почти не нагружает видеокарту в простое; на слабых ПК эффекты подстраиваются сами.'],
   ]},
 };
-export function maybeShowWhatsNew({version, icon, storage = localStorage}) {
-  const release = String(version).split('.').slice(0, 2).join('.'), key = 'voxora-seen-release';
-  let seen = null;
-  try { seen = storage.getItem(key) || (storage.getItem('voxora-seen-major') ? storage.getItem('voxora-seen-major') + '.0' : null); storage.setItem(key, release); } catch { return; }
-  // Only people who already talked here before (a remembered room), and never over a room being restored.
-  const hadData = (() => { try { return JSON.parse(storage.getItem('voxora-recent-rooms') || '[]').length > 0 && !sessionStorage.getItem('voxora-session'); } catch { return false; } })();
-  const entry = RELEASES[release];
-  if (!entry || seen === release || !hadData) return;
-  const wrap = document.createElement('div'); wrap.className = 'modal-bg whats-new-bg';
-  wrap.innerHTML = `<section class="modal whats-new" role="dialog" aria-modal="true" aria-labelledby="whatsNewTitle">
-    <header><span>VEYNELO ${release}</span><h3 id="whatsNewTitle">${entry.title}</h3></header>
-    <ul>${entry.items.map(([ic, t, d], i) => `<li style="--i:${i}"><i>${icon(ic)}</i><div><b>${t}</b><small>${d}</small></div></li>`).join('')}</ul>
-    <button type="button" class="primary" data-whats-new-ok>Отлично</button></section>`;
-  const close = () => wrap.remove();
-  wrap.addEventListener('mousedown', e => { if (e.target === wrap) close(); });
-  wrap.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
-  wrap.querySelector('[data-whats-new-ok]').onclick = close;
-  document.body.append(wrap); wrap.querySelector('[data-whats-new-ok]').focus();
+// Keep the remembered-major rule. A UI-only update must not force a new
+// dialog on every profile already using native 17.0.
+export function maybeShowWhatsNew({version, storage, ...options}){
+  const release=String(version).split('.').slice(0,2).join('.');
+  try{
+    storage??=localStorage;
+    const last=storage.getItem('voxora-seen-release')||
+      (storage.getItem('voxora-seen-major')?storage.getItem('voxora-seen-major')+'.0':null);
+    storage.setItem('voxora-seen-release',release);
+    if(last===release||!RELEASES[release]||sessionStorage.getItem('voxora-session')||
+       !JSON.parse(storage.getItem('voxora-recent-rooms')||'[]')?.length)return false;
+  }catch{return false;}
+  return showWhatsNew(options);
 }
 
-// 14.0: «Что нового» on request (Настройки → О приложении): this release, or the newest one that has notes.
-export function showWhatsNew({version, icon}) {
-  const release = String(version).split('.').slice(0, 2).join('.'), key = RELEASES[release] ? release : Object.keys(RELEASES)[0], entry = RELEASES[key];
-  if (!entry) return false;
-  const wrap = document.createElement('div'); wrap.className = 'modal-bg whats-new-bg';
-  wrap.innerHTML = `<section class="modal whats-new" role="dialog" aria-modal="true" aria-labelledby="whatsNewTitle">
-    <header><span>VEYNELO ${key}</span><h3 id="whatsNewTitle">${entry.title}</h3></header>
-    <ul>${entry.items.map(([ic, t, d], i) => `<li style="--i:${i}"><i>${icon(ic)}</i><div><b>${t}</b><small>${d}</small></div></li>`).join('')}</ul>
-    <button type="button" class="primary" data-whats-new-ok>Закрыть</button></section>`;
-  const close = () => wrap.remove();
-  wrap.addEventListener('mousedown', e => { if (e.target === wrap) close(); });
-  wrap.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
-  wrap.querySelector('[data-whats-new-ok]').onclick = close;
-  document.body.append(wrap); wrap.querySelector('[data-whats-new-ok]').focus();
+export function showWhatsNew({icon,bindDialog,restoreFocus}){
+  if(document.querySelector('.vn-release-bg'))return true;
+  const previous=document.activeElement;
+  const wrap=document.createElement('div');
+  wrap.className='modal-bg vn-release-bg';
+  const rows=items=>items.map(([glyph,title,body])=>`<li>
+    <i aria-hidden="true">${icon(glyph)}</i><div><b>${escapeText(title)}</b><p>${escapeText(body)}</p></div>
+  </li>`).join('');
+  wrap.innerHTML=`<section class="vn-release-notes" role="dialog" aria-modal="true" aria-labelledby="whatsNewTitle">
+    <header><span>VEYNELO NEXT</span><h2 id="whatsNewTitle">Что нового</h2>
+      <small>${escapeText(UI_REVISION)}</small>
+      <button type="button" class="vn-button vn-icon" aria-label="Закрыть" data-notes-dismiss>${icon('close')}</button></header>
+    <div class="vn-release-body" role="region" aria-label="Изменения" tabindex="0">
+      <ul>${rows(CURRENT)}</ul>
+      <details><summary>Предыдущие выпуски</summary>
+        <select aria-label="Выпуск">${Object.entries(RELEASES).map(([key,entry])=>
+          `<option value="${key}">${key} · ${escapeText(entry.title)}</option>`).join('')}</select>
+        <ul></ul>
+      </details>
+    </div>
+    <footer><button type="button" class="vn-button" data-tone="primary" data-whats-new-ok>Готово</button></footer>
+  </section>`;
+  const notes=wrap.querySelector('section'),log=notes.querySelector('details');
+  const select=log.querySelector('select'),old=log.querySelector('ul');
+  function history(){
+    const items=RELEASES[select.value]?.items;
+    if(items)old.innerHTML=rows(items);
+  }
+  select.onchange=history;
+  log.ontoggle=()=>{if(log.open&&!old.children.length)history();};
+  const list=notes.querySelectorAll('.vn-release-body>ul>li');
+  const close=()=>{
+    if(!wrap.isConnected)return;
+    cancelOn(notes,'reveal');
+    for(const row of list)cancelOn(row,'highlight');
+    wrap.remove();
+    restoreFocus(previous);
+  };
+  const ok=wrap.querySelector('[data-whats-new-ok]');
+  ok.onclick=close;
+  wrap.querySelector('[data-notes-dismiss]').onclick=close;
+  document.body.append(wrap);
+  bindDialog(wrap,close,ok);
+  reveal(notes,'dialog');
+  list.forEach((row,index)=>move(row,'highlight',[{opacity:.35},{opacity:1}],{kind:'menu',delay:stagger(index)}));
   return true;
 }
