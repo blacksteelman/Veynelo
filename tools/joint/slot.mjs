@@ -57,7 +57,9 @@ export async function makeSlot(input,directory){
   const styleBefore=sri(assets.get('next/render.css'));
   const styleAfter=sri(output.get(slot+'/next/render.css'));
   if(!entry.includes(styleBefore)||!entry.includes('/'+slot+'/layout.js?v=17.0.41'))throw Error('Unknown HTML entry');
-  let page=entry.replace(styleBefore,styleAfter);
+  const tag=`data-next-release="${info.ui}"`;
+  if(!entry.includes(tag))throw Error('Missing release identity');
+  let page=entry.replace(styleBefore,styleAfter).replace(tag,tag+` data-next-slot="${slot}"`);
   for(const source of ['layout.js?v=17.0.41','next/boot.js','app.js?v=17.0.41','next/fonts.css']){
     const link='"/'+slot+'/'+source+'"';
     if(!page.includes(link))throw Error('Missing entry '+source);
@@ -69,6 +71,10 @@ export async function makeSlot(input,directory){
   const workerSource=assets.get('sw.js').toString()
     .replace("const layoutEntry = '/layout.js", "const layoutEntry = '/"+slot+"/layout.js");
   const urls=new Set([...entries].map(url=>url==='/index.html'?url:'/'+slot+url));
+  // Settings reads this immutable descriptor via the same inventory
+  // used for publication. The host's API and OTA version remain independent.
+  urls.add('/'+slot+'/release.json');
+  put(slot+'/release.json',JSON.stringify({schema:1,slot,ui:info.ui,host:info.protocol,protocol:2,count:urls.size})+'\n');
   const {worker,contents}=await renderWorker(urls,info.ui,name=>{
     if(name==='sw.js')return Buffer.from(workerSource);
     if(!output.has(name))throw Error('Missing offline file '+name);

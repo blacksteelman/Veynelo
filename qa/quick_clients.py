@@ -46,7 +46,7 @@ CHECK="""()=>{
 def stress(p):
     n=2800
     r=p.evaluate("""async n=>{
-      const {showQuick}=await import('/next/quick.js');
+      const {showQuick}=await import((document.documentElement.dataset.nextSlot?'/'+document.documentElement.dataset.nextSlot:'')+'/next/quick.js');
       const names=Array.from({length:n},(_,i)=>({group:'people',title:'Метка '+i,iconName:'users',hint:'выбор',run(){}}));
       names[1].title='<svg onload="window.unwanted=1"> & >';
       window.subscriptions=0;

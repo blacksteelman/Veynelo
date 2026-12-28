@@ -4,6 +4,8 @@ import {escapeText as esc,paintSlider} from './controls.js';
 import {portrait} from './portrait.js';
 import {motionLabels,motionHints,reveal,scrolling} from './move.js';
 import {UI_REVISION} from './revision.js';
+import {markSvg} from '../brand.js';
+import {publishedInterface} from './release-state.js';
 import {segments,bindSegments,selectSegment} from './segments.js';
 
 // Keep the original route names. Desktop shortcuts and previously saved
@@ -228,30 +230,60 @@ export function mountPreferences(ctx) {
   q('#vnTypeScale').oninput=e=>{q('[for=vnTypeScale] output').value=e.target.value+' px';};
   q('#vnTypeScale').onchange=e=>setDesign({textSize:Number(e.target.value)});
   paintSlider(q('#vnTypeScale'));
+  const slot=document.documentElement.dataset.nextSlot;
   const web=section(content,'vn-updates',
-    `<div class="vn-update-title">${icon('download')}<div><b>VEYNELO</b><span>Локальная тестовая сборка</span></div></div>
-    <dl><div><dt>Интерфейс</dt><dd>${esc(UI_REVISION)}</dd></div><div><dt>Протокол клиента</dt><dd>${esc(version)}</dd></div>
-    <div><dt>Сервер</dt><dd data-server-version></dd></div></dl>
+    `<div class="vn-update-title">${markSvg({size:52})}<div><b>VEYNELO NEXT</b>
+      <span>${esc(location.host)}</span></div></div>
+    <dl><div><dt>Текущий интерфейс</dt><dd>${esc(UI_REVISION)}</dd></div>
+    <div data-online-row${slot?'':' hidden'}><dt>Интерфейс на сервере</dt><dd data-online-version>Ещё не проверен</dd></div>
+    <div><dt>Сервер</dt><dd data-server-version></dd></div>
+    <div><dt>Протокол связи</dt><dd data-server-protocol></dd></div></dl>
     <p data-build-status role="status"></p>
     <div class="settings-actions"><button type="button" id="vnCheck" class="secondary-button">${icon('rotate')}Проверить версии</button>
     <button type="button" id="vnRefresh" class="primary" hidden>${icon('download')}Обновить интерфейс</button></div>
-    <p class="settings-note" data-in-call>Перед установкой заверши разговор, настройку комнаты и работу с сообщениями.</p>`);
+    <p class="settings-note" data-in-call>Во время разговора обновление отложено. VEYNELO дождётся выхода из комнаты и завершения работы с сообщениями.</p>`);
   const updater=q('[data-app-updates-panel]');
   if(updater)web.append(updater);
-  const buildStatus=(checked=false)=>{
-    const available=state.healthOk&&state.versionMismatch;
+  let published=null,checked=false;
+  const buildStatus=()=>{
+    const compatible=state.healthOk && state.serverVersion===version && state.serverProtocol===2;
+    const different=published?.state==='changed'||published?.state==='restored';
+    const available=state.healthOk&&(state.versionMismatch || compatible&&different);
+    const status=q('[data-build-status]');
     q('[data-server-version]').textContent=state.healthOk&&state.serverVersion||'Нет данных';
-    q('[data-build-status]').textContent=!state.healthOk?'Не удалось получить версию сервера.':available?'Сервер предлагает новую версию интерфейса.':
-      state.serverVersion===version?(checked?'Проверено. Версии клиента и сервера совпадают.':'Версии клиента и сервера совпадают.'):'Версии различаются. Перед установкой проверь совместимость.';
+    q('[data-server-protocol]').textContent=state.healthOk&&state.serverProtocol||'Нет данных';
+    q('[data-online-version]').textContent=published?.version||(checked?'Нет данных':'Ещё не проверен');
+    let tone='idle',text='Сервер поддерживает эту версию клиента.';
+    if(!state.healthOk){tone='error';text='Сервер не ответил. Проверь подключение и повтори попытку.';}
+    else if(available){
+      tone='available';
+      text=published?.state==='restored'?'На сервере восстановлен исходный интерфейс 17.0.41.':
+        'На сервере доступна другая версия интерфейса.';
+    }else if(!compatible){tone='error';text='Версия сервера или протокол отличаются. Проверь совместимость перед обновлением.';}
+    else if(published?.state==='unknown'){
+      tone='error';text='Сервер на связи. Проверить выпуск интерфейса не удалось. Повтори попытку позже.';
+    }else if(checked){
+      tone='good';text=slot?'Проверено. Установлен текущий интерфейс сервера.':'Проверено. Сервер и протокол совместимы с этой сборкой.';
+    }
+    status.dataset.tone=tone;
+    status.textContent=text;
     q('#vnRefresh').hidden=!available;
     q('[data-in-call]').hidden=!updateBlocked();
   };
   q('#vnCheck').onclick=async event=>{
     const button=event.currentTarget;
     button.disabled=true;button.setAttribute('aria-busy','true');
-    q('[data-build-status]').textContent='Запрашиваем версию сервера…';
-    try{await health();if(!signal.aborted)buildStatus(true);}
-    finally{button.disabled=false;button.removeAttribute('aria-busy');}
+    q('#vnRefresh').hidden=true;
+    const status=q('[data-build-status]');
+    status.dataset.tone='pending';
+    status.textContent='Проверяем версии…';
+    try{
+      const [,result]=await Promise.all([health(),slot?publishedInterface({slot,version:UI_REVISION,signal}):null]);
+      if(signal.aborted)return;
+      checked=true;
+      published=result;
+      buildStatus();
+    }finally{button.disabled=false;button.removeAttribute('aria-busy');}
   };
   q('#vnRefresh').onclick=()=>{close();refreshBuild();};
   let previous='';

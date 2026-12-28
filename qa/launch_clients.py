@@ -13,7 +13,7 @@ def launch(f,b,shots):
         # A real failed HTTP resource, not a fabricated application error.
         target='**/layout.js*' if index==2 else '**/next/voice-link.js'
         if index>=3:
-            target='**/next/render.css' if (f.public/'next/render.css').is_file() else '**/next/system.css'
+            target='**/next/render.css' if ((f.public/'next/render.css').is_file() or any(f.public.glob('vnext-*/next/render.css'))) else '**/next/system.css'
         count=[]
         def lose(route):
             count.append(1)

@@ -7,8 +7,8 @@ from local import browser,client,open_lobby,until,create
 from preferences_clients import pref
 
 bridge="""async()=>{
-  const {installAppUpdateCard}=await import('/app-update.js');
-  const {icon}=await import('/next/icons.js');
+  const {installAppUpdateCard}=await import((document.documentElement.dataset.nextSlot?'/'+document.documentElement.dataset.nextSlot:'')+'/app-update.js');
+  const {icon}=await import((document.documentElement.dataset.nextSlot?'/'+document.documentElement.dataset.nextSlot:'')+'/next/icons.js');
   const flags={autoCheckUpdates:true,autoInstallUpdates:true,unrelated:9};
   const bus=new Set();
   let current=null;

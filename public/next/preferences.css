@@ -373,3 +373,37 @@
  .vn-preferences .settings-section :is(.setting-label,.vn-motion-icon,.settings-note,.setting-heading>div>b) {text-transform:none!important;letter-spacing:normal!important}
  .vn-preferences .settings-section .setting-label>.settings-changed {margin-left:10px!important}
 }
+
+@layer vn-dialog {
+  .vn-preferences .vn-update-title {
+    --vn-release-art:url(./preview-grooves-night.webp);
+    isolation:isolate!important;overflow:hidden!important;min-height:112px!important;gap:14px!important;
+    padding:20px 22px!important;flex-wrap:nowrap!important;
+    background:linear-gradient(115deg,color-mix(in srgb,var(--vn-action) 9%,var(--vn-field)),var(--vn-field) 60%)!important;
+  }
+  [data-color-scheme=light] .vn-preferences .vn-update-title {--vn-release-art:url(./preview-grooves-day.webp)}
+  .vn-preferences .vn-update-title::after {
+    content:"";position:absolute;z-index:-1;inset:0 0 0 35%;pointer-events:none;
+    background:var(--vn-release-art) center 60%/cover no-repeat;
+    mask-image:linear-gradient(90deg,transparent,black 72%);
+  }
+  .vn-preferences .vn-update-title>.vx-mark {width:52px!important;height:52px!important;flex:none!important}
+  .vn-preferences .vn-update-title>div>span {overflow-wrap:anywhere!important}
+  .vn-preferences .vn-updates [data-build-status] {
+    display:flex!important;align-items:baseline!important;gap:11px!important;line-height:1.55!important;
+    margin:14px 0 6px!important;
+  }
+  .vn-preferences [data-build-status]::before {
+    content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--release-marker,var(--vn-detail));
+    box-shadow:0 0 0 4px color-mix(in srgb,var(--release-marker,var(--vn-detail)) 11%,transparent);
+  }
+  .vn-preferences [data-build-status][data-tone=good] {--release-marker:var(--vn-success)}
+  .vn-preferences [data-build-status][data-tone=available] {--release-marker:var(--vn-action)}
+  .vn-preferences [data-build-status][data-tone=error] {--release-marker:var(--vn-danger)}
+  @media(max-width:860px){
+    .vn-preferences .vn-update-title {padding:14px!important;gap:9px!important}
+    .vn-preferences .vn-update-title::after {left:60%;opacity:.48}
+    .vn-preferences .vn-update-title>.vx-mark {width:38px!important;height:38px!important}
+    .vn-preferences .vn-updates dl>div {flex-wrap:wrap!important;gap:3px 14px!important}
+  }
+}

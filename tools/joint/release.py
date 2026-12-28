@@ -104,7 +104,11 @@ def inventory(root):
         and f"const FILES_HASH = '{sri(manifest)}';" in worker
         and f"const CACHE = '{doc['cache']}';" in worker
         and f'{prefix}layout.js?v={VERSION}' in html and f'{prefix}app.js?v={VERSION}' in html
-        and f'data-next-release="{UI}"' in html, 'Несовместимая оболочка интерфейса.')
+        and f'data-next-release="{UI}"' in html and f'data-next-slot="{slot}"' in html,
+        'Несовместимая оболочка интерфейса.')
+    require(prefix+'release.json' in entries and json.loads((base/slot/'release.json').read_bytes()) ==
+            {'schema':1,'slot':slot,'ui':UI,'host':VERSION,'protocol':2,'count':len(entries)},
+            'Неправильное описание выпуска.')
     for route, checksum in zip(entries, hashes):
         path, _, query = route.partition('?')
         require((path.startswith(prefix) or path == '/index.html') and path[1:] in files

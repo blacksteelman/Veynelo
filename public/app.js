@@ -7158,6 +7158,7 @@ async function loadHealth() {
     state.healthLatencyMs = Math.max(1, Math.round(performance.now() - started));
     state.healthOk = Boolean(info.ok);
     state.serverVersion = String(info.version || '');
+    state.serverProtocol=Number.isSafeInteger(info.clientProtocol)&&info.clientProtocol>0?info.clientProtocol:null;
     { const notice = String(info.notice || '').slice(0, 160); if (notice !== (state.serverNotice || '')) { state.serverNotice = notice; paintServerNotice(); } }
     state.versionMismatch = (state.serverVersion || '').localeCompare(CLIENT_VERSION, 'en', {numeric:true}) > 0;
     state.serverUptimeSeconds = Number(info.uptimeSeconds || 0);
