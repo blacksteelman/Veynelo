@@ -2,8 +2,8 @@
 // partial copy or a mixed deployment. Trust still comes from HTTPS and the
 // original native update channel, not from a checksum in a JavaScript file.
 /* generated-shell */
-const CACHE = 'voxora-v17.0.41-next.1-358a7a5721fb9b362ebb';
-const FILES_HASH = 'sha256-x564HXT8YU82HjkKDI1lwje6qVIi12vaklDN9un6vVQ=';
+const CACHE = 'voxora-v17.0.41-next.1-eed158e737154e754813';
+const FILES_HASH = 'sha256-1hVwAsXLdsg0OQF3UHGjMQO0L7/NedrmSkfqrWKN/DM=';
 const HASHES = [
   "sha256-jgaGcr5ya+AyeweMFLzp5iXxHykLHFwEp7Tr0/Vw8Vg=",
   "sha256-CDgbwjmI/BX9EhnZAlhwMfci2u8NL11Cb4EYKcdlqCc=",
@@ -113,7 +113,7 @@ const HASHES = [
   "sha256-Ml2QBW1AUi28AAf1XIstR6QskjxB7EhVOuIXG0bvz5M=",
   "sha256-xCI5g7hjxwxX9/C/4khoYZmBa5pVSo3c53EHKhQM4Gk=",
   "sha256-JUOGf+byiU+nhhf9SGD2OdSI388mVdN4sgiYwlXTeog=",
-  "sha256-g/V0FH2KRnKvSLhL6CosF6+A91a9pn1msfxtDWvJEtE=",
+  "sha256-WZ3Mp8twR1yothsFTdszG+e9TFTo6isGuykYY1YmiJs=",
   "sha256-c9RFFLepDnqcbk5MRZyssbEkm3l1Kvs9gYUg5gmpjDw=",
   "sha256-izqyvps09MCQXdGXCjTLfsrRFqeGmSixSafGNog4Cdk=",
   "sha256-WhqEw4yldsZuHWgZuuvh7dTRGKcTGmlR/se8ntH9QOc=",
@@ -147,6 +147,10 @@ const HASHES = [
   "sha256-1cKknQTCYsaN76hbJwMxy9HilSgr1uLE8bD4imVA5II=",
   "sha256-VV+S2qsmFLRzII2xxEzSs1LDatIL0VPfbgA+ZycXSlg=",
   "sha256-0vMAzbzQneP7Clff0snef4dtmby6xGUi3CNU4TtrLjY=",
+  "sha256-9a19uiwrzQOCR0XIHW0D0Y2GkXfX4ECcukKG2xYhEfo=",
+  "sha256-0x8Kbu45TZeXua3yoKu3eqkhjnkkhIsvBHevzA7iCGw=",
+  "sha256-TxhK3+CKvXMMstz1AgEcUk+kZVOAnzzzxUvPLLRB1q0=",
+  "sha256-T/bIpY/WPD+ETDz6QrX6S0KJuTSADCewx/l2qdNMgMU=",
   "sha256-uoL/JzpmgrVNv/1hNsLPWZfvVAKF9Kly4ybU1Xk6d9o=",
   "sha256-pR+dij8M/n01uBZfHzBfMZZVGnW0vntRTGeNYDaCZkg=",
   "sha256-oTDOA9b5kiPsSLc2ghVW3Pnj82Vbi1NhZjoHwFAvKHM=",
@@ -303,10 +307,80 @@ const HASHES = [
 const documentShell = '/index.html';
 const layoutEntry = '/layout.js?v=17.0.41';
 const options = {cache:'reload',mode:'same-origin',credentials:'omit',redirect:'error'};
+// The previous release is never trusted to supply code. Only the local
+// illustration plates and WOFF2 fonts are eligible, and only after hashing
+// the actual response against THIS release. A miss or eviction falls through
+// to the same SRI-protected request as on a clean install.
+function mediaType(url) {
+  if(url.origin!==self.location.origin||url.search||url.hash)return '';
+  if(/^\/next\/[a-z0-9-]+\.webp$/.test(url.pathname))return 'image/webp';
+  if(/^\/vendor\/fonts\/[a-zA-Z0-9_-]+\.woff2$/.test(url.pathname))return 'font/woff2';
+  return '';
+}
+// The original .41 server streams WOFF2 as gzip without Content-Length.
+// A Cache response exposes decoded bytes. Bound those before hashing, even
+// when an intermediary supplies a smaller compressed length.
+async function readFontBody(response) {
+  const buffer=new Uint8Array(128*1024);
+  const reader=response.clone().body.getReader();
+  let used=0;
+  try {
+    while(true) {
+      const {done,value}=await reader.read();
+      if(done)return used?buffer.subarray(0,used):null;
+      if(value.byteLength>buffer.length-used) {
+        // Cancel both branches of the tee, neither feeds a cache write.
+        void reader.cancel().catch(()=>{});
+        void response.body.cancel().catch(()=>{});
+        return null;
+      }
+      buffer.set(value,used);
+      used+=value.byteLength;
+    }
+  } finally { reader.releaseLock(); }
+}
+async function reuseMedia(source,cache,request) {
+  const mime=source&&mediaType(new URL(request.url));
+  if(!mime||!request.integrity||!self.crypto?.subtle)return false;
+  try {
+    const old=await caches.match(request,{cacheName:source});
+    if(old?.status!==200||old.type!=='basic'||old.redirected||old.url!==request.url||
+       old.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!==mime||
+       old.headers.has('content-range')||/no-store|private/i.test(old.headers.get('cache-control')||''))return false;
+    const encoding=old.headers.get('content-encoding');
+    const size=Number(old.headers.get('content-length'));
+    let data;
+    if(encoding===null){
+      if(!Number.isSafeInteger(size)||size<=0||size>2*1024*1024)return false;
+      data=await old.clone().arrayBuffer();
+      if(data.byteLength!==size)return false;
+    }else if(mime==='font/woff2'&&encoding==='gzip'){
+      data=await readFontBody(old);
+      if(!data)return false;
+    }else return false;
+    const bytes=new Uint8Array(await self.crypto.subtle.digest('SHA-256',data));
+    if('sha256-'+btoa(String.fromCharCode(...bytes))!==request.integrity)return false;
+    await cache.put(request,old);
+    return true;
+  } catch { return false; }
+}
+async function installBatch(cache,source,requests) {
+  if(!source)return cache.addAll(requests);
+  const needed=[];
+  // Limit memory while copying large responses. Never schedule a parallel
+  // second download for an asset we are still verifying.
+  for(let i=0;i<requests.length;i+=2) {
+    const pair=requests.slice(i,i+2);
+    const used=await Promise.all(pair.map(req=>reuseMedia(source,cache,req)));
+    pair.forEach((req,n)=>{if(!used[n])needed.push(req);});
+  }
+  if(needed.length)await cache.addAll(needed);
+}
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const installed=await caches.keys();
     const upgraded=installed.some(name=>name!==CACHE&&/^voxora-v17\.\d+\.\d+-next\./.test(name));
+    const previous=installed.filter(key=>key!==CACHE&&/^voxora-v17\.0\.41-next\.\d+-[a-f0-9]{20}$/.test(key)).at(-1);
     const cache = await caches.open(CACHE);
     try {
       const result = await fetch('/assets-v17.json',{...options,integrity:FILES_HASH});
@@ -321,7 +395,7 @@ self.addEventListener('install', event => {
             throw Error('Запрещённый адрес ресурса');
           return new Request(url,{...options,integrity:HASHES[i+n]});
         });
-        await cache.addAll(batch);
+        await installBatch(cache,previous,batch);
       }
       const shell=await cache.match(documentShell);
       if (!shell || !(await shell.text()).includes(layoutEntry))throw Error('Неверная версия интерфейса');

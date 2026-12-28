@@ -24,7 +24,7 @@ GROUPS = {
     'appearance': 'stereo_clients workspace_clients preferences_clients settings_lifetime motion_clients dial_clients quick_clients',
     'people': 'entry_clients launch_clients profile_clients expression_clients social_clients contacts_clients presence_clients room_clients',
     'message': 'contracts chat_clients composer_clients reaction_clients operation_clients read_clients edit_clients races_clients history_clients history_gap mailbox_clients',
-    'service': 'notice_clients music_clients watch_clients desktop_bridge frame_clients migration_clients update_bridge update_native_flow update_clients update_next',
+    'service': 'notice_clients music_clients watch_clients desktop_bridge frame_clients migration_clients update_bridge update_native_flow update_clients update_next cache_reuse',
     'idle': ' '.join('update_' + case for case in ('edit','file','draft','pending','join','manual','latest')),
     'voice': 'voice_clients audio_graph voice_recovery device_clients listener_clients compat_clients gain_clients spatial_clients',
     'picture': 'review_clients video_controls video_inspector audience_clients multiview_clients screen_safety_clients camera_clients resize_guard',

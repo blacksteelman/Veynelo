@@ -708,6 +708,16 @@
   [data-color-scheme=light] .vn-before-art {
     --vn-wheel:url(./orbit-day.webp);--vn-waves:url(./grooves-day.webp)
   }
+  /* The preview never exceeds 510 CSS px. Use a separate render of the
+     sculpture here, and retain the large field in the actual call. */
+  @media (max-resolution:1.35dppx), (max-height:1040px) and (max-resolution:1.5dppx), (max-width:740px) and (max-resolution:2dppx) {
+    .vn-before-art {--vn-wheel:url(./preview-orbit-night.webp)}
+    [data-color-scheme=light] .vn-before-art {--vn-wheel:url(./preview-orbit-day.webp)}
+    @container vn-browser (max-width:1130px) {
+      .vn-before-art {--vn-waves:url(./preview-grooves-night.webp)}
+      [data-color-scheme=light] .vn-before-art {--vn-waves:url(./preview-grooves-day.webp)}
+    }
+  }
   :is([data-design=zone],[data-design=olive],[data-design=terminal],[data-fx=eco],[data-fx=off]) .vn-before-art {
     --vn-wheel:none;--vn-waves:none
   }
