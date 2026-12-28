@@ -1,0 +1,101 @@
+{
+  "type": "local-webview2-lab",
+  "inventory": "faa532dcf49da595d034c140c5b09a150f2a4a6d54e42384d0d4f38c86100640",
+  "exe": "c81d5aec58944f118905f2a3011fa0ef5fbbcf545cb647837bb484133a27c96e",
+  "checks": [
+    {
+      "case": "same protocol, index and worker",
+      "expected": "accept",
+      "rc": 0,
+      "ms": 3196
+    },
+    {
+      "case": "outbound address parameter",
+      "expected": "refuse",
+      "rc": 1,
+      "ms": 3023
+    },
+    {
+      "case": "reserved port",
+      "expected": "refuse",
+      "rc": 1,
+      "ms": 2966
+    },
+    {
+      "case": "duplicate option",
+      "expected": "refuse",
+      "rc": 1,
+      "ms": 3049
+    },
+    {
+      "case": "changed index.html",
+      "expected": "refuse",
+      "rc": 1,
+      "ms": 2818
+    },
+    {
+      "case": "changed sw.js",
+      "expected": "refuse",
+      "rc": 1,
+      "ms": 2776
+    },
+    {
+      "case": "restored pair",
+      "expected": "accept",
+      "rc": 0,
+      "ms": 2843
+    },
+    {
+      "case": "unavailable",
+      "expected": "refuse",
+      "rc": 1,
+      "ms": 3069
+    }
+  ],
+  "webview": false,
+  "environment": "Wine",
+  "pe": {
+    "architecture": "x64",
+    "asInvoker": true,
+    "aslr": true,
+    "dep": true,
+    "dpi": "PerMonitorV2",
+    "resources": [
+      3,
+      14,
+      16,
+      24
+    ],
+    "imports": [
+      "advapi32.dll",
+      "api-ms-win-core-synch-l1-2-0.dll",
+      "bcryptprimitives.dll",
+      "combase.dll",
+      "comctl32.dll",
+      "dwmapi.dll",
+      "gdi32.dll",
+      "imm32.dll",
+      "kernel32.dll",
+      "kernel32.dll",
+      "kernel32.dll",
+      "kernel32.dll",
+      "kernel32.dll",
+      "msimg32.dll",
+      "msvcrt.dll",
+      "ntdll.dll",
+      "ntdll.dll",
+      "ole32.dll",
+      "oleaut32.dll",
+      "oleaut32.dll",
+      "shell32.dll",
+      "shell32.dll",
+      "shlwapi.dll",
+      "user32.dll",
+      "user32.dll",
+      "webview2loader.dll",
+      "ws2_32.dll"
+    ],
+    "loader": "86545b66cdb0603bc26b626fb9ad610cb6e71f28d468f5ea66df23b03dda96d5"
+  },
+  "server": "7d11225107a8b74d47e85cdaea2a5482abd52b495b1857e9a352b5e3564e6f90"
+}

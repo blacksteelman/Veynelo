@@ -1,0 +1,58 @@
+{
+  "type": "local-preflight",
+  "inventory": "faa532dcf49da595d034c140c5b09a150f2a4a6d54e42384d0d4f38c86100640",
+  "exe": "e5b0e03d5d5c5622a7d75a7f51c8774d6333f8fe2a048817c20775a4e9341b13",
+  "checks": [
+    {
+      "case": "same protocol, index and worker",
+      "expected": "accept",
+      "rc": 0,
+      "ms": 58
+    },
+    {
+      "case": "outbound address parameter",
+      "expected": "refuse",
+      "rc": 1,
+      "ms": 1
+    },
+    {
+      "case": "reserved port",
+      "expected": "refuse",
+      "rc": 1,
+      "ms": 3
+    },
+    {
+      "case": "duplicate option",
+      "expected": "refuse",
+      "rc": 1,
+      "ms": 4
+    },
+    {
+      "case": "changed index.html",
+      "expected": "refuse",
+      "rc": 1,
+      "ms": 61
+    },
+    {
+      "case": "changed sw.js",
+      "expected": "refuse",
+      "rc": 1,
+      "ms": 65
+    },
+    {
+      "case": "restored pair",
+      "expected": "accept",
+      "rc": 0,
+      "ms": 94
+    },
+    {
+      "case": "unavailable",
+      "expected": "refuse",
+      "rc": 1,
+      "ms": 3
+    }
+  ],
+  "webview": false,
+  "environment": "posix",
+  "server": "7d11225107a8b74d47e85cdaea2a5482abd52b495b1857e9a352b5e3564e6f90"
+}

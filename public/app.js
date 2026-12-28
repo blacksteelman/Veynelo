@@ -2771,6 +2771,7 @@ function refreshChatBadge() {
     if(document.title!==updated)document.title=updated;
   }
   callDesktop('setUnreadCount', state.chatUnread);
+  syncLabStatus();
 }
 const NOTIFY_KINDS_UI = [['dm', 'Личные сообщения'], ['mention', 'Упоминания (@имя)'], ['room', 'Сообщения в комнате'], ['friend', 'Заявки в друзья'], ['event', 'События сервера (напоминания)'], ['join', 'Кто-то вошёл в комнату']];
 function notifyPrefs() {
@@ -2844,7 +2845,14 @@ if (window.voxoraDesktop?.setOverlay) {
     if(!event.key||/^voxora-overlay(?:-corner|-speakers)?$/.test(event.key))syncGameOverlay();
   });
 }
+// Optional local WebView2 test window. No names, URLs, credentials,
+// message contents, or room identifiers cross this separate bridge.
+function syncLabStatus() {
+  window.veyneloLab?.state?.(state.phase==='room',state.muted,state.deafened,state.ptt,
+    state.participants.size,state.chatUnread);
+}
 function syncDesktopRoomState() {
+  syncLabStatus();
   callDesktop('setRoomState', {
     joined:state.phase === 'room', roomId:state.roomId, title:state.roomTitle || state.roomId,
     muted:state.muted, deafened:state.deafened, participants:state.participants.size,
@@ -5274,6 +5282,7 @@ function togglePtt(event) {
   if (state.ptt && event?.detail>0 && event.currentTarget===document.activeElement &&
       event.currentTarget.matches('#vnPTT,#vnHold')) event.currentTarget.blur();
   refreshPttUi();
+  syncLabStatus();
 }
 function setVolume(peerId, volume, slider) {
   volume = Math.max(0, Math.min(200, Number(volume) || 0));
@@ -7194,6 +7203,7 @@ async function bootstrap() {
   void openPushTarget(location.href, true);
 }
 window.voxoraDesktop?.onTrayAction?.(handleDesktopTrayAction);
+window.veyneloLab?.onAction?.(handleDesktopTrayAction);
 async function openPushTarget(address, cold = false) {
   let url;
   try { url = new URL(address, location.origin); } catch { return; }
