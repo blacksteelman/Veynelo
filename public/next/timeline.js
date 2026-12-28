@@ -7,7 +7,10 @@ const loadVirtual = () => toolkit ||= import('../vendor/virtual/index.js').catch
   toolkit = null;
   return null; // ordinary keyed list still allows reading if optional assets failed
 });
-const size = (node, pixels) => node.style.height = Math.max(0, pixels) + 'px';
+function size(node,pixels) {
+  const value=Math.max(0,pixels)+'px';
+  if(node.style.height!==value)node.style.height=value;
+}
 
 export function createTimeline(box, afterPaint) {
   const top = document.createElement('div'), bottom = document.createElement('div');
@@ -29,7 +32,17 @@ export function createTimeline(box, afterPaint) {
     if (disposed) return;
     const window = virtual?.getVirtualItems();
     const first = window?.[0]?.index ?? 0;
-    const last = window?.at(-1)?.index ?? (virtual ? -1 : rows.length - 1);
+    const last = Math.min(rows.length-1, window?.at(-1)?.index ?? (virtual ? -1 : rows.length - 1));
+    // Retire rows before walking the visible window. With the old leading
+    // node still attached, advancing by one row moved *every* survivor in
+    // front of it, which also lost focus and restarted embedded players.
+    const visible = new Set();
+    for (let i=first;i<=last;i++)visible.add(rows[i].key);
+    let retired=false;
+    for (const [key,{el}] of nodes) if (!visible.has(key)) {
+      el.remove();
+      retired=true;
+    }
     const next = new Map();
     let cursor = top.nextElementSibling, changed = false;
     const measure = [];
@@ -56,9 +69,8 @@ export function createTimeline(box, afterPaint) {
       next.set(row.key, cached);
       if (virtual && virtual.elementsCache.get(row.key) !== el) measure.push(el);
     }
-    for (const [key, {el}] of nodes) if (!next.has(key)) el.remove();
     nodes = next;
-    if (virtual) {
+    if (virtual && (retired || measure.length)) {
       virtual.measureElement(null);
       for (const el of measure) virtual.measureElement(el);
     }
