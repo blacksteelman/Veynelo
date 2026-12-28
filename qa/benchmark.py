@@ -18,10 +18,23 @@ def process_sample(bcdp,server):
         except (psutil.NoSuchProcess,psutil.AccessDenied,AttributeError):return 0
     record={'time':time.monotonic(),'cpu':sum(p['cpuTime'] for p in rows),
             'pss':sum(mem(p['id']) for p in rows),'gpuCpu':sum(p['cpuTime'] for p in rows if p['type']=='GPU')}
+    # Process totals alone can go backwards if a renderer or utility exits.
+    # Keep ids in memory only. A process exiting between samples contributes
+    # an unknown tail, so flag the result as a lower bound in that case.
+    record['byProcess']={(p['id'],p['type']):p['cpuTime'] for p in rows}
     if server:
         times=server.cpu_times()
         record.update(serverCpu=times.user+times.system,serverRss=server.memory_info().rss/(1024**2))
     return record
+
+def cpu_delta(before,after,dt):
+    a=before['byProcess']
+    b=after['byProcess']
+    delta={k:v-a.get(k,0) for k,v in b.items()}
+    changed=sum(v<0 for v in delta.values())
+    return dict(cpu=round(sum(max(0,v) for v in delta.values())*100/dt,3),
+                gpuCpu=round(sum(max(0,v) for k,v in delta.items() if k[1]=='GPU')*100/dt,3),
+                lostProcesses=len(a.keys()-b.keys())+changed,newProcesses=len(b.keys()-a.keys()))
 
 def perf(cdp):
     return {x['name']:x['value'] for x in cdp.send('Performance.getMetrics')['metrics']}
@@ -33,7 +46,8 @@ def period(p,cdp,bcdp,server,duration=6):
     after=process_sample(bcdp,server)
     end=perf(cdp)
     dt=after['time']-before['time']
-    values={key:round((after[key]-before[key])*100/dt,3) for key in ('cpu','gpuCpu','serverCpu') if key in after}
+    values=cpu_delta(before,after,dt)
+    if server:values['serverCpu']=round((after['serverCpu']-before['serverCpu'])*100/dt,3)
     values.update({key:round(after[key],2) for key in ('pss','serverRss') if key in after})
     values.update({key:round((end[key]-start[key])*1000/dt,2) for key in ('ScriptDuration','LayoutDuration','RecalcStyleDuration','TaskDuration')})
     values.update({key:end[key] for key in ('Nodes','Documents','JSEventListeners')})

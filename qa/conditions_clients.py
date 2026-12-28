@@ -7,7 +7,7 @@ Only aggregate RTCStats, not signalling data or user identifiers, are kept.
 import os,json,argparse,time,hashlib,statistics
 from dataclasses import asdict
 from pathlib import Path
-from benchmark import process_sample
+from benchmark import process_sample,cpu_delta
 from relay_conditions import Impaired,Conditions
 from local import browser,open_lobby,create,join,wait_audio
 from compat_clients import continuous_speech,ORIGINAL
@@ -65,7 +65,7 @@ def sample(f,a,b,label,seconds,conditions,cdp):
     begin=process_sample(cdp,None)
     talk=speech([a,b],seconds)
     end=process_sample(cdp,None)
-    cost={key:round((end[key]-begin[key])*100/(end['time']-begin['time']),2) for key in ('cpu','gpuCpu')}
+    cost=cpu_delta(begin,end,end['time']-begin['time'])
     cost['pssMiB']=round(end['pss'],2)
     windows=a.evaluate('window.testWindows?.splice(0) || []')
     out=a.evaluate(capture,'outbound')

@@ -47,9 +47,9 @@ def browser(speech=True,*,camera=None):
         finally:
             app.close()
 
-def client(app, width=1440, height=900, *, prefs=None, worker=False, first_run=False, **options):
+def client(app, width=1440, height=900, *, prefs=None, worker=False, first_run=False, existing_context=None, **options):
     import json
-    c = app.new_context(viewport={'width':width,'height':height},locale='ru-RU',
+    c = existing_context or app.new_context(viewport={'width':width,'height':height},locale='ru-RU',
                         permissions=['notifications','microphone','camera'],
                         service_workers='allow' if worker else 'block',**options)
     initial = {**({} if first_run else STORE), **(prefs or {})}
