@@ -25,13 +25,17 @@ export function dimensions(settings,view,room,dense){
   const nav=settings.navWidth==null?navFallback:clampNav(settings.navWidth,view);
   const usedNav=view<=900||room&&settings.collapsed?0:nav;
   const tools=room&&view>=1340&&!dense?64:0;
+  // The two panels are alternatives on the same grid track. An untouched
+  // call must keep the listener and every voice at the same position when
+  // chat opens. Custom sizes remain independent and the lobby still flexes.
+  const mixer=room&&view>=1340?DEFAULT_CHAT_WIDTH:clamp(view*.21,278,356);
   const maxSide=Math.floor(view-tools-usedNav-(room?432:480));
   const side=(s,min,max,flex)=>[min,Math.max(min,Math.min(max,maxSide)),clamp(s??flex,min,Math.max(min,Math.min(max,maxSide)))];
   return {
     navWidth:[NAV_FOLDED,navLimit(view),folded?NAV_FOLDED:nav],
     chatWidth:[280,chatWidthLimit(view-tools,usedNav),Math.min(settings.chatWidth,chatWidthLimit(view-tools,usedNav))],
     channelWidth:side(settings.channelWidth,304,680,clamp(view*.3,372,630)),
-    mixWidth:side(settings.mixWidth,260,450,clamp(view*.21,278,356)),
+    mixWidth:side(settings.mixWidth,260,450,mixer),
     presenceWidth:side(settings.presenceWidth,242,450,clamp(view*.20,252,340))
   };
 }

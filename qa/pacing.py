@@ -29,11 +29,13 @@ PACING="""async()=>{
   return {raf,trigger,cost}
 }"""
 
-def capture(c,p,path):
+def capture(c,p,path,selectors=False):
     if not path:return lambda:None
     events=[]
     c.on('Tracing.tracingComplete',lambda x:events.append(x))
     cats="devtools.timeline,blink.user_timing,disabled-by-default-devtools.timeline,v8.execute"
+    if selectors:
+        cats+=',disabled-by-default-devtools.timeline.css,disabled-by-default-devtools.timeline.invalidationTracking'
     c.send('Tracing.start',{'categories':cats,'transferMode':'ReturnAsStream'})
     def flush():
         c.send('Tracing.end')
@@ -50,8 +52,9 @@ def capture(c,p,path):
         c.send('IO.close',{'handle':h})
     return flush
 
-def run(tree,view,trace=None):
+def run(tree,view,trace=None,*,workspace=None,selectors=False):
     prefs={'voxora-room-view':view,'voxora-field-hint':'1'}
+    if workspace is not None:prefs['voxora-workspace-v1']=json.dumps(workspace)
     with Fixture(public=tree) as f,browser() as b:
         bcdp=b.new_browser_cdp_session()
         p=client(b,prefs=prefs)
@@ -70,7 +73,7 @@ def run(tree,view,trace=None):
         info={'view':view,'chromium':b.version,'viewport':[1440,900]}
         assert p.evaluate('document.hasFocus()')
         info['call']=period(p,c,bcdp,psutil.Process(f.host.pid),6)
-        flush=capture(c,p,trace)
+        flush=capture(c,p,trace,selectors)
         p.wait_for_timeout(1600)
         t=p.evaluate(PACING)
         flush()

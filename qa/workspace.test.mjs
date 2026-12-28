@@ -56,3 +56,27 @@ test('readers and room chat have independent limits around the tool strip',()=>{
   assert.equal(dimensions(settings,3840,true,false).chatWidth[2],456);
   assert.equal(normalizeWorkspace({channelWidth:'NaN'}).channelWidth,null);
 });
+
+test('chat and the mixer share one default desktop track without overwriting custom panels',()=>{
+  for(const dense of [false,true]){
+    for(const w of [1340,1366,1440,1536,1680,1920,2560,3840]){
+      for(const navWidth of [null,64,228,350]){
+        for(const collapsed of [false,true]){
+          const pref=normalizeWorkspace({navWidth,collapsed});
+          const dims=dimensions(pref,w,true,dense);
+          assert.equal(dims.chatWidth[2],340);
+          assert.equal(dims.mixWidth[2],dims.chatWidth[2]);
+          assert.equal(pref.mixWidth,null);
+          const custom=normalizeWorkspace({mixWidth:266,chatWidth:377,navWidth,collapsed});
+          assert.equal(dimensions(custom,w,true,dense).mixWidth[2],266);
+          assert.equal(dimensions(custom,w,true,dense).chatWidth[2],377);
+        }
+      }
+    }
+  }
+  const pref=normalizeWorkspace({});
+  assert.equal(dimensions(pref,1440,false,false).mixWidth[2],302);
+  assert.equal(dimensions(pref,1339,true,false).mixWidth[2],281);
+  assert.equal(dimensions(normalizeWorkspace({chatWidth:511}),1920,true,false).mixWidth[2],340);
+  assert.equal(dimensions(normalizeWorkspace({mixWidth:428}),1440,true,false).chatWidth[2],340);
+});

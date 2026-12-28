@@ -21,7 +21,7 @@ from seed_chat import populate
 
 GROUPS = {
     'layout': 'shell_clients first_room_clients room_selection orbit_clients stage_clients circle_labels theme_clients skin_clients',
-    'appearance': 'stereo_clients workspace_clients preferences_clients settings_lifetime motion_clients dial_clients quick_clients',
+    'appearance': 'stereo_clients workspace_clients panel_geometry preferences_clients settings_lifetime motion_clients dial_clients quick_clients',
     'people': 'entry_clients launch_clients profile_clients expression_clients social_clients contacts_clients presence_clients room_clients',
     'message': 'contracts chat_clients composer_clients reaction_clients operation_clients read_clients edit_clients races_clients history_clients history_gap mailbox_clients',
     'service': 'notice_clients music_clients watch_clients desktop_bridge frame_clients migration_clients update_bridge update_native_flow update_clients update_next cache_reuse',
