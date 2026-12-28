@@ -41,7 +41,7 @@ RING="""async selector=>{
  return {changes:changing,values:levels.size,peak:Math.max(...levels)};
 }"""
 def check_ui(p,where,report):
-    p.click('[data-edit-profile]')
+    p.click('[data-edit-profile]:visible')
     p.wait_for_selector('#vn-tab-room')
     save(p,where,'21-studio')
     report['meter']=p.evaluate(RING,'.studio-hero-avatar')
@@ -105,8 +105,8 @@ def inspect(p,owner,where,report):
 
 def run(f,b,where):
     pics=artwork(b)
-    p=artist(b,pics,0,prefs={'voxora-name':'Алина'})
-    q=artist(b,pics,1,prefs={'voxora-name':'Марк'})
+    p=artist(b,pics,0,prefs={'voxora-room-view':'grid','voxora-name':'Алина'})
+    q=artist(b,pics,1,prefs={'voxora-room-view':'grid','voxora-name':'Марк'})
     for page,name in ((p,'Алина'),(q,'Марк')):
         open_lobby(page,f.origin)
         sign(page,name,secrets.token_urlsafe(24))
@@ -120,7 +120,7 @@ def run(f,b,where):
     frames=['crystal','soft','none','gold','cyber','royal','line']
     effects=['scan','wave','off','particles','reactive','quiet','reactive']
     for frame,fx in zip(frames,effects):
-        p.locator('[data-edit-profile]').first.click()
+        p.locator('[data-edit-profile]:visible').first.click()
         p.click(f'[data-frame-pick={frame}]')
         p.click(f'[data-motion-pick={fx}]')
         p.click('#applyAppearanceButton')

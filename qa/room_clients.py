@@ -53,7 +53,7 @@ def expires(origin,link):
 def run(f,b,where):
     pics=artwork(b)
     out={'clients':4,'layout':[]}
-    a,x,c,d=[artist(b,pics,i) for i in range(4)]
+    a,x,c,d=[artist(b,pics,i,prefs={'voxora-room-view':'grid'} if i==0 else None) for i in range(4)]
     c.add_init_script(script="""window.qaStreams=[];window.EventSource=class extends EventSource{
         constructor(...args){super(...args);qaStreams.push(this);}
     };""")

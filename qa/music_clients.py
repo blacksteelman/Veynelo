@@ -38,8 +38,8 @@ def close(p):
     p.wait_for_selector('.music-activity-modal',state='detached')
 def run(f,b,where):
     art=artwork(b)
-    a=artist(b,art)
-    z=artist(b,art,1,prefs={'veynelo-music-preferences-v2':'{"enabled":true}'})
+    a=artist(b,art,prefs={'voxora-room-view':'grid'})
+    z=artist(b,art,1,prefs={'voxora-room-view':'grid','veynelo-music-preferences-v2':'{"enabled":true}'})
     a.add_init_script(script=NATIVE)
     z.add_init_script(script=EXTENSION)
     native,extension=[],[]
