@@ -1,0 +1,63 @@
+{
+  "shell": "bb312147bca8d8ee6911a26f7c73b50205bbc6d4d119f0fd979c2f5917dbb99e",
+  "browser": "156.0.8078.79",
+  "cases": [
+    {
+      "case": "previous",
+      "initialFiles": 18,
+      "initialBytes": 3364154,
+      "requests": [],
+      "codeRequest": true,
+      "active": "voxora-v17.0.41-next.1-bd94d27daa5ce1648d5c",
+      "outcome": "installed",
+      "avoidedMediaBytes": 3364154,
+      "roomUnchanged": true,
+      "verifiedBody": true,
+      "staged": "voxora-v17.0.41-next.1-e221e8729ae7c1dbff9d"
+    },
+    {
+      "case": "changed",
+      "initialFiles": 18,
+      "initialBytes": 3364154,
+      "requests": [
+        "/next/orbit-day.webp"
+      ],
+      "codeRequest": true,
+      "active": "voxora-v17.0.41-next.1-bd94d27daa5ce1648d5c",
+      "outcome": "installed",
+      "avoidedMediaBytes": 2681768,
+      "roomUnchanged": true,
+      "verifiedBody": true,
+      "staged": "voxora-v17.0.41-next.1-6ee521dd8070e3b3c794"
+    },
+    {
+      "case": "evicted",
+      "initialFiles": 18,
+      "initialBytes": 3364154,
+      "requests": [
+        "/next/orbit-day.webp"
+      ],
+      "codeRequest": true,
+      "active": "voxora-v17.0.41-next.1-bd94d27daa5ce1648d5c",
+      "outcome": "installed",
+      "avoidedMediaBytes": 2681768,
+      "roomUnchanged": true,
+      "verifiedBody": true,
+      "staged": "voxora-v17.0.41-next.1-e221e8729ae7c1dbff9d"
+    },
+    {
+      "case": "incomplete",
+      "initialFiles": 18,
+      "initialBytes": 3364154,
+      "requests": [
+        "/next/orbit-day.webp"
+      ],
+      "codeRequest": false,
+      "active": "voxora-v17.0.41-next.1-bd94d27daa5ce1648d5c",
+      "outcome": "redundant",
+      "avoidedMediaBytes": 2681768,
+      "roomUnchanged": true,
+      "activeRetained": true
+    }
+  ]
+}

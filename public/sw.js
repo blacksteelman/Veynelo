@@ -2,7 +2,7 @@
 // partial copy or a mixed deployment. Trust still comes from HTTPS and the
 // original native update channel, not from a checksum in a JavaScript file.
 /* generated-shell */
-const CACHE = 'voxora-v17.0.41-next.1-03a0b6170a81d46dcdfc';
+const CACHE = 'voxora-v17.0.41-next.1-bd94d27daa5ce1648d5c';
 const FILES_HASH = 'sha256-3F6iJ5tCFwyU/QAlNV7AaBVCkKhd8ecvHDd7P2l9rG0=';
 const HASHES = [
   "sha256-jgaGcr5ya+AyeweMFLzp5iXxHykLHFwEp7Tr0/Vw8Vg=",
@@ -312,21 +312,50 @@ const HASHES = [
 const documentShell = '/index.html';
 const layoutEntry = '/layout.js?v=17.0.41';
 const options = {cache:'reload',mode:'same-origin',credentials:'omit',redirect:'error'};
-// The previous release is never trusted to supply code. Only the local
-// illustration plates and WOFF2 fonts are eligible, and only after hashing
-// the actual response against THIS release. A miss or eviction falls through
-// to the same SRI-protected request as on a clean install.
-function mediaType(url) {
-  if(url.origin!==self.location.origin||url.search||url.hash)return '';
-  if(/^\/next\/[a-z0-9-]+\.webp$/.test(url.pathname))return 'image/webp';
-  if(/^\/vendor\/fonts\/[a-zA-Z0-9_-]+\.woff2$/.test(url.pathname))return 'font/woff2';
+// Treat the previous cache as untrusted. Only known non-executable
+// assets can cross releases. Validate type, bounded decoded bytes and
+// THIS worker's exact SRI before copying anything. Never use the cache
+// to supply HTML, JS, CSS, JSON, WASM, an API response or an installer.
+const slotPattern=/^\/vnext-[0-9a-f]{20}(?=\/)/;
+const splitLayout=slotPattern.test(layoutEntry);
+function mediaPath(url) {
+  if(url.origin!==self.location.origin||url.search||url.hash||url.username||url.password)return '';
+  return splitLayout?url.pathname.replace(slotPattern,''):url.pathname;
+}
+function mediaType(path) {
+  if(/^\/next\/[a-z0-9-]+\.webp$/.test(path))return 'image/webp';
+  if(/^\/vendor\/fonts\/[a-zA-Z0-9_-]+\.woff2$/.test(path))return 'font/woff2';
+  if(splitLayout) {
+    if(/^\/vendor\/fluent\/once\/[a-z0-9_]+\.webp$/.test(path))return 'image/webp';
+    if(path==='/vendor/emoji/TwemojiCountryFlags.woff2')return 'font/woff2';
+    if(/^\/sounds\/[a-z-]+\.og[ga]$/.test(path))return 'audio/ogg';
+    if(/^\/icon-(192|512)\.png$/.test(path))return 'image/png';
+  }
   return '';
 }
-// The original .41 server streams WOFF2 as gzip without Content-Length.
-// A Cache response exposes decoded bytes. Bound those before hashing, even
-// when an intermediary supplies a smaller compressed length.
-async function readFontBody(response) {
-  const buffer=new Uint8Array(128*1024);
+async function mediaSource(installed,previous) {
+  if(!splitLayout)return previous?{name:previous}:null;
+  const stock='voxora-v17.0.41-1';
+  const name=previous||(installed.includes(stock)?stock:null);
+  if(!name || !self.crypto?.subtle)return null;
+  try {
+    const keys=await (await caches.open(name)).keys();
+    if(keys.length>600)return null;
+    const addresses=new Map();
+    // A change of immutable directory changes the URL even for identical
+    // media. Resolve by a restricted relative path only, never by basename.
+    for(const req of keys){
+      const path=mediaPath(new URL(req.url));
+      if(req.method==='GET' && mediaType(path))addresses.set(path,addresses.has(path)?null:req.url);
+    }
+    return {name,addresses};
+  } catch {return null;}
+}
+// The original .41 server sends WOFF2 and Ogg as gzip streams without
+// Content-Length. Bound the decoded bytes even if a proxy supplies a much
+// smaller compressed length.
+async function readMediaBody(response,limit) {
+  const buffer=new Uint8Array(limit);
   const reader=response.clone().body.getReader();
   let used=0;
   try {
@@ -345,11 +374,18 @@ async function readFontBody(response) {
   } finally { reader.releaseLock(); }
 }
 async function reuseMedia(source,cache,request) {
-  const mime=source&&mediaType(new URL(request.url));
+  const path=mediaPath(new URL(request.url));
+  const mime=source&&mediaType(path);
   if(!mime||!request.integrity||!self.crypto?.subtle)return false;
   try {
-    const old=await caches.match(request,{cacheName:source});
-    if(old?.status!==200||old.type!=='basic'||old.redirected||old.url!==request.url||
+    const url=source.addresses?source.addresses.get(path):request.url;
+    if(!url)return false;
+    const lookup=url===request.url?request:new Request(url,options);
+    const old=await caches.match(lookup,{cacheName:source.name});
+    // A previously verified copy can still carry the earlier Response.url
+    // after more than one revision. Its origin and exact path must agree.
+    if(old?.status!==200||old.type!=='basic'||old.redirected||
+       (old.url!==url&&(!splitLayout||mediaPath(new URL(old.url))!==path))||
        old.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!==mime||
        old.headers.has('content-range')||/no-store|private/i.test(old.headers.get('cache-control')||''))return false;
     const encoding=old.headers.get('content-encoding');
@@ -359,8 +395,8 @@ async function reuseMedia(source,cache,request) {
       if(!Number.isSafeInteger(size)||size<=0||size>2*1024*1024)return false;
       data=await old.clone().arrayBuffer();
       if(data.byteLength!==size)return false;
-    }else if(mime==='font/woff2'&&encoding==='gzip'){
-      data=await readFontBody(old);
+    }else if((mime==='font/woff2'||mime==='audio/ogg')&&encoding==='gzip'){
+      data=await readMediaBody(old,mime==='font/woff2'?128*1024:192*1024);
       if(!data)return false;
     }else return false;
     const bytes=new Uint8Array(await self.crypto.subtle.digest('SHA-256',data));
@@ -386,6 +422,7 @@ self.addEventListener('install', event => {
     const installed=await caches.keys();
     const upgraded=installed.some(name=>name!==CACHE&&/^voxora-v17\.\d+\.\d+-next\./.test(name));
     const previous=installed.filter(key=>key!==CACHE&&/^voxora-v17\.0\.41-next\.\d+-[a-f0-9]{20}$/.test(key)).at(-1);
+    const source=await mediaSource(installed,previous);
     const cache = await caches.open(CACHE);
     try {
       const result = await fetch('/assets-v17.json',{...options,integrity:FILES_HASH});
@@ -400,7 +437,7 @@ self.addEventListener('install', event => {
             throw Error('Запрещённый адрес ресурса');
           return new Request(url,{...options,integrity:HASHES[i+n]});
         });
-        await installBatch(cache,previous,batch);
+        await installBatch(cache,source,batch);
       }
       const shell=await cache.match(documentShell);
       if (!shell || !(await shell.text()).includes(layoutEntry))throw Error('Неверная версия интерфейса');

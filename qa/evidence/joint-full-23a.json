@@ -1,0 +1,221 @@
+{
+  "sha256": "459645a2b9eb9b864a4a22bb3fe8e76a244ca05f316ad6c4ff102e823053a988",
+  "serviceAdapter": "systemctl show, read only",
+  "privateNetwork": true,
+  "checks": [
+    "original server ready",
+    "two live clients and chat",
+    "normal executable",
+    "one file verify",
+    "reject unknown mode",
+    "reject wrong independently supplied digest",
+    "reject truncation",
+    "reject inconsistent inner payload",
+    "refuse unsafe signing key permissions",
+    "refuse absent key",
+    "refuse mismatched pinned key",
+    "reject damaged Ed25519 manifest",
+    "reject changed Windows executable",
+    "reject independent UI edits",
+    "refuse root selector symlink",
+    "refuse concurrent rollout",
+    "preflight preserves roots and produces no backup",
+    "same sessions before update",
+    "automatic rollback on service check failure before-worker",
+    "automatic rollback on service check failure after-worker",
+    "installed without restart",
+    "changed three selectors only",
+    "one immutable slot",
+    "stock executable, signature and owner key intact",
+    "same room and history",
+    "other client receives post-switch chat",
+    "same authenticated users",
+    "browser routes activate same HTML",
+    "verified rollback files",
+    "idempotent second invocation",
+    "rollback preserves later edits",
+    "detect unexpected slot modification",
+    "resume partial activation",
+    "rollback refuses invalid receipt",
+    "finish manual rollback even if service check fails",
+    "resume from restored entry points",
+    "manual rollback and sessions",
+    "rollback idempotent",
+    "active tabs still have original slot",
+    "reapply after rollback",
+    "unchanged data, site and signed channel",
+    "test process never restarted",
+    "temporary approval state removed"
+  ],
+  "native": "17.0.41",
+  "operations": [
+    {
+      "mode": "--verify",
+      "expected": true,
+      "code": 0,
+      "ms": 425
+    },
+    {
+      "mode": "--replace",
+      "expected": false,
+      "code": 2,
+      "ms": 2
+    },
+    {
+      "mode": "install",
+      "expected": false,
+      "code": 1,
+      "ms": 69
+    },
+    {
+      "mode": "install",
+      "expected": false,
+      "code": 1,
+      "ms": 74
+    },
+    {
+      "mode": "--verify",
+      "expected": false,
+      "code": 1,
+      "ms": 119
+    },
+    {
+      "mode": "install",
+      "expected": false,
+      "code": 1,
+      "ms": 86
+    },
+    {
+      "mode": "install",
+      "expected": false,
+      "code": 1,
+      "ms": 86
+    },
+    {
+      "mode": "install",
+      "expected": false,
+      "code": 1,
+      "ms": 82
+    },
+    {
+      "mode": "install",
+      "expected": false,
+      "code": 1,
+      "ms": 724
+    },
+    {
+      "mode": "install",
+      "expected": false,
+      "code": 1,
+      "ms": 562
+    },
+    {
+      "mode": "install",
+      "expected": false,
+      "code": 1,
+      "ms": 533
+    },
+    {
+      "mode": "install",
+      "expected": false,
+      "code": 1,
+      "ms": 559
+    },
+    {
+      "mode": "install",
+      "expected": false,
+      "code": 1,
+      "ms": 596
+    },
+    {
+      "mode": "--check",
+      "expected": true,
+      "code": 0,
+      "ms": 647
+    },
+    {
+      "mode": "install",
+      "expected": false,
+      "code": 1,
+      "ms": 1054
+    },
+    {
+      "mode": "install",
+      "expected": false,
+      "code": 1,
+      "ms": 1265
+    },
+    {
+      "mode": "install",
+      "expected": true,
+      "code": 0,
+      "ms": 1298
+    },
+    {
+      "mode": "install",
+      "expected": true,
+      "code": 0,
+      "ms": 730
+    },
+    {
+      "mode": "--rollback",
+      "expected": false,
+      "code": 1,
+      "ms": 559
+    },
+    {
+      "mode": "--check",
+      "expected": false,
+      "code": 1,
+      "ms": 605
+    },
+    {
+      "mode": "install",
+      "expected": true,
+      "code": 0,
+      "ms": 1266
+    },
+    {
+      "mode": "--rollback",
+      "expected": false,
+      "code": 1,
+      "ms": 744
+    },
+    {
+      "mode": "--rollback",
+      "expected": false,
+      "code": 1,
+      "ms": 799
+    },
+    {
+      "mode": "install",
+      "expected": true,
+      "code": 0,
+      "ms": 1128
+    },
+    {
+      "mode": "--rollback",
+      "expected": true,
+      "code": 0,
+      "ms": 888
+    },
+    {
+      "mode": "--rollback",
+      "expected": true,
+      "code": 0,
+      "ms": 584
+    },
+    {
+      "mode": "install",
+      "expected": true,
+      "code": 0,
+      "ms": 1264
+    }
+  ],
+  "slot": "vnext-28b3d823cde5f58c8671",
+  "roots": {
+    "assets-v17.json": "9f0ec52639593ed3bcc218b9b4b5bdc8fb18c158cb493b8d5f19db3379f5fa3e",
+    "index.html": "b172184f27a4e487bb541fce3d305998c2868a9915301543d3925503feb6bb27",
+    "sw.js": "40aab1c982c22fbbefc9f739551c7a6ddfa1d0937411f91c876632c3bffa4680"
+  }
+}
