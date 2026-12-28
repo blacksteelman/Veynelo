@@ -103,11 +103,46 @@ def start(p,height,rate,audio=False,codec='auto'):
     if audio:p.locator('[data-share-audio]').check(force=True)
     p.click('.screen-options-modal [data-screen-start]')
 
+PLAYER_STATE=r"""async()=>{
+  const root=document.querySelector('#screenStage');
+  const v=root?.querySelector('.screen-video-wrap video')||root?.querySelector('video');
+  const track=v?.srcObject?.getVideoTracks()[0],source=track?.getSettings();
+  const out={stageVisible:!!root?.getClientRects().length,
+    collapsed:root?.classList.contains('screen-collapsed'),present:!!v,paused:v?.paused,
+    ready:v?.readyState,network:v?.networkState,code:v?.error?.code,
+    rendered:v?.getVideoPlaybackQuality?.().totalVideoFrames,width:v?.videoWidth,height:v?.videoHeight,time:v?.currentTime,
+    live:track?.readyState,enabled:track?.enabled,muted:track?.muted,
+    source:source?.displaySurface,sourceWidth:source?.width,sourceHeight:source?.height,
+    playPrompt:!!root?.querySelector('[data-screen-play]')?.getClientRects().length,
+    tab:document.visibilityState,links:[]};
+  for(const pc of window.__qaPeers||[]){
+    const summary={state:pc.connectionState,sent:0,received:0,encoded:0,decoded:0};
+    for(const r of (await pc.getStats()).values()){
+      if(r.kind!=='video')continue;
+      if(r.type==='outbound-rtp'){summary.sent+=r.packetsSent||0;summary.encoded+=r.framesEncoded||0;}
+      if(r.type==='inbound-rtp'){summary.received+=r.packetsReceived||0;summary.decoded+=r.framesDecoded||0;}
+    }
+    out.links.push(summary);
+  }
+  return out;
+}"""
 def watch(p):
-    p.wait_for_selector('#screenStage:visible')
-    if not p.evaluate("Boolean(document.querySelector('#screenStage video')?.srcObject)"):
-        p.locator('#screenStage [data-screen-start]:visible,#screenStage [data-screen-watch]:visible').first.click()
-    until(p,"""()=>{const v=document.querySelector('#screenStage video');return v?.videoWidth>0&&!v.paused&&v.currentTime>0}""",timeout=27000)
+    try:
+        p.wait_for_selector('#screenStage:visible')
+        # The stream can arrive after the stage is visible. An empty
+        # srcObject is not proof that the preview has been switched off.
+        # Use only the unambiguous action on the collapsed player. The
+        # watch/hide toggle could hide a preview that's still loading.
+        begin=p.locator('#screenStage.screen-collapsed [data-screen-start]:visible').first
+        if begin.is_visible():begin.click()
+        until(p,"""()=>{const v=document.querySelector('#screenStage .screen-video-wrap video')||
+          document.querySelector('#screenStage video');
+          return v?.videoWidth>0&&!v.paused&&v.currentTime>0}""",timeout=27000)
+    except Exception:
+        if not p.is_closed():
+            try:print('PLAYER_STATE',json.dumps(p.evaluate(PLAYER_STATE)),flush=True)
+            except Exception:print('No player snapshot',flush=True)
+        raise
 
 def scenario(origin,output,height=720,rate=30,seconds=9,viewers=2,codec='auto',audio=False,evidence=False):
     out=dict(profile=f'{height}p{rate}',seconds=seconds,viewers=viewers,

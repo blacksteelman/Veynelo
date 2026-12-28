@@ -39,11 +39,28 @@ function mark(n){
 mark(0);
 let scrolling=false;
 const clock=()=>performance.now()+performance.timeOrigin;
-window.startBoard=async count=>{
+window.startBoard=async (count,speech=false)=>{
   await Promise.all([...document.images].map(img=>img.decode()));
   const audio=new AudioContext({latencyHint:'interactive'});
   window.testAudio=audio;
   await audio.resume();
+  let loop;
+  if(speech){
+    // Test-only voice, quieter than the cue. Its peak is fixed so a
+    // consonant cannot be counted as an A/V sync click.
+    const bytes=await (await fetch('program.wav')).arrayBuffer();
+    const pcm=await audio.decodeAudioData(bytes);
+    const data=pcm.getChannelData(0);
+    let peak=0;
+    for(const x of data)peak=Math.max(Math.abs(x),peak);
+    if(!peak)throw Error('Empty program audio');
+    loop=audio.createBufferSource();
+    loop.buffer=pcm;
+    loop.loop=true;
+    const fader=audio.createGain();
+    fader.gain.value=.025/peak;
+    loop.connect(fader).connect(audio.destination);
+  }
   // Short broadband timing clicks. No music or recorded personal audio.
   const duration=Math.round(.088*audio.sampleRate);
   const signal=audio.createBuffer(1,duration,audio.sampleRate);
@@ -54,6 +71,7 @@ window.startBoard=async count=>{
     data[i]=(s/2147483647-.5)*.31*Math.min(1,i/40,(duration-i)/200);
   }
   started=audio.currentTime;
+  loop?.start(started);
   for(let i=1;i<=count;i++){
     const click=audio.createBufferSource();
     click.buffer=signal;

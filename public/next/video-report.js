@@ -1,5 +1,5 @@
 import {samplePeer,readVideo,playerDelay,cancelFrame} from './rtc-stats.js';
-import {createBudget,updateBudget,videoCeilings} from './video-budget.js';
+import {createBudget,programActive,updateBudget,videoCeilings} from './video-budget.js';
 import {escapeText as esc} from './controls.js';
 import {icon} from './icons.js';
 import {trackVideo} from './video-history.js';
@@ -164,7 +164,8 @@ export function createVideoMonitor({state,stream,profile,paused,onBudget,onCpu})
           if (result) {
             const s=result.stats;
             const budget=link.videoBudget ||= createBudget();
-            const ceiling=videoCeilings(profile(),budget,link.screenPrefer==='low',link.screenSender.track?.getSettings?.());
+            const ceiling=videoCeilings(profile(),budget,link.screenPrefer==='low',
+              link.screenSender.track?.getSettings?.(),programActive(link.screenAudioSender));
             if (!link.previewOnly&&updateBudget(budget,s,ceiling)) pending.push(link);
             s.adapted=budget.reason;
             s.economy=link.screenPrefer==='low';

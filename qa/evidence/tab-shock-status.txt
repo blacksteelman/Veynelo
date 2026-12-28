@@ -1,0 +1,31 @@
+BEGIN tight1-combined
+END tight1-combined pass
+BEGIN tight1-rapid
+END tight1-rapid pass
+BEGIN tight1-sample
+error tight1-sample AssertionError
+AssertionError: ()=>{const v=document.querySelector('#screenStage video');return v?.videoWidth>0&&!v.paused&&v.currentTime>0}
+END tight1-sample fail
+BEGIN tight1-paced
+END tight1-paced pass
+BEGIN tight2-combined
+END tight2-combined pass
+BEGIN tight2-paced
+error tight2-paced AssertionError
+AssertionError: ()=>{const v=document.querySelector('#screenStage video');return v?.videoWidth>0&&!v.paused&&v.currentTime>0}
+END tight2-paced fail
+BEGIN tight2-sample
+END tight2-sample pass
+BEGIN tight2-rapid
+END tight2-rapid pass
+BEGIN tight3-sample
+END tight3-sample pass
+BEGIN tight3-paced
+END tight3-paced pass
+BEGIN tight3-combined
+error tight3-combined AssertionError
+AssertionError: ()=>{const v=document.querySelector('#screenStage video');return v?.videoWidth>0&&!v.paused&&v.currentTime>0}
+END tight3-combined fail
+BEGIN tight3-rapid
+END tight3-rapid pass
+Rejected ['tight1-sample', 'tight2-paced', 'tight3-combined']

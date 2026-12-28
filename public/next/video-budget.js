@@ -76,7 +76,7 @@ export function updateBudget(budget, stats, ceilings) {
   return true;
 }
 
-export function videoCeilings(profile, budget, economy = false, source = {}) {
+export function videoCeilings(profile, budget, economy = false, source = {}, program = false) {
   const step = clamp(budget?.level || 0,0,ratios.length-1);
   const smooth = profile.priority === 'motion';
   const cap=step>=3&&budget?.emergency?budget.emergency*[1,.72,.52][step-3]:0;
@@ -86,7 +86,10 @@ export function videoCeilings(profile, budget, economy = false, source = {}) {
   // A detail preset favours a 540p intermediate raster for 720p text.
   // A 2/3 reduction erased narrow strokes in the line-pair tests. Motion
   // instead prioritizes cadence, with the same bitrate limit.
-  const target=cap<500000?360:cap<950000?(smooth?480:540):cap<2000000?720:1080;
+  // Only a separately negotiated, active program stream competes for
+  // this extra bandwidth. The microphone and other viewers are untouched.
+  const detailThreshold=program && profile.source!=='camera'?1600000:950000;
+  const target=cap<500000?360:cap<detailThreshold?(smooth?480:540):cap<2000000?720:1080;
   const quality=cap ? Math.min(sourceHeight,sourceWidth)/(base*target) : scale[step];
   const requestedScale=Math.max(quality,economy?2:1);
   const factor = Math.min(Math.max(1, Math.min(sourceHeight,sourceWidth)/180),base*requestedScale);
@@ -101,6 +104,27 @@ export function videoCeilings(profile, budget, economy = false, source = {}) {
     scale:Math.max(1,Math.round(factor*1000)/1000),
     degradationPreference: smooth ? 'maintain-framerate' : 'maintain-resolution'
   };
+}
+
+export function programActive(sender) {
+  const t=sender?.track;
+  return t?.kind==='audio' && t.readyState==='live' && t.enabled && !t.muted;
+}
+
+export async function commitProgram(sender, audio, budget) {
+  if(!sender)return;
+  if(sender.track!==audio)await sender.replaceTrack(audio);
+  if(!audio || sender.track!==audio || audio.readyState!=='live')return;
+  // The browser may only expose an encoding after negotiation. Retry at
+  // the next budget/source transition, without reattaching a live track.
+  try {
+    const params=sender.getParameters(), encoding=params.encodings?.[0];
+    const cap=budget?.emergency && programActive(sender)?64_000:128_000;
+    if(encoding && encoding.maxBitrate!==cap){
+      encoding.maxBitrate=cap;
+      await sender.setParameters(params);
+    }
+  } catch {} // Negotiated defaults keep working on older WebView2 versions.
 }
 
 export function chooseVideoCodec(params, choice, preferences, override) {

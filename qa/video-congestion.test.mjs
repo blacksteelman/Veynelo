@@ -90,3 +90,40 @@ test('A transitory bandwidth trough cannot pin a moving slide to 360p',()=>{
   assert.equal(b.emergency,0);
   assert.equal(videoCeilings(profile,b).scale,1);
 });
+
+import {commitProgram,programActive} from '../public/next/video-budget.js';
+
+test('Only live enabled program sound on this viewer shares the emergency picture budget',()=>{
+  const b={level:3,emergency:1200000};
+  const audio={kind:'audio',enabled:true,muted:false,readyState:'live'};
+  const scale=(track,p=profile)=>videoCeilings(p,b,false,{},programActive({track})).scale;
+  assert.equal(scale(audio),1.333);
+  assert.equal(scale(audio,{...profile,priority:'motion'}),1.5);
+  assert.equal(scale(audio,{...profile,source:'camera'}),1);
+  for(const override of [{enabled:false},{muted:true},{kind:'video'},{readyState:'ended'}])
+    assert.equal(scale({...audio,...override}),1);
+  assert.equal(scale(null),1);
+  assert.deepEqual(videoCeilings(profile,createBudget(),false,{},true),videoCeilings(profile,createBudget()));
+});
+test('Program sound cap recovers without reattaching or altering the microphone',async()=>{
+  const audio={kind:'audio',enabled:true,muted:false,readyState:'live'};
+  const calls=[],attachment=[];
+  let params={encodings:[{priority:'high'}]};
+  const sender={
+    track:null,getParameters:()=>structuredClone(params),
+    async replaceTrack(t){this.track=t;attachment.push(t);},
+    async setParameters(value){calls.push(value.encodings[0].maxBitrate);params=value;}
+  };
+  for(const n of [0,0,675000,850000,0,0])await commitProgram(sender,audio,{emergency:n});
+  assert.deepEqual(calls,[128000,64000,128000]);
+  assert.equal(params.encodings[0].priority,'high');
+  await commitProgram(sender,null,{emergency:675000});
+  assert.deepEqual(attachment,[audio,null]);
+  assert.equal(calls.length,3);
+  // A browser may decline setParameters. Track errors, on the other hand,
+  // must reach the caller so the presenter can be notified.
+  sender.setParameters=async()=>{throw Error('unavailable');};
+  await commitProgram(sender,audio,{emergency:675000});
+  sender.replaceTrack=async()=>{throw Error('replacement');};
+  await assert.rejects(commitProgram(sender,null,{}),/replacement/);
+});

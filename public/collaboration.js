@@ -11,7 +11,8 @@ import {filterRoomDirectory,inlineEntry,catalogue,catalogueRow,patchCatalogue,bi
 import {cropSource} from './next/crop.js';
 import {projectionForm,setupProjection,playerButtons} from './next/projection.js';
 import {createVideoMonitor,bindVideoReport} from './next/video-report.js';
-import {chooseVideoCodec,commitSender,createBudget,serializeVideo,videoCeilings} from './next/video-budget.js';
+import {chooseVideoCodec,commitProgram,programActive,commitSender,createBudget,serializeVideo,videoCeilings} from './next/video-budget.js';
+import {cancelFirstFrame,changeCaptureLimit,firstFrame} from './next/first-frame.js';
 import {cancelFrame} from './next/rtc-stats.js';
 import {portraitContents,inkStyle} from './next/portrait.js';
 import {moveSelection} from './next/interactions.js';
@@ -328,6 +329,7 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
     const video=slot?.querySelector('video');if(!video)return;
     if(document.pictureInPictureElement===video)document.exitPictureInPicture?.().catch(()=>{});
     if(document.fullscreenElement===slot)document.exitFullscreen?.().catch(()=>{});
+    cancelFirstFrame(video);
     cancelFrame(video);
     delete video.dataset.programAudio;failedRoutes.delete(video);
     video.pause();video.muted=true;video.srcObject=null;
@@ -1018,6 +1020,7 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
 
   async function applyCaptureLimit(track,profile) {
     if (!track?.applyConstraints) return false;
+    changeCaptureLimit(track);
     try {
       await track.applyConstraints({
         width:{ideal:profile.width,max:profile.width},height:{ideal:profile.height,max:profile.height},
@@ -1197,14 +1200,9 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
       if (link.pc.connectionState==='closed') return;
       if (sender.track!==video) await sender.replaceTrack(video);
       if ((screenStream?.getVideoTracks()[0] || null)!==capture||interest.delivery(link.remoteId)!==mode)return;
-      if (link.screenAudioSender && link.screenAudioSender.track!==audio) {
-        await link.screenAudioSender.replaceTrack(audio);
-        const params=link.screenAudioSender.getParameters();
-        if (audio && params.encodings?.length) {
-          params.encodings[0].maxBitrate=128_000;
-          try { await link.screenAudioSender.setParameters(params); } catch {}
-        }
-      }
+      await commitProgram(link.screenAudioSender,audio,link.videoBudget);
+      if(link.pc.connectionState==='closed'||(screenStream?.getVideoTracks()[0]||null)!==capture ||
+        interest.delivery(link.remoteId)!==mode)return;
       link.previewOnly=mode==='preview';
       if(!video){
         screenMonitor.off(link.remoteId);
@@ -1212,7 +1210,7 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
       }
       const budget=link.videoBudget ||= createBudget();
       const params=sender.getParameters(),settings=video.getSettings();
-      const requested=videoCeilings(screenQuality,budget,link.screenPrefer==='low',settings);
+      const requested=videoCeilings(screenQuality,budget,link.screenPrefer==='low',settings,programActive(link.screenAudioSender));
       const caps=link.previewOnly?previewCeiling(requested,settings):requested;
       const codec=chooseVideoCodec(params,screenCodec,activeCodecs,budget.codecOverride);
       try {
@@ -1449,6 +1447,7 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
       if(current()){
         const self=state.participants.get(state.selfId);
         if(self)self.screenAudio=track.enabled;
+        void Promise.allSettled([...state.peers.values()].filter(link=>link.videoBudget?.emergency).map(configureScreenSender));
         refreshScreenStage();
       }
     }
@@ -1699,6 +1698,7 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
       closeScreenMenu?.();
       drawMode=regionPick=false;
       if(previous){
+        cancelFirstFrame(previous);
         cancelFrame(previous);
         slot.querySelector('[data-screen-play]').hidden=true;
         previous.muted=true;
@@ -1904,6 +1904,7 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
     playerButtons(slot);
     const playbackStream=view.watching?stream:null;
     if(video.srcObject!==(playbackStream||null)){video.srcObject=playbackStream||null;}
+    firstFrame(video,isSelf && !screenPaused ? playbackStream : null);
     if(!view.watching){video.muted=true;video.pause();}
     if(playbackStream&&video.paused){
       const mark=blocked=>{

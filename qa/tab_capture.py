@@ -14,6 +14,7 @@ from stage_clients import artwork,save
 from voice_checks import observe,audible
 from video_clients import instrumented,start,watch,capture
 from video_controls import screen_audio
+from tab_audio import program_voice,snapshot,metrics
 from conditions_clients import sample,Impaired,Conditions,OBSERVE
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parent
@@ -36,10 +37,11 @@ def launch():
         try:yield engine,key
         finally:engine.close()
 
-def board_in(origin,ctx,key,pictures):
+def board_in(origin,ctx,key,pictures,voice=None):
     url=origin+'/__test_target__/'
     assets={'board':((HERE/'screen-board.html').read_bytes(),'text/html; charset=utf-8'),
             'first.png':(pictures[0],'image/png'),'second.png':(pictures[1],'image/png')}
+    if voice:assets['program.wav']=(voice,'audio/wav')
     page=ctx.new_page()
     def local(route):
         item=assets.get(route.request.url.removeprefix(url))
@@ -48,7 +50,11 @@ def board_in(origin,ctx,key,pictures):
     page.route('**/*',local)
     page.goto(url+'board')
     page.set_viewport_size(dict(width=1280,height=720))
-    page.evaluate('name=>document.title=name',key)
+    page.evaluate("""async name=>{
+      document.title=name;
+      await Promise.all([document.fonts.ready,...[...document.images].map(x=>x.decode())]);
+      await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+    }""",key)
     return page
 
 def quant(data):
@@ -95,7 +101,8 @@ def run(f,app,key,opts):
         images=[(opts.images/(name+'.png')).read_bytes() for name in LABELS]
         assert all(data.startswith(b'\x89PNG\r\n') for data in images)
     else:images=[v.screenshot() for v in views]
-    board=board_in(f.origin,a.context,key,images)
+    voice=program_voice() if opts.program_speech else None
+    board=board_in(f.origin,a.context,key,images,voice)
     board.on('pageerror',lambda e:a.faults.append(str(e)[:140]))
     before=time.monotonic()
     a.bring_to_front()
@@ -114,8 +121,11 @@ def run(f,app,key,opts):
              source=source,viewerReadyMsIncludingControls=first,
              scope='Named local browser tab, original screenshots, WAV speech, broadband timing clicks, loopback TURN TCP, .41. No physical screen or speakers. Timing triples in ms are an estimate from parallel analyser edge, received video marker, video minus audio.',
              sourceHashes=[hashlib.sha256(data).hexdigest() for data in images],steps=[])
-    out['sinkAudio']=b.evaluate((HERE/'read-board.js').read_text())
-    clock=board.evaluate('()=>startBoard(80)')
+    if voice:
+        out['scope']+=' Second synthetic voice on the captured tab, peak 0.025 before Opus.'
+        out['programAudioSHA256']=hashlib.sha256(voice).hexdigest()
+    out['sinkAudio']=b.evaluate((HERE/'read-board.js').read_text(),opts.program_speech)
+    clock=board.evaluate('speech=>startBoard(80,speech)',opts.program_speech)
     clock.pop('cue')
     out['sourceAudio']=clock
     normal=Conditions()
@@ -127,7 +137,9 @@ def run(f,app,key,opts):
     for name,seconds,policy,motion in modes:
         board.evaluate('v=>moveBoard(v)',motion)
         low=b.evaluate('takeBoard()')['time']
+        first_audio=snapshot(a,b)
         row=sample(f,a,b,name,seconds,policy,cdp)
+        row['programAudio']=metrics(first_audio,snapshot(a,b))
         markers=b.evaluate('takeBoard()')
         frames=markers['times']
         row.update({'from':low,'to':markers['time'],
@@ -164,6 +176,7 @@ if __name__=='__main__':
     arg.add_argument('--codec',choices=['auto','H264','VP8','VP9','AV1'],default='auto')
     arg.add_argument('--stress',action='store_true')
     arg.add_argument('--quick',action='store_true')
+    arg.add_argument('--program-speech',action='store_true')
     opts=arg.parse_args()
     with Impaired(public=opts.public) as f,launch() as pair:
         result=run(f,*pair,opts)
@@ -175,4 +188,7 @@ if __name__=='__main__':
     if opts.codec!='auto':assert result['steps'][0]['receiver']['codec'].upper()=='VIDEO/'+opts.codec
     for stage in result['steps']:
         assert stage['receiver']['fps']>0
+        if opts.program_speech:
+            track=stage['programAudio']
+            assert track['packets']>0 and track['playing'] and track['trackMatched'],track
         if result['updated']:assert all(v.get('route')=='relay' and audible(v) for v in stage['voice'])

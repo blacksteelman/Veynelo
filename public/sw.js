@@ -2,8 +2,8 @@
 // partial copy or a mixed deployment. Trust still comes from HTTPS and the
 // original native update channel, not from a checksum in a JavaScript file.
 /* generated-shell */
-const CACHE = 'voxora-v17.0.41-next.1-594b9213f21a70ae169a';
-const FILES_HASH = 'sha256-G/+lgyuNYXjrK7r51ycsSzJM8g+IgtwOMUa/9HBdswo=';
+const CACHE = 'voxora-v17.0.41-next.1-0a39d3d643804262ef19';
+const FILES_HASH = 'sha256-jKe+YmFN6jXQMksPsKGFo0QIhh6GL6WPijbAdtkBlG4=';
 const HASHES = [
   "sha256-jgaGcr5ya+AyeweMFLzp5iXxHykLHFwEp7Tr0/Vw8Vg=",
   "sha256-CDgbwjmI/BX9EhnZAlhwMfci2u8NL11Cb4EYKcdlqCc=",
@@ -29,7 +29,7 @@ const HASHES = [
   "sha256-jtV8tvDtVPxjAzQJMJn3n9GQbcjg3DxXfrtBpERe8Z4=",
   "sha256-V5/w4plhgoTcoyL/vAuC86lDd3wtTtyY3EN7olnyAvU=",
   "sha256-wr1/WBavgoEz7ocgIyErHVn5zUiFyhSWh0rH6SFXuXY=",
-  "sha256-h3/kUXXW+7bqi3V9OPO8roVVKtY1ZE4h25BaXWuAynE=",
+  "sha256-IcK7olDpbM/H/IOAaZDp2sPuAEkg3H+A0YRTnweOSKk=",
   "sha256-+PzefkBoZm9siZyVTVa4J5vknsfPz9vVKuKSX7fV+4Y=",
   "sha256-vb5i/N/g0daMC7JefmDxW5ijs7al2ayXjWonAeekkxM=",
   "sha256-Zky770yZEFEbGQVEo3lcAEj/wT5xrQY/aE1RiZLziUU=",
@@ -104,6 +104,7 @@ const HASHES = [
   "sha256-dfbzw7e0uRCqywTMFjwc/NVQQ7S0G4jvTV3DlGvVnio=",
   "sha256-RBPpanHyj+n4M8L9ICIP3/biI5IZZ0enmssX+QrsSz8=",
   "sha256-vXu1Nk7r/exWxwrKBFxomNcT0ykI7iPAZ5VZ+QQ1ghU=",
+  "sha256-vWUKlRIh3IwLjbwJuBgBUrqmWzqsLxBI/09sy5gaqiE=",
   "sha256-z6zDF7AR29yedOm6Q2sJyU7hGyaoW4HcCmOK4CGttdY=",
   "sha256-0R3wlqyBlLGSzed7B426MeyBNXGkSGWzfhCbnVvTE+0=",
   "sha256-yNzJDaEOpJJYCG6DqOsUZYVl2w0COvb9t9FGvJbeVZs=",
@@ -189,10 +190,10 @@ const HASHES = [
   "sha256-oOFkR3B2TNWgP09pECXV5ZnGKAG3aDa7V+QhWFwsJeM=",
   "sha256-rFYdzUORMx0doYzAxdSGGF3N3r5bbzcQ0OOzpheATwk=",
   "sha256-B8lmH4hr1gK1cXnV6UBS9uKi2OkL/chFghdqaJ2oYUI=",
-  "sha256-0NJhgCUT5ZxHGmMAAzvSHwzAvE6Tu84n5V1Jpjahk8A=",
+  "sha256-vN0xNYvIfR6OMLRBS19iBJnROtoXqwBofdKZiwP1JlA=",
   "sha256-mCnZz6C7Gbv4pVVO4J+BOQHXoYyfYsr7vbuvWNwllmo=",
   "sha256-mS6YTfR4TiovheW+qRLljVey+Ln7LVWgCR4GPHDaIE8=",
-  "sha256-LNC1HH1JBr57q2Qci3cpXTBZWb/aw3vn1IDK58UspTc=",
+  "sha256-g3ePhWEMyzwM6Iflxkj71F7gZuq/DXxrFyAczJaCNlY=",
   "sha256-mhkeA8YZiZecWQ+zWyILbP3hmHubUUephVLMI1mcS9o=",
   "sha256-IJvQHyFny5MEqcmmPcKi2k3LbD6LGpXBoHOs1bb6LWE=",
   "sha256-GZRYe3B9tDLWN2Rpuf9EmZPNpFaAipJxgc+bLtj2Sb4=",

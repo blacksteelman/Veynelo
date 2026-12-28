@@ -1,4 +1,4 @@
-async () => {
+async (speech=false) => {
   const video=document.querySelector('#screenStage video');
   if (!video || video.muted || !video.srcObject?.getAudioTracks().length)throw Error('The program audio track must be playing');
   const clock=()=>performance.timeOrigin+performance.now();
@@ -12,6 +12,7 @@ async () => {
   input.connect(meter);
   const data=new Float32Array(meter.fftSize);
   let last=0,peak=0;
+  const gate=speech ? .027 : .009;
   const sound=[];
   const interval=setInterval(()=>{
     meter.getFloatTimeDomainData(data);
@@ -19,7 +20,7 @@ async () => {
     for(const v of data)power+=v*v;
     const now=clock(),value=Math.sqrt(power/data.length);
     peak=Math.max(peak,value);
-    if(value>.009&&now-last>650){sound.push(now);last=now;}
+    if(value>gate&&now-last>650){sound.push(now);last=now;}
   },6);
   let index=0,frame=0;
   const received=[],times=[],pattern=[];
@@ -54,5 +55,5 @@ async () => {
     input.disconnect();meter.disconnect();await audio.close();
     return {sound,received,peak};
   };
-  return {latencyMs:audio.baseLatency*1000,sampleRate:audio.sampleRate};
+  return {gate,latencyMs:audio.baseLatency*1000,sampleRate:audio.sampleRate};
 }

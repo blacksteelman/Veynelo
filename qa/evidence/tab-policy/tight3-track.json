@@ -1,0 +1,2192 @@
+{
+  "browser": "156.0.8078.79",
+  "updated": true,
+  "profile": "720p30",
+  "codec": "auto",
+  "source": {
+    "mediaWidth": 1280,
+    "mediaHeight": 720,
+    "time": 0.616827,
+    "playFrames": 4,
+    "playDropped": 1,
+    "displaySurface": "browser",
+    "frameRate": 30,
+    "sourceWidth": 1280,
+    "sourceHeight": 720,
+    "audioTracks": 1
+  },
+  "viewerReadyMsIncludingControls": 1460,
+  "scope": "Named local browser tab, original screenshots, WAV speech, broadband timing clicks, loopback TURN TCP, .41. No physical screen or speakers. Timing triples in ms are an estimate from parallel analyser edge, received video marker, video minus audio. Second synthetic voice on the captured tab, peak 0.025 before Opus.",
+  "sourceHashes": [
+    "c33e486b24ca232f9609853576febbe464b087a25afce7cc3d7f2740d37f9045",
+    "01d82f7cb015f555e412b923fa40aca83d4f3d90636cc0cba0b9f6d493597213"
+  ],
+  "steps": [
+    {
+      "step": "document",
+      "browserGroup": {
+        "cpu": 105.05,
+        "gpuCpu": 28.49,
+        "pssMiB": 889.75
+      },
+      "rtcpWindows": [
+        {
+          "seconds": null,
+          "frames": null,
+          "packets": null,
+          "lossPct": null,
+          "rttMs": 1,
+          "kbps": null,
+          "availableKbps": 11463,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "",
+          "height": 720,
+          "powerEfficient": false,
+          "codecMs": null
+        },
+        {
+          "seconds": 1.5019150390625,
+          "frames": 1,
+          "packets": 4,
+          "lossPct": 0,
+          "rttMs": 1,
+          "kbps": 22,
+          "availableKbps": 11463,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "",
+          "height": 720,
+          "powerEfficient": false,
+          "codecMs": 12
+        },
+        {
+          "seconds": 1.501580078125,
+          "frames": 2,
+          "packets": 8,
+          "lossPct": 0,
+          "rttMs": 1,
+          "kbps": 40,
+          "availableKbps": 11463,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "",
+          "height": 720,
+          "powerEfficient": false,
+          "codecMs": 8
+        },
+        {
+          "seconds": 1.1279599609375,
+          "frames": 2,
+          "packets": 19,
+          "lossPct": 0,
+          "rttMs": 1,
+          "kbps": 134,
+          "availableKbps": 12317,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "",
+          "height": 720,
+          "powerEfficient": false,
+          "codecMs": 8
+        },
+        {
+          "seconds": 1.874125,
+          "frames": 2,
+          "packets": 2,
+          "lossPct": 0,
+          "rttMs": 1.16,
+          "kbps": 1,
+          "availableKbps": 12317,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "",
+          "height": 720,
+          "powerEfficient": false,
+          "codecMs": 9.5
+        }
+      ],
+      "policy": {
+        "delay_ms": 0,
+        "jitter_ms": 0,
+        "drop_every": 0,
+        "rate_kbps": 0,
+        "queue_ms": 120
+      },
+      "forwarder": {
+        "channels": 1167,
+        "discard": 0,
+        "overflow": 0,
+        "bytes": 303728
+      },
+      "voice": [
+        {
+          "voiceEnabled": true,
+          "rate": 48000,
+          "noiseSuppression": true,
+          "agc": true,
+          "aec": true,
+          "sendCodec": "audio/opus",
+          "recvCodec": "audio/opus",
+          "fec": true,
+          "route": "relay",
+          "sendCeiling": 80000,
+          "target": 20,
+          "packetsSent": 301,
+          "packetsReceived": 301,
+          "packetsLost": 0,
+          "energy": 0.14024486,
+          "concealed": 0,
+          "silentConcealed": 0,
+          "samples": 289440,
+          "concealmentEvents": 0,
+          "seconds": 6.03,
+          "inserted": 0,
+          "removed": 0,
+          "intervalSec": 6.02,
+          "sentKbps": 80.4,
+          "receivedKbps": 80.5,
+          "jitterMs": 2.0,
+          "rttMs": 1.0,
+          "jitterBufferMs": 58.7,
+          "jitterBufferTargetMs": 50.17,
+          "playback": {
+            "duration": 6019,
+            "reads": 151,
+            "paused": 0,
+            "muted": 0,
+            "missing": 0,
+            "longestPlayCheckMs": 72,
+            "signal": 139,
+            "rms": 0.0571786
+          }
+        },
+        {
+          "voiceEnabled": true,
+          "rate": 48000,
+          "noiseSuppression": true,
+          "agc": true,
+          "aec": true,
+          "sendCodec": "audio/opus",
+          "recvCodec": "audio/opus",
+          "fec": true,
+          "route": "relay",
+          "sendCeiling": 80000,
+          "target": 20,
+          "packetsSent": 301,
+          "packetsReceived": 301,
+          "packetsLost": 0,
+          "energy": 0.15350672,
+          "concealed": 0,
+          "silentConcealed": 0,
+          "samples": 288960,
+          "concealmentEvents": 0,
+          "seconds": 6.02,
+          "inserted": 827,
+          "removed": 0,
+          "intervalSec": 6.02,
+          "sentKbps": 80.5,
+          "receivedKbps": 80.4,
+          "jitterMs": 2.0,
+          "rttMs": 1.0,
+          "jitterBufferMs": 49.67,
+          "jitterBufferTargetMs": 41.13,
+          "playback": {
+            "duration": 6017,
+            "reads": 151,
+            "paused": 0,
+            "muted": 0,
+            "missing": 0,
+            "longestPlayCheckMs": 63,
+            "signal": 128,
+            "rms": 0.0541486
+          }
+        }
+      ],
+      "sender": {
+        "seconds": 6.16,
+        "codec": "video/H264",
+        "height": 720,
+        "width": 1280,
+        "fps": 1.46,
+        "mbps": 0.04,
+        "packets": 35,
+        "lost": 0,
+        "rttMs": 1.0,
+        "droppedFrames": null,
+        "codecMs": 9.33,
+        "jitterBufferMs": null,
+        "captureToPresentationMsMedian": null,
+        "renderDropped": 0
+      },
+      "videoConfig": {
+        "bitrate": 5000000,
+        "fps": 30,
+        "scale": 1,
+        "preference": "maintain-resolution",
+        "priority": "medium",
+        "inputHeight": 720,
+        "reason": "",
+        "limit": "none",
+        "available": 12317,
+        "rttMs": 1.16,
+        "remoteLoss": 0
+      },
+      "receiver": {
+        "seconds": 6.15,
+        "codec": "video/H264",
+        "height": 720,
+        "width": 1280,
+        "fps": 1.46,
+        "mbps": 0.04,
+        "packets": 31,
+        "lost": 0,
+        "rttMs": 1.0,
+        "droppedFrames": 0,
+        "codecMs": 1.12,
+        "jitterBufferMs": 1.56,
+        "captureToPresentationMsMedian": 24.5,
+        "renderDropped": 0,
+        "hint": null,
+        "freezeMs": 0,
+        "timedFrames": 9,
+        "captureToPresentationMsP95": 399.1,
+        "freezeCount": 0,
+        "nackCount": 0,
+        "pliCount": 0
+      },
+      "programAudio": {
+        "codec": "audio/opus",
+        "playing": true,
+        "trackMatched": true,
+        "capsStart": {
+          "speech": {
+            "kbps": 80,
+            "priority": "high",
+            "network": "high"
+          },
+          "program": {
+            "kbps": 128,
+            "priority": "low",
+            "network": "low"
+          },
+          "video": {
+            "kbps": 5000,
+            "priority": "medium",
+            "network": "medium"
+          }
+        },
+        "capsEnd": {
+          "speech": {
+            "kbps": 80,
+            "priority": "high",
+            "network": "high"
+          },
+          "program": {
+            "kbps": 128,
+            "priority": "low",
+            "network": "low"
+          },
+          "video": {
+            "kbps": 5000,
+            "priority": "medium",
+            "network": "medium"
+          }
+        },
+        "sendKbps": 128.05,
+        "receivedKbps": 128.12,
+        "packets": 308,
+        "lost": 0,
+        "lossPct": 0.0,
+        "samples": 295200,
+        "concealed": 426,
+        "concealedPct": 0.144,
+        "silentConcealed": 0,
+        "jitterBufferMs": 40.26,
+        "energy": 0.02331458
+      },
+      "rvfcSpacingMs": {
+        "n": 8,
+        "median": 744.45,
+        "p95": 1432.01,
+        "maximum": 1449.3
+      },
+      "lineModulationPct": {
+        "1": {
+          "n": 9,
+          "median": 99.02,
+          "p95": 99.02,
+          "maximum": 99.02
+        },
+        "2": {
+          "n": 9,
+          "median": 98.85,
+          "p95": 98.85,
+          "maximum": 98.85
+        },
+        "4": {
+          "n": 9,
+          "median": 99.56,
+          "p95": 99.56,
+          "maximum": 99.56
+        }
+      },
+      "timing": {
+        "source": 4,
+        "pairs": [
+          [
+            128.8,
+            33.2,
+            -95.6
+          ],
+          [
+            142.8,
+            33.5,
+            -109.3
+          ],
+          [
+            132.6,
+            32.8,
+            -99.8
+          ],
+          [
+            156.0,
+            33.0,
+            -123.0
+          ]
+        ],
+        "estimatedVideoMinusAudioMs": {
+          "n": 4,
+          "median": -104.55,
+          "p95": -96.23,
+          "maximum": -95.6
+        }
+      }
+    },
+    {
+      "step": "scroll",
+      "browserGroup": {
+        "cpu": 243.75,
+        "gpuCpu": 78.04,
+        "pssMiB": 1264.55
+      },
+      "rtcpWindows": [
+        {
+          "seconds": 1.501742919921875,
+          "frames": 18,
+          "packets": 119,
+          "lossPct": 0,
+          "rttMs": 1.37,
+          "kbps": 679,
+          "availableKbps": 12317,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "",
+          "height": 720,
+          "powerEfficient": false,
+          "codecMs": 9.72
+        },
+        {
+          "seconds": 1.50145703125,
+          "frames": 46,
+          "packets": 373,
+          "lossPct": 0,
+          "rttMs": 3.19,
+          "kbps": 2172,
+          "availableKbps": 12317,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "",
+          "height": 720,
+          "powerEfficient": false,
+          "codecMs": 12.52
+        },
+        {
+          "seconds": 1.501529052734375,
+          "frames": 45,
+          "packets": 377,
+          "lossPct": 0,
+          "rttMs": 2.38,
+          "kbps": 2204,
+          "availableKbps": 12062,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "",
+          "height": 720,
+          "powerEfficient": false,
+          "codecMs": 10.87
+        },
+        {
+          "seconds": 1.50235888671875,
+          "frames": 42,
+          "packets": 319,
+          "lossPct": 0,
+          "rttMs": 1,
+          "kbps": 1856,
+          "availableKbps": 12062,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "",
+          "height": 720,
+          "powerEfficient": false,
+          "codecMs": 12.79
+        },
+        {
+          "seconds": 1.50126708984375,
+          "frames": 42,
+          "packets": 311,
+          "lossPct": 0,
+          "rttMs": 5.02,
+          "kbps": 1806,
+          "availableKbps": 12062,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "",
+          "height": 720,
+          "powerEfficient": false,
+          "codecMs": 15.55
+        }
+      ],
+      "policy": {
+        "delay_ms": 0,
+        "jitter_ms": 0,
+        "drop_every": 0,
+        "rate_kbps": 0,
+        "queue_ms": 120
+      },
+      "forwarder": {
+        "channels": 2975,
+        "discard": 0,
+        "overflow": 0,
+        "bytes": 2185536
+      },
+      "voice": [
+        {
+          "voiceEnabled": true,
+          "rate": 48000,
+          "noiseSuppression": true,
+          "agc": true,
+          "aec": true,
+          "sendCodec": "audio/opus",
+          "recvCodec": "audio/opus",
+          "fec": true,
+          "route": "relay",
+          "sendCeiling": 80000,
+          "target": 20,
+          "packetsSent": 351,
+          "packetsReceived": 353,
+          "packetsLost": 0,
+          "energy": 0.17156944,
+          "concealed": 0,
+          "silentConcealed": 0,
+          "samples": 337920,
+          "concealmentEvents": 0,
+          "seconds": 7.04,
+          "inserted": 0,
+          "removed": 0,
+          "intervalSec": 7.03,
+          "sentKbps": 80.2,
+          "receivedKbps": 80.8,
+          "jitterMs": 7.0,
+          "rttMs": 3.0,
+          "jitterBufferMs": 57.05,
+          "jitterBufferTargetMs": 40.0,
+          "playback": {
+            "duration": 7033,
+            "reads": 175,
+            "paused": 0,
+            "muted": 0,
+            "missing": 0,
+            "longestPlayCheckMs": 78,
+            "signal": 142,
+            "rms": 0.0570572
+          }
+        },
+        {
+          "voiceEnabled": true,
+          "rate": 48000,
+          "noiseSuppression": true,
+          "agc": true,
+          "aec": true,
+          "sendCodec": "audio/opus",
+          "recvCodec": "audio/opus",
+          "fec": true,
+          "route": "relay",
+          "sendCeiling": 80000,
+          "target": 20,
+          "packetsSent": 353,
+          "packetsReceived": 352,
+          "packetsLost": 0,
+          "energy": 0.14345767,
+          "concealed": 0,
+          "silentConcealed": 0,
+          "samples": 337440,
+          "concealmentEvents": 0,
+          "seconds": 7.03,
+          "inserted": 0,
+          "removed": 295,
+          "intervalSec": 7.04,
+          "sentKbps": 80.8,
+          "receivedKbps": 80.6,
+          "jitterMs": 1.0,
+          "rttMs": 1.0,
+          "jitterBufferMs": 58.78,
+          "jitterBufferTargetMs": 51.99,
+          "playback": {
+            "duration": 7028,
+            "reads": 174,
+            "paused": 0,
+            "muted": 0,
+            "missing": 0,
+            "longestPlayCheckMs": 75,
+            "signal": 140,
+            "rms": 0.0529563
+          }
+        }
+      ],
+      "sender": {
+        "seconds": 7.14,
+        "codec": "video/H264",
+        "height": 720,
+        "width": 1280,
+        "fps": 29.11,
+        "mbps": 2.0,
+        "packets": 1636,
+        "lost": 0,
+        "rttMs": 3.0,
+        "droppedFrames": null,
+        "codecMs": 12.61,
+        "jitterBufferMs": null,
+        "captureToPresentationMsMedian": null,
+        "renderDropped": 1
+      },
+      "videoConfig": {
+        "bitrate": 5000000,
+        "fps": 30,
+        "scale": 1,
+        "preference": "maintain-resolution",
+        "priority": "medium",
+        "inputHeight": 720,
+        "reason": "",
+        "limit": "none",
+        "available": 12062,
+        "rttMs": 5.02,
+        "remoteLoss": 0
+      },
+      "receiver": {
+        "seconds": 7.15,
+        "codec": "video/H264",
+        "height": 720,
+        "width": 1280,
+        "fps": 29.11,
+        "mbps": 2.0,
+        "packets": 1636,
+        "lost": 0,
+        "rttMs": 1.0,
+        "droppedFrames": 0,
+        "codecMs": 1.87,
+        "jitterBufferMs": 14.4,
+        "captureToPresentationMsMedian": 49.4,
+        "renderDropped": 1,
+        "hint": null,
+        "freezeMs": 0,
+        "timedFrames": 191,
+        "captureToPresentationMsP95": 65.7,
+        "freezeCount": 0,
+        "nackCount": 0,
+        "pliCount": 0
+      },
+      "programAudio": {
+        "codec": "audio/opus",
+        "playing": true,
+        "trackMatched": true,
+        "capsStart": {
+          "speech": {
+            "kbps": 80,
+            "priority": "high",
+            "network": "high"
+          },
+          "program": {
+            "kbps": 128,
+            "priority": "low",
+            "network": "low"
+          },
+          "video": {
+            "kbps": 5000,
+            "priority": "medium",
+            "network": "medium"
+          }
+        },
+        "capsEnd": {
+          "speech": {
+            "kbps": 80,
+            "priority": "high",
+            "network": "high"
+          },
+          "program": {
+            "kbps": 128,
+            "priority": "low",
+            "network": "low"
+          },
+          "video": {
+            "kbps": 5000,
+            "priority": "medium",
+            "network": "medium"
+          }
+        },
+        "sendKbps": 127.25,
+        "receivedKbps": 127.24,
+        "packets": 357,
+        "lost": 0,
+        "lossPct": 0.0,
+        "samples": 342720,
+        "concealed": 0,
+        "concealedPct": 0.0,
+        "silentConcealed": 0,
+        "jitterBufferMs": 58.43,
+        "energy": 0.03824613
+      },
+      "rvfcSpacingMs": {
+        "n": 191,
+        "median": 33.5,
+        "p95": 66.15,
+        "maximum": 85.5
+      },
+      "lineModulationPct": {
+        "1": {
+          "n": 192,
+          "median": 99.02,
+          "p95": 99.02,
+          "maximum": 99.02
+        },
+        "2": {
+          "n": 192,
+          "median": 98.85,
+          "p95": 98.85,
+          "maximum": 98.85
+        },
+        "4": {
+          "n": 192,
+          "median": 99.56,
+          "p95": 99.56,
+          "maximum": 99.56
+        }
+      },
+      "timing": {
+        "source": 4,
+        "pairs": [
+          [
+            150.4,
+            47.1,
+            -103.3
+          ],
+          [
+            145.7,
+            61.9,
+            -83.8
+          ],
+          [
+            165.6,
+            80.4,
+            -85.2
+          ],
+          [
+            150.8,
+            121.7,
+            -29.1
+          ]
+        ],
+        "estimatedVideoMinusAudioMs": {
+          "n": 4,
+          "median": -84.5,
+          "p95": -37.3,
+          "maximum": -29.1
+        }
+      }
+    },
+    {
+      "step": "limited",
+      "browserGroup": {
+        "cpu": 187.59,
+        "gpuCpu": 74.3,
+        "pssMiB": 1249.42
+      },
+      "rtcpWindows": [
+        {
+          "seconds": 1.22293408203125,
+          "frames": 37,
+          "packets": 285,
+          "lossPct": 4.56,
+          "rttMs": 382.14,
+          "kbps": 2024,
+          "availableKbps": 1744,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "",
+          "height": 720,
+          "powerEfficient": false,
+          "codecMs": 14.19
+        },
+        {
+          "seconds": 1.78631982421875,
+          "frames": 10,
+          "packets": 108,
+          "lossPct": 43.52,
+          "rttMs": 300.06,
+          "kbps": 536,
+          "availableKbps": 668,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "loss",
+          "height": 720,
+          "powerEfficient": false,
+          "codecMs": 11.8
+        },
+        {
+          "seconds": 1.50676318359375,
+          "frames": 5,
+          "packets": 33,
+          "lossPct": 6.06,
+          "rttMs": 271.04,
+          "kbps": 184,
+          "availableKbps": 668,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "loss",
+          "height": 540,
+          "powerEfficient": false,
+          "codecMs": 9
+        },
+        {
+          "seconds": 1.502183837890625,
+          "frames": 11,
+          "packets": 23,
+          "lossPct": 4.35,
+          "rttMs": 265.67,
+          "kbps": 107,
+          "availableKbps": 668,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "loss",
+          "height": 540,
+          "powerEfficient": false,
+          "codecMs": 4.36
+        }
+      ],
+      "policy": {
+        "delay_ms": 114,
+        "jitter_ms": 41,
+        "drop_every": 16,
+        "rate_kbps": 750,
+        "queue_ms": 115
+      },
+      "forwarder": {
+        "channels": 1761,
+        "discard": 110,
+        "overflow": 117,
+        "bytes": 698776
+      },
+      "voice": [
+        {
+          "voiceEnabled": true,
+          "rate": 48000,
+          "noiseSuppression": true,
+          "agc": true,
+          "aec": true,
+          "sendCodec": "audio/opus",
+          "recvCodec": "audio/opus",
+          "fec": true,
+          "route": "relay",
+          "sendCeiling": 80000,
+          "target": 70,
+          "packetsSent": 349,
+          "packetsReceived": 325,
+          "packetsLost": 21,
+          "energy": 0.18556835,
+          "concealed": 23251,
+          "silentConcealed": 0,
+          "samples": 336480,
+          "concealmentEvents": 21,
+          "seconds": 7.01,
+          "inserted": 1971,
+          "removed": 0,
+          "intervalSec": 7.01,
+          "sentKbps": 75.4,
+          "receivedKbps": 74.3,
+          "jitterMs": 19.0,
+          "rttMs": 262.0,
+          "jitterBufferMs": 115.93,
+          "jitterBufferTargetMs": 155.06,
+          "playback": {
+            "duration": 7033,
+            "reads": 176,
+            "paused": 0,
+            "muted": 0,
+            "missing": 0,
+            "longestPlayCheckMs": 67,
+            "signal": 156,
+            "rms": 0.0581364
+          }
+        },
+        {
+          "voiceEnabled": true,
+          "rate": 48000,
+          "noiseSuppression": true,
+          "agc": true,
+          "aec": true,
+          "sendCodec": "audio/opus",
+          "recvCodec": "audio/opus",
+          "fec": true,
+          "route": "relay",
+          "sendCeiling": 80000,
+          "target": 70,
+          "packetsSent": 352,
+          "packetsReceived": 315,
+          "packetsLost": 31,
+          "energy": 0.17057906,
+          "concealed": 36203,
+          "silentConcealed": 1028,
+          "samples": 337440,
+          "concealmentEvents": 23,
+          "seconds": 7.03,
+          "inserted": 2629,
+          "removed": 0,
+          "intervalSec": 7.03,
+          "sentKbps": 80.1,
+          "receivedKbps": 67.7,
+          "jitterMs": 18.0,
+          "rttMs": 291.0,
+          "jitterBufferMs": 231.67,
+          "jitterBufferTargetMs": 268.14,
+          "playback": {
+            "duration": 7029,
+            "reads": 176,
+            "paused": 0,
+            "muted": 0,
+            "missing": 0,
+            "longestPlayCheckMs": 69,
+            "signal": 145,
+            "rms": 0.0614949
+          }
+        }
+      ],
+      "sender": {
+        "seconds": 7.07,
+        "codec": "video/H264",
+        "height": 540,
+        "width": 960,
+        "fps": 12.31,
+        "mbps": 0.45,
+        "packets": 384,
+        "lost": 69,
+        "rttMs": 262.0,
+        "droppedFrames": null,
+        "codecMs": 7.52,
+        "jitterBufferMs": null,
+        "captureToPresentationMsMedian": null,
+        "renderDropped": 0
+      },
+      "videoConfig": {
+        "bitrate": 675000,
+        "fps": 30,
+        "scale": 1.333,
+        "preference": "maintain-resolution",
+        "priority": "medium",
+        "inputHeight": 720,
+        "reason": "loss",
+        "limit": "none",
+        "available": 668,
+        "rttMs": 296.25,
+        "remoteLoss": 5.95
+      },
+      "receiver": {
+        "seconds": 7.09,
+        "codec": "video/H264",
+        "height": 540,
+        "width": 960,
+        "fps": 8.61,
+        "mbps": 0.3,
+        "packets": 261,
+        "lost": 70,
+        "rttMs": 291.0,
+        "droppedFrames": 0,
+        "codecMs": 1.24,
+        "jitterBufferMs": 459.49,
+        "captureToPresentationMsMedian": 204.5,
+        "renderDropped": 31,
+        "hint": null,
+        "freezeMs": 3886,
+        "timedFrames": 31,
+        "captureToPresentationMsP95": 1138.8,
+        "freezeCount": 7,
+        "nackCount": 92,
+        "pliCount": 0
+      },
+      "programAudio": {
+        "codec": "audio/opus",
+        "playing": true,
+        "trackMatched": true,
+        "capsStart": {
+          "speech": {
+            "kbps": 80,
+            "priority": "high",
+            "network": "high"
+          },
+          "program": {
+            "kbps": 128,
+            "priority": "low",
+            "network": "low"
+          },
+          "video": {
+            "kbps": 5000,
+            "priority": "medium",
+            "network": "medium"
+          }
+        },
+        "capsEnd": {
+          "speech": {
+            "kbps": 80,
+            "priority": "high",
+            "network": "high"
+          },
+          "program": {
+            "kbps": 64,
+            "priority": "low",
+            "network": "low"
+          },
+          "video": {
+            "kbps": 675,
+            "priority": "medium",
+            "network": "medium"
+          }
+        },
+        "sendKbps": 81.23,
+        "receivedKbps": 71.28,
+        "packets": 316,
+        "lost": 34,
+        "lossPct": 9.714,
+        "samples": 343200,
+        "concealed": 37095,
+        "concealedPct": 10.809,
+        "silentConcealed": 0,
+        "jitterBufferMs": 217.5,
+        "energy": 0.03790004
+      },
+      "rvfcSpacingMs": {
+        "n": 31,
+        "median": 121.2,
+        "p95": 710.05,
+        "maximum": 1056.5
+      },
+      "lineModulationPct": {
+        "1": {
+          "n": 32,
+          "median": 8.9,
+          "p95": 99.02,
+          "maximum": 99.02
+        },
+        "2": {
+          "n": 32,
+          "median": 54.76,
+          "p95": 98.85,
+          "maximum": 98.85
+        },
+        "4": {
+          "n": 32,
+          "median": 86.08,
+          "p95": 99.56,
+          "maximum": 99.56
+        }
+      },
+      "timing": {
+        "source": 5,
+        "pairs": [
+          [
+            432.4,
+            2377.4,
+            1945.0
+          ],
+          [
+            498.7,
+            450.6,
+            -48.1
+          ],
+          [
+            476.0,
+            511.1,
+            35.1
+          ],
+          [
+            491.6,
+            218.3,
+            -273.3
+          ]
+        ],
+        "estimatedVideoMinusAudioMs": {
+          "n": 4,
+          "median": -6.5,
+          "p95": 1658.52,
+          "maximum": 1945.0
+        }
+      }
+    },
+    {
+      "step": "sustained",
+      "browserGroup": {
+        "cpu": 201.37,
+        "gpuCpu": 88.48,
+        "pssMiB": 1301.88
+      },
+      "rtcpWindows": [
+        {
+          "seconds": 1.50435302734375,
+          "frames": 39,
+          "packets": 84,
+          "lossPct": 5.95,
+          "rttMs": 296.25,
+          "kbps": 398,
+          "availableKbps": 668,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "loss",
+          "height": 540,
+          "powerEfficient": false,
+          "codecMs": 4.05
+        },
+        {
+          "seconds": 1.501567138671875,
+          "frames": 44,
+          "packets": 110,
+          "lossPct": 4.55,
+          "rttMs": 279.6,
+          "kbps": 530,
+          "availableKbps": 692,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "loss",
+          "height": 540,
+          "powerEfficient": false,
+          "codecMs": 3.89
+        },
+        {
+          "seconds": 1.50131884765625,
+          "frames": 42,
+          "packets": 93,
+          "lossPct": 5.38,
+          "rttMs": 302.02,
+          "kbps": 470,
+          "availableKbps": 658,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "loss",
+          "height": 540,
+          "powerEfficient": false,
+          "codecMs": 3.31
+        },
+        {
+          "seconds": 1.28477392578125,
+          "frames": 40,
+          "packets": 93,
+          "lossPct": 2.15,
+          "rttMs": 288.71,
+          "kbps": 527,
+          "availableKbps": 689,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "loss",
+          "height": 540,
+          "powerEfficient": false,
+          "codecMs": 3.93
+        },
+        {
+          "seconds": 1.72047705078125,
+          "frames": 44,
+          "packets": 134,
+          "lossPct": 5.22,
+          "rttMs": 336.32,
+          "kbps": 546,
+          "availableKbps": 594,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "loss",
+          "height": 540,
+          "powerEfficient": false,
+          "codecMs": 3.95
+        },
+        {
+          "seconds": 1.501162109375,
+          "frames": 45,
+          "packets": 102,
+          "lossPct": 8.82,
+          "rttMs": 294.2,
+          "kbps": 494,
+          "availableKbps": 595,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "loss",
+          "height": 540,
+          "powerEfficient": false,
+          "codecMs": 3.58
+        },
+        {
+          "seconds": 1.50137890625,
+          "frames": 42,
+          "packets": 105,
+          "lossPct": 8.57,
+          "rttMs": 284.56,
+          "kbps": 442,
+          "availableKbps": 602,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "loss",
+          "height": 540,
+          "powerEfficient": false,
+          "codecMs": 3.71
+        }
+      ],
+      "policy": {
+        "delay_ms": 114,
+        "jitter_ms": 41,
+        "drop_every": 16,
+        "rate_kbps": 750,
+        "queue_ms": 115
+      },
+      "forwarder": {
+        "channels": 2833,
+        "discard": 177,
+        "overflow": 0,
+        "bytes": 1005080
+      },
+      "voice": [
+        {
+          "voiceEnabled": true,
+          "rate": 48000,
+          "noiseSuppression": true,
+          "agc": true,
+          "aec": true,
+          "sendCodec": "audio/opus",
+          "recvCodec": "audio/opus",
+          "fec": true,
+          "route": "relay",
+          "sendCeiling": 48000,
+          "target": 70,
+          "packetsSent": 502,
+          "packetsReceived": 473,
+          "packetsLost": 30,
+          "energy": 0.22825114,
+          "concealed": 9110,
+          "silentConcealed": 0,
+          "samples": 481440,
+          "concealmentEvents": 9,
+          "seconds": 10.03,
+          "inserted": 0,
+          "removed": 0,
+          "intervalSec": 10.04,
+          "sentKbps": 44.8,
+          "receivedKbps": 41.4,
+          "jitterMs": 19.0,
+          "rttMs": 269.0,
+          "jitterBufferMs": 136.4,
+          "jitterBufferTargetMs": 160.0,
+          "playback": {
+            "duration": 10032,
+            "reads": 249,
+            "paused": 0,
+            "muted": 0,
+            "missing": 0,
+            "longestPlayCheckMs": 84,
+            "signal": 195,
+            "rms": 0.0528512
+          }
+        },
+        {
+          "voiceEnabled": true,
+          "rate": 48000,
+          "noiseSuppression": true,
+          "agc": true,
+          "aec": true,
+          "sendCodec": "audio/opus",
+          "recvCodec": "audio/opus",
+          "fec": true,
+          "route": "relay",
+          "sendCeiling": 48000,
+          "target": 70,
+          "packetsSent": 501,
+          "packetsReceived": 472,
+          "packetsLost": 32,
+          "energy": 0.21750967,
+          "concealed": 12303,
+          "silentConcealed": 0,
+          "samples": 481920,
+          "concealmentEvents": 14,
+          "seconds": 10.04,
+          "inserted": 1277,
+          "removed": 0,
+          "intervalSec": 10.04,
+          "sentKbps": 43.4,
+          "receivedKbps": 42.5,
+          "jitterMs": 14.0,
+          "rttMs": 300.0,
+          "jitterBufferMs": 243.22,
+          "jitterBufferTargetMs": 277.21,
+          "playback": {
+            "duration": 10023,
+            "reads": 251,
+            "paused": 0,
+            "muted": 0,
+            "missing": 0,
+            "longestPlayCheckMs": 78,
+            "signal": 200,
+            "rms": 0.0561277
+          }
+        }
+      ],
+      "sender": {
+        "seconds": 10.14,
+        "codec": "video/H264",
+        "height": 540,
+        "width": 960,
+        "fps": 27.9,
+        "mbps": 0.5,
+        "packets": 711,
+        "lost": 39,
+        "rttMs": 269.0,
+        "droppedFrames": null,
+        "codecMs": 3.87,
+        "jitterBufferMs": null,
+        "captureToPresentationMsMedian": null,
+        "renderDropped": 10
+      },
+      "videoConfig": {
+        "bitrate": 675000,
+        "fps": 30,
+        "scale": 1.333,
+        "preference": "maintain-resolution",
+        "priority": "medium",
+        "inputHeight": 720,
+        "reason": "loss",
+        "limit": "none",
+        "available": 602,
+        "rttMs": 284.56,
+        "remoteLoss": 8.57
+      },
+      "receiver": {
+        "seconds": 10.15,
+        "codec": "video/H264",
+        "height": 540,
+        "width": 960,
+        "fps": 27.89,
+        "mbps": 0.47,
+        "packets": 664,
+        "lost": 39,
+        "rttMs": 300.0,
+        "droppedFrames": 0,
+        "codecMs": 0.83,
+        "jitterBufferMs": 344.66,
+        "captureToPresentationMsMedian": 466.29999999999995,
+        "renderDropped": 97,
+        "hint": null,
+        "freezeMs": 3146,
+        "timedFrames": 168,
+        "captureToPresentationMsP95": 503.0,
+        "freezeCount": 9,
+        "nackCount": 60,
+        "pliCount": 0
+      },
+      "programAudio": {
+        "codec": "audio/opus",
+        "playing": true,
+        "trackMatched": true,
+        "capsStart": {
+          "speech": {
+            "kbps": 80,
+            "priority": "high",
+            "network": "high"
+          },
+          "program": {
+            "kbps": 64,
+            "priority": "low",
+            "network": "low"
+          },
+          "video": {
+            "kbps": 675,
+            "priority": "medium",
+            "network": "medium"
+          }
+        },
+        "capsEnd": {
+          "speech": {
+            "kbps": 48,
+            "priority": "high",
+            "network": "high"
+          },
+          "program": {
+            "kbps": 64,
+            "priority": "low",
+            "network": "low"
+          },
+          "video": {
+            "kbps": 675,
+            "priority": "medium",
+            "network": "medium"
+          }
+        },
+        "sendKbps": 59.37,
+        "receivedKbps": 55.94,
+        "packets": 478,
+        "lost": 28,
+        "lossPct": 5.534,
+        "samples": 486720,
+        "concealed": 14626,
+        "concealedPct": 3.005,
+        "silentConcealed": 0,
+        "jitterBufferMs": 246.25,
+        "energy": 0.05873301
+      },
+      "rvfcSpacingMs": {
+        "n": 167,
+        "median": 34.1,
+        "p95": 222.87,
+        "maximum": 418.6
+      },
+      "lineModulationPct": {
+        "1": {
+          "n": 168,
+          "median": 8.95,
+          "p95": 8.98,
+          "maximum": 8.98
+        },
+        "2": {
+          "n": 168,
+          "median": 55.11,
+          "p95": 55.14,
+          "maximum": 55.15
+        },
+        "4": {
+          "n": 168,
+          "median": 86.24,
+          "p95": 86.29,
+          "maximum": 86.29
+        }
+      },
+      "timing": {
+        "source": 7,
+        "pairs": [
+          [
+            505.5,
+            849.5,
+            344.0
+          ],
+          [
+            502.5,
+            525.8,
+            23.3
+          ],
+          [
+            502.4,
+            499.7,
+            -2.7
+          ],
+          [
+            507.6,
+            522.7,
+            15.1
+          ],
+          [
+            507.5,
+            516.4,
+            8.9
+          ],
+          [
+            500.4,
+            667.6,
+            167.2
+          ],
+          [
+            509.6,
+            554.5,
+            44.9
+          ]
+        ],
+        "estimatedVideoMinusAudioMs": {
+          "n": 7,
+          "median": 23.3,
+          "p95": 290.96,
+          "maximum": 344.0
+        }
+      }
+    },
+    {
+      "step": "clear",
+      "browserGroup": {
+        "cpu": 194.24,
+        "gpuCpu": 72.32,
+        "pssMiB": 1292.47
+      },
+      "rtcpWindows": [
+        {
+          "seconds": 1.50158203125,
+          "frames": 38,
+          "packets": 100,
+          "lossPct": 3,
+          "rttMs": 299.65,
+          "kbps": 468,
+          "availableKbps": 532,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "loss",
+          "height": 540,
+          "powerEfficient": false,
+          "codecMs": 4.68
+        },
+        {
+          "seconds": 1.501158935546875,
+          "frames": 45,
+          "packets": 99,
+          "lossPct": 2.02,
+          "rttMs": 2.61,
+          "kbps": 472,
+          "availableKbps": 653,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "loss",
+          "height": 540,
+          "powerEfficient": false,
+          "codecMs": 3.27
+        },
+        {
+          "seconds": 1.50122509765625,
+          "frames": 43,
+          "packets": 99,
+          "lossPct": 0,
+          "rttMs": 1.19,
+          "kbps": 493,
+          "availableKbps": 704,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "loss",
+          "height": 540,
+          "powerEfficient": false,
+          "codecMs": 4.09
+        },
+        {
+          "seconds": 1.388470947265625,
+          "frames": 42,
+          "packets": 112,
+          "lossPct": 0,
+          "rttMs": 1.82,
+          "kbps": 570,
+          "availableKbps": 762,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "loss",
+          "height": 540,
+          "powerEfficient": false,
+          "codecMs": 3.52
+        },
+        {
+          "seconds": 1.615756103515625,
+          "frames": 47,
+          "packets": 131,
+          "lossPct": 0,
+          "rttMs": 2.87,
+          "kbps": 620,
+          "availableKbps": 854,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "loss",
+          "height": 540,
+          "powerEfficient": false,
+          "codecMs": 3.66
+        },
+        {
+          "seconds": 1.511505859375,
+          "frames": 36,
+          "packets": 288,
+          "lossPct": 0,
+          "rttMs": 2.61,
+          "kbps": 1626,
+          "availableKbps": 7590,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "loss",
+          "height": 720,
+          "powerEfficient": false,
+          "codecMs": 14.86
+        }
+      ],
+      "policy": {
+        "delay_ms": 0,
+        "jitter_ms": 0,
+        "drop_every": 0,
+        "rate_kbps": 0,
+        "queue_ms": 120
+      },
+      "forwarder": {
+        "channels": 2826,
+        "discard": 0,
+        "overflow": 0,
+        "bytes": 1416144
+      },
+      "voice": [
+        {
+          "voiceEnabled": true,
+          "rate": 48000,
+          "noiseSuppression": true,
+          "agc": true,
+          "aec": true,
+          "sendCodec": "audio/opus",
+          "recvCodec": "audio/opus",
+          "fec": true,
+          "route": "relay",
+          "sendCeiling": 48000,
+          "target": 70,
+          "packetsSent": 453,
+          "packetsReceived": 459,
+          "packetsLost": 0,
+          "energy": 0.18237381,
+          "concealed": 0,
+          "silentConcealed": 0,
+          "samples": 434400,
+          "concealmentEvents": 0,
+          "seconds": 9.05,
+          "inserted": 0,
+          "removed": 6878,
+          "intervalSec": 9.06,
+          "sentKbps": 46.1,
+          "receivedKbps": 44.4,
+          "jitterMs": 2.0,
+          "rttMs": 1.0,
+          "jitterBufferMs": 178.7,
+          "jitterBufferTargetMs": 141.13,
+          "playback": {
+            "duration": 9029,
+            "reads": 226,
+            "paused": 0,
+            "muted": 0,
+            "missing": 0,
+            "longestPlayCheckMs": 72,
+            "signal": 175,
+            "rms": 0.0508741
+          }
+        },
+        {
+          "voiceEnabled": true,
+          "rate": 48000,
+          "noiseSuppression": true,
+          "agc": true,
+          "aec": true,
+          "sendCodec": "audio/opus",
+          "recvCodec": "audio/opus",
+          "fec": true,
+          "route": "relay",
+          "sendCeiling": 48000,
+          "target": 70,
+          "packetsSent": 451,
+          "packetsReceived": 458,
+          "packetsLost": 0,
+          "energy": 0.27857326,
+          "concealed": 0,
+          "silentConcealed": 0,
+          "samples": 432960,
+          "concealmentEvents": 0,
+          "seconds": 9.02,
+          "inserted": 0,
+          "removed": 10666,
+          "intervalSec": 9.01,
+          "sentKbps": 43.8,
+          "receivedKbps": 46.9,
+          "jitterMs": 2.0,
+          "rttMs": 3.0,
+          "jitterBufferMs": 245.89,
+          "jitterBufferTargetMs": 181.04,
+          "playback": {
+            "duration": 9028,
+            "reads": 223,
+            "paused": 0,
+            "muted": 0,
+            "missing": 0,
+            "longestPlayCheckMs": 105,
+            "signal": 195,
+            "rms": 0.0611082
+          }
+        }
+      ],
+      "sender": {
+        "seconds": 9.11,
+        "codec": "video/H264",
+        "height": 720,
+        "width": 1280,
+        "fps": 28.65,
+        "mbps": 0.95,
+        "packets": 1074,
+        "lost": 2,
+        "rttMs": 1.0,
+        "droppedFrames": null,
+        "codecMs": 6.13,
+        "jitterBufferMs": null,
+        "captureToPresentationMsMedian": null,
+        "renderDropped": 0
+      },
+      "videoConfig": {
+        "bitrate": 3600000,
+        "fps": 30,
+        "scale": 1,
+        "preference": "maintain-resolution",
+        "priority": "medium",
+        "inputHeight": 720,
+        "reason": "loss",
+        "limit": "none",
+        "available": 7590,
+        "rttMs": 1.04,
+        "remoteLoss": 0
+      },
+      "receiver": {
+        "seconds": 9.07,
+        "codec": "video/H264",
+        "height": 720,
+        "width": 1280,
+        "fps": 29.21,
+        "mbps": 0.95,
+        "packets": 1065,
+        "lost": 1,
+        "rttMs": 3.0,
+        "droppedFrames": 0,
+        "codecMs": 1.13,
+        "jitterBufferMs": 335.76,
+        "captureToPresentationMsMedian": 450.3,
+        "renderDropped": 13,
+        "hint": null,
+        "freezeMs": 0,
+        "timedFrames": 235,
+        "captureToPresentationMsP95": 510.7,
+        "freezeCount": 0,
+        "nackCount": 1,
+        "pliCount": 0
+      },
+      "programAudio": {
+        "codec": "audio/opus",
+        "playing": true,
+        "trackMatched": true,
+        "capsStart": {
+          "speech": {
+            "kbps": 48,
+            "priority": "high",
+            "network": "high"
+          },
+          "program": {
+            "kbps": 64,
+            "priority": "low",
+            "network": "low"
+          },
+          "video": {
+            "kbps": 675,
+            "priority": "medium",
+            "network": "medium"
+          }
+        },
+        "capsEnd": {
+          "speech": {
+            "kbps": 48,
+            "priority": "high",
+            "network": "high"
+          },
+          "program": {
+            "kbps": 128,
+            "priority": "low",
+            "network": "low"
+          },
+          "video": {
+            "kbps": 3600,
+            "priority": "medium",
+            "network": "medium"
+          }
+        },
+        "sendKbps": 77.26,
+        "receivedKbps": 78.38,
+        "packets": 464,
+        "lost": 0,
+        "lossPct": 0.0,
+        "samples": 438240,
+        "concealed": 230,
+        "concealedPct": 0.052,
+        "silentConcealed": 0,
+        "jitterBufferMs": 259.91,
+        "energy": 0.05186885
+      },
+      "rvfcSpacingMs": {
+        "n": 234,
+        "median": 33.4,
+        "p95": 66.67,
+        "maximum": 134.6
+      },
+      "lineModulationPct": {
+        "1": {
+          "n": 235,
+          "median": 8.96,
+          "p95": 99.07,
+          "maximum": 99.07
+        },
+        "2": {
+          "n": 235,
+          "median": 54.99,
+          "p95": 97.81,
+          "maximum": 97.81
+        },
+        "4": {
+          "n": 235,
+          "median": 86.41,
+          "p95": 99.93,
+          "maximum": 99.93
+        }
+      },
+      "timing": {
+        "source": 6,
+        "pairs": [
+          [
+            520.1,
+            564.3,
+            44.2
+          ],
+          [
+            400.8,
+            545.6,
+            144.8
+          ],
+          [
+            312.3,
+            499.2,
+            186.9
+          ],
+          [
+            313.4,
+            249.6,
+            -63.8
+          ],
+          [
+            314.6,
+            249.4,
+            -65.2
+          ],
+          [
+            310.2,
+            282.2,
+            -28.0
+          ]
+        ],
+        "estimatedVideoMinusAudioMs": {
+          "n": 6,
+          "median": 8.1,
+          "p95": 176.38,
+          "maximum": 186.9
+        }
+      }
+    },
+    {
+      "step": "rest",
+      "browserGroup": {
+        "cpu": 107.86,
+        "gpuCpu": 25.45,
+        "pssMiB": 1281.39
+      },
+      "rtcpWindows": [
+        {
+          "seconds": 1.466254150390625,
+          "frames": 43,
+          "packets": 321,
+          "lossPct": 0,
+          "rttMs": 1.04,
+          "kbps": 1917,
+          "availableKbps": 7590,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "loss",
+          "height": 720,
+          "powerEfficient": false,
+          "codecMs": 9.09
+        },
+        {
+          "seconds": 1.53577783203125,
+          "frames": 7,
+          "packets": 54,
+          "lossPct": 0,
+          "rttMs": 6.91,
+          "kbps": 303,
+          "availableKbps": 7590,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "loss",
+          "height": 720,
+          "powerEfficient": false,
+          "codecMs": 9.86
+        },
+        {
+          "seconds": 1.50139501953125,
+          "frames": 2,
+          "packets": 6,
+          "lossPct": 0,
+          "rttMs": 1,
+          "kbps": 4,
+          "availableKbps": 7590,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "loss",
+          "height": 720,
+          "powerEfficient": false,
+          "codecMs": 8
+        },
+        {
+          "seconds": 1.5011171875,
+          "frames": 2,
+          "packets": 55,
+          "lossPct": 0,
+          "rttMs": 1,
+          "kbps": 71,
+          "availableKbps": 8361,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "loss",
+          "height": 720,
+          "powerEfficient": false,
+          "codecMs": 7
+        },
+        {
+          "seconds": 1.446826904296875,
+          "frames": 2,
+          "packets": 59,
+          "lossPct": 0,
+          "rttMs": 1,
+          "kbps": 1,
+          "availableKbps": 8361,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "loss",
+          "height": 720,
+          "powerEfficient": false,
+          "codecMs": 6.5
+        },
+        {
+          "seconds": 1.555034912109375,
+          "frames": 2,
+          "packets": 65,
+          "lossPct": 0,
+          "rttMs": 1,
+          "kbps": 1,
+          "availableKbps": 8361,
+          "limit": "none",
+          "codec": "H264",
+          "adapted": "loss",
+          "height": 720,
+          "powerEfficient": false,
+          "codecMs": 7
+        }
+      ],
+      "policy": {
+        "delay_ms": 0,
+        "jitter_ms": 0,
+        "drop_every": 0,
+        "rate_kbps": 0,
+        "queue_ms": 120
+      },
+      "forwarder": {
+        "channels": 1728,
+        "discard": 0,
+        "overflow": 0,
+        "bytes": 416216
+      },
+      "voice": [
+        {
+          "voiceEnabled": true,
+          "rate": 48000,
+          "noiseSuppression": true,
+          "agc": true,
+          "aec": true,
+          "sendCodec": "audio/opus",
+          "recvCodec": "audio/opus",
+          "fec": true,
+          "route": "relay",
+          "sendCeiling": 80000,
+          "target": 20,
+          "packetsSent": 401,
+          "packetsReceived": 401,
+          "packetsLost": 0,
+          "energy": 0.2249336,
+          "concealed": 0,
+          "silentConcealed": 0,
+          "samples": 384960,
+          "concealmentEvents": 0,
+          "seconds": 8.02,
+          "inserted": 0,
+          "removed": 0,
+          "intervalSec": 8.02,
+          "sentKbps": 62.1,
+          "receivedKbps": 67.0,
+          "jitterMs": 2.0,
+          "rttMs": 1.0,
+          "jitterBufferMs": 118.08,
+          "jitterBufferTargetMs": 108.18,
+          "playback": {
+            "duration": 8019,
+            "reads": 201,
+            "paused": 0,
+            "muted": 0,
+            "missing": 0,
+            "longestPlayCheckMs": 71,
+            "signal": 162,
+            "rms": 0.0600242
+          }
+        },
+        {
+          "voiceEnabled": true,
+          "rate": 48000,
+          "noiseSuppression": true,
+          "agc": true,
+          "aec": true,
+          "sendCodec": "audio/opus",
+          "recvCodec": "audio/opus",
+          "fec": true,
+          "route": "relay",
+          "sendCeiling": 80000,
+          "target": 20,
+          "packetsSent": 402,
+          "packetsReceived": 401,
+          "packetsLost": 0,
+          "energy": 0.13811091,
+          "concealed": 0,
+          "silentConcealed": 0,
+          "samples": 384960,
+          "concealmentEvents": 0,
+          "seconds": 8.02,
+          "inserted": 0,
+          "removed": 2687,
+          "intervalSec": 8.02,
+          "sentKbps": 67.2,
+          "receivedKbps": 62.1,
+          "jitterMs": 0,
+          "rttMs": 2.0,
+          "jitterBufferMs": 154.06,
+          "jitterBufferTargetMs": 142.77,
+          "playback": {
+            "duration": 8020,
+            "reads": 201,
+            "paused": 0,
+            "muted": 0,
+            "missing": 0,
+            "longestPlayCheckMs": 65,
+            "signal": 146,
+            "rms": 0.0520284
+          }
+        }
+      ],
+      "sender": {
+        "seconds": 8.14,
+        "codec": "video/H264",
+        "height": 720,
+        "width": 1280,
+        "fps": 1.6,
+        "mbps": 0.03,
+        "packets": 234,
+        "lost": 0,
+        "rttMs": 1.0,
+        "droppedFrames": null,
+        "codecMs": 7.54,
+        "jitterBufferMs": null,
+        "captureToPresentationMsMedian": null,
+        "renderDropped": 0
+      },
+      "videoConfig": {
+        "bitrate": 3600000,
+        "fps": 30,
+        "scale": 1,
+        "preference": "maintain-resolution",
+        "priority": "medium",
+        "inputHeight": 720,
+        "reason": "loss",
+        "limit": "none",
+        "available": 8361,
+        "rttMs": 1,
+        "remoteLoss": 0
+      },
+      "receiver": {
+        "seconds": 8.17,
+        "codec": "video/H264",
+        "height": 720,
+        "width": 1280,
+        "fps": 2.33,
+        "mbps": 0.03,
+        "packets": 234,
+        "lost": 0,
+        "rttMs": 2.0,
+        "droppedFrames": 0,
+        "codecMs": 1.17,
+        "jitterBufferMs": 243.95,
+        "captureToPresentationMsMedian": 262.3,
+        "renderDropped": 0,
+        "hint": null,
+        "freezeMs": 6702,
+        "timedFrames": 19,
+        "captureToPresentationMsP95": 325.1,
+        "freezeCount": 9,
+        "nackCount": 0,
+        "pliCount": 0
+      },
+      "programAudio": {
+        "codec": "audio/opus",
+        "playing": true,
+        "trackMatched": true,
+        "capsStart": {
+          "speech": {
+            "kbps": 48,
+            "priority": "high",
+            "network": "high"
+          },
+          "program": {
+            "kbps": 128,
+            "priority": "low",
+            "network": "low"
+          },
+          "video": {
+            "kbps": 3600,
+            "priority": "medium",
+            "network": "medium"
+          }
+        },
+        "capsEnd": {
+          "speech": {
+            "kbps": 80,
+            "priority": "high",
+            "network": "high"
+          },
+          "program": {
+            "kbps": 128,
+            "priority": "low",
+            "network": "low"
+          },
+          "video": {
+            "kbps": 3600,
+            "priority": "medium",
+            "network": "medium"
+          }
+        },
+        "sendKbps": 118.31,
+        "receivedKbps": 118.39,
+        "packets": 411,
+        "lost": 0,
+        "lossPct": 0.0,
+        "samples": 394080,
+        "concealed": 0,
+        "concealedPct": 0.0,
+        "silentConcealed": 0,
+        "jitterBufferMs": 136.3,
+        "energy": 0.04519295
+      },
+      "rvfcSpacingMs": {
+        "n": 19,
+        "median": 350.0,
+        "p95": 1038.39,
+        "maximum": 1083.3
+      },
+      "lineModulationPct": {
+        "1": {
+          "n": 20,
+          "median": 99.07,
+          "p95": 99.07,
+          "maximum": 99.07
+        },
+        "2": {
+          "n": 20,
+          "median": 97.81,
+          "p95": 97.81,
+          "maximum": 97.81
+        },
+        "4": {
+          "n": 20,
+          "median": 99.93,
+          "p95": 99.93,
+          "maximum": 99.93
+        }
+      },
+      "timing": {
+        "source": 6,
+        "pairs": [
+          [
+            241.3,
+            266.5,
+            25.2
+          ],
+          [
+            235.2,
+            284.2,
+            49.0
+          ],
+          [
+            223.9,
+            283.2,
+            59.3
+          ],
+          [
+            221.9,
+            299.8,
+            77.9
+          ],
+          [
+            221.6,
+            466.5,
+            244.9
+          ],
+          [
+            228.3,
+            315.2,
+            86.9
+          ]
+        ],
+        "estimatedVideoMinusAudioMs": {
+          "n": 6,
+          "median": 68.6,
+          "p95": 205.4,
+          "maximum": 244.9
+        }
+      }
+    }
+  ],
+  "programAudioSHA256": "12171a789ab2a3ef25f1848c09e53947bc89c9b9ec2f35c42d030cf1039a3457",
+  "sinkAudio": {
+    "gate": 0.027,
+    "latencyMs": 10,
+    "sampleRate": 44100
+  },
+  "sourceAudio": {
+    "sampleRate": 44100,
+    "latencyMs": 10
+  },
+  "sync": {
+    "cues": 32,
+    "audioEdges": 32,
+    "videoEdges": 31,
+    "pairs": 31,
+    "maximumRMS": 0.08758
+  },
+  "program": {
+    "muted": false,
+    "tracks": 1,
+    "incoming": [
+      {
+        "bytes": 569401,
+        "energy": 0.26824575498285824,
+        "packets": 2475,
+        "concealed": 52377,
+        "codec": "audio/opus"
+      }
+    ]
+  },
+  "stopped": true,
+  "errors": [],
+  "trial": {
+    "policy": "track",
+    "scriptSHA256": {
+      "app.js": "bfa46799224b86b951ea26c3d66b10aaf0fb5c107c6c5b950af86ef7c82cb66c",
+      "collaboration.js": "11dea519e2dcffae61167aac819e466417ed47c609c7d1eab153b5c97916893e",
+      "next/video-budget.js": "d0d261802513e59c471a6300033bd21f0cc0bc4e93bbce27e55d49a636a193c0"
+    }
+  }
+}
