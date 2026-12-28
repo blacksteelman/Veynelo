@@ -1,7 +1,9 @@
 // Compile with the generated LegacySetup source, in a disposable test folder.
-// No process launch, shortcuts, registry or access to installed user profiles.
+// Optional Rust helper only. No application launch, shortcut registration,
+// registry writes or access to installed user profiles.
 using System;
 using System.IO;
+using System.Diagnostics;
 using System.Linq;
 using System.Collections.Generic;
 
@@ -16,7 +18,57 @@ internal class InstallerProbe {
     static string Alternate(string key) {
         return (key[0] == 'f' ? 'a' : 'f') + key.Substring(1);
     }
-    static void Main() {
+    // Exercise the actual installer pipe with a separately built host helper.
+    // Restrict all operations to a synthetic profile inside this test folder.
+    static void BridgeTest(string helper, bool verifyOfficial) {
+        string profile=Folder();
+        string file=Path.Combine(profile,"connection.json");
+        var logs=new List<string>();
+        Action<Action> invoke=delegate(Action firstLaunch) {
+            var start = new ProcessStartInfo(helper,"--installer") {
+                WorkingDirectory=profile, UseShellExecute=false
+            };
+            start.EnvironmentVariables["VEYNELO_PROFILE_DIR"]=profile;
+            LegacySetup.WithAddressUpgrade(start, firstLaunch, logs.Add);
+        };
+        int launched=0;
+        invoke(delegate { launched++; });
+        Assert(launched==1 && logs.Count==0 && Directory.GetFiles(profile).Length==0);
+        var malformed="{\"url\":\"5.16.20.122\"";
+        File.WriteAllText(file,malformed);
+        invoke(delegate { launched++; });
+        Assert(launched==2 && logs.Count==1 && File.ReadAllText(file)==malformed);
+        logs.Clear();
+        string original="{\"url\":\"https://settings.example:4443\"}";
+        if (verifyOfficial) original="{\"url\":\"http://5.16.20.122\",\"setting\":\"Олива\"}";
+        File.WriteAllText(file,original);
+        var initial=File.ReadAllBytes(file);
+        Action checkedLaunch=delegate {
+            launched++;
+            if (verifyOfficial) {
+                string now=File.ReadAllText(file);
+                Assert(now.Contains("https://veynelo.ru") && now.Contains("Олива"));
+            }
+        };
+        bool failed=false;
+        try {
+            invoke(delegate { checkedLaunch(); throw new IOException("launch failed"); });
+        }
+        catch (IOException ex) { failed=ex.Message=="launch failed"; }
+        Assert(launched==3 && failed && logs.Count==0);
+        Assert(initial.SequenceEqual(File.ReadAllBytes(file)));
+        invoke(checkedLaunch);
+        var after=File.ReadAllBytes(file);
+        Assert(launched==4 && logs.Count==0 && initial.SequenceEqual(after)!=verifyOfficial);
+        try {
+            invoke(delegate { throw new IOException("subsequent launch failed"); });
+        }
+        catch (IOException ex) { Assert(ex.Message=="subsequent launch failed"); }
+        Assert(after.SequenceEqual(File.ReadAllBytes(file)) && logs.Count==0);
+        Console.WriteLine("AddressBridge OK");
+    }
+    static void Main(string[] args) {
+        if (args.Length>0) BridgeTest(args[0],args.Length==2 && args[1]=="--verify-official");
         string origin = Path.Combine(Root, "update-public-key.txt");
         string expected = File.ReadAllText(origin);
         string parent = Folder();

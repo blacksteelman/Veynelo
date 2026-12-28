@@ -1,0 +1,50 @@
+{
+  "host_version": "17.0.41",
+  "size": 3198853,
+  "installer_sha256": "9f8af38d962ee091f19f37fb314182726f9782b672fb357af225760ff7251a86",
+  "entries_verified": [
+    "InstallClient.exe",
+    "VEYNELO.exe",
+    "Voxora.ProcessAudio.exe",
+    "WebView2Loader.dll",
+    "update-public-key.txt",
+    "veynelo-address.exe"
+  ],
+  "rust_helper_sha256": "d80ee5f0649c080aecd8c1f98952bb54c706746ae0dd58c34c660916b95ff81a",
+  "test_key": true,
+  "authenticode": "NotSigned",
+  "signed_release": false,
+  "windows_executed": false,
+  "installer_kept": false,
+  "preflight_test_runtime": "Mono (Linux)",
+  "checked_preflight": [
+    "valid new installation",
+    "same public key",
+    "other installed public key rejected",
+    "different public key rejected before first installation",
+    "4 altered payloads rejected",
+    "changed staged binary before commit rejected",
+    "changed key while waiting rejected"
+  ],
+  "checked_file_recovery": [
+    "replace",
+    "remove new file",
+    "restore missing file",
+    "keep backup on incomplete recovery",
+    "fresh install and update place all five files",
+    "address utility identical after install",
+    "rollback restores all five previous files or removes them on a fresh install"
+  ],
+  "install_handshake": {
+    "runtime": "Mono (Linux)",
+    "rust_helper": "be8f66e19b14208f72e96a68d3036af491cde87817defc05367d97982902121a",
+    "emptyProfile": true,
+    "malformedDeferred": true,
+    "launchErrorReported": true,
+    "priorStateIntact": true,
+    "readOnlyOfficialReady": true,
+    "rollbackAfterVerifiedSwitch": true,
+    "commitAfterVerifiedSwitch": true,
+    "clientProcessStarted": false
+  }
+}

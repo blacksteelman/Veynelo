@@ -53,10 +53,7 @@ fn rewrite_fields(item: &mut Value, base: bool) -> usize {
     let mut count = 0;
     for (field, value) in map.iter_mut() {
         match field.as_str() {
-            "url" | "origin" if base => count += update_scalar(value),
-            "serverUrl" | "remoteUrl" | "preferredUrl" | "preferredOrigin" | "server"
-            | "apiBase" | "apiUrl" | "wsUrl" | "websocketUrl" | "eventsUrl" | "sseUrl"
-            | "updateUrl" | "updateBaseUrl" => count += update_scalar(value),
+            key if connection_field(key, base) => count += update_scalar(value),
             "serverSeen" => {
                 // The Electron 16 format indexes the most recent read time by origin.
                 if let Some(times) = value.as_object_mut() {
@@ -104,23 +101,35 @@ fn rewrite_fields(item: &mut Value, base: bool) -> usize {
     }
     count
 }
+fn connection_field(key: &str, base: bool) -> bool {
+    (base && matches!(key, "url" | "origin"))
+        || matches!(
+            key,
+            "serverUrl"
+                | "remoteUrl"
+                | "preferredUrl"
+                | "preferredOrigin"
+                | "server"
+                | "apiBase"
+                | "apiUrl"
+                | "wsUrl"
+                | "websocketUrl"
+                | "eventsUrl"
+                | "sseUrl"
+                | "updateUrl"
+                | "updateBaseUrl"
+        )
+}
 fn rewrite_server(entry: &mut Value) -> usize {
-    let mut count = 0;
-    if let Some(map) = entry.as_object_mut() {
-        for key in [
-            "url",
-            "origin",
-            "server",
-            "serverUrl",
-            "remoteUrl",
-            "preferredUrl",
-        ] {
-            if let Some(url) = map.get_mut(key) {
-                count += update_scalar(url);
-            }
-        }
-    }
-    count
+    // Entries in a server list have the same endpoint names as a connection.
+    // Never descend into user-defined labels, credentials, or nested settings.
+    let Some(map) = entry.as_object_mut() else {
+        return 0;
+    };
+    map.iter_mut()
+        .filter(|(key, _)| connection_field(key, true))
+        .map(|(_, value)| update_scalar(value))
+        .sum()
 }
 /// `Value` collapses repeated object names, even when a key is written using
 /// a different escape. Only run on JSON that has *already* passed the parser.

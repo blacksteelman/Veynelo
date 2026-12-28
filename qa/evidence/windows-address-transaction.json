@@ -1,0 +1,32 @@
+{
+  "target": "x86_64-pc-windows-gnu",
+  "runtime": "wine-10.0 (Debian 10.0~repack-6)",
+  "noNetworkCLIOnly": true,
+  "installerExecuted": false,
+  "addressSHA256": "d80ee5f0649c080aecd8c1f98952bb54c706746ae0dd58c34c660916b95ff81a",
+  "testSHA256": "5a87c8e36216cb36bae767416d7436d131b901e0e80ca36ca1ef89dbf570b16e",
+  "tests": [
+    "carry_forward_read_positions_and_custom_server_names",
+    "commit_after_first_launch_and_recover_without_a_new_probe",
+    "concurrent_save_or_restore_cannot_overwrite_edits",
+    "connectivity_failure_defers_the_switch_but_not_the_install",
+    "continue_after_interrupted_write",
+    "domain_proof_must_match",
+    "failed_client_start_only_undoes_this_installation",
+    "failed_verification_cannot_touch_profile",
+    "first_launch_edits_survive_a_failed_installation",
+    "interrupted_installer_or_no_ack_restores_before_images",
+    "ipv4_literal_in_name_does_not_redirect_an_independent_server",
+    "no_partial_migration_of_damaged_profiles",
+    "one_verification_per_startup_with_no_implicit_retries",
+    "per_server_api_signal_and_update_urls_follow_the_same_rules",
+    "reject_ambiguous_profiles_or_readiness",
+    "seen_accepts_root_slash_without_losing_unfamiliar_values",
+    "shared_endpoint_contract",
+    "upgrades_mixed_profiles_then_restores_exact_bytes"
+  ],
+  "readOnlyPlanUnicodePath": true,
+  "subsequentEditsProtected": true,
+  "exactAndIdempotentRestore": true,
+  "brokenFileDeclined": true
+}

@@ -272,3 +272,155 @@ fn one_verification_per_startup_with_no_implicit_retries() {
         assert_eq!(restore(dir), Ok(1));
     }
 }
+
+#[test]
+fn failed_client_start_only_undoes_this_installation() {
+    let first = tempdir().unwrap();
+    let second = tempdir().unwrap();
+    let prior = first.path().join("server-connection.json");
+    let body = br#"{"url":"http://5.16.20.122", "notes": "keep"}"#;
+    fs::write(&prior, body).unwrap();
+    transaction(first.path(), false, good).unwrap();
+    let already = fs::read(&prior).unwrap();
+    let areas = [first.path(), second.path()];
+    for dir in areas {
+        fs::write(dir.join("connection.json"), body).unwrap();
+    }
+    let checks = std::cell::Cell::new(0);
+    let outcome = install_batch(
+        areas,
+        || {
+            checks.set(checks.get() + 1);
+            good()
+        },
+        |deferred| {
+            assert!(!deferred);
+            for dir in areas {
+                let v: Value =
+                    serde_json::from_slice(&fs::read(dir.join("connection.json")).unwrap())
+                        .unwrap();
+                assert_eq!(v["url"], OFFICIAL);
+                assert_eq!(restore(dir), Err(Error::Busy));
+            }
+            Ok(false)
+        },
+    );
+    assert_eq!(outcome, Ok(0));
+    assert_eq!(checks.get(), 1);
+    for dir in areas {
+        assert_eq!(fs::read(dir.join("connection.json")).unwrap(), body);
+    }
+    assert_eq!(fs::read(prior).unwrap(), already);
+}
+
+#[test]
+fn commit_after_first_launch_and_recover_without_a_new_probe() {
+    let root = tempdir().unwrap();
+    let target = root.path().join("servers.json");
+    let body = br#"["https://5.16.20.122", "http://unrelated.test:80"]"#;
+    fs::write(&target, body).unwrap();
+    let outcome = install_batch([root.path()], good, |deferred| {
+        assert!(!deferred);
+        Ok(true)
+    });
+    assert_eq!(outcome, Ok(1));
+    let v: Value = serde_json::from_slice(&fs::read(&target).unwrap()).unwrap();
+    assert_eq!(v, json!([OFFICIAL, "http://unrelated.test:80"]));
+    assert_eq!(
+        install_batch(
+            [root.path()],
+            || panic!("no additional probe"),
+            |_| Ok(false)
+        ),
+        Ok(0)
+    );
+    assert_eq!(restore(root.path()), Ok(1));
+    assert_eq!(fs::read(&target).unwrap(), body);
+}
+
+#[test]
+fn interrupted_installer_or_no_ack_restores_before_images() {
+    let root = tempdir().unwrap();
+    let target = root.path().join("servers.json");
+    let body = br#"["ws://5.16.20.122/v1/events"]"#;
+    fs::write(&target, body).unwrap();
+    let outcome = install_batch([root.path()], good, |_| Err(Error::Io));
+    assert_eq!(outcome, Err(Error::Io));
+    assert_eq!(fs::read(&target).unwrap(), body);
+    assert_eq!(check(root.path()), Ok(1));
+}
+
+#[test]
+fn first_launch_edits_survive_a_failed_installation() {
+    let root = tempdir().unwrap();
+    let target = root.path().join("desktop-preferences.json");
+    let other = root.path().join("default-server.json");
+    let old = br#"{"serverUrl":"https://5.16.20.122"}"#;
+    let edited = br#"{"serverUrl":"https://veynelo.ru","theme":"olive"}"#;
+    fs::write(&target, old).unwrap();
+    fs::write(&other, old).unwrap();
+    let outcome = install_batch([root.path()], good, |_| {
+        fs::write(&target, edited).unwrap();
+        Ok(false)
+    });
+    assert_eq!(outcome, Err(Error::Changed));
+    assert_eq!(fs::read(&target).unwrap(), edited);
+    assert_eq!(fs::read(&other).unwrap(), old);
+    assert_eq!(
+        fs::read(root.path().join(BACKUP).join("desktop-preferences.json")).unwrap(),
+        old
+    );
+}
+
+#[test]
+fn connectivity_failure_defers_the_switch_but_not_the_install() {
+    let root = tempdir().unwrap();
+    let target = root.path().join("connection.json");
+    let old = br#"{"url":"https://5.16.20.122"}"#;
+    fs::write(&target, old).unwrap();
+    let outcome = install_batch(
+        [root.path()],
+        || Err(Error::Unverified),
+        |deferred| {
+            assert!(deferred);
+            assert_eq!(fs::read(&target).unwrap(), old);
+            Ok(true)
+        },
+    );
+    assert_eq!(outcome, Ok(0));
+    assert!(!root.path().join(BACKUP).exists());
+}
+
+#[test]
+fn per_server_api_signal_and_update_urls_follow_the_same_rules() {
+    let root = tempdir().unwrap();
+    let profile = root.path().join("servers.json");
+    let fixture = json!([
+        {"url":"http://5.16.20.122", "preferredOrigin":"5.16.20.122:443",
+         "apiBase":"https://5.16.20.122/api/", "wsUrl":"ws://5.16.20.122/signal",
+         "websocketUrl":"wss://5.16.20.122:443/signal",
+         "updateBaseUrl":"https://5.16.20.122/updates/v17/",
+         "eventsUrl":"http://5.16.20.122/api/events", "sseUrl":"http://5.16.20.122/stream",
+         "name":"5.16.20.122", "auth":{"apiBase":"http://5.16.20.122"}},
+        {"url":"https://host.example", "apiUrl":"https://host.example/5.16.20.122",
+         "websocketUrl":"ws://5.16.20.122:8080","updateUrl":"https://5.16.20.122:8888/updates/"},
+    ]);
+    let body = serde_json::to_vec(&fixture).unwrap();
+    fs::write(&profile, &body).unwrap();
+    assert_eq!(transaction(root.path(), false, good), Ok(1));
+    let after: Value = serde_json::from_slice(&fs::read(&profile).unwrap()).unwrap();
+    let main = &after[0];
+    assert_eq!(main["url"], OFFICIAL);
+    assert_eq!(main["preferredOrigin"], OFFICIAL);
+    assert_eq!(main["apiBase"], "https://veynelo.ru/api/");
+    assert_eq!(main["updateBaseUrl"], "https://veynelo.ru/updates/v17/");
+    assert_eq!(main["eventsUrl"], "https://veynelo.ru/api/events");
+    assert_eq!(main["sseUrl"], "https://veynelo.ru/stream");
+    assert_eq!(main["wsUrl"], "wss://veynelo.ru/signal");
+    assert_eq!(main["websocketUrl"], main["wsUrl"]);
+    assert_eq!(main["name"], LEGACY);
+    assert_eq!(main["auth"], fixture[0]["auth"]);
+    assert_eq!(after[1], fixture[1]);
+    assert_eq!(restore(root.path()), Ok(1));
+    assert_eq!(fs::read(&profile).unwrap(), body);
+}

@@ -23,6 +23,15 @@ def run(options):
     sp.run(['cargo','build','--locked','--release','--target','x86_64-pc-windows-gnu','-p','veynelo-address'],cwd=root/'native',check=True)
     target_dir=Path(os.environ.get('CARGO_TARGET_DIR','target'))
     binary=(root/'native'/target_dir/'x86_64-pc-windows-gnu/release/veynelo-address.exe').resolve(strict=True)
+    probe_args=[]
+    if options.check_bridge:
+        if os.name=='nt':
+            host_helper=binary
+        else:
+            sp.run(['cargo','build','--locked','--offline','-p','veynelo-address'],cwd=root/'native',check=True)
+            host_helper=(root/'native'/target_dir/'debug/veynelo-address').resolve(strict=True)
+        probe_args.append(str(host_helper))
+        if options.verify_official:probe_args.append('--verify-official')
     with tempfile.TemporaryDirectory(prefix='veynelo-nsis-') as tmp:
         stage=Path(tmp).resolve()
         setup=stage/f'Voxora-Setup-{release}-x64.exe'
@@ -66,7 +75,7 @@ def run(options):
         sp.run(compiler+['/nologo','/target:exe','/platform:x64','/main:InstallerProbe','/out:'+str(probe),
             '/reference:System.Windows.Forms.dll','/reference:Microsoft.CSharp.dll',str(code),str(root/'qa/InstallerProbe.cs')],
             cwd=probe_dir,check=True)
-        sp.run(([str(probe)] if os.name=='nt' else ['mono',str(probe)]),cwd=probe_dir,check=True,timeout=25)
+        sp.run(([str(probe)] if os.name=='nt' else ['mono',str(probe)])+probe_args,cwd=probe_dir,check=True,timeout=65)
         flag='/' if os.name=='nt' else '-'
         sp.run(['makensis',flag+'V2',*[flag+'D'+k+'='+str(v) for k,v in defs.items()],str(root/'Source/WindowsSetup.nsi')],cwd=stage,check=True)
         unpack=stage/'unpack'
@@ -99,6 +108,15 @@ def run(options):
                 'fresh install and update place all five files','address utility identical after install',
                 'rollback restores all five previous files or removes them on a fresh install'],
         }
+        if options.check_bridge:
+            report['install_handshake']={
+                'runtime':report['preflight_test_runtime'],'rust_helper':digest(host_helper),
+                'emptyProfile':True, 'malformedDeferred':True, 'launchErrorReported':True,
+                'priorStateIntact':True, 'readOnlyOfficialReady':options.verify_official,
+                'rollbackAfterVerifiedSwitch':options.verify_official,
+                'commitAfterVerifiedSwitch':options.verify_official,
+                'clientProcessStarted':False,
+            }
         text=json.dumps(report,indent=2)
         print(text)
         if options.out:
@@ -114,7 +132,13 @@ if __name__=='__main__':
     cli.add_argument('--log',type=Path)
     cli.add_argument('--public-key',type=Path)
     cli.add_argument('--out',type=Path)
+    cli.add_argument('--check-bridge',action='store_true',
+                     help='Exercise the installer acknowledgement with a native helper on a temporary profile')
+    cli.add_argument('--verify-official',action='store_true',
+                     help='Also use credential-free TLS GET /api/ready before switching the temporary profile')
     opts=cli.parse_args()
+    if opts.verify_official and not opts.check_bridge:
+        cli.error('--verify-official requires --check-bridge')
     if opts.out and not opts.public_key:
         cli.error('--out requires the original trusted channel public key')
     run(opts)

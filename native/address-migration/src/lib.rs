@@ -205,21 +205,95 @@ fn lock(dir: &Path) -> Result<File> {
     file.try_lock().map_err(|_| Error::Busy)?;
     Ok(file)
 }
+struct Applied<'a> {
+    dir: &'a Path,
+    changes: Vec<Change>,
+    _lock: File,
+}
+
 fn transaction(
     dir: &Path,
     restore: bool,
     verify: impl FnOnce() -> Result<String>,
 ) -> Result<usize> {
+    Ok(apply_locked(dir, restore, verify)?.map_or(0, |a| a.changes.len()))
+}
+
+/// Keep the originals of *this* installer run in the helper. The caller never
+/// gets the profile path, file contents, credentials or a replayable receipt.
+/// Its only decision is whether the verified client passed its launch check.
+pub fn install_profiles<'a>(
+    dirs: impl IntoIterator<Item = &'a Path>,
+    decide: impl FnOnce(bool) -> Result<bool>,
+) -> Result<usize> {
+    install_batch(dirs, verify_domain, decide)
+}
+
+fn install_batch<'a>(
+    dirs: impl IntoIterator<Item = &'a Path>,
+    verify: impl Fn() -> Result<String>,
+    decide: impl FnOnce(bool) -> Result<bool>,
+) -> Result<usize> {
+    let proof = std::cell::OnceCell::new();
+    let mut pending = Vec::new();
+    let mut deferred = false;
+    for dir in dirs {
+        match apply_locked(dir, false, || proof.get_or_init(&verify).clone()) {
+            Ok(Some(applied)) => pending.push(applied),
+            Ok(None) => (),
+            Err(Error::Recovery) => {
+                let _ = undo_install(&pending);
+                return Err(Error::Recovery);
+            }
+            Err(_) => deferred = true,
+        }
+    }
+    let decision = decide(deferred);
+    if matches!(decision, Ok(true)) {
+        return Ok(pending.iter().map(|a| a.changes.len()).sum());
+    }
+    // The client failed, the pipe closed or the installer didn't confirm.
+    undo_install(&pending)?;
+    decision.map(|_| 0)
+}
+
+fn undo_install(pending: &[Applied<'_>]) -> Result<()> {
+    let mut failure = None;
+    for applied in pending.iter().rev() {
+        for change in applied.changes.iter().rev() {
+            let restore = || {
+                directory(applied.dir, false)?;
+                let path = applied.dir.join(change.file);
+                // A first launch may have saved unrelated preferences. Never
+                // overwrite those or restore a pre-existing migration.
+                if read(&path)?.as_deref() == Some(&change.initial) {
+                    return Ok(());
+                }
+                atomic(&path, Some(&change.migrated), &change.initial)
+            };
+            if let Err(error) = restore() {
+                failure.get_or_insert(error);
+            }
+        }
+    }
+    failure.map_or(Ok(()), Err)
+}
+
+fn apply_locked(
+    dir: &Path,
+    restore: bool,
+    verify: impl FnOnce() -> Result<String>,
+) -> Result<Option<Applied<'_>>> {
     if plan(dir, restore)?.is_empty() {
-        return Ok(0);
+        return Ok(None);
     }
     if !restore {
         verify()?;
     }
-    let _guard = lock(dir)?;
+    let guard = lock(dir)?;
     let changes = plan(dir, restore)?;
     if changes.is_empty() {
-        return Ok(0);
+        return Ok(None);
     }
     let backup = dir.join(BACKUP);
     if !restore {
@@ -269,7 +343,11 @@ fn transaction(
             return Err(if failed { Error::Recovery } else { error });
         }
     }
-    Ok(changes.len())
+    Ok(Some(Applied {
+        dir,
+        changes,
+        _lock: guard,
+    }))
 }
 
 #[cfg(test)]

@@ -302,23 +302,71 @@ internal static class LegacySetup
         throw new IOException("Предыдущий клиент ещё работает.");
     }
 
-    // The digest was checked with the other staged components. This tool
-    // runs in the same user context, never in the running client's directory.
-    // It cannot edit WebView data or signing keys and has no server override.
-    private static void UpgradeOfficialAddress(string stage)
+    // Keep the staged, already verified helper read-only from the last
+    // digest check through the first launch. It holds only the files touched
+    // in this run in memory. No commands, filenames or settings travel over
+    // the pipes. An explicit negative acknowledgement requests an undo.
+    private static void UpgradeOfficialAddress(string stage, Action launch)
     {
-        var start = new ProcessStartInfo(Path.Combine(stage, AddressUpgrade), "--startup") {
-            UseShellExecute = false,
-            WorkingDirectory = stage,
-            CreateNoWindow = true
-        };
+        string program = Path.Combine(stage, AddressUpgrade);
+        if ((File.GetAttributes(program) & FileAttributes.ReparsePoint) != 0)
+            throw new InvalidDataException("Утилита переноса не может быть ссылкой.");
+        using (var file = File.Open(program, FileMode.Open, FileAccess.Read, FileShare.Read))
+        using (var sha = SHA256.Create())
+        {
+            string digest = BitConverter.ToString(sha.ComputeHash(file)).Replace("-", "");
+            if (!String.Equals(digest, PayloadDigests[Array.IndexOf(Payload, AddressUpgrade)],
+                               StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("Нарушена целостность утилиты переноса.");
+            var start = new ProcessStartInfo(program, "--installer") { WorkingDirectory = stage };
+            WithAddressUpgrade(start, launch, Log);
+        }
+    }
+
+    private static bool FinishAddress(Process worker, bool commit)
+    {
+        try
+        {
+            Stream pipe = worker.StandardInput.BaseStream;
+            pipe.WriteByte(commit ? (byte)'C' : (byte)'R');
+            pipe.Flush();
+            return worker.WaitForExit(10000) && worker.ExitCode == 0;
+        }
+        catch (IOException) { return false; }
+        catch (InvalidOperationException) { return false; }
+    }
+
+    internal static void WithAddressUpgrade(ProcessStartInfo start, Action launch, Action<string> report)
+    {
+        start.UseShellExecute = false;
+        start.RedirectStandardInput = true;
+        start.RedirectStandardOutput = true;
+        start.CreateNoWindow = true;
         using (var worker = Process.Start(start))
         {
             if (worker == null)
                 throw new InvalidOperationException("Не удалось запустить проверку адреса VEYNELO.");
-            worker.WaitForExit();
-            if (worker.ExitCode != 0)
-                Log("Проверка адреса отложена. Проверьте сеть и настройки подключения.");
+            try
+            {
+                var line = worker.StandardOutput.ReadLineAsync();
+                if (!line.Wait(20000) || (line.Result != "V1 READY" && line.Result != "V1 LATER"))
+                    throw new InvalidOperationException("Утилита переноса не подтвердила готовность.");
+                if (line.Result == "V1 LATER")
+                    report("Проверка адреса отложена. Текущие параметры проблемного профиля сохранены.");
+                launch();
+            }
+            catch
+            {
+                // Settle the profile transaction before the caller restores
+                // the old program. A changed profile is never overwritten.
+                if (!FinishAddress(worker, false))
+                    report("Откат адреса не подтверждён. Проверьте копии в .veynelo-address-v1.");
+                throw;
+            }
+            // At this point the new client may be running. Do not attempt to
+            // replace its files even if the helper failed to confirm receipt.
+            if (!FinishAddress(worker, true))
+                report("Проверка переноса не завершена. Будет использован сохранённый адрес.");
         }
     }
 
@@ -453,9 +501,8 @@ internal static class LegacySetup
             CommitPayload(stage, target, changed);
             // The existing client is closed, the key is verified and all
             // replacement files have arrived. Do this before profile loading.
-            UpgradeOfficialAddress(stage);
-            if (restart)
-            {
+            UpgradeOfficialAddress(stage, delegate {
+                if (!restart) return;
                 using (var process = Process.Start(new ProcessStartInfo(target) {
                     UseShellExecute = false, WorkingDirectory = parent
                 }))
@@ -463,7 +510,7 @@ internal static class LegacySetup
                     if (process == null || (process.WaitForExit(2000) && process.ExitCode != 0))
                         throw new InvalidOperationException("Новый клиент завершился при запуске.");
                 }
-            }
+            });
         }
         catch
         {
