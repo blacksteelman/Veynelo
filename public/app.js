@@ -1,3 +1,4 @@
+import {roomTasks,ageVoiceReports} from './next/room-tasks.js';
 import {coordinateShell} from './next/shell-update.js';
 import {editState,paintReview} from './next/edit-review.js';
 import {showReaction} from './next/reaction-motion.js';
@@ -35,7 +36,7 @@ import {normalizeReactions,reactionsMarkup,reactionPickerMarkup,mentionedIds,hig
 import {musicMarkup} from './music.js';
 import {createOwnerPanel} from './owner15.js';
 import {registerProfileMusic} from './profile-music.js';
-import {createVoiceActivityDetector,visibleVoiceState} from './voice-activity.js';
+import {createVoiceActivityDetector} from './voice-activity.js';
 import {animateArrival,motionAllowed,installExitMotion} from './motion.js';
 import {installShortcutHints,bindDropZone,installDialogKeys} from './ui-hints.js';
 import {actionSender} from './next/action-message.js';
@@ -224,7 +225,6 @@ const state = {
   lastUiToneAt: new Map(),
   signalingHadError: false,
   roomJoinedAt: 0,
-  roomTicker: null,
   telemetryTimer: null,
   audioUnlockNeeded: false,
   uiTheme: localStorage.getItem('voxora-ui-theme') || 'obsidian',
@@ -367,8 +367,13 @@ if (window.voxoraDesktop?.ownFrame) {
   const hex = value => { const direct = /#[0-9a-f]{6}/i.exec(String(value)); if (direct) return direct[0].toLowerCase(); const m = String(value).match(/[\d.]+/g); if (!m) return ''; const v = /^color\(/.test(value) ? m.slice(0, 3).map(n => Number(n) * 255) : m.slice(0, 3).map(Number); return '#' + v.map(n => Math.round(Math.max(0, Math.min(255, n))).toString(16).padStart(2, '0')).join(''); };
   let sent = '';
   const syncFrame = () => { const ink = hex(getComputedStyle(root).getPropertyValue('--frame-ink') || '') || hex(getComputedStyle(document.body).color); const bg = hex(getComputedStyle(root).getPropertyValue('--frame-bg') || '') || '#00000000'; if (ink && ink + bg !== sent) { sent = ink + bg; callDesktop('setFrame', {color: bg, symbolColor: ink}); } };
-  new MutationObserver(() => setTimeout(syncFrame, 60)).observe(root, {attributes: true, attributeFilter: ['data-design', 'data-color-scheme', 'style']});
-  setTimeout(syncFrame, 300);
+  let frameRefresh;
+  function requestFrameColor(){
+    if(frameRefresh)return;
+    frameRefresh=requestAnimationFrame(()=>{frameRefresh=0;syncFrame();});
+  }
+  new MutationObserver(requestFrameColor).observe(root, {attributes: true, attributeFilter: ['data-design', 'data-color-scheme', 'style']});
+  requestFrameColor();
 }
 document.documentElement.style.setProperty('--vx-version', JSON.stringify(`VEYNELO ${CLIENT_VERSION}`)); // printed in a corner by themes that show a build number («Олива»)
 const mailbox=createMailbox(localStorage);
@@ -442,7 +447,7 @@ async function afkTick(forcedIdleSeconds = null) {
 }
 setInterval(() => { afkTick().catch(() => {}); }, 30000);
 async function refreshServerBadge() { const button = document.getElementById('lobbyServer'); if (!button || !window.voxoraDesktop?.getServers) return; try { const data = await window.voxoraDesktop.getServers(); button.classList.toggle('has-other-unread', data.servers.some(x => !x.active && x.unread)); } catch {} }
-setInterval(refreshServerBadge, 45000); setTimeout(refreshServerBadge, 4000);
+if(window.voxoraDesktop?.getServers){setInterval(refreshServerBadge,45_000);setTimeout(refreshServerBadge,4_000);}
 window.__voxoraDebug = {...(window.__voxoraDebug || {}), screenStats:collaborationFeatures.screenStats, afkTick, stuck: () => [...state.peers.values()].reduce((n, l) => n + (l.nudges || 0), 0), voiceStats: () => Promise.all([...state.peers.values()].map(async l => { const r = await l.pc.getStats(); let o = {}, sent = 0; for (const s of r.values()) { if (s.type === 'outbound-rtp' && s.kind === 'audio' && !sent) sent = s.bytesSent; } for (const s of r.values()) if (s.type === 'inbound-rtp' && s.kind === 'audio' && !o.received) o = {lost: s.packetsLost, received: s.packetsReceived, concealed: s.concealedSamples, total: s.totalSamplesReceived, fec: s.fecPacketsReceived, fecDiscarded: s.fecPacketsDiscarded, jbDelay: s.jitterBufferDelay, jbCount: s.jitterBufferEmittedCount, concealEvents: s.concealmentEvents}; return {...o, sent, state: l.pc.connectionState, sig: l.pc.signalingState + (l.pc.localDescription ? '+L' : '') + (l.pc.remoteDescription ? '+R' : '') + (l.offerInFlight ? '+busy' : ''), rtt: l.rttMs, quality: l.quality}; })), voice: () => ({fmtp: [...state.peers.values()].map(l => (String(l.pc.localDescription?.sdp || '').match(/a=fmtp:\d+ [^\r\n]*useinbandfec[^\r\n]*/) || [''])[0]), out: [...voiceOutApplied], gains: [...state.audios.keys()].map(id => [id, autoLevel.gain(id)]), meters: [...state.audios.keys()].map(id => voiceMeters.state(id)), played: [...state.audios.values()].map(el => ({volume: el.volume, paused: el.paused})), links: [...state.peers].map(([id, l]) => [id, linkLine(l)])})};
 function joinRoomById(roomId, title = '', {unlisted = false} = {}) {
   if (state.phase === 'room') { if (state.roomId !== roomId) showToast('Сначала выйди из текущей комнаты, потом нажми «Присоединиться» ещё раз', 'warn'); return; }
@@ -1129,6 +1134,10 @@ function volumeStorageKey(peer) {
 // Per-person volume follows the person: by their device id (any room, any server), then this room + name, then the name anywhere.
 const personVolumeKeys = peer => [peer?.member ? `voxora-volume:m:${peer.member}` : '', volumeStorageKey(peer), `voxora-volume:n:${encodeURIComponent(String(peer?.name || '').trim().toLocaleLowerCase('ru-RU'))}`].filter(Boolean);
 function withLocalPrefs(peer) {
+  if(peer?.speaking) {
+    peer={...peer,voiceUpdatedAt:performance.now()};
+    roomTimers.report();
+  }
   if (peer?.name) {
     try {
       for (const key of personVolumeKeys(peer)) {
@@ -2348,13 +2357,34 @@ function connectionSummary() {
   return {direct, turn, connected, checking};
 }
 
+function refreshRoomUptime(){
+  if(state.phase!=='room'||state.backgroundVisualsPaused)return;
+  const el=document.getElementById('roomUptime');
+  if(!el)return;
+  const text=`${roomUptimeText()} в комнате`;
+  if(el.textContent!==text)el.textContent=text;
+}
+const roomTimers=roomTasks({
+  uptime:refreshRoomUptime,
+  gameTime:collaborationFeatures.refreshGameTime,
+  activity:window.voxoraDesktop?.getAutomaticActivity?collaborationFeatures.syncAutomaticActivity:null,
+  overlay:()=>syncGameOverlay(),
+  levels:()=>{if(state.levelPeers)refreshVoiceOutputs();},
+  expire:()=>ageVoiceReports(state.participants.values(),state.selfId,performance.now(),id=>{
+    updateAvatarVoiceLevel(id,0);
+    refreshSpeakingUi(id,true);
+  })
+});
 function stopRoomTicker() {
-  if (state.roomTicker) clearInterval(state.roomTicker);
-  state.roomTicker = null;
+  roomTimers.end();
+  clearTimeout(state.lifecycleTimer);
+  state.lifecycleTimer=null;
+  syncGameOverlay(false,true);
 }
 function startRoomTicker() {
-  stopRoomTicker();
-  state.roomTicker = setInterval(() => { if (state.phase !== 'room') return; const el = document.getElementById('roomUptime'); if (el) el.textContent = `${roomUptimeText()} в комнате`; }, 10_000);
+  roomTimers.begin();
+  startLifecycleWatchdog();
+  syncGameOverlay();
 }
 function roomUptimeText() {
   if (!state.roomJoinedAt) return 'только что';
@@ -2776,19 +2806,32 @@ function callDesktop(method, ...args) {
 }
 // Game overlay (desktop): send who is in the call and who is talking whenever that changes (checked 4× a second).
 let lastOverlay = '';
-function syncGameOverlay(force = false) {
+function syncGameOverlay(force = false, leaving = false) {
   if (!window.voxoraDesktop?.setOverlay) return;
-  const enabled = localStorage.getItem('voxora-overlay') === '1', onlySpeakers = localStorage.getItem('voxora-overlay-speakers') === '1';
-  const people = state.phase !== 'room' || !enabled ? [] : [...state.participants.values()].map(p => {
+  let enabled=false,onlySpeakers=false,corner='top-left';
+  try{
+    enabled=localStorage.getItem('voxora-overlay')==='1';
+    onlySpeakers=localStorage.getItem('voxora-overlay-speakers')==='1';
+    corner=localStorage.getItem('voxora-overlay-corner')||corner;
+  }catch{}
+  const joined=!leaving && state.phase==='room';
+  roomTimers.watchOverlay(enabled && joined);
+  const people = !joined || !enabled ? [] : [...state.participants.values()].map(p => {
     const self = p.id === state.selfId;
     const profile = normalizeProfile(p.profile, self), avatar = profile.avatarData && profile.avatarData.length < 120000 ? profile.avatarData : '';
     return {name: self ? (state.name.trim() || p.name) : p.name, self, accent: effectiveAccent(profile.accent, p.name), avatar, level: speakingNow(p) ? Math.round((Number(p.voiceLevel) || 0) * 10) / 10 : 0, muted: self ? state.muted : Boolean(p.muted), deafened: self ? state.deafened : Boolean(p.deafened), speaking: self ? Boolean(state.speaking && !state.muted) : Boolean(p.speaking && !p.muted)};
   }).filter(p => !onlySpeakers || p.speaking);
-  const payload = {enabled, corner: localStorage.getItem('voxora-overlay-corner') || 'top-left', title: state.roomTitle || state.roomId || 'VEYNELO', people};
+  const payload = {enabled, corner, title: joined ? state.roomTitle || state.roomId || 'VEYNELO' : 'VEYNELO', people};
   const sig = JSON.stringify(payload); if (!force && sig === lastOverlay) return;
-  lastOverlay = sig; window.voxoraDesktop.setOverlay(payload).catch?.(() => {});
+  lastOverlay = sig;
+  callDesktop('setOverlay',payload);
 }
-if (window.voxoraDesktop?.setOverlay) setInterval(() => syncGameOverlay(), 250);
+if (window.voxoraDesktop?.setOverlay) {
+  syncGameOverlay();
+  window.addEventListener('storage',event=>{
+    if(!event.key||/^voxora-overlay(?:-corner|-speakers)?$/.test(event.key))syncGameOverlay();
+  });
+}
 function syncDesktopRoomState() {
   callDesktop('setRoomState', {
     joined:state.phase === 'room', roomId:state.roomId, title:state.roomTitle || state.roomId,
@@ -3701,7 +3744,6 @@ function refreshVoiceOutputs(force = false) {
   }
   for (const id of [...voiceOutApplied.keys()]) if (!state.audios.has(id)) { voiceOutApplied.delete(id); autoLevel.forget(id); }
 }
-setInterval(() => { if (state.phase === 'room' && state.levelPeers) refreshVoiceOutputs(); }, 400);
 function announceLinks() {
   if (state.phase !== 'room') return;
   const links = [...state.peers].filter(([, l]) => l.pc?.connectionState === 'connected').map(([id, l]) => ({id, quality: l.quality}));
@@ -3713,7 +3755,10 @@ function announceLinks() {
 function applyMeteredVoice(peerId, level, speaking, rms = 0) {
   if (state.phase !== 'room' || peerId === state.selfId) return;
   const p = participant(peerId); if (!p) return;
-  if (state.levelPeers) autoLevel.sample(peerId, {rms, speaking: Boolean(speaking), now: performance.now()});
+  if (state.levelPeers) {
+    autoLevel.sample(peerId, {rms, speaking: Boolean(speaking), now: performance.now()});
+    if(speaking)roomTimers.sample();
+  }
   const was = speakingNow(p);
   p.meterSpeaking = Boolean(speaking);
   updateAvatarVoiceLevel(peerId, speakingNow(p) ? level : 0);
@@ -4106,7 +4151,10 @@ async function syncRoomState(remotePeers) {
     const previous = participant(p.id);
     state.participants.set(p.id, previous ? {...p, profile: normalizeProfile(p.profile, false), volume: previous.volume ?? 100, previousVolume: previous.previousVolume ?? 100} : withLocalPrefs({...p, profile: normalizeProfile(p.profile, false)}));
     if(p.id===state.selfId)Object.assign(state.participants.get(p.id),{muted:state.muted,speaking:state.speaking,voiceLevel:state.voiceLevel});
-    else state.participants.get(p.id).voiceUpdatedAt=performance.now();
+    else {
+      state.participants.get(p.id).voiceUpdatedAt=performance.now();
+      if(p.speaking)roomTimers.report();
+    }
   }
   for (const p of [...state.participants.values()]) {
     if (p.id !== state.selfId && !wanted.has(p.id)) {
@@ -4402,6 +4450,7 @@ function openEvents() {
     const metered = voiceMeters.has(data.peerId);
     const voiceLevel = metered ? (p.voiceLevel || 0) : speaking?Math.max(0, Math.min(1, Number(data.voiceLevel) || 0)):0;
     state.participants.set(data.peerId, {...p, muted: Boolean(data.muted),deafened:Boolean(data.deafened), speaking, voiceLevel,voiceUpdatedAt:performance.now()});
+    if (speaking) roomTimers.report();
     if (!metered) updateAvatarVoiceLevel(data.peerId, voiceLevel);
     if (mutedChanged && data.muted) updateAvatarVoiceLevel(data.peerId,0);
     if (mutedChanged || (speakingChanged && !p.meterSpeaking)) refreshSpeakingUi(data.peerId,!mutedChanged);
@@ -6662,6 +6711,7 @@ function setBackgroundVisualState(hidden = document.hidden) {
   document.documentElement.dataset.background = hidden ? '1' : '0';
   if (hidden) {cancelMoves();voiceDisplay.stop();}
   else if(state.phase === 'room') {
+    refreshRoomUptime();collaborationFeatures.refreshGameTime();
     voiceMeters.resume();
     liveField.refresh();
     for(const id of state.participants.keys())refreshSpeakingUi(id,true);
@@ -7113,7 +7163,6 @@ async function bootstrap() {
   await setupPowerAwareness();
   await refreshMicrophonePermission();
   setBackgroundVisualState(document.hidden);
-  startLifecycleWatchdog();
   applyAppearance();
   render();
   loadHealth();
@@ -7175,19 +7224,6 @@ navigator.serviceWorker?.addEventListener?.('message', event => {
 });
 document.addEventListener('error',event=>{const image=event.target;if(image instanceof HTMLImageElement&&image.classList.contains('game-icon')){const fallback=document.createElement('span');fallback.className='game-fallback';fallback.innerHTML=icon('game');image.replaceWith(fallback);}},true);
 window.matchMedia?.('(prefers-color-scheme: light)').addEventListener('change',()=>{if(state.design.mode==='system')applyAppearance();});
-setInterval(()=>{
-  if(state.phase!=='room')return;
-  const now=performance.now();
-  for(const peer of state.participants.values()){
-    if(peer.id===state.selfId||!peer.speaking)continue;
-    if(!peer.voiceUpdatedAt)peer.voiceUpdatedAt=now;
-    const next=visibleVoiceState(peer,now);
-    if (!next.speaking) {
-      peer.speaking = false;
-      if (!peer.meterSpeaking) {updateAvatarVoiceLevel(peer.id,0);refreshSpeakingUi(peer.id);}
-    }
-  }
-},350);
 bootstrap().catch(error=>{
   window.dispatchEvent(new Event('vn-launch-error'));
   console.error('Не удалось запустить интерфейс',error.name);

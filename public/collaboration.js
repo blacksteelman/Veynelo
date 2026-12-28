@@ -845,7 +845,13 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
     return `<div class="person-activity" title="${activity.source==='automatic'?'Определено ПК-клиентом участника':'Указано участником вручную'}">${/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]+$/.test(image)&&image.length<=22050?`<img class="game-icon" src="${image}" alt="">`:icon('game')}<span>Играет в <b>${esc(activity.name)}</b><small>${started?`<span data-game-start="${started}">${gameTime(started)}</span> · `:''}${count} в этой комнате</small></span></div>`;
   }
   function gameTime(started){const minutes=Math.max(0,Math.floor((Date.now()-started)/60000));return minutes<1?'только запущена':minutes<60?`${minutes} мин с запуска`:`${Math.floor(minutes/60)} ч ${minutes%60} мин с запуска`;}
-  setInterval(()=>{document.querySelectorAll('[data-game-start]').forEach(el=>el.textContent=gameTime(Number(el.dataset.gameStart)));},30000);
+  function refreshGameTime(){
+    if(document.hidden||state.backgroundVisualsPaused)return;
+    for(const el of document.querySelectorAll('[data-game-start]')){
+      const text=gameTime(Number(el.dataset.gameStart));
+      if(text!==el.textContent)el.textContent=text;
+    }
+  }
   function mountSettings(wrap) {
     wrap.querySelector('.device-actions')?.insertAdjacentHTML('afterbegin','<button data-mic-listen class="secondary-button">Слышать свой микрофон</button>');
     wrap.querySelector('[data-mic-listen]')?.addEventListener('click',()=>{wrap.querySelector('#closeModal')?.click();openMicCheck();});
@@ -1932,8 +1938,8 @@ export function createCollaborationFeatures({state, onEmptyRooms, onLocalShare=(
     if(document.hidden||!navigator.onLine)return;
     if(state.phase==='lobby'||document.querySelector('.room-directory-modal')||state.phase==='room'&&document.getElementById('inlineServerRooms')?.getClientRects().length)refreshDirectory();
   },15000);
-  setInterval(syncAutomaticActivity,5000);
   return {
+    refreshGameTime,syncAutomaticActivity,
     updateAudience:()=>audience?.update(),
     videoModes:interest.capability,receiveVideoView:interest.receive,resumeVideoViews:interest.resume,
     setProgramVolume,screenStats:screenMonitor.inspect,adaptStep:screenAdaptStep,prepareScreenTransceiver:(transceiver,_preset,options={})=>preferScreenCodecs(transceiver,options.order),tuneScreenSdp:sdp=>tuneVideoSdp(sdp,screenStartBitrate(screenQuality)),adaptNext:screenAdaptNext,rooms:()=>directory.slice(),directoryStatus:()=>({error:directoryError,loaded:directoryLoaded}),openRoom:id=>selectRoom(id),setViewerPreference,changeScreenSource,receiveMark,startRegion,stopRegion,togglePause,hardwareEncoders,mountLobby,mountRoom,mountSettings,openMicCheck,openDirectory,openActivity,openMusic,currentMusic:music.current,syncMusic:()=>music.sync(true),activityMarkup,configureScreenSender,attachScreenTrack,refreshScreenStage,toggleScreen,startScreen,stopScreen,retryScreenStop,closePeer,cleanup,refreshDirectory,outputTargets:()=>[...micOutputs,document.querySelector('#screenStage video[data-program-audio]')]};

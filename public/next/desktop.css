@@ -138,3 +138,48 @@
    .desktop-server-modal .desktop-server-actions button {width:100%!important}
  }
 }
+
+/* Only the host can enable the frameless shell. A real title area stays
+   clear of the native minimize, maximize and close hit boxes. */
+@layer vn-access {
+  html.vx-own-frame {
+    --vn-caption-inset:var(--vn-caption-height,var(--frame-h,34px));
+  }
+  html.vx-own-frame:has(:fullscreen),html.vx-own-frame:fullscreen {
+    --vn-caption-inset:0px;
+  }
+  .vx-own-frame #vxFrameDrag,.vx-own-frame #vnWindowCaption {
+    height:var(--vn-caption-inset)!important;
+    overflow:hidden!important;pointer-events:none!important;
+  }
+  .vx-own-frame #vnWindowCaption {
+    position:fixed!important;inset:0 0 auto!important;z-index:12!important;
+    box-sizing:border-box!important;display:flex!important;align-items:center!important;
+    justify-content:center!important;
+    padding-inline:calc(var(--vn-caption-left,0px) + 10px) calc(var(--vn-caption-right,140px) + 10px)!important;
+    background:var(--vn-panel)!important;color:var(--vn-detail)!important;
+    font:520 12px/1.2 var(--vn-ui)!important;letter-spacing:.01em!important;
+    user-select:none!important;box-shadow:inset 0 -1px var(--vn-border)!important
+  }
+  .vx-own-frame #vnWindowCaption span {
+    min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+    color:inherit!important;-webkit-text-fill-color:currentColor!important
+  }
+  .vx-own-frame #vnWindowCaption::before,.vx-own-frame #vnWindowCaption::after {
+    content:""!important;opacity:.34!important;flex:0 1 22px!important;margin-inline:12px!important;
+    border-block:1px solid currentColor!important;height:2px!important
+  }
+  @media(min-width:680px){
+    .vx-own-frame #vnWindowCaption {
+      padding-inline:calc(max(var(--vn-caption-left,0px),var(--vn-caption-right,140px)) + 12px)!important
+    }
+  }
+  .vx-own-frame #app>:is(.classic-lobby,.room-shell) {
+    box-sizing:border-box!important;padding-top:var(--vn-caption-inset)!important
+  }
+  .vx-own-frame .classic-lobby .v55-top-actions {margin-right:0!important}
+  .vx-own-frame body>.modal-bg:not(:fullscreen) {
+    top:var(--vn-caption-inset)!important;max-height:calc(100dvh - var(--vn-caption-inset))!important;
+    box-sizing:border-box!important
+  }
+}
