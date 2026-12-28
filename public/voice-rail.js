@@ -88,7 +88,7 @@ function connection(state) {
   return weak ? ['retry', 'Слабая связь'] : ['good', 'Связь установлена'];
 }
 
-export function bindVoiceRail(root, state, {icon, canSpeak, toggleMic, holdMic, toggleSound, clearSolo, leave}) {
+export function bindVoiceRail(root, state, {icon, canSpeak, toggleMic, bindHold, toggleSound, clearSolo, leave}) {
   const room = root.querySelector('[data-voice-room]');
   const link = root.querySelector('[data-voice-link]');
   const mic = root.querySelector('[data-voice-mic]');
@@ -99,42 +99,10 @@ export function bindVoiceRail(root, state, {icon, canSpeak, toggleMic, holdMic, 
     clearSolo();
     sound.focus({preventScroll: true});
   });
-  let heldBy = null;
-
-  function release() {
-    if (heldBy === null) return;
-    heldBy = null;
-    holdMic(false);
-  }
-
-  function press(source) {
-    if (!state.ptt || state.deafened || !canSpeak() || heldBy !== null) return false;
-    heldBy = source;
-    holdMic(true);
-    return true;
-  }
-
   mic.addEventListener('click', () => {
     if (!state.ptt && !state.deafened && canSpeak()) toggleMic();
   });
-  mic.addEventListener('pointerdown', event => {
-    if (event.button === 0 && press(event.pointerId)) mic.setPointerCapture(event.pointerId);
-  });
-  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-    mic.addEventListener(type, event => { if (heldBy === event.pointerId) release(); });
-  }
-  mic.addEventListener('keydown', event => {
-    if (!state.ptt || !['Space', 'Enter'].includes(event.code)) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (!event.repeat) press(event.code);
-  });
-  mic.addEventListener('keyup', event => {
-    if (heldBy !== event.code) return;
-    event.stopPropagation();
-    release();
-  });
-  mic.addEventListener('blur', release);
+  bindHold(mic);
   sound.addEventListener('click', toggleSound);
   root.querySelector('[data-voice-leave]').addEventListener('click', leave);
 

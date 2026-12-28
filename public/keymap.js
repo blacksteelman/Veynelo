@@ -34,8 +34,46 @@ export function normalizeKeymap(value) {
   for (const [id] of KEY_ACTIONS) { if (map[id] && used.has(map[id])) map[id] = ''; if (map[id]) used.add(map[id]); }   // one key — one action
   return map;
 }
-export function loadKeymap(storage = globalThis.localStorage) { try { return normalizeKeymap(JSON.parse(storage.getItem(STORE) || 'null')); } catch { return defaultKeymap(); } }
-export function saveKeymap(map, storage = globalThis.localStorage) { try { storage.setItem(STORE, JSON.stringify(normalizeKeymap(map))); } catch {} }
+// A corrupt entry must not turn an intentionally removed shortcut back on.
+// The first launch, with no stored entry at all, still uses the default map.
+const noShortcuts = () => Object.fromEntries(KEY_ACTIONS.map(([id])=>[id,'']));
+export function loadKeymap(storage) {
+  try {
+    const raw=(storage??globalThis.localStorage).getItem(STORE);
+    if(raw===null)return defaultKeymap();
+    const parsed=JSON.parse(raw);
+    if(!parsed || typeof parsed!=='object' || Array.isArray(parsed))return noShortcuts();
+    for(const [id] of KEY_ACTIONS) {
+      if(Object.hasOwn(parsed,id) && !keyAllowed(parsed[id],id))parsed[id]='';
+    }
+    return normalizeKeymap(parsed);
+  } catch {return noShortcuts();}
+}
+export function saveKeymap(map, storage) {
+  try {
+    (storage??globalThis.localStorage).setItem(STORE,JSON.stringify(normalizeKeymap(map)));
+    return true;
+  } catch {return false;}
+}
+// Read the current value instead of trusting a delayed event from another tab.
+// Clearing storage during a call revokes shortcuts until explicitly reassigned.
+export function observeKeymap(update) {
+  window.addEventListener('storage',event=>{
+    if(event.key!==STORE && event.key!==null)return;
+    if(event.storageArea!==window.localStorage)return;
+    const map=localStorage.getItem(STORE)===null ? noShortcuts() : loadKeymap();
+    update(map);
+    for(const host of document.querySelectorAll('.keymap-bg,.keymap-inline')){
+      host.dispatchEvent(new CustomEvent('vn-keymap-sync',{detail:map}));
+    }
+  });
+}
+function applyMap(map,toast,onChange) {
+  const saved=saveKeymap(map);
+  onChange(map);
+  if(!saved)toast('Новые клавиши действуют в этом окне. Не удалось сохранить их для следующего запуска.','warn');
+  return saved;
+}
 // Give `code` to `id`. If another action had that key, it takes the key `id` had before (a swap), so nothing is lost.
 export function bindKey(map, id, code) {
   const next = {...normalizeKeymap(map)}; if (!(id in next)) return {map: next, swapped: ''};
@@ -60,7 +98,7 @@ export function openKeymapDialog({toast = () => {}, onChange = () => {}} = {}) {
     list.innerHTML = KEY_ACTIONS.filter(([, label]) => label.toLocaleLowerCase('ru').includes(q)).map(([id, label, def]) => `<div class="keymap-row" role="listitem"><span>${escHtml(label)}</span>
       <button type="button" class="keymap-key ${waiting === id ? 'is-waiting' : ''}" data-key="${id}" aria-label="${escHtml(label)}: клавиша ${escHtml(keyLabel(map[id]))}. Нажми, чтобы изменить">${waiting === id ? 'нажми клавишу…' : escHtml(keyLabel(map[id]))}</button>
       <button type="button" class="keymap-clear" data-clear="${id}" title="Убрать клавишу" aria-label="Убрать клавишу у действия «${escHtml(label)}»" ${map[id] ? '' : 'disabled'}><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M3,3l10,10M13,3L3,13></path></svg></button>${map[id] !== def ? '<i title="Изменено">•</i>' : '<i></i>'}</div>`).join('') || '<small class="conv-dialog-note">Такого действия нет</small>'; };
-  const commit = next => { map = next; saveKeymap(map); onChange(map); draw(); };
+  const commit = next => { map = next; const saved=applyMap(map,toast,onChange); draw(); return saved; };
   const shut = () => { wrap.remove(); document.removeEventListener('keydown', onKey, true); previous?.focus?.(); };
   const onKey = e => {
     if (!waiting) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(); } return; }
@@ -77,8 +115,9 @@ export function openKeymapDialog({toast = () => {}, onChange = () => {}} = {}) {
     if (key) { waiting = waiting === key.dataset.key ? '' : key.dataset.key; draw(); list.querySelector(`[data-key="${key.dataset.key}"]`)?.focus(); }
     if (clear) { waiting = ''; commit(bindKey(map, clear.dataset.clear, '').map); }
   });
+  wrap.addEventListener('vn-keymap-sync',e=>{waiting='';map=e.detail;draw();});
   search.addEventListener('input', draw);
-  wrap.querySelector('[data-reset]').onclick = () => { waiting = ''; commit(defaultKeymap()); toast('Клавиши возвращены к исходным', 'good'); };
+  wrap.querySelector('[data-reset]').onclick = () => { waiting = ''; if(commit(defaultKeymap()))toast('Клавиши возвращены к исходным', 'good'); };
   wrap.addEventListener('click', e => { if (e.target === wrap || e.target.closest('[data-close]')) shut(); });
   document.addEventListener('keydown', onKey, true);
   document.body.append(wrap); draw(); search.focus();
@@ -97,7 +136,7 @@ export function mountKeymapEditor(host, {toast = () => {}, onChange = () => {}} 
       <button type="button" class="keymap-clear" data-clear="${id}" title="Убрать клавишу" aria-label="Убрать клавишу у действия «${escHtml(label)}»" ${map[id] ? '' : 'disabled'}><svg class=vx-g viewBox=0,0,16,16 aria-hidden=true><path d=M3,3l10,10M13,3L3,13></path></svg></button></div>`).join(''); };
   const listen = on => document[on ? 'addEventListener' : 'removeEventListener']('keydown', onKey, true);
   const wait = id => { waiting = id; listen(Boolean(id)); draw(); };
-  const commit = next => { map = next; saveKeymap(map); onChange(map); draw(); };
+  const commit = next => { map = next; const saved=applyMap(map,toast,onChange); draw(); return saved; };
   const stop = (paint = false) => {
     if (!waiting) return;
     waiting = '';
@@ -106,6 +145,7 @@ export function mountKeymapEditor(host, {toast = () => {}, onChange = () => {}} 
   };
   // Re-rendering the shortcut list moves focus in the same task. Stop
   // capture only if the user really left for another tab or the search.
+  host.addEventListener('vn-keymap-sync',e=>{stop();map=e.detail;draw();});
   host.addEventListener('focusout', () => queueMicrotask(() => {
     if (waiting && !host.contains(document.activeElement)) stop(true);
   }));
@@ -126,7 +166,7 @@ export function mountKeymapEditor(host, {toast = () => {}, onChange = () => {}} 
     const key = e.target.closest('[data-key]'), clear = e.target.closest('[data-clear]');
     if (key) { wait(waiting === key.dataset.key ? '' : key.dataset.key); list.querySelector(`[data-key="${key.dataset.key}"]`)?.focus(); }
     else if (clear) { wait(''); commit(bindKey(map, clear.dataset.clear, '').map); }
-    else if (e.target.closest('[data-keys-reset]')) { wait(''); commit(defaultKeymap()); toast('Клавиши возвращены к исходным', 'good'); }
+    else if (e.target.closest('[data-keys-reset]')) { wait(''); if(commit(defaultKeymap()))toast('Клавиши возвращены к исходным', 'good'); }
   });
   draw();
   return {stop};

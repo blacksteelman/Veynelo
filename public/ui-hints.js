@@ -3,27 +3,27 @@ import {anchorSurface} from './next/anchor.js';
 
 // Keyboard shortcuts that already exist in the app (see the keydown handler in app.js).
 export const SHORTCUTS = Object.freeze([
-  ['#mute', 'Микрофон', 'M'],
-  ['#deafen', 'Звук в наушниках', 'D'],
-  ['.field-avatar.field-self', 'Мои действия · рука', 'H'],
-  ['#soundboard', 'Саундборд', 'B'],
-  ['#settings', 'Настройки звука', 'S'],
-  ['#copy.invite-button', 'Пригласить', 'I'],
-  ['#chatToggle', 'Чат', 'Ctrl J'],
+  ['#mute', 'Микрофон', 'mute'],
+  ['#deafen', 'Звук в наушниках', 'deafen'],
+  ['.field-avatar.field-self', 'Мои действия · рука', 'hand'],
+  ['#soundboard', 'Саундборд', 'soundboard'],
+  ['#settings', 'Настройки звука', 'settings'],
+  ['#copy.invite-button', 'Пригласить', 'invite'],
+  ['#chatToggle', 'Чат', 'chat'],
   ['.theme-switch', 'Тема', ''],
-  ['#appearance,#appearanceRail', 'Оформление', 'A']
+  ['#appearance,#appearanceRail', 'Оформление', 'appearance']
 ]);
 
 // One tooltip for the whole app: appears after a short pause on hover or keyboard focus,
 // shows the action and its key, never steals clicks (pointer-events: none).
-export function installShortcutHints(doc = document) {
+export function installShortcutHints(doc = document, binding = (action,label) => ({label,key:''})) {
   if (doc.__shortcutHints) return; doc.__shortcutHints = true;
   const tip = doc.createElement('div'); tip.className = 'shortcut-tip'; tip.setAttribute('role', 'tooltip'); tip.id = 'shortcutTip'; tip.hidden = true; doc.body.append(tip);
   let timer = 0, target = null, pending = null, detach = null;
   const describe = el => {
     if(el.matches('[aria-expanded=true]')||doc.getElementById('vnDevicePicker'))return null;
     if(el.dataset.vnHint)return {label:el.dataset.vnHint,key:el.dataset.vnKey||''};
-    for (const [selector, label, key] of SHORTCUTS) if (el.matches(selector)) return {label, key};
+    for (const [selector, label, action] of SHORTCUTS) if (el.matches(selector)) return binding(action,label);
     return null;
   };
   const hide = () => { detach?.();detach=null; clearTimeout(timer); timer = 0; pending = null; if (target) target.setAttribute('aria-describedby',(target.getAttribute('aria-describedby')||'').replace(/\s*\bshortcutTip\b/,'').trim()); target = null; tip.hidden = true; };

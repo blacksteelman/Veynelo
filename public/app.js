@@ -1,3 +1,4 @@
+import {talkGate,talkShortcut,bindTalkButton,watchReleases} from './next/talk-gate.js';
 import {watchSurfaces} from './next/surfaces.js';
 import {roomTasks,ageVoiceReports} from './next/room-tasks.js';
 import {coordinateShell} from './next/shell-update.js';
@@ -52,7 +53,7 @@ import {installAppUpdateCard, mountUpdateSettingsPanel} from './app-update.js';
 import {createChannels} from './channels.js?v=17.0.41';
 import {createFriends} from './friends.js';
 import {createSchedule} from './schedule.js';
-import {loadKeymap,actionForKey,keyLabel,openKeymapDialog,mountKeymapEditor,KEY_ACTIONS} from './keymap.js';
+import {loadKeymap,observeKeymap,actionForKey,keyLabel,openKeymapDialog,mountKeymapEditor,KEY_ACTIONS} from './keymap.js';
 import {createNotifyCenter} from './notify-center.js';
 import {maybeShowWhatsNew, showWhatsNew} from './whats-new.js';
 import {rouletteText,parseRoulette,rouletteMarkup,spinRoulette,openRouletteComposer,chatCommand} from './chat-roulette.js';
@@ -354,7 +355,16 @@ const microphoneSwitcher=createMicrophoneSwitcher({
 });
 const toastCenter = createToastCenter({document});
 installExitMotion(document); // every .modal-bg closes with the same short fade
-installShortcutHints(document); // hover/focus hints with the key for dock and header actions
+let keymap = loadKeymap();
+installShortcutHints(document, (action,label) => {
+  if (action==='mute' && state.ptt) {
+    if (!state.localTrack || !canSpeakNow() || state.deafened)
+      return {label:document.getElementById('mute')?.getAttribute('aria-label')||label,key:''};
+    return {label:'Удерживай, чтобы говорить',key:pttKeyHint()};
+  }
+  const code=keymap[action];
+  return {label,key:code?keyLabel(code):action==='chat'?'Ctrl J':''};
+});
 installRipple(document); installRootState(document); // press ripple on primary buttons, dock and cards
 setTimeout(() => { if (state.phase !== 'room' && !document.querySelector('.modal-bg')) maybeShowWhatsNew({version: CLIENT_VERSION, icon}); }, 1400);
 installFramePace(); installAvatarStill({inCall: () => state.phase === 'room'}); setTimeout(()=>{if(state.noiseSuppression&&!document.hidden)warmNoise();},2500); setTimeout(() => installOpenInApp({mount:bar => { desktopOffer = bar; mountDesktopOffer(); }}).catch(() => {}), 2500); installTerminalWorld({tone: kind => playUiTone(kind)}); installOliveWorld({tone: kind => playUiTone(kind)}); window.__voxoraClickGuard = {redelivered: 0}; installClickGuard({onRedeliver: () => { window.__voxoraClickGuard.redelivered++; }}); document.addEventListener('change', e => { if (e.target?.id !== 'autojoinToggle') return; localStorage.setItem('voxora-autojoin', e.target.checked ? '1' : '0'); showToast(e.target.checked ? 'При следующем запуске VEYNELO зайдёт в последнюю комнату' : 'Автовход выключен', 'good'); });
@@ -3412,7 +3422,7 @@ function renderRoom() {
   bindCallToolbar(app.querySelector('.main-controls'));
   refreshVoiceRail = bindVoiceRail(app.querySelector('.voice-rail'), state, {
     icon, canSpeak: canSpeakNow, toggleMic: () => setMuted(!state.muted),
-    holdMic: holdRail,
+    bindHold: mic => bindTalkButton(mic,talk,() => hasTalkButton() && canSpeakNow(),{capture:true}),
     toggleSound: toggleDeafen, clearSolo: () => toggleVoiceSolo(), leave: leaveRoom
   });
   refreshVoiceRail();
@@ -3455,19 +3465,7 @@ function renderRoom() {
       openSettings('audio');
     });
   }
-  muteButton?.addEventListener('pointerdown', event => {
-    if (!state.ptt || event.button !== 0 || !state.localTrack) return;
-    pttPointerHeld = true;
-    setMuted(false, {cue:'ptt'});
-  });
-  const releasePointerPtt = () => {
-    if (!pttPointerHeld) return;
-    pttPointerHeld = false;
-    if (state.phase === 'room' && state.ptt && !pttKeyHeld && !pttRailHeld && !state.muted) setMuted(true, {cue:'ptt'});
-  };
-  muteButton?.addEventListener('pointerup', releasePointerPtt);
-  muteButton?.addEventListener('pointerleave', releasePointerPtt);
-  muteButton?.addEventListener('pointercancel', releasePointerPtt);
+  bindTalkButton(muteButton,talk,hasTalkButton);
   document.getElementById('deafen')?.addEventListener('click', toggleDeafen);
   document.getElementById('ptt')?.addEventListener('click', togglePtt);
   document.getElementById('soundboard')?.addEventListener('click', openSoundboard);
@@ -3808,7 +3806,7 @@ function refreshSpeakingUi(peerId,activityOnly=false) {
     if (mic) {
       const title = mic.querySelector('b'), copy = mic.querySelector('small');
       if (title) title.textContent = state.ptt ? 'Push-to-Talk' : state.muted ? 'Выключен' : 'Активен';
-      if (copy) copy.textContent = state.ptt ? 'зажми пробел' : state.muted ? 'нажми M' : state.speaking ? 'ты говоришь' : 'готов к разговору';
+      if (copy) copy.textContent = state.ptt ? (keymap.ptt?'удерживай '+pttKeyHint():'держи кнопку') : state.muted ? (keymap.mute?'нажми '+keyLabel(keymap.mute):'нажми микрофон') : state.speaking ? 'ты говоришь' : 'готов к разговору';
     }
   }
   const row = document.querySelector(`[data-voice-person="${safe}"]`);
@@ -3892,7 +3890,9 @@ function refreshLocalControlUi() {
       switchGlyph(mute,'mic',locked || state.muted);
     }
     mute.classList.toggle('is-locked', locked);
-    mute.title = locked ? 'Хозяин комнаты ещё не дал тебе слово — подними руку' : state.ptt ? `Говорить по нажатию: удерживай ${pttKeyHint()} или эту кнопку` : 'Микрофон';
+    mute.title = locked ? 'Хозяин комнаты ещё не дал тебе слово — подними руку' :
+      state.ptt ? keymap.ptt ? `Удерживай ${pttKeyHint()} или эту кнопку` : 'Удерживай кнопку микрофона' : 'Микрофон';
+    if (state.ptt || locked) mute.setAttribute('aria-label',mute.title);
     const pending=!!firstCapture&&firstCapture.session===state.selfId;
     mute.setAttribute('aria-busy',String(pending));
     if(!locked&&!state.localTrack){
@@ -5208,10 +5208,11 @@ async function toggleDockMicrophone(){
   if(!attached||state.phase!=='room'||state.selfId!==ticket.session||!canSpeakNow()||state.deafened||
      ticket.revision!==micUiRevision||ticket.ptt!==state.ptt)return;
   if(!ticket.ptt)setMuted(false);
-  else showToast('Микрофон подключён. Для разговора удерживай '+pttKeyHint()+'.','good',{key:'microphone'});
+  else showToast('Микрофон подключён. Для разговора удерживай '+(keymap.ptt?pttKeyHint():'кнопку микрофона')+'.','good',{key:'microphone'});
 }
 function setMuted(value, {cue = 'auto'} = {}) {
   let nextMuted = Boolean(value);
+  if (nextMuted && cue!=='ptt') talk.clear();
   if(nextMuted && firstCapture && cue!=='ptt')cancelFirstCapture();
   if (!nextMuted && state.phase === 'room' && (state.deafened || (state.ptt && cue !== 'ptt'))) return;
   if (!nextMuted && state.phase === 'room' && !canSpeakNow()) { showToast('В этой комнате новые участники сначала слушают. Подними руку — хозяин даст слово.', 'neutral', {key: 'listen-only'}); nextMuted = true; }
@@ -5262,12 +5263,16 @@ function toggleDeafen() {
   syncDesktopRoomState();
   playUiTone(state.deafened ? 'deafen' : 'undeafen');
 }
-function togglePtt() {
+function togglePtt(event) {
   cancelFirstCapture();
   resetHolds();
   state.ptt = !state.ptt;
   try { localStorage.setItem('voxora-ptt', state.ptt ? '1' : '0'); } catch {}
   if (state.ptt && state.phase==='room') setMuted(true, {cue:false});
+  // After a pointer activation the next Space is meant to transmit, not
+  // toggle PTT back off. Keep normal focus for keyboard and AT activation.
+  if (state.ptt && event?.detail>0 && event.currentTarget===document.activeElement &&
+      event.currentTarget.matches('#vnPTT,#vnHold')) event.currentTarget.blur();
   refreshPttUi();
 }
 function setVolume(peerId, volume, slider) {
@@ -5717,7 +5722,7 @@ function openShortcuts() {
   const rows = [
     [keyLabel(keymap.mute), 'Включить / выключить микрофон'],
     [keyLabel(keymap.deafen), 'Не слышать / вернуть звук'],
-    [pttKeyHint(), 'Говорить по нажатию'],
+    [pttKeyHint()||'Кнопка', 'Говорить по нажатию'],
     [keyLabel(keymap.invite), 'Открыть приглашение'],
     [keyLabel(keymap.appearance), 'Открыть оформление'],
     [keyLabel(keymap.soundboard), 'Открыть саундборд'],
@@ -5837,6 +5842,7 @@ async function playOutputTest(button,signal) {
 }
 
 function openSettings(initialSection,initialTarget) {
+  resetHolds();
   document.querySelector('.settings-modal-v55 #closeModal')?.click();
   const supportsOutput = typeof HTMLMediaElement !== 'undefined' && 'setSinkId' in HTMLMediaElement.prototype && typeof AudioContext!=='undefined' && 'setSinkId' in AudioContext.prototype;
   const wrap = document.createElement('div'); wrap.className = 'modal-bg';
@@ -5872,7 +5878,7 @@ function openSettings(initialSection,initialTarget) {
       <p id="audioDeviceStatus" class="audio-device-status" role="status"></p>
       <div class="check-all"><button type="button" id="checkAll" class="primary">Проверить всё</button><span>Скажи пару слов за 3 секунды. Затем проверим звук и связь с сервером. Запись не ведётся.</span><ol id="checkAllResult" hidden></ol></div>
       <div class="audio-shortcuts">
-        <div class="voice-mode-setting"><div><b>Говорить по нажатию</b><small>Удерживай <kbd>${esc(pttKeyHint())}</kbd> или кнопку микрофона в звонке.</small></div><button id="ptt" type="button" aria-pressed="${state.ptt}" aria-label="Переключить «Говорить по нажатию»"><small>${state.ptt?'Включено':'Выключено'}</small></button></div>
+        <div class="voice-mode-setting"><div><b>Говорить по нажатию</b><small>Удерживай <span data-hold-hotkey><kbd>${esc(pttKeyHint())}</kbd> или </span>кнопку микрофона в звонке.</small></div><button id="ptt" type="button" aria-pressed="${state.ptt}" aria-label="Переключить «Говорить по нажатию»"><small>${state.ptt?'Включено':'Выключено'}</small></button></div>
       </div>
     </div>
     <div class="settings-section audio-quality">
@@ -5996,7 +6002,7 @@ function openSettings(initialSection,initialTarget) {
   const meterFill = wrap.querySelector('#micLevelFill'); if (meterFill) meterFill.style.width = `${Math.round(state.inputLevel*100)}%`;
   wrap.querySelector('#closeModal').addEventListener('click', close);
   // Keep the media controls mounted while switching sections.
-  restructureSettings({wrap, content, signal:controller.signal, setProgramVolume:collaborationFeatures.setProgramVolume, icon, close, inRoom: state.phase === 'room', codecs: SCREEN_CODECS, mountKeys: host => mountKeymapEditor(host, {toast: (m, k) => showToast(m, k), onChange: map => { keymap = map; }}),
+  restructureSettings({wrap, content, signal:controller.signal, setProgramVolume:collaborationFeatures.setProgramVolume, icon, close, inRoom: state.phase === 'room', codecs: SCREEN_CODECS, mountKeys: host => mountKeymapEditor(host, {toast: (m, k) => showToast(m, k), onChange: updateKeys}),
     keys: KEY_ACTIONS.map(([id, title]) => [title, keymap[id]]), keyLabel, openKeys, openAppearance, openActivity: () => collaborationFeatures.openActivity(), openMusic: () => collaborationFeatures.openMusic(),
     openServer: window.voxoraDesktop?.getConnection ? () => openDesktopServerModal() : null,
     performance: () => state.performanceMode, setPerformance: mode => { state.performanceMode = mode; saveAppearancePrefs(); applyAppearance(); },
@@ -6016,7 +6022,7 @@ function openSettings(initialSection,initialTarget) {
     else shortcuts.prepend(holdToSpeak);
     if (tab === 'voice') content.querySelector('.noise-fine').before(suppression);
     else shortcuts.append(suppression);
-    holdToSpeak.querySelector('kbd').textContent = pttKeyHint();
+    refreshTalkHint(holdToSpeak);
     sectionPicker.value = tab;
     content.scrollTop=0;
     const shown=SETTINGS_GROUPS[tab]||SETTINGS_GROUPS.audio;
@@ -6790,19 +6796,33 @@ async function handleVisibilityLifecycle() {
   runTelemetryLoop();
 }
 
-let keymap = loadKeymap();
-let pttKeyHeld = false, pttPointerHeld = false, pttRailHeld = false;
-function resetHolds() {
-  pttKeyHeld = pttPointerHeld = pttRailHeld = false;
-  if (state.phase === 'room' && state.ptt && !state.muted) setMuted(true,{cue:false});
+const talk = talkGate({
+  enabled:()=>state.phase==='room' && state.ptt && !state.deafened && !document.hidden,
+  open() {
+    setMuted(false,{cue:'ptt'});
+    return !state.muted && !!state.localTrack?.enabled;
+  },
+  close(cue) {
+    if(state.phase==='room' && state.ptt && !state.muted)setMuted(true,{cue:cue?'ptt':false});
+  }
+});
+function hasTalkButton(){return state.ptt && Boolean(state.localTrack) && !state.deafened;}
+function resetHolds(){talk.reset();}
+function pttKeyHint(){return keymap.ptt?keyLabel(keymap.ptt):'';}
+function refreshTalkHint(root) {
+  const hint=root?.querySelector('[data-hold-hotkey]');
+  if(hint) {
+    hint.hidden=!keymap.ptt;
+    hint.querySelector('kbd').textContent=pttKeyHint();
+  }
 }
-function holdRail(down) {
-  if(!state.ptt || state.phase!=='room')return;
-  pttRailHeld = down;
-  if(down || (!pttKeyHeld && !pttPointerHeld))setMuted(!down,{cue:'ptt'});
+function updateKeys(map) {
+  resetHolds();
+  keymap=map;
+  refreshTalkHint(document.querySelector('.settings-modal-v55'));
+  refreshPttUi();
 }
-const pttKeyCode = () => keymap.ptt || 'Space';
-function pttKeyHint() { return keyLabel(pttKeyCode()); }
+observeKeymap(updateKeys);
 function runKeyAction(id) {
   if (id === 'ptt') return false;
   if (id === 'mute') { if (state.ptt) return false; setMuted(!state.muted); return true; }
@@ -6818,7 +6838,7 @@ function runKeyAction(id) {
   if (id === 'notifications') { notifyCenter.toggle(); return true; }
   return false;
 }
-function openKeys() { resetHolds();openKeymapDialog({toast: (m, k) => showToast(m, k), onChange: map => { keymap = map; }}); }
+function openKeys() { resetHolds();openKeymapDialog({toast: (m, k) => showToast(m, k), onChange: updateKeys}); }
 // Enter a room from the lobby by its id (tray «Недавние комнаты», quick switch).
 function enterRoomById(id, title = '') {
   if (state.phase === 'room') {
@@ -6891,29 +6911,13 @@ window.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.code === 'KeyK') { e.preventDefault(); openCommandPalette(); return; }
   if ((e.ctrlKey || e.metaKey) && e.code === 'KeyJ') { e.preventDefault(); setAnduMobilePanel(state.chatOpen&&!channelsUi.isOpen() ? '' : 'chat'); return; }
   if (['INPUT','TEXTAREA','SELECT'].includes(e.target?.tagName) || e.target?.isContentEditable) return;
-  if (state.ptt && e.code === pttKeyCode()) { e.preventDefault(); pttKeyHeld = true; setMuted(false, {cue:'ptt'}); return; }
+  if (state.ptt && talkShortcut(e,keymap.ptt)) { e.preventDefault(); talk.press(e.code); return; }
   // Single keys are the person's own choice (keymap.js, «Клавиши»); they work only inside this window.
   if (!e.ctrlKey && !e.metaKey && !e.altKey) { const action = actionForKey(keymap, e.code); if (action && action !== 'ptt' && runKeyAction(action)) { e.preventDefault(); return; } }
   if (e.altKey && ['Digit1','Digit2','Digit3'].includes(e.code)) { const item=quickSoundItems()[Number(e.code.slice(-1))-1]; if(item){e.preventDefault();runSoundboardItem(item);} return; }
   if (e.key === '?' || (e.code === 'Slash' && e.shiftKey)) { e.preventDefault(); openShortcuts(); }
 });
-window.addEventListener('keyup', e => {
-  if (e.code !== pttKeyCode()) return;
-  const wasHeld = pttKeyHeld;
-  pttKeyHeld = false;
-  if (state.phase !== 'room' || !state.ptt || !wasHeld || pttPointerHeld || pttRailHeld) return;
-  e.preventDefault(); setMuted(true, {cue:'ptt'});
-});
-window.addEventListener('pointerup', () => {
-  if (!pttPointerHeld) return;
-  pttPointerHeld = false;
-  if (state.phase === 'room' && state.ptt && !pttKeyHeld && !pttRailHeld && !state.muted) setMuted(true, {cue:'ptt'});
-});
-window.addEventListener('pointercancel', () => {
-  if (!pttPointerHeld) return;
-  pttPointerHeld = false;
-  if (state.phase === 'room' && state.ptt && !pttKeyHeld && !pttRailHeld && !state.muted) setMuted(true, {cue:'ptt'});
-});
+watchReleases(window,talk);
 window.addEventListener('blur',resetHolds);
 window.addEventListener('pagehide',resetHolds);
 window.addEventListener('beforeunload', () => {

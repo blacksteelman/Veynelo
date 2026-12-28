@@ -54,6 +54,10 @@ def controls(pages,result,SNAP,ON,OFF,capture):
         result.setdefault('rendererResumeMs',{})[label]=round(milliseconds)
         assert milliseconds<3000
     interrupt('direct',False)
+    # Pause twice during one stats interval. The trailing probe is bounded by
+    # the per-stream backoff, not by the next (3.5 s) connection stats tick.
+    interrupt('directAgain',False)
+    assert result['rendererResumeMs']['directAgain'] < 1800
     # Check real decoded audio energy after jitter buffer tail.
     a.click('#mute')
     until(a,OFF)

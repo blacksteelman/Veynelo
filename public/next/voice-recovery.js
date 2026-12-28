@@ -16,7 +16,11 @@ export function voiceRecovery({live,onBlocked,restart=()=>{},checkBoost=()=>{},
     return rows.get(row.audio)===row && row.audio.srcObject===stream &&
       stream && stream.active!==false && live(row.peerId,row.audio);
   }
-  async function probe(row){
+  function schedule(row,delay){
+    if(row.timer!=null||row.denied||!row.audio.paused)return;
+    row.timer=defer(()=>{row.timer=null;void probe(row,true);},delay);
+  }
+  async function probe(row,fromPause=false){
     const {audio}=row,stream=audio.srcObject;
     if(!valid(row,stream)||row.denied||row.pending===stream)return;
     if(!audio.paused){
@@ -25,8 +29,15 @@ export function voiceRecovery({live,onBlocked,restart=()=>{},checkBoost=()=>{},
       checkBoost(audio);
       return;
     }
-    if(now()-row.at<1000)return;
-    row.at=now();
+    const time=now();
+    const wait=(row.cooldown.get(stream)??0)-time;
+    if(wait>0){
+      // Keep one trailing attempt for an actual pause inside the backoff.
+      // Waiting for another stats tick can otherwise cost several seconds.
+      if(fromPause)schedule(row,Math.ceil(wait));
+      return;
+    }
+    row.cooldown.set(stream,time+1000);
     row.pending=stream;
     try{
       await audio.play();
@@ -48,11 +59,10 @@ export function voiceRecovery({live,onBlocked,restart=()=>{},checkBoost=()=>{},
   }
   function watch(peerId,audio){
     forget(audio);
-    const row={audio,peerId,at:-Infinity};
+    const row={audio,peerId,cooldown:new WeakMap()};
     row.pause=()=>{
-      if(row.denied||row.timer!=null||!audio.paused)return;
       // setSinkId and swapping a gain path can produce a transient pause.
-      row.timer=defer(()=>{row.timer=null;void probe(row);},140);
+      schedule(row,140);
     };
     rows.set(audio,row);
     audio.addEventListener('pause',row.pause);

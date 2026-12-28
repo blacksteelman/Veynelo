@@ -1,0 +1,42 @@
+{
+  "serverSHA256": "7d11225107a8b74d47e85cdaea2a5482abd52b495b1857e9a352b5e3564e6f90",
+  "shellSHA256": "f46267bac965e8cf99f59cb5575d2e80ef1ade3dca654a8004336034e0edb7f0",
+  "tests": [
+    {
+      "case": "ptt_controls",
+      "status": "pass",
+      "wallSeconds": 20.2,
+      "sha256": "2077355dd28d5a6712be5a99b32c87aadd47aa7e6cdf54a5967c1086f7ea8295"
+    },
+    {
+      "case": "voice_clients",
+      "status": "fail",
+      "wallSeconds": 29.06
+    },
+    {
+      "case": "listener_clients",
+      "status": "fail",
+      "wallSeconds": 15.25,
+      "sha256": "1ea9ccf6e7b7e799ed0734dcfa7fd10b243142910f2d6b61f0ea158a0b409f65"
+    },
+    {
+      "case": "settings_lifetime",
+      "status": "pass",
+      "wallSeconds": 20.36,
+      "sha256": "662be0177ee94eaad0475bdddae8cd40765dff4df83bc71243574674d6fb12c0"
+    },
+    {
+      "case": "quick_clients",
+      "status": "pass",
+      "wallSeconds": 21.44,
+      "sha256": "2b4cd389d2d0ada46a03f295bbd96b0987fc8fba53b090551bff3ab9f0b1769e"
+    },
+    {
+      "case": "desktop_bridge",
+      "status": "pass",
+      "wallSeconds": 7.2,
+      "sha256": "7f0bff0996bcf0cf11bb875bad1008687761168488cd799cd3f3dc813fd7127b"
+    }
+  ],
+  "turnSHA256": "3181c56954e659eb01fc88dd4d7f72dd50deeea3179a64eb4b7abd62831c9a5f"
+}

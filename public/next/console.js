@@ -177,7 +177,9 @@ export function makeConsole(state,actions) {
     valueTo(panel.querySelector('#vnInput'),state.inputVoiceLevel);
     valueTo(panel.querySelector('#vnOutput'),state.outputVoiceLevel);
     write(panel.querySelector('#vnHold'),'aria-checked',!!state.ptt);
-    label(panel.querySelector('#vnHold kbd'),actions.pttKey());
+    const hotkey=panel.querySelector('#vnHold kbd');
+    hotkey.hidden=!actions.pttKey();
+    label(hotkey,actions.pttKey());
     const noise=panel.querySelector('#vnNoise');
     write(noise,'aria-checked',!!state.noiseSuppression);
     noise.disabled=!!(state.processingBusy||state.micSwitchBusy);
@@ -215,7 +217,7 @@ export function makeConsole(state,actions) {
     panel.querySelector('#vnMixClose').onclick=()=>toggle(false);
     panel.querySelector('#vnDevices').onclick=()=>actions.settings('audio');
     panel.querySelector('#vnMixHealth').onclick=()=>actions.settings('diagnostics');
-    panel.querySelector('#vnHold').onclick=()=>{actions.ptt();refresh();};
+    panel.querySelector('#vnHold').onclick=event=>{actions.ptt(event);refresh();};
     const stereo=panel.querySelector('#vnStereo');
     if(stereo){
       stereo.title='Голоса в наушниках следуют за портретами. Возможна небольшая задержка.';

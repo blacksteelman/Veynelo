@@ -21,13 +21,14 @@ export function localVoiceStatus(state,talking=state.speaking){
 export function callAccess(state,keyHint) {
   const key=document.getElementById('vnPTT');
   if(!key)return;
-  const title=state.ptt?'Говорить по нажатию · '+keyHint():'Включить PTT · '+keyHint();
+  const binding=keyHint();
+  const title=(state.ptt?'Говорить по нажатию':'Включить PTT')+' · '+(binding||'Кнопка микрофона');
   key.title=title;
   key.setAttribute('aria-label',title);
   key.setAttribute('aria-pressed',String(state.ptt));
   const status=document.getElementById('vnInputState');
   const text=state.deafened?'Звук выключен':!state.localTrack?'Слушатель':
-    state.localTrack.readyState==='ended'?'Нет сигнала':state.ptt?(state.muted?'Удерживай '+keyHint():'Говоришь'):state.muted?'Микрофон выкл.':'Микрофон';
+    state.localTrack.readyState==='ended'?'Нет сигнала':state.ptt?(state.muted?'Удерживай '+(binding||'кнопку'):'Говоришь'):state.muted?'Микрофон выкл.':'Микрофон';
   if(text!==status.textContent)status.textContent=text;
   key.parentElement.dataset.input=state.deafened||state.muted?'muted':'on';
 }

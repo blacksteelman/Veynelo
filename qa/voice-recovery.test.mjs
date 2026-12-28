@@ -86,3 +86,31 @@ test('a paused element that sent no event is checked on the stats pass, with bac
   await tick(3500);voice.check();
   assert.equal(a.attempts,2);
 });
+
+test('a second real pause inside cooldown has one trailing resume without a stats tick',async()=>{
+  const {voice,user,tick,tasks,restarts}=lab();
+  const a=user('A');
+  a.pause();await tick(140);
+  a.pause();await tick(140);a.pause();voice.check();
+  assert.equal(a.paused,true);
+  assert.equal(tasks.size,1);
+  await tick(859);assert.equal(a.attempts,1);
+  await tick(1);assert.equal(a.attempts,2);
+  assert.equal(tasks.size,0);
+  assert.deepEqual(restarts,['A','A']);
+  a.pause();await tick(140);assert.equal(tasks.size,1);
+  voice.forget(a);
+  await tick(10000);
+  assert.equal(a.attempts,2);
+  assert.equal(tasks.size,0);
+});
+test('swapping into a boosted audio renderer never inherits a previous stream cooldown',async()=>{
+  const {user,tick,tasks}=lab();
+  const a=user('A');
+  a.pause();await tick(140);
+  a.srcObject={active:true};
+  a.pause();await tick(140);
+  assert.equal(a.attempts,2);
+  assert.equal(a.paused,false);
+  assert.equal(tasks.size,0);
+});
