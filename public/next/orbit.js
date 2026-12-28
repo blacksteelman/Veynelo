@@ -1,5 +1,14 @@
 // Circular gain view. Shared coordinates are in CSS pixels. Distances depend
 // on playback gain, never on the current speech envelope or the frame rate.
+import {panFor} from '../voice-tune.js';
+
+// Use azimuth alone. Changing the radial gain must not pull the same voice
+// sideways. Leave some sound in the opposite ear, even at a horizontal seat.
+export function seatBalance(angle){
+  if(!Number.isFinite(angle))return null;
+  const x=Math.cos(angle);
+  return Math.abs(x)<.04?0:panFor(x,1,.62);
+}
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 const tau=Math.PI*2;
 

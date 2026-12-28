@@ -1,6 +1,6 @@
 import {move} from './next/move.js';
 import {connectBeam,showContour,clearContour,engrave,backingScale,fieldColors} from './next/field.js';
-import {volumeFromRadius,radiusFromVolume,fieldGeometry,orbitMetrics,distributeAngles,nearAngle,captionPlan,clearCaptionTip,touches,ringMarkup} from './next/orbit.js';
+import {seatBalance,volumeFromRadius,radiusFromVolume,fieldGeometry,orbitMetrics,distributeAngles,nearAngle,captionPlan,clearCaptionTip,touches,ringMarkup} from './next/orbit.js';
 export {volumeFromRadius,radiusFromVolume,fieldGeometry};
 import {paintSlider} from './next/controls.js';
 import {emojiArt} from './next/emoji.js';
@@ -23,7 +23,7 @@ const clamp=(v,min=0,max=1)=>Math.max(min,Math.min(max,v));
 export const REACTIONS=['👋','👏','😂','❤️','🔥'];
 // Magnetic detent: near 100% the value settles on 100%, so "back to normal" is easy by hand.
 export function detentVolume(volume){const v=Math.round(clamp(volume,0,200));return Math.abs(v-100)<=7?100:v;}
-export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,toggleMute,inspect,activityMarkup=()=>'',onDetent=()=>{},react=()=>{},greet=()=>{},linkState=()=>'good',linkStats=()=>'',selfActions={},moderation={},storage=globalThis.localStorage}){
+export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,toggleMute,inspect,onBalance=()=>{},activityMarkup=()=>'',onDetent=()=>{},react=()=>{},greet=()=>{},linkState=()=>'good',linkStats=()=>'',selfActions={},moderation={},storage=globalThis.localStorage}){
   let host=null,root=null,canvas=null,ctx=null,layer=null,peopleEl=null,pop=null,hint=null,resizeObserver=null,themeObserver=null,barObserver=null,frame=0,idle=0,last=0;
   let W=0,H=0,dpr=1,inset=0,geo=null,dots=[],rings=[],colors={glow:1,voices:{}},dirty=true,lit=false,ready=false,adjusting=false;
   let beams=null,ink=null;
@@ -159,6 +159,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
       node.beam?.remove();node.trace?.remove();nodes.delete(id);emit.delete(id);onsets.forget(id);labelsDirty();if(popFor===id)closePop();
     }
     root.classList.toggle('is-packed',people.length>8);
+    root.classList.toggle('has-stereo',Boolean(state.circleStereo));
     root.classList.toggle('is-crowded',people.length>4);
     for(const p of people){
       let node=nodes.get(p.id);
@@ -238,6 +239,14 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     const node=nodes.get(p.id);if(!node||!geo)return;
     const [x,y]=positionOf(p),v=volumeOf(p);
     const half=node.radius||38;
+    if(p.id!==state.selfId){
+      const pan=state.circleStereo?seatBalance(node.angle):null;
+      if(node.pan!==pan){
+        const changed=node.pan!=null||pan!=null;
+        node.pan=pan;
+        if(changed)onBalance(p.id);
+      }
+    }
     node.el.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,${(-half).toFixed(1)}px)`;
     node.el.classList.toggle('is-silenced',p.id!==state.selfId&&v===0);
     const link=p.id===state.selfId?'good':linkState(p.id);node.el.classList.toggle('is-weak',link==='poor');if(node.el.dataset.link!==link)node.el.dataset.link=link;node.el.classList.toggle('is-reconnecting',link==='reconnecting');const status=p.social?.status||'online';if(node.el.dataset.status!==status)node.el.dataset.status=status;
@@ -458,6 +467,10 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
         <input type="range" min="0" max="200" step="1" data-pop-range aria-label="Громкость ${esc(p.name)}">
         <div class="field-pop-scale" aria-hidden="true"><span>0%</span><span>100%</span><span>200%</span></div>
       </div>
+      <div class="vn-circle-balance" hidden>
+        <div><span>В наушниках</span><span data-pop-position></span></div>
+        <div class="vn-pan-scale" aria-hidden="true"><b>Л</b><i></i><b>П</b></div>
+      </div>
       <button type="button" data-pop-mute></button>
       <button type="button" data-pop-focus></button>
       ${reactionRow(false)}
@@ -523,6 +536,17 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     pop.querySelector('[data-pop-state]').textContent=[p.deafened?'Звук выключен':p.muted?'Микрофон выключен':speakingNow(p)?'Говорит сейчас':'Слушает',st&&p.social.status!=='online'?st.label:'',p.social?.hand?'хочет сказать':'',link==='poor'?'слабая связь':link==='fair'?'связь средняя':link==='reconnecting'?'переподключается':link==='connecting'?'подключается':''].filter(Boolean).join(' · ');
     const range=pop.querySelector('[data-pop-range]');if(Number(range.value)!==v)range.value=String(v);paintSlider(range);
     pop.querySelector('[data-pop-value]').textContent=volumeLabel(v);
+    const position=pop.querySelector('.vn-circle-balance');
+    if(position){
+      const pan=nodes.get(popFor)?.pan;
+      position.hidden=!Number.isFinite(pan);
+      if(!position.hidden){
+        const where=pan===0?'По центру':pan<0?'Слева':'Справа';
+        const info=position.querySelector('[data-pop-position]');
+        if(info.textContent!==where)info.textContent=where;
+        position.style.setProperty('--vn-position',50+pan*50+'%');
+      }
+    }
     const resetBtn=pop.querySelector('[data-pop-reset]');if(resetBtn)resetBtn.disabled=v===100&&storage?.getItem?.(angleKey(p))===null;
     range.setAttribute('aria-valuetext',volumeLabel(v));
     setMenuAction('[data-pop-mute]',v===0,v===0?'volume-x':'volume-2',v===0?'Вернуть звук':'Заглушить у себя');
@@ -818,7 +842,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
   };
   const onDown=event=>{if(popFor&&!event.target.closest('.field-pop,.field-person,.emoji-picker'))closePop(false);};
   return {
-    // −1 … 1: how far to the left or right of you this person stands (null when the field is not on screen).
+    balance(id){return root?.isConnected?nodes.get(id)?.pan??null:null;},
     mount(container){
       this.destroy();host=container;if(!host)return;
       root=document.createElement('section');root.className='live-field';root.setAttribute('aria-label','Люди в комнате. Расстояние от центра — громкость');

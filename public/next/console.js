@@ -43,9 +43,10 @@ export function studioMarkup(room) {
         ${room?meter('Уровень сигнала микрофона','vnInputMeter'):''}
         ${dialControl('vnOutput','Приём','headphones','Голоса участников')}
       </section>
-      <section class="vn-console-options"><h3>Передача голоса</h3>
+      <section class="vn-console-options"><h3>Звук в комнате</h3>
         ${buttonSwitch('vnHold','По нажатию','keyboard',false,'<kbd></kbd>')}
         ${buttonSwitch('vnNoise','Подавление шума','waves',false)}
+        ${room?buttonSwitch('vnStereo','Стерео в Круге','headphones',false):''}
         <p class="vn-error-text" role="alert" hidden></p>
       </section>
       <section class="vn-console-route">
@@ -180,6 +181,11 @@ export function makeConsole(state,actions) {
     const noise=panel.querySelector('#vnNoise');
     write(noise,'aria-checked',!!state.noiseSuppression);
     noise.disabled=!!(state.processingBusy||state.micSwitchBusy);
+    const stereo=panel.querySelector('#vnStereo');
+    if(stereo){
+      stereo.hidden=state.roomView!=='field'||!actions.stereoAvailable();
+      write(stereo,'aria-checked',!!state.circleStereo);
+    }
     refreshPeople();health();
   }
   function health() {
@@ -210,6 +216,11 @@ export function makeConsole(state,actions) {
     panel.querySelector('#vnDevices').onclick=()=>actions.settings('audio');
     panel.querySelector('#vnMixHealth').onclick=()=>actions.settings('diagnostics');
     panel.querySelector('#vnHold').onclick=()=>{actions.ptt();refresh();};
+    const stereo=panel.querySelector('#vnStereo');
+    if(stereo){
+      stereo.title='В наушниках голоса слышны слева и справа по положению участников';
+      stereo.onclick=()=>actions.stereo(!state.circleStereo);
+    }
     panel.querySelector('#vnNoise').onclick=async()=>{
       const before=state.noiseSuppression;
       const error=panel.querySelector('.vn-error-text');error.hidden=true;

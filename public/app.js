@@ -102,7 +102,7 @@ import {createOutputRouter,createMicrophoneSwitcher,deviceOptions,microphoneErro
 import {avatarStorage,validAvatarSource,readAvatar} from './avatar-storage.js';
 import {captureProcessed, warmNoise} from './noise-processing.js?v=17.0.41';
 import {voiceRecovery} from './next/voice-recovery.js';
-import {setVoicePlayback,updateVoiceVolume,releaseVoicePlayback,resumeBoost} from './voice-playback.js';
+import {hasStereoPosition,setVoicePlayback,updateVoiceVolume,releaseVoicePlayback,resumeBoost} from './voice-playback.js';
 import {mountWorkspaceLayout} from './workspace-layout.js';
 import {createServerPresence} from './server-presence.js';
 import {createJoinAttempt, observeJoinResult, releaseJoinSession} from './join-attempt.js';
@@ -178,6 +178,7 @@ const state = {
   autoGainControl: localStorage.getItem('voxora-gain') !== '0',
   autoSensitivity: localStorage.getItem('voxora-auto-sensitivity') !== '0',
   levelPeers: localStorage.getItem('voxora-level-peers') !== '0',
+  circleStereo:hasStereoPosition() && localStorage.getItem('veynelo-circle-stereo')==='1',
   clickGuard: localStorage.getItem('voxora-click-guard') === '1',
   audioQuality: localStorage.getItem('voxora-audio-quality') || 'auto',
   latencyMode: ['low', 'balanced', 'stable'].includes(localStorage.getItem('voxora-latency-mode')) ? localStorage.getItem('voxora-latency-mode') : 'low',
@@ -466,7 +467,7 @@ const voiceDisplay = createVoiceDisplay({
   }
 });
 const eventLine = createEventLine({esc});
-const liveField = createLiveField({state, esc, avatarMarkup, speakingNow, setVolume, toggleMute: toggleRemoteMute, inspect: (id, anchor) => participantInspector.open(id, anchor), activityMarkup: peer => collaborationFeatures.activityMarkup(peer), onDetent: kind => { playUiTone('detent-' + kind); navigator.vibrate?.(8); }, react: sendReaction, greet: sendGreeting, linkState: fieldLinkState, linkStats: id => linkLine(state.peers.get(id)),
+const liveField = createLiveField({state, esc, avatarMarkup, speakingNow, setVolume, onBalance:applyVoiceOutput, toggleMute: toggleRemoteMute, inspect: (id, anchor) => participantInspector.open(id, anchor), activityMarkup: peer => collaborationFeatures.activityMarkup(peer), onDetent: kind => { playUiTone('detent-' + kind); navigator.vibrate?.(8); }, react: sendReaction, greet: sendGreeting, linkState: fieldLinkState, linkStats: id => linkLine(state.peers.get(id)),
   moderation: {openProfile: id => { const p = participant(id); if (!p?.member) return showToast(`${p?.name || 'Участник'} зашёл без ключа устройства — профиля нет`, 'neutral'); friendsUi.openCard({member: p.member, name: p.name}); },
     canGiveWord: () => state.selfId === state.roomOwnerId && state.roomListenOnly, giveWord: setSpeakPermission,
     canLowerHands: () => state.selfId === state.roomOwnerId, lowerHand: id => { sendSignal(id, {lowerHand: true}).catch(() => showToast('Не получилось — нет связи с сервером', 'warn')); const p = participant(id); if (p?.social) { p.social = {...p.social, hand:false}; liveField.refresh(); refreshSocialCard(); serverPresence.repaint?.(); } }},
@@ -599,6 +600,7 @@ function roomRoute(inCall) {
 }
 const studio=makeConsole(state,{
   route:roomRoute,volume:setVolume,master:applyMasterLevel,ptt:togglePtt,pttKey:pttKeyHint,
+  stereo:setCircleStereo,stereoAvailable:hasStereoPosition,
   processing:applyAudioProcessing,listen:()=>collaborationFeatures.openMicCheck(),settings:openSettings,
   speaking:speakingNow,silence:toggleRemoteMute,solo:toggleVoiceSolo,closeChat:()=>setAnduMobilePanel(''),
   profile:(id,el)=>id===state.selfId?openAppearance('avatar'):participantInspector.open(id,el)
@@ -2421,7 +2423,7 @@ async function unlockRemoteAudio() {
   const results=await Promise.all([...state.audios].map(async([id,audio])=>{
     const current=()=>state.audios.get(id)===audio&&state.selfId===session;
     try {
-      const route=updateVoiceVolume(audio,voiceOut(id).percent);
+      const route=routeVoiceOutput(id,audio);
       await Promise.all([route,audio.play()]);
       if(current())voiceRender.permission(audio,false);
       return true;
@@ -3469,7 +3471,11 @@ function mountLiveFieldIfNeeded() {
   // The stage heading reserves space for events in every view. A floating
   // message inside the circle could cover a seat or its name at small sizes.
   if (state.phase === 'room') eventLine.attach(document.querySelector('.v6-stage-heading'));
-  if (state.phase !== 'room' || state.roomView !== 'field' || !host) { liveField.destroy(); return; }
+  if (state.phase !== 'room' || state.roomView !== 'field' || !host) {
+    liveField.destroy();
+    if(state.circleStereo&&state.phase==='room')refreshVoiceOutputs();
+    return;
+  }
   if (!liveField.active() || !host.querySelector('.live-field')) liveField.mount(host); else liveField.refresh();
 }
 function sortedParticipantList() {
@@ -3653,17 +3659,45 @@ const effectiveIcePolicy = link => (state.forceRelay || state.connectionMode ===
 function voiceOut(peerId) {
   const base = state.voiceSoloId && state.voiceSoloId !== peerId ? 0 : (participant(peerId)?.volume ?? 100);
   const percent = allowedPercent(effectiveVolume(base, autoLevel.gain(peerId), state.levelPeers), {canSpeak: participant(peerId)?.canSpeak, owner: peerId === state.roomOwnerId});
-  return {percent: percent * (state.outputVoiceLevel / 100)};
+  const balance=state.circleStereo&&state.roomView==='field'?liveField.balance(peerId):null;
+  return {percent: percent * (state.outputVoiceLevel / 100),balance};
+}
+function setCircleStereo(value,persist=true){
+  state.circleStereo=Boolean(value&&hasStereoPosition());
+  if(persist)try{localStorage.setItem('veynelo-circle-stereo',state.circleStereo?'1':'0');}
+  catch{showToast('Стерео изменено только до перезапуска','warn',{key:'audio-storage'});}
+  const box=document.getElementById('circleStereoToggle');
+  if(box)box.checked=state.circleStereo;
+  liveField.refresh();
+  refreshVoiceOutputs();
+  studio.refresh();
+}
+async function routeVoiceOutput(id,audio,stream=null){
+  const out=voiceOut(id);
+  voiceOutApplied.set(id,out);
+  try{
+    if(stream)await setVoicePlayback(audio,stream,out.percent,out.balance);
+    else await updateVoiceVolume(audio,out.percent,out.balance);
+  }catch(error){
+    // Restore ordinary playback when a WebView exposes, but cannot create,
+    // a panner. A superseded track or a denied play() retains its own fix.
+    if(out.balance==null||!state.circleStereo||error?.name==='AbortError'||
+       error?.name==='NotAllowedError'||state.audios.get(id)!==audio||
+       (stream&&attachedStream.get(audio)!==stream))throw error;
+    setCircleStereo(false,false);
+    showToast('Стерео недоступно. Голоса звучат по центру.','warn',{key:'voice-position'});
+    const current=attachedStream.get(audio);
+    if(current)await setVoicePlayback(audio,current,voiceOut(id).percent);
+  }
 }
 function applyVoiceOutput(peerId) {
-  const audio = state.audios.get(peerId); if (!audio) return;
-  const out = voiceOut(peerId); voiceOutApplied.set(peerId, out);
-  updateVoiceVolume(audio, out.percent).catch(() => {});
+  const audio = state.audios.get(peerId);
+  if(audio?.srcObject)routeVoiceOutput(peerId,audio).catch(()=>{});
 }
 function refreshVoiceOutputs(force = false) {
   for (const id of state.audios.keys()) {
     const out = voiceOut(id), was = voiceOutApplied.get(id);
-    if (force || !was || Math.abs(was.percent - out.percent) >= Math.max(3, was.percent * .04)) applyVoiceOutput(id);
+    if (force || !was || was.balance!==out.balance || (was.percent===0)!==(out.percent===0) || Math.abs(was.percent - out.percent) >= Math.max(3, was.percent * .04)) applyVoiceOutput(id);
   }
   for (const id of [...voiceOutApplied.keys()]) if (!state.audios.has(id)) { voiceOutApplied.delete(id); autoLevel.forget(id); }
 }
@@ -5086,8 +5120,7 @@ async function attachAudio(peerId, stream) {
   }
   if (!isCurrent()) return;
   try {
-    const {percent} = voiceOut(peerId);
-    await setVoicePlayback(audio, stream, percent);
+    await routeVoiceOutput(peerId,audio,stream);
     if (!isCurrent()) return;
     await audio.play();
     if (isCurrent())voiceRender.permission(audio,false);
@@ -5196,8 +5229,7 @@ function setVolume(peerId, volume, slider) {
   studio.refreshPerson(peerId);
   serverPresence.update(p);
   const audio = state.audios.get(peerId);
-  if (audio) voiceOutApplied.set(peerId,voiceOut(peerId));
-  if (audio) updateVoiceVolume(audio,voiceOutApplied.get(peerId).percent).catch(error=>showToast('Не удалось включить усиление: '+error.message,'warn'));
+  if (audio) routeVoiceOutput(peerId,audio).catch(error=>showToast('Не удалось включить усиление: '+error.message,'warn'));
   const safe = CSS.escape(String(peerId || ''));
   const card = document.querySelector(`[data-peer-card="${safe}"]`);
   const range = slider || card?.querySelector(`[data-volume="${safe}"]`);
@@ -5665,7 +5697,7 @@ const {exportSettings, importSettings} = createSettingsTransfer({
 // «Сбросить раздел»: only the keys of one settings tab go back to their defaults; everything else stays.
 const SETTINGS_SECTIONS = {
   audio: ['Устройства', ['voxora-audio-quality','voxora-latency-mode','voxora-connection-mode', 'voxora-direct-mic', 'voxora-direct-output', 'voxora-voice-input', 'voxora-voice-output']],
-  voice: ['Голос', [listenKey,'voxora-gain','voxora-noise', 'voxora-noise-gate', 'voxora-echo', 'voxora-auto-sensitivity', 'voxora-sensitivity', 'voxora-level-peers', 'voxora-click-guard', 'voxora-process-audio', 'voxora-audio-profile']],
+  voice: ['Голос', [listenKey,'voxora-gain','voxora-noise', 'voxora-noise-gate', 'voxora-echo', 'voxora-auto-sensitivity', 'voxora-sensitivity', 'voxora-level-peers','veynelo-circle-stereo', 'voxora-click-guard', 'voxora-process-audio', 'voxora-audio-profile']],
   interface: ['Уведомления', ['voxora-quiet-from','voxora-quiet-to','voxora-quiet-on','voxora-event-sounds', 'voxora-ui-sound-volume', 'voxora-notify-sound-volume', 'voxora-notify-prefs', 'voxora-soundboard-volume', 'voxora-soundboard-duck-voice']]
 };
 Object.assign(SETTINGS_SECTIONS, EXTRA_RESET);   // 12.0: Видео, Трансляция, Клавиши, Вид, Приложение
@@ -5827,6 +5859,7 @@ function openSettings(initialSection,initialTarget) {
       <label class="toggle-row"><div><b>Автогромкость микрофона</b><span>Выравнивает слишком тихий или громкий голос.</span></div><input id="gainToggle" type="checkbox" ${state.autoGainControl?'checked':''}><i></i></label>
       <label class="toggle-row"><div><b>Глушить щелчки клавиатуры и мыши</b><span>Короткие щелчки в паузах не открывают микрофон. Начало фразы может стать на долю секунды тише.</span></div><input id="clickGuardToggle" type="checkbox" ${state.clickGuard?'checked':''}><i></i></label>
       <label class="toggle-row"><div><b>Выравнивать громкость собеседников</b><span>Тихие становятся громче, громкие — тише. Твои ползунки громкости продолжают действовать.</span></div><input id="levelPeersToggle" type="checkbox" ${state.levelPeers?'checked':''}><i></i></label>
+      <label class="toggle-row"><div><b>Стерео в Круге</b><span>${hasStereoPosition()?'В наушниках голос слышен с той стороны, где находится участник. В других видах голоса звучат по центру.':'Стереопанорама недоступна в этом браузере.'}</span></div><input id="circleStereoToggle" type="checkbox" ${state.circleStereo?'checked':''} ${hasStereoPosition()?'':'disabled'}><i></i></label>
       <label class="toggle-row"><div><b>Авточувствительность</b><span>VEYNELO сама отделяет голос от фонового шума.</span></div><input id="autoSensitivityToggle" type="checkbox" ${state.autoSensitivity?'checked':''}><i></i></label>
       <div class="sensitivity-row ${state.autoSensitivity?'disabled':''}" id="sensitivityRow"><div><span>Чувствительность</span><b id="sensitivityValue">${state.sensitivity}%</b></div><input id="sensitivity" type="range" min="10" max="100" value="${state.sensitivity}" ${state.autoSensitivity?'disabled':''}></div>
     </div>
@@ -6105,6 +6138,7 @@ function openSettings(initialSection,initialTarget) {
   }));
   wrap.querySelector('#clickGuardToggle')?.addEventListener('change', e => { state.clickGuard = e.target.checked; localStorage.setItem('voxora-click-guard', state.clickGuard ? '1' : '0'); state.localTrack?.applyConstraints?.({clickGuard: state.clickGuard}).catch(() => {}); });
   wrap.querySelector('#levelPeersToggle')?.addEventListener('change', e => { state.levelPeers = e.target.checked; localStorage.setItem('voxora-level-peers', state.levelPeers ? '1' : '0'); if (!state.levelPeers) autoLevel.reset(); refreshVoiceOutputs(true); });
+  wrap.querySelector('#circleStereoToggle')?.addEventListener('change',e=>setCircleStereo(e.target.checked));
   wrap.querySelector('#autoSensitivityToggle').addEventListener('change', e => {
     state.autoSensitivity = e.target.checked;
     localStorage.setItem('voxora-auto-sensitivity', state.autoSensitivity ? '1' : '0');
@@ -6324,6 +6358,7 @@ function setRoomView(value) {
     if (button) { button.title = `Вид: ${roomViewName(next)}`; const label = button.querySelector('[data-room-view-label]'); if (label) label.textContent = roomViewName(next); }
     applyActiveSpeaker(true);
     voiceDisplay.sync();
+    studio.refresh();
   });
 }
 function openRoomView() {

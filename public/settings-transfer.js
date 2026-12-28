@@ -48,7 +48,7 @@ const portable = new Set([
   'voxora-nav-collapsed', 'voxora-nav-width', 'voxora-workspace-v1', 'voxora-room-view',
   'voxora-room-views', 'voxora-compact-room', 'voxora-room-scene', 'voxora-focus-speaker',
   'voxora-audio-profile', 'voxora-audio-quality', 'voxora-auto-sensitivity', 'voxora-click-guard',
-  'voxora-echo', 'voxora-fec', 'voxora-gain', 'voxora-level-peers', 'voxora-noise', 'voxora-noise-gate',
+  'voxora-echo', 'voxora-fec', 'voxora-gain', 'voxora-level-peers','veynelo-circle-stereo', 'voxora-noise', 'voxora-noise-gate',
   'veynelo-listen-first', 'voxora-ptt', 'voxora-process-audio', 'voxora-sensitivity',
   'voxora-enter-send', 'voxora-keys', 'voxora-overlay', 'voxora-overlay-corner', 'voxora-overlay-speakers',
   'voxora-quiet-from', 'voxora-quiet-on', 'voxora-quiet-to', 'voxora-screen-options',
@@ -64,7 +64,7 @@ function transferable(key, value) {
   if (typeof value !== 'string' || value.length >= MAX_VALUE_LENGTH) return false;
   if(['/','__proto__','constructor','prototype'].includes(key))return false;
   if(/^veynelo-fold-(recent|rooms|channels|friends|events|schedule|servers|voice)$/.test(key))return ['open','closed'].includes(value);
-  if(['voxora-people-open','veynelo-mix-home','veynelo-mix-call','veynelo-mix-linear','voxora-ptt','voxora-noise','voxora-gain','voxora-echo','voxora-click-guard','voxora-level-peers','voxora-auto-sensitivity'].includes(key))return value==='1'||value==='0';
+  if(['voxora-people-open','veynelo-mix-home','veynelo-mix-call','veynelo-mix-linear','voxora-ptt','voxora-noise','voxora-gain','voxora-echo','voxora-click-guard','voxora-level-peers','veynelo-circle-stereo','voxora-auto-sensitivity'].includes(key))return value==='1'||value==='0';
   if(/^voxora-voice-(input|output)$/.test(key))return /^\d{1,3}$/.test(value)&&Number(value)>=1&&Number(value)<=100;
   if(key==='veynelo-listen-first')return value==='1'; // importing other settings must not re-enable capture
   if(key==='voxora-latency-mode')return ['low','balanced','stable'].includes(value);
