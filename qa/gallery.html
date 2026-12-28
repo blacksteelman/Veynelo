@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>VEYNELO · Сравнение интерфейсов</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' file: data:; font-src data:; script-src 'sha256-@@HASH@@'; base-uri 'none'; form-action 'none'">
+<style>@@CSS@@</style>
+<!-- Golos Text
+@@LICENSE@@ -->
+</head>
+<body>
+<header>
+  <strong>
+    <svg viewBox="12 24 104 80" width="32" height="28" aria-hidden="true" fill="none" stroke-width="10" stroke-linecap="round">
+      <path d="M26 38v14" stroke="#f4b56d"/><path d="M41 38v34" stroke="#f1a868"/><path d="M56 38v52" stroke="#ee9a64"/><path d="M72 38v52" stroke="#ea8c62"/><path d="M87 38v34" stroke="#e67f60"/><path d="M102 38v14" stroke="#e2735f"/>
+    </svg>VEYNELO <span>NEXT</span>
+  </strong>
+  <span id="scope">Сравнение интерфейсов</span>
+  <button id="help">Как смотреть<span class="key">?</span></button>
+</header>
+<nav aria-label="Снимки">
+  <div class="search">
+    <input type="search" id="find" placeholder="Найти экран" aria-label="Найти экран">
+    <span id="total"></span>
+  </div>
+  <div id="tree"></div>
+  <select id="choice" aria-label="Выбери экран"></select>
+</nav>
+<main>
+  <section class="controller" aria-label="Режим просмотра">
+    <h1 id="heading"></h1>
+    <button id="alternate" hidden>Другой экран</button>
+    <div id="modes" role="group" aria-label="Сравнение">
+      <button data-mode="old" title="Исходная версия (1)">17.0.41</button>
+      <button data-mode="now" title="Обновлённая версия (2)">NEXT</button>
+      <button data-mode="reveal" title="Сравнить наложением (3)">Шторка</button>
+      <button data-mode="pair" title="Открыть рядом (4)">Рядом</button>
+    </div>
+  </section>
+  <div id="stage">
+    <figure id="old"><button aria-label="Увеличить исходный снимок"><img alt="" draggable="false"></button><figcaption>17.0.41</figcaption></figure>
+    <figure id="now"><button aria-label="Увеличить новый снимок"><img alt="" draggable="false"></button><figcaption>NEXT</figcaption></figure>
+    <input type="range" id="compare" aria-label="Граница снимков, доля исходного слева" min="0" max="100" value="50" hidden>
+    <div id="seam" aria-hidden="true" hidden><span>‹ ›</span></div>
+  </div>
+  <section class="caption">
+    <p id="note" role="status"></p>
+    <div class="meta"><button id="zoom" title="Открыть в натуральную величину"><span id="size"></span> · 100%</button>
+      <a id="save" href="#" download>Сохранить PNG</a></div>
+  </section>
+  <footer><button id="prev" aria-label="Предыдущий экран">←</button>
+    <span id="count"></span><button id="next" aria-label="Следующий экран">→</button>
+    <span id="context">Локальный сервер 17.0.41 · Chromium · Playwright</span>
+  </footer>
+</main>
+<dialog id="full"><header><b></b><button title="Закрыть (Esc)">Закрыть</button></header><div><img alt=""></div></dialog>
+<dialog id="info"><header><b>Как смотреть</b><button>Закрыть</button></header>
+  <p>Перед тобой снимки работающего приложения. Все комнаты, профили, микрофоны и видеоисточники созданы для локальной проверки.</p>
+  <p>Клавиши ← и → листают экраны. Клавиши 1 и 2 показывают исходный и новый интерфейсы. Клавиша 3 включает шторку, 4 открывает два снимка рядом. Нажми на снимок для просмотра в полном размере. Esc закроет его.</p>
+  <p>Для некоторых новых функций есть только снимок NEXT. У сравниваемых версий могут отличаться размер окна, список участников, тема и содержимое переписки.</p>
+  <p>Галерея работает без сети. Снимки сохранены без ретуши.</p>
+</dialog>
+<noscript>Для переключения снимков нужен JavaScript. Отдельные PNG лежат в каталогах before и next.</noscript>
+<script id="items" type="application/json">@@CATALOG@@</script>
+<script>@@SCRIPT@@</script>
+</body>
+</html>
