@@ -104,23 +104,27 @@ def main():
     ap.add_argument('build',type=Path)
     ap.add_argument('out',type=Path)
     ap.add_argument('--shots',type=Path)
+    ap.add_argument('--reference',type=Path,help='Compare with a separately verified earlier NEXT build folder')
     ap.add_argument('--quick',action='store_true')
     a=ap.parse_args()
     folder=a.build.resolve()
     meta=validate(folder)
+    reference=validate(a.reference.resolve()) if a.reference else None
+    source=a.reference.resolve()/'public' if reference else HERE/'public'
     results={}
     states=[('dark',1440,900,False),('light',1280,800,True),
             ('light',875,725,False),('dark',390,844,False)]
     with browser(False) as engine:
         pictures=artwork(engine)
         for state in states[:1] if a.quick else states:
-            left=capture(engine,HERE/'public',pictures,*state,a.shots,'source')
+            left=capture(engine,source,pictures,*state,a.shots,'source')
             right=capture(engine,folder/'public',pictures,*state,a.shots,'delivery')
             assert left.keys()==right.keys()
             for k in left:
                 data=results[k]=check(left[k],right[k])
                 print(k,data['styleAndGeometryEqual'],data['pixelsOver12'],'/',data['pixels'],flush=True)
             record=dict(browser=engine.version,inventorySHA256=meta['inventorySHA256'],results=results)
+            if reference: record['referenceSHA256']=reference['inventorySHA256']
             a.out.write_text(json.dumps(record,indent=2)+'\n')
     assert results
     for name,test in results.items():

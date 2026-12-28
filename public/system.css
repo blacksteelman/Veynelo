@@ -109,7 +109,7 @@ html[data-design=terminal][data-color-scheme=light]:not(#v):not(#v) .channel-she
 html[data-design=terminal][data-color-scheme=light]:not(#v):not(#v):not(#v) :is(#app,.channel-sheet) .chat-mention{background:var(--term)!important;color:#eef7e8!important}
 /* «Неон», light: the game tables stay dark, so their header, score and help line are light. */
 /* A toast must not sit on the conversation header (call / search / close) — any window size. */
-body:has(.channel-sheet) .toast-host{top:calc(72px + env(safe-area-inset-top))!important}
+body[data-vn-reader] .toast-host{top:calc(72px + env(safe-area-inset-top))!important}
 
 /* Settings tabs the audit did not open before: nothing below 12 px, a switched-off row stays readable. */
 html:not(#v):not(#v):not(#v) .settings-modal-v55 :is(.diagnostic-grid span,.network-test-result span,.network-test-result small,#sensitivityRow span,#sensitivityValue){font-size:var(--vx-text-xs)!important;line-height:1.35!important}
@@ -134,7 +134,7 @@ html.vx-own-frame :is(button,a,input,select,textarea,summary,label,[role=button]
 html.vx-own-frame #app :is(.v55-topbar,.lobby-topbar){padding-right:calc(var(--frame-w) + 8px)!important}
 html.vx-own-frame .channel-sheet .channel-top{padding-right:calc(var(--frame-w) + 4px)!important}
 html.vx-own-frame .toast-host{top:calc(var(--frame-h) + 12px)!important}
-html.vx-own-frame body:has(.channel-sheet) .toast-host{top:calc(var(--frame-h) + 44px)!important}
+html.vx-own-frame body[data-vn-reader] .toast-host{top:calc(var(--frame-h) + 44px)!important}
 html.vx-own-frame:not(.vx-wrist):not([data-design=zone]) #app .v55-top-actions{margin-right:calc(var(--frame-w) + 2px)!important}
 /* Side panels start below the window buttons (padding their headers sideways made the people panel wider than its column). */
 html.vx-own-frame:not(.vx-wrist):not([data-design=zone]) #app :is(.vox-chat-panel,.andu-members){padding-top:calc(var(--frame-h) + 4px)!important}
@@ -906,7 +906,7 @@ html[data-room-view=stage]:not(#v):not(#v):not(#v):not(#w) #app .workspace-v6 .p
 html[data-room-view=stage]:not(#v):not(#v):not(#v):not(#w) #app .workspace-v6 .people-grid:has(.person-card:nth-child(6)){grid-template-columns:repeat(auto-fill,minmax(164px,1fr))!important;gap:10px!important;align-content:start}
 html[data-room-view=stage]:not(#v):not(#v):not(#v):not(#w) #app .workspace-v6 .people-grid:has(.person-card:nth-child(6)) .person-card.stage-lead{min-height:clamp(170px,27vh,300px)!important}
 /* 12.1 block 5: the «заходит / уходит» line steps aside while a person's menu is open */
-html:not(#v):not(#v):not(#v) body:has(.field-pop:not([hidden])) .event-line{opacity:0!important;pointer-events:none!important;transition:opacity .12s}
+html:not(#v):not(#v):not(#v) body[data-vn-field-menu] .event-line{opacity:0!important;pointer-events:none!important;transition:opacity .12s}
 html[data-room-view=stage]:not(#v):not(#v):not(#v):not(#w):not(#w) #app .workspace-v6 .people-grid .person-card:not(.stage-lead) .volume-row{left:auto!important;right:4px!important;top:4px!important;display:flex!important;justify-content:flex-end!important;max-width:40px}
 html[data-room-view=stage]:not(#v):not(#v):not(#v):not(#w):not(#w) #app .workspace-v6 .people-grid .person-card:not(.stage-lead) .avatar-wrap{zoom:.82}
 html[data-room-view=stage]:not(#v):not(#v):not(#v):not(#w):not(#w) #app .workspace-v6 .people-grid:has(.person-card:nth-child(6)) .person-card.stage-lead{min-height:clamp(170px,27vh,280px)!important}
@@ -948,7 +948,7 @@ html:not(#v):not(#v):not(#v) .desktop-server-modal .desktop-server-other[open]>s
 .open-in-app a{flex:none;display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:10px;font-weight:600;text-decoration:none;color:inherit;border:1px solid color-mix(in srgb,currentColor 22%,transparent)}
 .open-in-app a.open-in-app-open{background:var(--design-accent,#e0a33a);border-color:transparent;color:#14110a}
 .open-in-app button{flex:none;width:32px;height:32px;display:grid;place-items:center;border:0;background:none;color:inherit;opacity:.7;cursor:pointer;border-radius:8px}.open-in-app button .vx-g{width:12px;height:12px}
-.open-in-app[hidden],.connect-open .open-in-app,body:has(.connect-open) .h15-shell>.open-in-app{display:none}
+.open-in-app[hidden],.connect-open .open-in-app,body[data-vn-connecting] .h15-shell>.open-in-app{display:none}
 /* 13.0 В3: «включить микрофон» and the iPhone tips */
 .mic-offer{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);z-index:90;display:flex;align-items:center;gap:12px;width:min(520px,calc(100vw - 24px));padding:12px 12px 12px 16px;border-radius:14px;background:#2a1512;color:#ffe9e4;border:1px solid #c9523d;box-shadow:0 18px 50px -18px #000c;font-size:14px}
 .mic-offer p{margin:0;display:grid;gap:2px;flex:1;min-width:0}.mic-offer p span{font-size:13px;opacity:.85}
@@ -1574,7 +1574,7 @@ html[data-design=olive]:not(#v):not(#v):not(#v):not(#v):not(#w):not(#w):not(#w):
 
 .attach-chip button[data-attach-retry]{width:auto;padding:0 5px;flex:none;font-size:11px;font-weight:600}
 
-body:has(#app .room-shell)>.open-in-app{display:none}
+body[data-vn-in-call]>.open-in-app{display:none}
 
 /* The visual separator is part of its message so incremental updates keep both. */
 #workspaceChat .chat-unread-divider {grid-column:1/-1;margin:8px 0 3px;letter-spacing:.025em;text-transform:none}
@@ -1590,8 +1590,8 @@ body:has(#app .room-shell)>.open-in-app{display:none}
 }
 
 @media (max-width:760px) {
-  body:has(#app .andu-shell.chat-panel-open)>.event-line {opacity:0!important}
-  html body:has(#app .andu-shell.chat-panel-open):not(:has(.modal-bg,.channel-sheet)) #voxoraToasts {
+  body[data-vn-call-chat]>.event-line {opacity:0!important}
+  html body[data-vn-call-chat]:not([data-vn-modal],[data-vn-reader]) #voxoraToasts {
     top:auto!important;bottom:min(38dvh,248px);max-height:min(26dvh,156px);overflow:auto
   }
 }

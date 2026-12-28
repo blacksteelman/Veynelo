@@ -1,0 +1,685 @@
+{
+  "worker": "10dfd107ef40488cc935f848ab59a129f0308ec1e1bcd70a14e281d283ef07ed",
+  "measureVoice": true,
+  "samples": [
+    {
+      "size": 0,
+      "run": 1,
+      "historyOrder": true,
+      "network": {
+        "count": 8,
+        "periodSec": 1.1,
+        "rows": [
+          {
+            "ackMs": 2.8,
+            "readChars": 0,
+            "writtenChars": 2058,
+            "writtenToStorage": 16384,
+            "userSec": 0.0,
+            "systemSec": 0.0,
+            "cpuSec": 0.0
+          },
+          {
+            "ackMs": 3.92,
+            "readChars": 412,
+            "writtenChars": 2493,
+            "writtenToStorage": 4096,
+            "userSec": 0.0,
+            "systemSec": 0.0,
+            "cpuSec": 0.0
+          },
+          {
+            "ackMs": 5.7,
+            "readChars": 823,
+            "writtenChars": 2896,
+            "writtenToStorage": 8192,
+            "userSec": 0.0,
+            "systemSec": 0.0,
+            "cpuSec": 0.0
+          },
+          {
+            "ackMs": 2.66,
+            "readChars": 1234,
+            "writtenChars": 3307,
+            "writtenToStorage": 8192,
+            "userSec": 0.0,
+            "systemSec": 0.0,
+            "cpuSec": 0.0
+          },
+          {
+            "ackMs": 2.99,
+            "readChars": 1645,
+            "writtenChars": 3710,
+            "writtenToStorage": 4096,
+            "userSec": 0.0,
+            "systemSec": 0.0,
+            "cpuSec": 0.0
+          },
+          {
+            "ackMs": 4.01,
+            "readChars": 2056,
+            "writtenChars": 4137,
+            "writtenToStorage": 8192,
+            "userSec": 0.0,
+            "systemSec": 0.01,
+            "cpuSec": 0.01
+          },
+          {
+            "ackMs": 6.22,
+            "readChars": 2467,
+            "writtenChars": 4532,
+            "writtenToStorage": 4096,
+            "userSec": 0.0,
+            "systemSec": 0.0,
+            "cpuSec": 0.0
+          },
+          {
+            "ackMs": 3.17,
+            "readChars": 2878,
+            "writtenChars": 4951,
+            "writtenToStorage": 8192,
+            "userSec": 0.01,
+            "systemSec": 0.0,
+            "cpuSec": 0.01
+          }
+        ],
+        "aggregate": {
+          "ackMs": {
+            "p50": 3.54,
+            "p95": 6.22,
+            "max": 6.22,
+            "mean": 3.93,
+            "count": 8
+          },
+          "readChars": {
+            "p50": 1439.5,
+            "p95": 2878,
+            "max": 2878,
+            "mean": 1439.38,
+            "count": 8
+          },
+          "writtenChars": {
+            "p50": 3508.5,
+            "p95": 4951,
+            "max": 4951,
+            "mean": 3510.5,
+            "count": 8
+          },
+          "writtenToStorage": {
+            "p50": 8192.0,
+            "p95": 16384,
+            "max": 16384,
+            "mean": 7680,
+            "count": 8
+          },
+          "userSec": {
+            "p50": 0.0,
+            "p95": 0.01,
+            "max": 0.01,
+            "mean": 0.0,
+            "count": 8
+          },
+          "systemSec": {
+            "p50": 0.0,
+            "p95": 0.01,
+            "max": 0.01,
+            "mean": 0.0,
+            "count": 8
+          },
+          "cpuSec": {
+            "p50": 0.0,
+            "p95": 0.01,
+            "max": 0.01,
+            "mean": 0.0,
+            "count": 8
+          }
+        },
+        "includingIntervals": {
+          "readChars": 11515,
+          "writtenChars": 46983,
+          "writtenToStorage": 61440,
+          "userSec": 0.02,
+          "systemSec": 0.01,
+          "cpuSec": 0.03
+        },
+        "historyBytesBefore": 0,
+        "historyBytesAfter": 3289
+      },
+      "voiceOnly": [
+        {
+          "voiceEnabled": true,
+          "rate": 48000,
+          "noiseSuppression": true,
+          "agc": true,
+          "aec": true,
+          "sendCodec": "audio/opus",
+          "recvCodec": "audio/opus",
+          "fec": true,
+          "route": "relay",
+          "sendCeiling": 80000,
+          "target": 20,
+          "packetsSent": 351,
+          "packetsReceived": 350,
+          "packetsLost": 0,
+          "energy": 0.17814956,
+          "concealed": 0,
+          "silentConcealed": 0,
+          "samples": 336480,
+          "concealmentEvents": 0,
+          "seconds": 7.01,
+          "inserted": 312,
+          "removed": 0,
+          "intervalSec": 7.03,
+          "sentKbps": 66.5,
+          "receivedKbps": 66.3,
+          "jitterMs": 8.0,
+          "rttMs": 1.0,
+          "jitterBufferMs": 41.03,
+          "jitterBufferTargetMs": 38.34,
+          "playback": {
+            "duration": 7030,
+            "reads": 176,
+            "paused": 0,
+            "muted": 0,
+            "missing": 0,
+            "longestPlayCheckMs": 48,
+            "signal": 137,
+            "rms": 0.0647012
+          }
+        },
+        {
+          "voiceEnabled": true,
+          "rate": 48000,
+          "noiseSuppression": true,
+          "agc": true,
+          "aec": true,
+          "sendCodec": "audio/opus",
+          "recvCodec": "audio/opus",
+          "fec": true,
+          "route": "relay",
+          "sendCeiling": 80000,
+          "target": 20,
+          "packetsSent": 350,
+          "packetsReceived": 351,
+          "packetsLost": 0,
+          "energy": 0.215287,
+          "concealed": 0,
+          "silentConcealed": 0,
+          "samples": 336480,
+          "concealmentEvents": 0,
+          "seconds": 7.01,
+          "inserted": 274,
+          "removed": 563,
+          "intervalSec": 7.03,
+          "sentKbps": 66.3,
+          "receivedKbps": 66.5,
+          "jitterMs": 3.0,
+          "rttMs": 1.0,
+          "jitterBufferMs": 39.31,
+          "jitterBufferTargetMs": 31.83,
+          "playback": {
+            "duration": 7025,
+            "reads": 176,
+            "paused": 0,
+            "muted": 0,
+            "missing": 0,
+            "longestPlayCheckMs": 48,
+            "signal": 135,
+            "rms": 0.0787143
+          }
+        }
+      ],
+      "voiceAndChat": [
+        {
+          "voiceEnabled": true,
+          "rate": 48000,
+          "noiseSuppression": true,
+          "agc": true,
+          "aec": true,
+          "sendCodec": "audio/opus",
+          "recvCodec": "audio/opus",
+          "fec": true,
+          "route": "relay",
+          "sendCeiling": 80000,
+          "target": 20,
+          "packetsSent": 542,
+          "packetsReceived": 542,
+          "packetsLost": 0,
+          "energy": 0.3329644,
+          "concealed": 0,
+          "silentConcealed": 0,
+          "samples": 520320,
+          "concealmentEvents": 0,
+          "seconds": 10.84,
+          "inserted": 960,
+          "removed": 0,
+          "intervalSec": 10.84,
+          "sentKbps": 62.9,
+          "receivedKbps": 62.7,
+          "jitterMs": 1.0,
+          "rttMs": 0,
+          "jitterBufferMs": 47.08,
+          "jitterBufferTargetMs": 43.77,
+          "playback": {
+            "duration": 10830,
+            "reads": 271,
+            "paused": 0,
+            "muted": 0,
+            "missing": 0,
+            "longestPlayCheckMs": 53,
+            "signal": 197,
+            "rms": 0.0778046
+          }
+        },
+        {
+          "voiceEnabled": true,
+          "rate": 48000,
+          "noiseSuppression": true,
+          "agc": true,
+          "aec": true,
+          "sendCodec": "audio/opus",
+          "recvCodec": "audio/opus",
+          "fec": true,
+          "route": "relay",
+          "sendCeiling": 80000,
+          "target": 20,
+          "packetsSent": 543,
+          "packetsReceived": 542,
+          "packetsLost": 0,
+          "energy": 0.32527482,
+          "concealed": 0,
+          "silentConcealed": 0,
+          "samples": 520800,
+          "concealmentEvents": 0,
+          "seconds": 10.85,
+          "inserted": 877,
+          "removed": 0,
+          "intervalSec": 10.85,
+          "sentKbps": 62.8,
+          "receivedKbps": 62.9,
+          "jitterMs": 2.0,
+          "rttMs": 2.0,
+          "jitterBufferMs": 36.42,
+          "jitterBufferTargetMs": 25.13,
+          "playback": {
+            "duration": 10830,
+            "reads": 271,
+            "paused": 0,
+            "muted": 0,
+            "missing": 0,
+            "longestPlayCheckMs": 51,
+            "signal": 195,
+            "rms": 0.0737572
+          }
+        }
+      ],
+      "oneEventEach": true,
+      "jsErrors": 0,
+      "browser": "156.0.8078.79",
+      "turn": "3181c56954e659eb01fc88dd4d7f72dd50deeea3179a64eb4b7abd62831c9a5f",
+      "visible": {
+        "edits": {
+          "added": 8,
+          "removed": 0,
+          "reinserted": 0,
+          "identityLost": 0
+        },
+        "events": 8,
+        "sseToDOM": {
+          "p50": 5.5,
+          "p95": 12.3,
+          "max": 12.3,
+          "mean": 6.57,
+          "count": 8
+        },
+        "sseToFrames": {
+          "p50": 29.25,
+          "p95": 40.2,
+          "max": 40.2,
+          "mean": 30.16,
+          "count": 8
+        }
+      }
+    },
+    {
+      "size": 5000,
+      "run": 1,
+      "historyOrder": true,
+      "network": {
+        "count": 8,
+        "periodSec": 1.1,
+        "rows": [
+          {
+            "ackMs": 231.46,
+            "readChars": 2189664,
+            "writtenChars": 2065913,
+            "writtenToStorage": 2064384,
+            "userSec": 0.04,
+            "systemSec": 0.17,
+            "cpuSec": 0.21
+          },
+          {
+            "ackMs": 215.79,
+            "readChars": 2064259,
+            "writtenChars": 2065387,
+            "writtenToStorage": 2064384,
+            "userSec": 0.05,
+            "systemSec": 0.16,
+            "cpuSec": 0.21
+          },
+          {
+            "ackMs": 208.34,
+            "readChars": 2063717,
+            "writtenChars": 2066015,
+            "writtenToStorage": 2064384,
+            "userSec": 0.05,
+            "systemSec": 0.14,
+            "cpuSec": 0.19
+          },
+          {
+            "ackMs": 226.33,
+            "readChars": 2063806,
+            "writtenChars": 2066186,
+            "writtenToStorage": 2064384,
+            "userSec": 0.05,
+            "systemSec": 0.17,
+            "cpuSec": 0.22
+          },
+          {
+            "ackMs": 182.07,
+            "readChars": 2063897,
+            "writtenChars": 2066185,
+            "writtenToStorage": 2064384,
+            "userSec": 0.04,
+            "systemSec": 0.14,
+            "cpuSec": 0.18
+          },
+          {
+            "ackMs": 231.18,
+            "readChars": 2063988,
+            "writtenChars": 2066252,
+            "writtenToStorage": 2064384,
+            "userSec": 0.05,
+            "systemSec": 0.17,
+            "cpuSec": 0.22
+          },
+          {
+            "ackMs": 182.51,
+            "readChars": 2064079,
+            "writtenChars": 2066199,
+            "writtenToStorage": 2064384,
+            "userSec": 0.04,
+            "systemSec": 0.13,
+            "cpuSec": 0.17
+          },
+          {
+            "ackMs": 231.72,
+            "readChars": 2064038,
+            "writtenChars": 2066362,
+            "writtenToStorage": 2064384,
+            "userSec": 0.04,
+            "systemSec": 0.18,
+            "cpuSec": 0.22
+          }
+        ],
+        "aggregate": {
+          "ackMs": {
+            "p50": 221.06,
+            "p95": 231.72,
+            "max": 231.72,
+            "mean": 213.68,
+            "count": 8
+          },
+          "readChars": {
+            "p50": 2064013.0,
+            "p95": 2189664,
+            "max": 2189664,
+            "mean": 2079681,
+            "count": 8
+          },
+          "writtenChars": {
+            "p50": 2066185.5,
+            "p95": 2066362,
+            "max": 2066362,
+            "mean": 2066062.38,
+            "count": 8
+          },
+          "writtenToStorage": {
+            "p50": 2064384.0,
+            "p95": 2064384,
+            "max": 2064384,
+            "mean": 2064384,
+            "count": 8
+          },
+          "userSec": {
+            "p50": 0.04,
+            "p95": 0.05,
+            "max": 0.05,
+            "mean": 0.04,
+            "count": 8
+          },
+          "systemSec": {
+            "p50": 0.17,
+            "p95": 0.18,
+            "max": 0.18,
+            "mean": 0.16,
+            "count": 8
+          },
+          "cpuSec": {
+            "p50": 0.21,
+            "p95": 0.22,
+            "max": 0.22,
+            "mean": 0.2,
+            "count": 8
+          }
+        },
+        "includingIntervals": {
+          "readChars": 16637448,
+          "writtenChars": 16544222,
+          "writtenToStorage": 16515072,
+          "userSec": 0.38,
+          "systemSec": 1.26,
+          "cpuSec": 1.64
+        },
+        "historyBytesBefore": 2189664,
+        "historyBytesAfter": 2064131
+      },
+      "voiceOnly": [
+        {
+          "voiceEnabled": true,
+          "rate": 48000,
+          "noiseSuppression": true,
+          "agc": true,
+          "aec": true,
+          "sendCodec": "audio/opus",
+          "recvCodec": "audio/opus",
+          "fec": true,
+          "route": "relay",
+          "sendCeiling": 80000,
+          "target": 20,
+          "packetsSent": 351,
+          "packetsReceived": 352,
+          "packetsLost": 0,
+          "energy": 0.16307282,
+          "concealed": 0,
+          "silentConcealed": 0,
+          "samples": 337920,
+          "concealmentEvents": 0,
+          "seconds": 7.04,
+          "inserted": 592,
+          "removed": 621,
+          "intervalSec": 7.04,
+          "sentKbps": 63.9,
+          "receivedKbps": 66.8,
+          "jitterMs": 7.0,
+          "rttMs": 0,
+          "jitterBufferMs": 34.2,
+          "jitterBufferTargetMs": 28.47,
+          "playback": {
+            "duration": 7044,
+            "reads": 176,
+            "paused": 0,
+            "muted": 0,
+            "missing": 0,
+            "longestPlayCheckMs": 51,
+            "signal": 136,
+            "rms": 0.0617309
+          }
+        },
+        {
+          "voiceEnabled": true,
+          "rate": 48000,
+          "noiseSuppression": true,
+          "agc": true,
+          "aec": true,
+          "sendCodec": "audio/opus",
+          "recvCodec": "audio/opus",
+          "fec": true,
+          "route": "relay",
+          "sendCeiling": 80000,
+          "target": 20,
+          "packetsSent": 352,
+          "packetsReceived": 352,
+          "packetsLost": 0,
+          "energy": 0.22036278,
+          "concealed": 0,
+          "silentConcealed": 0,
+          "samples": 337920,
+          "concealmentEvents": 0,
+          "seconds": 7.04,
+          "inserted": 231,
+          "removed": 360,
+          "intervalSec": 7.04,
+          "sentKbps": 66.8,
+          "receivedKbps": 63.9,
+          "jitterMs": 1.0,
+          "rttMs": 1.0,
+          "jitterBufferMs": 40.09,
+          "jitterBufferTargetMs": 31.59,
+          "playback": {
+            "duration": 7047,
+            "reads": 177,
+            "paused": 0,
+            "muted": 0,
+            "missing": 0,
+            "longestPlayCheckMs": 57,
+            "signal": 133,
+            "rms": 0.0801623
+          }
+        }
+      ],
+      "voiceAndChat": [
+        {
+          "voiceEnabled": true,
+          "rate": 48000,
+          "noiseSuppression": true,
+          "agc": true,
+          "aec": true,
+          "sendCodec": "audio/opus",
+          "recvCodec": "audio/opus",
+          "fec": true,
+          "route": "relay",
+          "sendCeiling": 80000,
+          "target": 20,
+          "packetsSent": 540,
+          "packetsReceived": 541,
+          "packetsLost": 0,
+          "energy": 0.32849621,
+          "concealed": 0,
+          "silentConcealed": 0,
+          "samples": 518880,
+          "concealmentEvents": 0,
+          "seconds": 10.81,
+          "inserted": 720,
+          "removed": 0,
+          "intervalSec": 10.81,
+          "sentKbps": 64.8,
+          "receivedKbps": 62.6,
+          "jitterMs": 1.0,
+          "rttMs": 1.0,
+          "jitterBufferMs": 47.7,
+          "jitterBufferTargetMs": 43.78,
+          "playback": {
+            "duration": 10850,
+            "reads": 272,
+            "paused": 0,
+            "muted": 0,
+            "missing": 0,
+            "longestPlayCheckMs": 59,
+            "signal": 197,
+            "rms": 0.0791776
+          }
+        },
+        {
+          "voiceEnabled": true,
+          "rate": 48000,
+          "noiseSuppression": true,
+          "agc": true,
+          "aec": true,
+          "sendCodec": "audio/opus",
+          "recvCodec": "audio/opus",
+          "fec": true,
+          "route": "relay",
+          "sendCeiling": 80000,
+          "target": 20,
+          "packetsSent": 541,
+          "packetsReceived": 541,
+          "packetsLost": 0,
+          "energy": 0.31645948,
+          "concealed": 0,
+          "silentConcealed": 0,
+          "samples": 519360,
+          "concealmentEvents": 0,
+          "seconds": 10.82,
+          "inserted": 0,
+          "removed": 0,
+          "intervalSec": 10.82,
+          "sentKbps": 62.6,
+          "receivedKbps": 64.9,
+          "jitterMs": 1.0,
+          "rttMs": 1.0,
+          "jitterBufferMs": 43.96,
+          "jitterBufferTargetMs": 40.0,
+          "playback": {
+            "duration": 10840,
+            "reads": 271,
+            "paused": 0,
+            "muted": 0,
+            "missing": 0,
+            "longestPlayCheckMs": 51,
+            "signal": 204,
+            "rms": 0.0756187
+          }
+        }
+      ],
+      "oneEventEach": true,
+      "jsErrors": 0,
+      "browser": "156.0.8078.79",
+      "turn": "3181c56954e659eb01fc88dd4d7f72dd50deeea3179a64eb4b7abd62831c9a5f",
+      "visible": {
+        "edits": {
+          "added": 8,
+          "removed": 6,
+          "reinserted": 0,
+          "identityLost": 0
+        },
+        "events": 8,
+        "sseToDOM": {
+          "p50": 7.65,
+          "p95": 16.2,
+          "max": 16.2,
+          "mean": 8.35,
+          "count": 8
+        },
+        "sseToFrames": {
+          "p50": 30.5,
+          "p95": 49.0,
+          "max": 49.0,
+          "mean": 31.85,
+          "count": 8
+        }
+      }
+    }
+  ],
+  "server": "7d11225107a8b74d47e85cdaea2a5482abd52b495b1857e9a352b5e3564e6f90"
+}

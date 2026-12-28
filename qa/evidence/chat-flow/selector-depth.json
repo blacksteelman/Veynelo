@@ -1,0 +1,1769 @@
+{
+  "inventory": "6d9160a4467cba86d6a44c242a671af68ef86b7b522dde0325df7db7b2a8ed6d",
+  "runs": [
+    {
+      "case": "strict",
+      "cost": {
+        "chromium": "156.0.8078.79",
+        "server": "7d11225107a8b74d47e85cdaea2a5482abd52b495b1857e9a352b5e3564e6f90",
+        "worker": "f78d0c8309ba91de36eb7b10c72bc6b3052c6deccd108b5616d77c6d63cc9506",
+        "extraTrace": false,
+        "seeded": true,
+        "muted": false,
+        "messages": 4,
+        "samples": [
+          {
+            "http": 293.47,
+            "dom": 176.7,
+            "frames": 254.1,
+            "LayoutCount": 4,
+            "RecalcStyleCount": 12,
+            "LayoutDuration": 2.529,
+            "RecalcStyleDuration": 48.974,
+            "ScriptDuration": 157.359,
+            "V8CompileDuration": 0,
+            "TaskDuration": 313.318
+          },
+          {
+            "http": 327.88,
+            "dom": 50.4,
+            "frames": 68.9,
+            "LayoutCount": 3,
+            "RecalcStyleCount": 11,
+            "LayoutDuration": 1.238,
+            "RecalcStyleDuration": 44.398,
+            "ScriptDuration": 9.792,
+            "V8CompileDuration": 0,
+            "TaskDuration": 87.392
+          },
+          {
+            "http": 223.61,
+            "dom": 59.1,
+            "frames": 72.8,
+            "LayoutCount": 4,
+            "RecalcStyleCount": 13,
+            "LayoutDuration": 1.253,
+            "RecalcStyleDuration": 74.206,
+            "ScriptDuration": 10.3,
+            "V8CompileDuration": 0,
+            "TaskDuration": 131.613
+          },
+          {
+            "http": 238.05,
+            "dom": 48.9,
+            "frames": 64.7,
+            "LayoutCount": 3,
+            "RecalcStyleCount": 11,
+            "LayoutDuration": 1.138,
+            "RecalcStyleDuration": 42.396,
+            "ScriptDuration": 9.418,
+            "V8CompileDuration": 0,
+            "TaskDuration": 82.019
+          }
+        ],
+        "edits": {
+          "added": 4,
+          "removed": 2,
+          "reinserted": 0,
+          "identityLost": 0
+        },
+        "distribution": {
+          "http": {
+            "p50": 265.76,
+            "p95": 327.88,
+            "max": 327.88,
+            "mean": 270.75,
+            "count": 4
+          },
+          "dom": {
+            "p50": 54.75,
+            "p95": 176.7,
+            "max": 176.7,
+            "mean": 83.77,
+            "count": 4
+          },
+          "frames": {
+            "p50": 70.85,
+            "p95": 254.1,
+            "max": 254.1,
+            "mean": 115.12,
+            "count": 4
+          },
+          "LayoutCount": {
+            "p50": 3.5,
+            "p95": 4,
+            "max": 4,
+            "mean": 3.5,
+            "count": 4
+          },
+          "RecalcStyleCount": {
+            "p50": 11.5,
+            "p95": 13,
+            "max": 13,
+            "mean": 11.75,
+            "count": 4
+          },
+          "LayoutDuration": {
+            "p50": 1.25,
+            "p95": 2.53,
+            "max": 2.53,
+            "mean": 1.54,
+            "count": 4
+          },
+          "RecalcStyleDuration": {
+            "p50": 46.69,
+            "p95": 74.21,
+            "max": 74.21,
+            "mean": 52.49,
+            "count": 4
+          },
+          "ScriptDuration": {
+            "p50": 10.05,
+            "p95": 157.36,
+            "max": 157.36,
+            "mean": 46.72,
+            "count": 4
+          },
+          "V8CompileDuration": {
+            "p50": 0.0,
+            "p95": 0,
+            "max": 0,
+            "mean": 0,
+            "count": 4
+          },
+          "TaskDuration": {
+            "p50": 109.5,
+            "p95": 313.32,
+            "max": 313.32,
+            "mean": 153.59,
+            "count": 4
+          }
+        },
+        "topMs": [
+          [
+            "browser@0 (program)",
+            272.19
+          ],
+          [
+            "browser@0 AudioContext",
+            142.17
+          ],
+          [
+            "index.js@130 measureElement",
+            103.97
+          ],
+          [
+            "app.js@679 reachedLatest",
+            66.83
+          ],
+          [
+            "app.js@25249 playCue",
+            46.98
+          ],
+          [
+            "index.js@1445 Virtualizer._elementMaxScrollOffset",
+            23.17
+          ],
+          [
+            "app.js@25233 roomImpulse",
+            7.4
+          ],
+          [
+            "browser@0 (garbage collector)",
+            6.0
+          ],
+          [
+            "browser@0 anonymous",
+            4.34
+          ],
+          [
+            "app.js@13399 paint",
+            4.0
+          ],
+          [
+            "browser@0 mark",
+            3.44
+          ],
+          [
+            "app.js@14203 timeOf",
+            3.29
+          ],
+          [
+            "utils.js@5 memoizedFunction",
+            2.59
+          ],
+          [
+            "browser@1 anonymous",
+            2.45
+          ],
+          [
+            "browser@0 scrollTo",
+            2.24
+          ],
+          [
+            "app.js@669 enterRow",
+            2.2
+          ],
+          [
+            "browser@6959 _queryEngineAll",
+            2.19
+          ],
+          [
+            "browser@0 createOscillator",
+            2.19
+          ],
+          [
+            "browser@0 querySelectorAll",
+            2.16
+          ],
+          [
+            "index.js@269 Virtualizer.now",
+            2.14
+          ],
+          [
+            "app.js@14714 renderList",
+            2.12
+          ],
+          [
+            "browser@5598 query",
+            1.52
+          ],
+          [
+            "browser@5091 elementText",
+            1.21
+          ],
+          [
+            "move.js@44 cleanup",
+            1.17
+          ],
+          [
+            "browser@19 anonymous",
+            1.16
+          ],
+          [
+            "browser@0 remove",
+            1.14
+          ],
+          [
+            "app.js@18289 apply",
+            1.13
+          ],
+          [
+            "app.js@14367 anonymous",
+            1.11
+          ],
+          [
+            "browser@0 animate",
+            1.11
+          ],
+          [
+            "app.js@14365 navMarkup",
+            1.1
+          ],
+          [
+            "app.js@13380 size2",
+            1.1
+          ],
+          [
+            "contact-index.js@5 friendOrder",
+            1.1
+          ],
+          [
+            "browser@305 evaluate",
+            1.09
+          ],
+          [
+            "app.js@14695 messageMarkup",
+            1.09
+          ],
+          [
+            "app.js@25751 tone",
+            1.09
+          ],
+          [
+            "index.js@1111 Virtualizer.calculateRange.memo.key",
+            1.09
+          ],
+          [
+            "app.js@26961 playUiTone",
+            1.08
+          ],
+          [
+            "browser@0 createBiquadFilter",
+            1.08
+          ],
+          [
+            "browser@7694 previewNode",
+            1.08
+          ],
+          [
+            "browser@2978 computeBox",
+            1.07
+          ]
+        ]
+      },
+      "relations": 179,
+      "restyled": 46.69
+    },
+    {
+      "case": "field",
+      "cost": {
+        "chromium": "156.0.8078.79",
+        "server": "7d11225107a8b74d47e85cdaea2a5482abd52b495b1857e9a352b5e3564e6f90",
+        "worker": "f78d0c8309ba91de36eb7b10c72bc6b3052c6deccd108b5616d77c6d63cc9506",
+        "extraTrace": false,
+        "seeded": true,
+        "muted": false,
+        "messages": 4,
+        "samples": [
+          {
+            "http": 264.37,
+            "dom": 96.2,
+            "frames": 129.9,
+            "LayoutCount": 4,
+            "RecalcStyleCount": 12,
+            "LayoutDuration": 1.587,
+            "RecalcStyleDuration": 36.304,
+            "ScriptDuration": 79.138,
+            "V8CompileDuration": 0,
+            "TaskDuration": 151.029
+          },
+          {
+            "http": 247.82,
+            "dom": 41.0,
+            "frames": 48.7,
+            "LayoutCount": 3,
+            "RecalcStyleCount": 11,
+            "LayoutDuration": 0.646,
+            "RecalcStyleDuration": 39.043,
+            "ScriptDuration": 5.128,
+            "V8CompileDuration": 0,
+            "TaskDuration": 65.965
+          },
+          {
+            "http": 241.89,
+            "dom": 44.4,
+            "frames": 59.1,
+            "LayoutCount": 4,
+            "RecalcStyleCount": 11,
+            "LayoutDuration": 1.339,
+            "RecalcStyleDuration": 80.954,
+            "ScriptDuration": 5.609,
+            "V8CompileDuration": 0,
+            "TaskDuration": 113.062
+          },
+          {
+            "http": 180.21,
+            "dom": 43.4,
+            "frames": 56.7,
+            "LayoutCount": 3,
+            "RecalcStyleCount": 12,
+            "LayoutDuration": 0.811,
+            "RecalcStyleDuration": 41.254,
+            "ScriptDuration": 5.457,
+            "V8CompileDuration": 0,
+            "TaskDuration": 88.427
+          }
+        ],
+        "edits": {
+          "added": 4,
+          "removed": 2,
+          "reinserted": 0,
+          "identityLost": 0
+        },
+        "distribution": {
+          "http": {
+            "p50": 244.85,
+            "p95": 264.37,
+            "max": 264.37,
+            "mean": 233.57,
+            "count": 4
+          },
+          "dom": {
+            "p50": 43.9,
+            "p95": 96.2,
+            "max": 96.2,
+            "mean": 56.25,
+            "count": 4
+          },
+          "frames": {
+            "p50": 57.9,
+            "p95": 129.9,
+            "max": 129.9,
+            "mean": 73.6,
+            "count": 4
+          },
+          "LayoutCount": {
+            "p50": 3.5,
+            "p95": 4,
+            "max": 4,
+            "mean": 3.5,
+            "count": 4
+          },
+          "RecalcStyleCount": {
+            "p50": 11.5,
+            "p95": 12,
+            "max": 12,
+            "mean": 11.5,
+            "count": 4
+          },
+          "LayoutDuration": {
+            "p50": 1.07,
+            "p95": 1.59,
+            "max": 1.59,
+            "mean": 1.1,
+            "count": 4
+          },
+          "RecalcStyleDuration": {
+            "p50": 40.15,
+            "p95": 80.95,
+            "max": 80.95,
+            "mean": 49.39,
+            "count": 4
+          },
+          "ScriptDuration": {
+            "p50": 5.53,
+            "p95": 79.14,
+            "max": 79.14,
+            "mean": 23.83,
+            "count": 4
+          },
+          "V8CompileDuration": {
+            "p50": 0.0,
+            "p95": 0,
+            "max": 0,
+            "mean": 0,
+            "count": 4
+          },
+          "TaskDuration": {
+            "p50": 100.74,
+            "p95": 151.03,
+            "max": 151.03,
+            "mean": 104.62,
+            "count": 4
+          }
+        },
+        "topMs": [
+          [
+            "browser@0 (program)",
+            227.67
+          ],
+          [
+            "index.js@130 measureElement",
+            79.49
+          ],
+          [
+            "browser@0 AudioContext",
+            72.38
+          ],
+          [
+            "app.js@679 reachedLatest",
+            69.92
+          ],
+          [
+            "app.js@25249 playCue",
+            23.37
+          ],
+          [
+            "index.js@1445 Virtualizer._elementMaxScrollOffset",
+            18.93
+          ],
+          [
+            "app.js@25233 roomImpulse",
+            4.68
+          ],
+          [
+            "browser@5598 query",
+            3.3
+          ],
+          [
+            "browser@0 anonymous",
+            3.22
+          ],
+          [
+            "app.js@14203 timeOf",
+            3.16
+          ],
+          [
+            "browser@5126 elementMatchesText",
+            1.33
+          ],
+          [
+            "app.js@26985 anonymous",
+            1.13
+          ],
+          [
+            "app.js@14436 anonymous",
+            1.12
+          ],
+          [
+            "browser@0 (garbage collector)",
+            1.1
+          ],
+          [
+            "browser@7710 anonymous",
+            1.1
+          ],
+          [
+            "utils.js@5 memoizedFunction",
+            1.1
+          ],
+          [
+            "move.js@32 move",
+            1.09
+          ],
+          [
+            "app.js@20059 on",
+            1.09
+          ],
+          [
+            "index.js@904 Virtualizer.getMeasurements.memo.key",
+            1.09
+          ],
+          [
+            "app.js@13399 paint",
+            1.08
+          ],
+          [
+            "browser@0 mark",
+            1.08
+          ],
+          [
+            "app.js@14371 paint",
+            1.07
+          ],
+          [
+            "browser@0 observe",
+            1.07
+          ],
+          [
+            "utils.js@11 anonymous",
+            1.07
+          ],
+          [
+            "noise-processing.js@4 moduleCode",
+            1.07
+          ],
+          [
+            "app.js@13495 update2",
+            1.07
+          ],
+          [
+            "app.js@13448 getItemKey",
+            1.04
+          ],
+          [
+            "app.js@20618 tick",
+            1.01
+          ],
+          [
+            "browser@5596 anonymous",
+            0.9
+          ],
+          [
+            "browser@0 remove",
+            0.88
+          ],
+          [
+            "index.js@367 unobserve",
+            0.8
+          ],
+          [
+            "browser@0 setTimeout",
+            0.75
+          ]
+        ]
+      },
+      "relations": 178,
+      "restyled": 40.15
+    },
+    {
+      "case": "dock",
+      "cost": {
+        "chromium": "156.0.8078.79",
+        "server": "7d11225107a8b74d47e85cdaea2a5482abd52b495b1857e9a352b5e3564e6f90",
+        "worker": "f78d0c8309ba91de36eb7b10c72bc6b3052c6deccd108b5616d77c6d63cc9506",
+        "extraTrace": false,
+        "seeded": true,
+        "muted": false,
+        "messages": 4,
+        "samples": [
+          {
+            "http": 178.77,
+            "dom": 71.7,
+            "frames": 106.5,
+            "LayoutCount": 4,
+            "RecalcStyleCount": 12,
+            "LayoutDuration": 1.738,
+            "RecalcStyleDuration": 41.311,
+            "ScriptDuration": 50.776,
+            "V8CompileDuration": 0,
+            "TaskDuration": 137.0
+          },
+          {
+            "http": 211.03,
+            "dom": 40.6,
+            "frames": 56.1,
+            "LayoutCount": 3,
+            "RecalcStyleCount": 11,
+            "LayoutDuration": 0.767,
+            "RecalcStyleDuration": 38.937,
+            "ScriptDuration": 4.339,
+            "V8CompileDuration": 0,
+            "TaskDuration": 71.364
+          },
+          {
+            "http": 197.57,
+            "dom": 40.4,
+            "frames": 61.8,
+            "LayoutCount": 4,
+            "RecalcStyleCount": 12,
+            "LayoutDuration": 0.937,
+            "RecalcStyleDuration": 56.969,
+            "ScriptDuration": 4.254,
+            "V8CompileDuration": 0,
+            "TaskDuration": 99.374
+          },
+          {
+            "http": 209.25,
+            "dom": 45.3,
+            "frames": 63.0,
+            "LayoutCount": 3,
+            "RecalcStyleCount": 11,
+            "LayoutDuration": 1.027,
+            "RecalcStyleDuration": 43.402,
+            "ScriptDuration": 4.615,
+            "V8CompileDuration": 0,
+            "TaskDuration": 80.983
+          }
+        ],
+        "edits": {
+          "added": 4,
+          "removed": 2,
+          "reinserted": 0,
+          "identityLost": 0
+        },
+        "distribution": {
+          "http": {
+            "p50": 203.41,
+            "p95": 211.03,
+            "max": 211.03,
+            "mean": 199.16,
+            "count": 4
+          },
+          "dom": {
+            "p50": 42.95,
+            "p95": 71.7,
+            "max": 71.7,
+            "mean": 49.5,
+            "count": 4
+          },
+          "frames": {
+            "p50": 62.4,
+            "p95": 106.5,
+            "max": 106.5,
+            "mean": 71.85,
+            "count": 4
+          },
+          "LayoutCount": {
+            "p50": 3.5,
+            "p95": 4,
+            "max": 4,
+            "mean": 3.5,
+            "count": 4
+          },
+          "RecalcStyleCount": {
+            "p50": 11.5,
+            "p95": 12,
+            "max": 12,
+            "mean": 11.5,
+            "count": 4
+          },
+          "LayoutDuration": {
+            "p50": 0.98,
+            "p95": 1.74,
+            "max": 1.74,
+            "mean": 1.12,
+            "count": 4
+          },
+          "RecalcStyleDuration": {
+            "p50": 42.36,
+            "p95": 56.97,
+            "max": 56.97,
+            "mean": 45.15,
+            "count": 4
+          },
+          "ScriptDuration": {
+            "p50": 4.48,
+            "p95": 50.78,
+            "max": 50.78,
+            "mean": 16.0,
+            "count": 4
+          },
+          "V8CompileDuration": {
+            "p50": 0.0,
+            "p95": 0,
+            "max": 0,
+            "mean": 0,
+            "count": 4
+          },
+          "TaskDuration": {
+            "p50": 90.18,
+            "p95": 137.0,
+            "max": 137.0,
+            "mean": 97.18,
+            "count": 4
+          }
+        },
+        "topMs": [
+          [
+            "browser@0 (program)",
+            187.08
+          ],
+          [
+            "index.js@130 measureElement",
+            87.25
+          ],
+          [
+            "app.js@679 reachedLatest",
+            61.61
+          ],
+          [
+            "browser@0 AudioContext",
+            43.58
+          ],
+          [
+            "app.js@25249 playCue",
+            38.75
+          ],
+          [
+            "index.js@1445 Virtualizer._elementMaxScrollOffset",
+            19.45
+          ],
+          [
+            "browser@0 (garbage collector)",
+            4.63
+          ],
+          [
+            "browser@0 querySelectorAll",
+            4.16
+          ],
+          [
+            "browser@5598 query",
+            3.53
+          ],
+          [
+            "app.js@25233 roomImpulse",
+            2.63
+          ],
+          [
+            "browser@7694 previewNode",
+            2.28
+          ],
+          [
+            "browser@0 createOscillator",
+            2.18
+          ],
+          [
+            "app.js@20618 tick",
+            2.16
+          ],
+          [
+            "app.js@6675 anonymous",
+            1.16
+          ],
+          [
+            "browser@305 evaluate",
+            1.14
+          ],
+          [
+            "index.js@155 scrollWithAdjustments",
+            1.13
+          ],
+          [
+            "app.js@14695 messageMarkup",
+            1.12
+          ],
+          [
+            "portrait.js@11 split",
+            1.12
+          ],
+          [
+            "browser@0 animate",
+            1.11
+          ],
+          [
+            "app.js@14203 timeOf",
+            1.11
+          ],
+          [
+            "app.js@15635 box.addEventListener.passive",
+            1.1
+          ],
+          [
+            "browser@0 setTimeout",
+            1.09
+          ],
+          [
+            "app.js@17001 anonymous",
+            1.08
+          ],
+          [
+            "noise-processing.js@4 moduleCode",
+            1.08
+          ],
+          [
+            "move.js@44 cleanup",
+            1.08
+          ],
+          [
+            "index.js@1626 start",
+            1.08
+          ],
+          [
+            "index.js@103 anonymous",
+            1.08
+          ],
+          [
+            "app.js@14820 readVisible",
+            1.08
+          ],
+          [
+            "browser@5091 elementText",
+            1.07
+          ],
+          [
+            "app.js@34124 read",
+            1.07
+          ],
+          [
+            "app.js@26961 playUiTone",
+            1.07
+          ],
+          [
+            "browser@19 anonymous",
+            0.43
+          ],
+          [
+            "browser@5596 anonymous",
+            0.03
+          ]
+        ]
+      },
+      "relations": 177,
+      "restyled": 42.36
+    },
+    {
+      "case": "app",
+      "cost": {
+        "chromium": "156.0.8078.79",
+        "server": "7d11225107a8b74d47e85cdaea2a5482abd52b495b1857e9a352b5e3564e6f90",
+        "worker": "f78d0c8309ba91de36eb7b10c72bc6b3052c6deccd108b5616d77c6d63cc9506",
+        "extraTrace": false,
+        "seeded": true,
+        "muted": false,
+        "messages": 4,
+        "samples": [
+          {
+            "http": 194.73,
+            "dom": 108.6,
+            "frames": 147.9,
+            "LayoutCount": 4,
+            "RecalcStyleCount": 12,
+            "LayoutDuration": 2.807,
+            "RecalcStyleDuration": 41.85,
+            "ScriptDuration": 86.271,
+            "V8CompileDuration": 0,
+            "TaskDuration": 168.825
+          },
+          {
+            "http": 189.08,
+            "dom": 54.8,
+            "frames": 63.1,
+            "LayoutCount": 3,
+            "RecalcStyleCount": 11,
+            "LayoutDuration": 0.835,
+            "RecalcStyleDuration": 52.604,
+            "ScriptDuration": 4.585,
+            "V8CompileDuration": 0,
+            "TaskDuration": 76.479
+          },
+          {
+            "http": 198.48,
+            "dom": 46.8,
+            "frames": 57.4,
+            "LayoutCount": 4,
+            "RecalcStyleCount": 12,
+            "LayoutDuration": 1.131,
+            "RecalcStyleDuration": 75.845,
+            "ScriptDuration": 4.495,
+            "V8CompileDuration": 0,
+            "TaskDuration": 112.714
+          },
+          {
+            "http": 179.39,
+            "dom": 43.7,
+            "frames": 58.1,
+            "LayoutCount": 3,
+            "RecalcStyleCount": 12,
+            "LayoutDuration": 0.947,
+            "RecalcStyleDuration": 41.454,
+            "ScriptDuration": 5.58,
+            "V8CompileDuration": 0,
+            "TaskDuration": 74.181
+          }
+        ],
+        "edits": {
+          "added": 4,
+          "removed": 2,
+          "reinserted": 0,
+          "identityLost": 0
+        },
+        "distribution": {
+          "http": {
+            "p50": 191.91,
+            "p95": 198.48,
+            "max": 198.48,
+            "mean": 190.42,
+            "count": 4
+          },
+          "dom": {
+            "p50": 50.8,
+            "p95": 108.6,
+            "max": 108.6,
+            "mean": 63.47,
+            "count": 4
+          },
+          "frames": {
+            "p50": 60.6,
+            "p95": 147.9,
+            "max": 147.9,
+            "mean": 81.62,
+            "count": 4
+          },
+          "LayoutCount": {
+            "p50": 3.5,
+            "p95": 4,
+            "max": 4,
+            "mean": 3.5,
+            "count": 4
+          },
+          "RecalcStyleCount": {
+            "p50": 12.0,
+            "p95": 12,
+            "max": 12,
+            "mean": 11.75,
+            "count": 4
+          },
+          "LayoutDuration": {
+            "p50": 1.04,
+            "p95": 2.81,
+            "max": 2.81,
+            "mean": 1.43,
+            "count": 4
+          },
+          "RecalcStyleDuration": {
+            "p50": 47.23,
+            "p95": 75.84,
+            "max": 75.84,
+            "mean": 52.94,
+            "count": 4
+          },
+          "ScriptDuration": {
+            "p50": 5.08,
+            "p95": 86.27,
+            "max": 86.27,
+            "mean": 25.23,
+            "count": 4
+          },
+          "V8CompileDuration": {
+            "p50": 0.0,
+            "p95": 0,
+            "max": 0,
+            "mean": 0,
+            "count": 4
+          },
+          "TaskDuration": {
+            "p50": 94.6,
+            "p95": 168.82,
+            "max": 168.82,
+            "mean": 108.05,
+            "count": 4
+          }
+        },
+        "topMs": [
+          [
+            "browser@0 (program)",
+            194.49
+          ],
+          [
+            "index.js@130 measureElement",
+            99.76
+          ],
+          [
+            "app.js@679 reachedLatest",
+            73.1
+          ],
+          [
+            "browser@0 AudioContext",
+            71.94
+          ],
+          [
+            "app.js@25249 playCue",
+            18.66
+          ],
+          [
+            "index.js@1445 Virtualizer._elementMaxScrollOffset",
+            17.31
+          ],
+          [
+            "app.js@25233 roomImpulse",
+            3.77
+          ],
+          [
+            "browser@0 createOscillator",
+            3.18
+          ],
+          [
+            "browser@0 (garbage collector)",
+            2.72
+          ],
+          [
+            "portrait.js@11 split",
+            2.48
+          ],
+          [
+            "app.js@11453 firstYoutubeLink",
+            2.25
+          ],
+          [
+            "app.js@26912 ensureUiAudio",
+            2.18
+          ],
+          [
+            "browser@0 querySelectorAll",
+            2.17
+          ],
+          [
+            "app.js@14714 renderList",
+            2.11
+          ],
+          [
+            "browser@8161 createTextMatcher",
+            2.09
+          ],
+          [
+            "index.js@1111 Virtualizer.calculateRange.memo.key",
+            1.5
+          ],
+          [
+            "index.js@609 anonymous",
+            1.21
+          ],
+          [
+            "browser@5598 query",
+            1.19
+          ],
+          [
+            "browser@0 querySelector",
+            1.13
+          ],
+          [
+            "browser@0 resume",
+            1.11
+          ],
+          [
+            "app.js@6675 anonymous",
+            1.11
+          ],
+          [
+            "browser@0 createGain",
+            1.1
+          ],
+          [
+            "app.js@13394 anonymous",
+            1.1
+          ],
+          [
+            "browser@7694 previewNode",
+            1.1
+          ],
+          [
+            "browser@0 anonymous",
+            1.1
+          ],
+          [
+            "index.js@1204 Virtualizer.dropDisconnected",
+            1.09
+          ],
+          [
+            "app.js@15635 box.addEventListener.passive",
+            1.09
+          ],
+          [
+            "app.js@21171 read3",
+            1.09
+          ],
+          [
+            "browser@3 read",
+            1.08
+          ],
+          [
+            "utils.js@5 memoizedFunction",
+            1.08
+          ],
+          [
+            "app.js@34124 read",
+            1.08
+          ],
+          [
+            "app.js@11759 mentionedIds",
+            1.08
+          ],
+          [
+            "browser@0 scrollTo",
+            1.08
+          ],
+          [
+            "browser@106 parseEvaluationResultValue",
+            1.08
+          ],
+          [
+            "app.js@25751 tone",
+            1.07
+          ],
+          [
+            "browser@1 anonymous",
+            1.07
+          ],
+          [
+            "app.js@20618 tick",
+            1.07
+          ],
+          [
+            "app.js@13399 paint",
+            1.07
+          ],
+          [
+            "app.js@14576 arrive",
+            1.07
+          ],
+          [
+            "browser@0 checkVisibility",
+            1.07
+          ]
+        ]
+      },
+      "relations": 179,
+      "restyled": 47.23
+    },
+    {
+      "case": "inline",
+      "cost": {
+        "chromium": "156.0.8078.79",
+        "server": "7d11225107a8b74d47e85cdaea2a5482abd52b495b1857e9a352b5e3564e6f90",
+        "worker": "f78d0c8309ba91de36eb7b10c72bc6b3052c6deccd108b5616d77c6d63cc9506",
+        "extraTrace": false,
+        "seeded": true,
+        "muted": false,
+        "messages": 4,
+        "samples": [
+          {
+            "http": 269.07,
+            "dom": 134.0,
+            "frames": 192.9,
+            "LayoutCount": 4,
+            "RecalcStyleCount": 13,
+            "LayoutDuration": 4.721,
+            "RecalcStyleDuration": 51.287,
+            "ScriptDuration": 104.053,
+            "V8CompileDuration": 0,
+            "TaskDuration": 228.04
+          },
+          {
+            "http": 232.02,
+            "dom": 38.5,
+            "frames": 62.4,
+            "LayoutCount": 3,
+            "RecalcStyleCount": 12,
+            "LayoutDuration": 0.651,
+            "RecalcStyleDuration": 39.476,
+            "ScriptDuration": 5.879,
+            "V8CompileDuration": 0,
+            "TaskDuration": 81.059
+          },
+          {
+            "http": 222.47,
+            "dom": 71.7,
+            "frames": 82.8,
+            "LayoutCount": 4,
+            "RecalcStyleCount": 12,
+            "LayoutDuration": 1.022,
+            "RecalcStyleDuration": 85.083,
+            "ScriptDuration": 7.986,
+            "V8CompileDuration": 0,
+            "TaskDuration": 117.971
+          },
+          {
+            "http": 205.94,
+            "dom": 42.2,
+            "frames": 52.8,
+            "LayoutCount": 3,
+            "RecalcStyleCount": 11,
+            "LayoutDuration": 0.869,
+            "RecalcStyleDuration": 39.626,
+            "ScriptDuration": 5.315,
+            "V8CompileDuration": 0,
+            "TaskDuration": 67.944
+          }
+        ],
+        "edits": {
+          "added": 4,
+          "removed": 2,
+          "reinserted": 0,
+          "identityLost": 0
+        },
+        "distribution": {
+          "http": {
+            "p50": 227.25,
+            "p95": 269.07,
+            "max": 269.07,
+            "mean": 232.38,
+            "count": 4
+          },
+          "dom": {
+            "p50": 56.95,
+            "p95": 134.0,
+            "max": 134.0,
+            "mean": 71.6,
+            "count": 4
+          },
+          "frames": {
+            "p50": 72.6,
+            "p95": 192.9,
+            "max": 192.9,
+            "mean": 97.72,
+            "count": 4
+          },
+          "LayoutCount": {
+            "p50": 3.5,
+            "p95": 4,
+            "max": 4,
+            "mean": 3.5,
+            "count": 4
+          },
+          "RecalcStyleCount": {
+            "p50": 12.0,
+            "p95": 13,
+            "max": 13,
+            "mean": 12,
+            "count": 4
+          },
+          "LayoutDuration": {
+            "p50": 0.95,
+            "p95": 4.72,
+            "max": 4.72,
+            "mean": 1.82,
+            "count": 4
+          },
+          "RecalcStyleDuration": {
+            "p50": 45.46,
+            "p95": 85.08,
+            "max": 85.08,
+            "mean": 53.87,
+            "count": 4
+          },
+          "ScriptDuration": {
+            "p50": 6.93,
+            "p95": 104.05,
+            "max": 104.05,
+            "mean": 30.81,
+            "count": 4
+          },
+          "V8CompileDuration": {
+            "p50": 0.0,
+            "p95": 0,
+            "max": 0,
+            "mean": 0,
+            "count": 4
+          },
+          "TaskDuration": {
+            "p50": 99.52,
+            "p95": 228.04,
+            "max": 228.04,
+            "mean": 123.75,
+            "count": 4
+          }
+        },
+        "topMs": [
+          [
+            "browser@0 (program)",
+            250.31
+          ],
+          [
+            "index.js@130 measureElement",
+            106.39
+          ],
+          [
+            "browser@0 AudioContext",
+            88.38
+          ],
+          [
+            "app.js@679 reachedLatest",
+            78.04
+          ],
+          [
+            "app.js@25249 playCue",
+            23.47
+          ],
+          [
+            "index.js@1445 Virtualizer._elementMaxScrollOffset",
+            22.76
+          ],
+          [
+            "app.js@25233 roomImpulse",
+            10.67
+          ],
+          [
+            "app.js@15635 box.addEventListener.passive",
+            4.58
+          ],
+          [
+            "browser@7694 previewNode",
+            3.3
+          ],
+          [
+            "browser@0 requestAnimationFrame",
+            2.94
+          ],
+          [
+            "browser@0 (garbage collector)",
+            2.74
+          ],
+          [
+            "app.js@14365 navMarkup",
+            2.72
+          ],
+          [
+            "app.js@13399 paint",
+            2.31
+          ],
+          [
+            "browser@0 scrollTo",
+            2.17
+          ],
+          [
+            "app.js@26961 playUiTone",
+            2.15
+          ],
+          [
+            "browser@5598 query",
+            1.72
+          ],
+          [
+            "browser@5596 anonymous",
+            1.28
+          ],
+          [
+            "app.js@25680 anonymous",
+            1.14
+          ],
+          [
+            "portrait.js@14 initials",
+            1.13
+          ],
+          [
+            "browser@1924 normalizeWhiteSpace",
+            1.12
+          ],
+          [
+            "app.js@6675 anonymous",
+            1.1
+          ],
+          [
+            "app.js@14695 messageMarkup",
+            1.1
+          ],
+          [
+            "lazy-measurements.js@7 get",
+            1.09
+          ],
+          [
+            "browser@0 mark",
+            1.09
+          ],
+          [
+            "browser@8161 createTextMatcher",
+            1.09
+          ],
+          [
+            "app.js@18290 anonymous",
+            1.09
+          ],
+          [
+            "index.js@801 Virtualizer._readElementOffset",
+            1.08
+          ],
+          [
+            "index.js@970 anonymous",
+            1.08
+          ],
+          [
+            "browser@6986 queryAll",
+            1.08
+          ],
+          [
+            "index.js@1212 Virtualizer.measureElement",
+            1.08
+          ],
+          [
+            "browser@0 anonymous",
+            1.08
+          ],
+          [
+            "browser@3 read",
+            1.08
+          ],
+          [
+            "app.js@14203 timeOf",
+            1.07
+          ],
+          [
+            "browser@0 createOscillator",
+            1.07
+          ],
+          [
+            "app.js@14714 renderList",
+            1.06
+          ],
+          [
+            "browser@0 querySelector",
+            1.06
+          ],
+          [
+            "app.js@14306 mentionsMe",
+            1.03
+          ],
+          [
+            "index.js@1619 Virtualizer.getTotalSize",
+            1.02
+          ],
+          [
+            "app.js@14576 arrive",
+            0.58
+          ],
+          [
+            "browser@0 matches",
+            0.53
+          ]
+        ]
+      },
+      "relations": 179,
+      "restyled": 45.46
+    },
+    {
+      "case": "panels",
+      "cost": {
+        "chromium": "156.0.8078.79",
+        "server": "7d11225107a8b74d47e85cdaea2a5482abd52b495b1857e9a352b5e3564e6f90",
+        "worker": "f78d0c8309ba91de36eb7b10c72bc6b3052c6deccd108b5616d77c6d63cc9506",
+        "extraTrace": false,
+        "seeded": true,
+        "muted": false,
+        "messages": 4,
+        "samples": [
+          {
+            "http": 294.04,
+            "dom": 93.6,
+            "frames": 129.4,
+            "LayoutCount": 4,
+            "RecalcStyleCount": 12,
+            "LayoutDuration": 1.759,
+            "RecalcStyleDuration": 39.035,
+            "ScriptDuration": 76.014,
+            "V8CompileDuration": 0,
+            "TaskDuration": 161.464
+          },
+          {
+            "http": 229.02,
+            "dom": 59.7,
+            "frames": 76.3,
+            "LayoutCount": 3,
+            "RecalcStyleCount": 11,
+            "LayoutDuration": 1.415,
+            "RecalcStyleDuration": 55.517,
+            "ScriptDuration": 7.743,
+            "V8CompileDuration": 0,
+            "TaskDuration": 100.957
+          },
+          {
+            "http": 253.47,
+            "dom": 49.5,
+            "frames": 59.8,
+            "LayoutCount": 4,
+            "RecalcStyleCount": 13,
+            "LayoutDuration": 1.391,
+            "RecalcStyleDuration": 58.822,
+            "ScriptDuration": 11.569,
+            "V8CompileDuration": 0,
+            "TaskDuration": 97.028
+          },
+          {
+            "http": 235.23,
+            "dom": 44.2,
+            "frames": 63.7,
+            "LayoutCount": 3,
+            "RecalcStyleCount": 11,
+            "LayoutDuration": 0.844,
+            "RecalcStyleDuration": 42.429,
+            "ScriptDuration": 4.895,
+            "V8CompileDuration": 0,
+            "TaskDuration": 85.068
+          }
+        ],
+        "edits": {
+          "added": 4,
+          "removed": 2,
+          "reinserted": 0,
+          "identityLost": 0
+        },
+        "distribution": {
+          "http": {
+            "p50": 244.35,
+            "p95": 294.04,
+            "max": 294.04,
+            "mean": 252.94,
+            "count": 4
+          },
+          "dom": {
+            "p50": 54.6,
+            "p95": 93.6,
+            "max": 93.6,
+            "mean": 61.75,
+            "count": 4
+          },
+          "frames": {
+            "p50": 70.0,
+            "p95": 129.4,
+            "max": 129.4,
+            "mean": 82.3,
+            "count": 4
+          },
+          "LayoutCount": {
+            "p50": 3.5,
+            "p95": 4,
+            "max": 4,
+            "mean": 3.5,
+            "count": 4
+          },
+          "RecalcStyleCount": {
+            "p50": 11.5,
+            "p95": 13,
+            "max": 13,
+            "mean": 11.75,
+            "count": 4
+          },
+          "LayoutDuration": {
+            "p50": 1.4,
+            "p95": 1.76,
+            "max": 1.76,
+            "mean": 1.35,
+            "count": 4
+          },
+          "RecalcStyleDuration": {
+            "p50": 48.97,
+            "p95": 58.82,
+            "max": 58.82,
+            "mean": 48.95,
+            "count": 4
+          },
+          "ScriptDuration": {
+            "p50": 9.66,
+            "p95": 76.01,
+            "max": 76.01,
+            "mean": 25.06,
+            "count": 4
+          },
+          "V8CompileDuration": {
+            "p50": 0.0,
+            "p95": 0,
+            "max": 0,
+            "mean": 0,
+            "count": 4
+          },
+          "TaskDuration": {
+            "p50": 98.99,
+            "p95": 161.46,
+            "max": 161.46,
+            "mean": 111.13,
+            "count": 4
+          }
+        },
+        "topMs": [
+          [
+            "browser@0 (program)",
+            193.89
+          ],
+          [
+            "index.js@130 measureElement",
+            101.04
+          ],
+          [
+            "browser@0 AudioContext",
+            67.25
+          ],
+          [
+            "app.js@679 reachedLatest",
+            67.19
+          ],
+          [
+            "app.js@25249 playCue",
+            27.54
+          ],
+          [
+            "index.js@1445 Virtualizer._elementMaxScrollOffset",
+            19.81
+          ],
+          [
+            "app.js@25233 roomImpulse",
+            3.6
+          ],
+          [
+            "browser@0 createOscillator",
+            3.26
+          ],
+          [
+            "browser@6986 queryAll",
+            2.7
+          ],
+          [
+            "app.js@13399 paint",
+            2.43
+          ],
+          [
+            "browser@0 (garbage collector)",
+            2.21
+          ],
+          [
+            "app.js@14576 arrive",
+            2.19
+          ],
+          [
+            "browser@0 mark",
+            2.19
+          ],
+          [
+            "browser@5596 anonymous",
+            2.19
+          ],
+          [
+            "app.js@14203 timeOf",
+            2.15
+          ],
+          [
+            "app.js@14714 renderList",
+            1.94
+          ],
+          [
+            "index.js@1810 scheduleScrollReconcile",
+            1.51
+          ],
+          [
+            "browser@5598 query",
+            1.44
+          ],
+          [
+            "browser@0 anonymous",
+            1.39
+          ],
+          [
+            "browser@5091 elementText",
+            1.19
+          ],
+          [
+            "app.js@13380 size2",
+            1.15
+          ],
+          [
+            "noise-processing.js@4 moduleCode",
+            1.11
+          ],
+          [
+            "browser@0 createBiquadFilter",
+            1.11
+          ],
+          [
+            "browser@65 isTypedArray",
+            1.09
+          ],
+          [
+            "app.js@13568 recordRead",
+            1.09
+          ],
+          [
+            "browser@0 requestAnimationFrame",
+            1.08
+          ],
+          [
+            "move.js@19 modeFor",
+            1.08
+          ],
+          [
+            "browser@0 querySelector",
+            1.08
+          ],
+          [
+            "index.js@269 Virtualizer.now",
+            1.08
+          ],
+          [
+            "move.js@32 move",
+            1.08
+          ],
+          [
+            "app.js@14786 view",
+            1.07
+          ],
+          [
+            "browser@1 callMatchedElements",
+            1.07
+          ],
+          [
+            "browser@175 serialize",
+            1.07
+          ],
+          [
+            "app.js@20618 tick",
+            1.07
+          ],
+          [
+            "browser@0 createGain",
+            1.07
+          ],
+          [
+            "browser@0 querySelectorAll",
+            1.07
+          ],
+          [
+            "move.js@25 milliseconds",
+            1.07
+          ],
+          [
+            "browser@7694 previewNode",
+            1.07
+          ],
+          [
+            "lazy-measurements.js@1 getMeasurementKey",
+            1.06
+          ],
+          [
+            "icons.js@32 icon",
+            1.06
+          ]
+        ]
+      },
+      "relations": 177,
+      "restyled": 48.97
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import {watchSurfaces} from './next/surfaces.js';
 import {roomTasks,ageVoiceReports} from './next/room-tasks.js';
 import {coordinateShell} from './next/shell-update.js';
 import {editState,paintReview} from './next/edit-review.js';
@@ -115,6 +116,7 @@ import {createEventLine} from './room-events-line.js';
 import {UI_SOUNDS,playCue,clipGain,createSoundBus,createSoundPlayback,playClip} from './ui-sounds.js?v=17.0.41';
 let currentJoinAttempt=null;
 const app = document.getElementById('app');
+watchSurfaces(app);
 const CLIENT_VERSION = '17.0.41';
 const AVATAR_DATA_LIMIT = 28_000_000;
 const AVATAR_SOURCE_LIMIT = 20 * 1024 * 1024;

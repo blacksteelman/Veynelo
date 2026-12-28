@@ -12,10 +12,10 @@
     width:var(--vn-sheet-width)!important;height:var(--vn-sheet-height)!important;left:var(--vn-sheet-left)!important;top:var(--vn-sheet-top)!important;right:auto!important;bottom:auto!important;
     z-index:20!important;border:0!important;box-shadow:none!important;
   }
-  body:has(.channel-sheet[data-dock=workspace]) .classic-lobby #vnGoHome {
+  body[data-vn-reader=workspace] .classic-lobby #vnGoHome {
     color:var(--vn-muted)!important;background:transparent!important;border-color:transparent!important;box-shadow:none!important;
   }
-  body:has(.channel-sheet[data-dock=workspace]) .classic-lobby #vnGoHome::before {display:none!important}
+  body[data-vn-reader=workspace] .classic-lobby #vnGoHome::before {display:none!important}
   .channel-sheet[data-dock=call] {width:min(100vw,var(--vn-reading-width,var(--vn-chat-width)))!important;z-index:40!important}
   @media (min-width:1060px) {
     body .room-shell.vn-has-reader {--vn-context:var(--vn-reading-width,var(--vn-chat-width))!important}

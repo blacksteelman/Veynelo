@@ -176,7 +176,7 @@
 }
 @layer vn-responsive {
   #app .room-shell.vn-tools-docked .room-header :is(#vnRoomMore,#vnActionMenu) {display:none!important}
-  body:has(#app .room-shell.vn-tools-docked) .channel-sheet[data-dock=call] {right:64px!important}
+  body[data-vn-tool-dock] .channel-sheet[data-dock=call] {right:64px!important}
   @container vn-nav (max-width:220px){
     #app #inlineServerRooms .vn-room-seats {display:none!important}
     #app #inlineServerRooms>button:not([hidden]) {padding-inline:5px!important}

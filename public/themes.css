@@ -1102,6 +1102,6 @@ html[data-design][data-color-scheme]:not(#v):not(#v):not(#v) .profile-studio .st
 }
 .profile-studio .studio-color-hint { color:var(--st-muted); margin:8px 0 0; }
 /* Keep the application behind the preview steady during device power-on effects. */
-html:is([data-design=zone],[data-design=terminal],[data-design=olive]) body:has(> .profile-studio-bg) #app {
+html:is([data-design=zone],[data-design=terminal],[data-design=olive]) body[data-vn-profile] #app {
   animation-duration: 0s !important;
 }

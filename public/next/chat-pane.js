@@ -10,7 +10,10 @@ export function dockConversation(sheet, close) {
     const surface = document.querySelector('.classic-lobby .v55-connect-surface');
     const call = document.querySelector('.room-shell');
     const docking = innerWidth >= 900 && surface ? 'workspace' : call ? 'call' : 'overlay';
-    if (sheet.dataset.dock !== docking) sheet.dataset.dock = docking;
+    if (sheet.dataset.dock !== docking) {
+      sheet.dataset.dock = docking;
+      document.body.dataset.vnReader = docking;
+    }
     if (owner!==call||call&&!release) {
       release?.();owner=call;
       release=call?connectSheet(call,sheet):null;
@@ -56,6 +59,7 @@ export function dockConversation(sheet, close) {
     release?.();
     observer.disconnect();
     tree.disconnect();
+    delete document.body.dataset.vnReader;
     life.abort();
     if (previous) previous.inert = false;
   };

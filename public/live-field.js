@@ -404,6 +404,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     if(!pop||!state.participants.has(id))return;
     if(popFor)closePop(false);
     popFor=id;pop.hidden=false;pop.scrollTop=0;
+    document.body.toggleAttribute('data-vn-field-menu',true);
     const self=id===state.selfId;
     const name=state.participants.get(id).name;
     pop.setAttribute('aria-label',self?'Микрофон и статус':`Настройки участника ${name}`);
@@ -585,6 +586,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
     clearInterval(pop._linkTimer);fadeOutClone(pop);
     const anchor=nodes.get(popFor)?.el.querySelector('.field-avatar');
     popFor='';pop.hidden=true;pop.innerHTML='';
+    document.body.removeAttribute('data-vn-field-menu');
     anchor?.setAttribute('aria-expanded','false');
     if(focus)anchor?.focus({preventScroll:true});
   }
@@ -902,6 +904,7 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
       deferred.clear();
       for(const c of [layer,canvas])if(c){c.width=0;c.height=0;}
       surfaceKey='';dots=[];adjusting=lit=false;dirty=true;
+      if(popFor)document.body.removeAttribute('data-vn-field-menu');
       root?.remove();root=beams=canvas=ctx=layer=peopleEl=pop=hint=null;nodes.clear();emit.clear();rings=[];popFor='';geo=null;ready=false;
     }
   };
