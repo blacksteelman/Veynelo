@@ -1,0 +1,219 @@
+{
+  "cases": {
+    "oldmanual": {
+      "name": "17.0.41 · вручную",
+      "runs": 3,
+      "accepted": 2,
+      "medianToReceiverMs": 57.53,
+      "medianToPlayerMs": 57.53,
+      "addedProcessingMs": 0.0,
+      "controlMs": 80.0,
+      "minCorrelation": 0.9294,
+      "acceptedWindows": 12,
+      "allRuns": {
+        "pausedChecks": 0,
+        "checks": 1689,
+        "pausedPercent": 0.0,
+        "maxPlaybackCheckGapMs": 105,
+        "meanRMS": 0.100515,
+        "medianJitterBufferMs": 41.08,
+        "packetsReceived": 3451,
+        "packetsLost": 0,
+        "bitrateKbps": 80.35,
+        "rttMs": 1.0
+      }
+    },
+    "manual": {
+      "name": "NEXT · вручную",
+      "runs": 3,
+      "accepted": 2,
+      "medianToReceiverMs": 52.0,
+      "medianToPlayerMs": 52.0,
+      "addedProcessingMs": 0.0,
+      "controlMs": 80.0,
+      "minCorrelation": 0.9519,
+      "acceptedWindows": 12,
+      "allRuns": {
+        "pausedChecks": 0,
+        "checks": 1732,
+        "pausedPercent": 0.0,
+        "maxPlaybackCheckGapMs": 93,
+        "meanRMS": 0.100324,
+        "medianJitterBufferMs": 36.27,
+        "packetsReceived": 3459,
+        "packetsLost": 0,
+        "bitrateKbps": 80.35,
+        "rttMs": 1.0
+      }
+    },
+    "oldauto": {
+      "name": "17.0.41 · автовыравнивание",
+      "runs": 3,
+      "accepted": 0,
+      "medianToReceiverMs": null,
+      "medianToPlayerMs": null,
+      "addedProcessingMs": null,
+      "controlMs": null,
+      "minCorrelation": null,
+      "acceptedWindows": 0,
+      "allRuns": {
+        "pausedChecks": 433,
+        "checks": 1680,
+        "pausedPercent": 25.774,
+        "maxPlaybackCheckGapMs": 3435,
+        "meanRMS": 0.106221,
+        "medianJitterBufferMs": 36.49,
+        "packetsReceived": 3462,
+        "packetsLost": 0,
+        "bitrateKbps": 80.4,
+        "rttMs": 1.0
+      }
+    },
+    "automatic": {
+      "name": "NEXT · автовыравнивание",
+      "runs": 3,
+      "accepted": 3,
+      "medianToReceiverMs": 60.0,
+      "medianToPlayerMs": 60.0,
+      "addedProcessingMs": 0.0,
+      "controlMs": 80.0,
+      "minCorrelation": 0.8465,
+      "acceptedWindows": 18,
+      "allRuns": {
+        "pausedChecks": 0,
+        "checks": 1734,
+        "pausedPercent": 0.0,
+        "maxPlaybackCheckGapMs": 71,
+        "meanRMS": 0.092044,
+        "medianJitterBufferMs": 41.6,
+        "packetsReceived": 3459,
+        "packetsLost": 0,
+        "bitrateKbps": 80.4,
+        "rttMs": 1.0
+      }
+    },
+    "stereo": {
+      "name": "NEXT · стерео и автовыравнивание",
+      "runs": 3,
+      "accepted": 3,
+      "medianToReceiverMs": 64.81,
+      "medianToPlayerMs": 88.47,
+      "addedProcessingMs": 25.33,
+      "controlMs": 80.0,
+      "minCorrelation": 0.885,
+      "acceptedWindows": 18,
+      "allRuns": {
+        "pausedChecks": 0,
+        "checks": 1736,
+        "pausedPercent": 0.0,
+        "maxPlaybackCheckGapMs": 76,
+        "meanRMS": 0.067319,
+        "medianJitterBufferMs": 43.97,
+        "packetsReceived": 3468,
+        "packetsLost": 0,
+        "bitrateKbps": 80.45,
+        "rttMs": 3.0
+      }
+    },
+    "olddelay": {
+      "name": "17.0.41 · вручную, задержка",
+      "runs": 3,
+      "accepted": 2,
+      "medianToReceiverMs": 168.0,
+      "medianToPlayerMs": 168.0,
+      "addedProcessingMs": 0.0,
+      "controlMs": 80.0,
+      "minCorrelation": 0.9163,
+      "acceptedWindows": 12,
+      "allRuns": {
+        "pausedChecks": 0,
+        "checks": 1674,
+        "pausedPercent": 0.0,
+        "maxPlaybackCheckGapMs": 103,
+        "meanRMS": 0.099987,
+        "medianJitterBufferMs": 83.06,
+        "packetsReceived": 3457,
+        "packetsLost": 0,
+        "bitrateKbps": 62.8,
+        "rttMs": 135.5
+      }
+    },
+    "delay": {
+      "name": "NEXT · вручную, задержка",
+      "runs": 3,
+      "accepted": 2,
+      "medianToReceiverMs": 162.67,
+      "medianToPlayerMs": 162.67,
+      "addedProcessingMs": 0.0,
+      "controlMs": 80.0,
+      "minCorrelation": 0.9258,
+      "acceptedWindows": 12,
+      "allRuns": {
+        "pausedChecks": 0,
+        "checks": 1730,
+        "pausedPercent": 0.0,
+        "maxPlaybackCheckGapMs": 85,
+        "meanRMS": 0.10055,
+        "medianJitterBufferMs": 85.75,
+        "packetsReceived": 3458,
+        "packetsLost": 0,
+        "bitrateKbps": 80.3,
+        "rttMs": 134.5
+      }
+    },
+    "delayedauto": {
+      "name": "NEXT · авто, задержка",
+      "runs": 3,
+      "accepted": 3,
+      "medianToReceiverMs": 167.56,
+      "medianToPlayerMs": 167.56,
+      "addedProcessingMs": 0.0,
+      "controlMs": 80.0,
+      "minCorrelation": 0.9092,
+      "acceptedWindows": 18,
+      "allRuns": {
+        "pausedChecks": 0,
+        "checks": 1732,
+        "pausedPercent": 0.0,
+        "maxPlaybackCheckGapMs": 70,
+        "meanRMS": 0.091316,
+        "medianJitterBufferMs": 84.78,
+        "packetsReceived": 3461,
+        "packetsLost": 0,
+        "bitrateKbps": 80.4,
+        "rttMs": 132.5
+      }
+    }
+  },
+  "excluded": {
+    "delay2.json": [
+      "clockSpread"
+    ],
+    "manual3.json": [
+      "clockSpread"
+    ],
+    "oldauto1.json": [
+      "playerNotReady"
+    ],
+    "oldauto2.json": [
+      "playerNotReady"
+    ],
+    "oldauto3.json": [
+      "playerNotReady"
+    ],
+    "olddelay3.json": [
+      "clockSpread"
+    ],
+    "oldmanual3.json": [
+      "clockSpread"
+    ]
+  },
+  "appSHA256": {
+    "old": [
+      "bc39dfbcb61191def9a983724758237f1911c12f8b1f1033e6a8ef507b1692f3"
+    ],
+    "new": [
+      "bfa46799224b86b951ea26c3d66b10aaf0fb5c107c6c5b950af86ef7c82cb66c"
+    ]
+  }
+}

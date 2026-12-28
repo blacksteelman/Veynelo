@@ -218,7 +218,7 @@ export function makeConsole(state,actions) {
     panel.querySelector('#vnHold').onclick=()=>{actions.ptt();refresh();};
     const stereo=panel.querySelector('#vnStereo');
     if(stereo){
-      stereo.title='В наушниках голоса слышны слева и справа по положению участников';
+      stereo.title='Голоса в наушниках следуют за портретами. Возможна небольшая задержка.';
       stereo.onclick=()=>actions.stereo(!state.circleStereo);
     }
     panel.querySelector('#vnNoise').onclick=async()=>{

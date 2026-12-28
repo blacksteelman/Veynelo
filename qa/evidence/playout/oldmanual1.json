@@ -1,0 +1,234 @@
+{
+  "updated": false,
+  "browser": "156.0.8078.79",
+  "impaired": false,
+  "preflight": [
+    {
+      "ready": true,
+      "audio": true,
+      "paused": false,
+      "muted": false,
+      "silent": false,
+      "renderer": "raw",
+      "mic": true
+    },
+    {
+      "ready": true,
+      "audio": true,
+      "paused": false,
+      "muted": false,
+      "silent": false,
+      "renderer": "raw",
+      "mic": true
+    }
+  ],
+  "directions": [
+    {
+      "clock": {
+        "stable": true,
+        "sampleRate": 48000,
+        "quantumMs": 2.6667,
+        "playerStreamChanges": 0,
+        "missingQuanta": 19,
+        "clockSpreadP95MinusP05Ms": 9.04
+      },
+      "control": {
+        "segments": [
+          {
+            "delayMs": 80.0,
+            "correlation": 1.0,
+            "confidenceGap": 0.5219,
+            "accepted": true
+          },
+          {
+            "delayMs": 80.0,
+            "correlation": 1.0,
+            "confidenceGap": 0.7888,
+            "accepted": true
+          }
+        ],
+        "accepted": 2,
+        "medianMs": 80.0
+      },
+      "decoded": {
+        "segments": [
+          {
+            "delayMs": 60.05,
+            "correlation": 0.9868,
+            "confidenceGap": 0.6044,
+            "accepted": true
+          },
+          {
+            "delayMs": 60.05,
+            "correlation": 0.9811,
+            "confidenceGap": 0.5222,
+            "accepted": true
+          },
+          {
+            "delayMs": 57.38,
+            "correlation": 0.9962,
+            "confidenceGap": 0.7609,
+            "accepted": true
+          }
+        ],
+        "accepted": 3,
+        "medianMs": 60.05
+      },
+      "playout": {
+        "segments": [
+          {
+            "delayMs": 60.05,
+            "correlation": 0.9868,
+            "confidenceGap": 0.6044,
+            "accepted": true
+          },
+          {
+            "delayMs": 60.05,
+            "correlation": 0.9811,
+            "confidenceGap": 0.5222,
+            "accepted": true
+          },
+          {
+            "delayMs": 57.38,
+            "correlation": 0.9962,
+            "confidenceGap": 0.7609,
+            "accepted": true
+          }
+        ],
+        "accepted": 3,
+        "medianMs": 60.05
+      },
+      "receiver": {
+        "packetsReceived": 575,
+        "packetsLost": 0,
+        "concealed": 0,
+        "jitterBufferMs": 42.42,
+        "rttMs": 1.0,
+        "samples": 552000,
+        "route": "relay",
+        "target": 20,
+        "recvCodec": "audio/opus",
+        "receivedKbps": 80.3,
+        "playback": {
+          "duration": 11534,
+          "reads": 285,
+          "paused": 0,
+          "muted": 0,
+          "missing": 0,
+          "longestPlayCheckMs": 105,
+          "signal": 278,
+          "rms": 0.1027527
+        }
+      }
+    },
+    {
+      "clock": {
+        "stable": true,
+        "sampleRate": 48000,
+        "quantumMs": 2.6667,
+        "playerStreamChanges": 0,
+        "missingQuanta": 12,
+        "clockSpreadP95MinusP05Ms": 8.99
+      },
+      "control": {
+        "segments": [
+          {
+            "delayMs": 80.0,
+            "correlation": 1.0,
+            "confidenceGap": 0.7873,
+            "accepted": true
+          },
+          {
+            "delayMs": 80.0,
+            "correlation": 1.0,
+            "confidenceGap": 0.6579,
+            "accepted": true
+          },
+          {
+            "delayMs": 80.0,
+            "correlation": 1.0,
+            "confidenceGap": 0.603,
+            "accepted": true
+          }
+        ],
+        "accepted": 3,
+        "medianMs": 80.0
+      },
+      "decoded": {
+        "segments": [
+          {
+            "delayMs": 57.28,
+            "correlation": 0.9294,
+            "confidenceGap": 0.6638,
+            "accepted": true
+          },
+          {
+            "delayMs": 57.28,
+            "correlation": 0.9932,
+            "confidenceGap": 0.6565,
+            "accepted": true
+          },
+          {
+            "delayMs": 57.28,
+            "correlation": 0.9899,
+            "confidenceGap": 0.6,
+            "accepted": true
+          }
+        ],
+        "accepted": 3,
+        "medianMs": 57.28
+      },
+      "playout": {
+        "segments": [
+          {
+            "delayMs": 57.28,
+            "correlation": 0.9294,
+            "confidenceGap": 0.6638,
+            "accepted": true
+          },
+          {
+            "delayMs": 57.28,
+            "correlation": 0.9932,
+            "confidenceGap": 0.6565,
+            "accepted": true
+          },
+          {
+            "delayMs": 57.28,
+            "correlation": 0.9899,
+            "confidenceGap": 0.6,
+            "accepted": true
+          }
+        ],
+        "accepted": 3,
+        "medianMs": 57.28
+      },
+      "receiver": {
+        "packetsReceived": 576,
+        "packetsLost": 0,
+        "concealed": 0,
+        "jitterBufferMs": 35.92,
+        "rttMs": 1.0,
+        "samples": 552960,
+        "route": "relay",
+        "target": 20,
+        "recvCodec": "audio/opus",
+        "receivedKbps": 80.4,
+        "playback": {
+          "duration": 11566,
+          "reads": 276,
+          "paused": 0,
+          "muted": 0,
+          "missing": 0,
+          "longestPlayCheckMs": 93,
+          "signal": 272,
+          "rms": 0.0977033
+        }
+      }
+    }
+  ],
+  "method": "RMS envelope cross-correlation from outbound speech track to remote playout stream, 3s windows. Virtual speech, loopback TURN/TCP. No physical outputs.",
+  "automaticLevel": false,
+  "stereo": false,
+  "appSHA256": "bc39dfbcb61191def9a983724758237f1911c12f8b1f1033e6a8ef507b1692f3",
+  "accepted": true
+}
