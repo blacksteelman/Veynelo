@@ -68,7 +68,8 @@ def scenario(f,app,folder,case,before):
             captured,release=held(p,'**/api/channels/general/send')
             enter(p,DRAFT)
             textrow(p,DRAFT).wait_for()
-            until(p,"()=>document.querySelector('.channel-composer textarea').disabled")
+            until(p,"()=>document.querySelector('.channel-composer[data-sending][aria-busy=true]')!==null")
+            assert p.locator('[data-send-state]').is_visible()
             p.click('.channel-top [data-close]')
             assert captured
     elif case=='join':

@@ -6,6 +6,7 @@ import {messageActions} from './next/menus.js';
 import {createAuthors} from './next/authors.js';
 import {dockConversation} from './next/chat-pane.js';
 import {ordered, mergeHistory, createDeliveryOrder, prepareAttempt, postHeaders, findConfirmation, canVerify, fingerprint, uncertain, verificationFailed, offlineDraft, unconfirmed} from './next/delivery.js';
+import {advanceDraft,beginFlight,followingDraft,followingKey,renderFlight} from './next/send-ahead.js';
 import {createTimeline} from './next/timeline.js';
 import {portrait} from './next/portrait.js';
 import {validAvatarSource} from './avatar-storage.js';
@@ -110,6 +111,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
       close();
       failures=new Map();
       pendingSends=new Set();
+      flights.clear();
       pending=null;
       sendRead.sent={};
       recentEvents.clear();
@@ -143,6 +145,14 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
   const hidden = () => document.visibilityState !== 'visible' || !document.hasFocus() ||
     document.documentElement.dataset.background==='1'||Boolean(document.querySelector('body>.modal-bg:not([hidden])'));
   let pendingSends = new Set();
+  const flights=new Map();
+  const activeFlight=()=>flights.get(convKey(conv));
+  const locked=()=>isSending()||Boolean(activeFlight());
+  function cancelFollowing(){
+    const flight=activeFlight();
+    flight?.cancel();
+    if(flight?.failed)flights.delete(flight.key);
+  }
   const convKey = c => c ? `${c.kind}:${c.id}` : '';
   const isSending = () => pendingSends.has(convKey(conv));
   const pathOf = c => c.kind === 'dm' ? `/api/dm/${encodeURIComponent(c.id)}` : c.kind === 'group' ? `/api/group/${encodeURIComponent(c.id)}` : `/api/channels/${encodeURIComponent(c.id)}`;
@@ -335,6 +345,13 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
 
   function arrive(message, ownSend = false) {
     if (!deliveryOrder.accepts(message)) return;
+    const flight=activeFlight();
+    if(!ownSend&&flight&&!flight.echoed&&findConfirmation(flight.attempt,[message],m=>m.peerId===me)){
+      // An SSE echo can be displayed before the POST returns. Remove the
+      // duplicate excerpt but do not advance the queue on that echo alone.
+      flight.echoed=true;
+      refreshSendingUi();
+    }
     const existing = messages.find(m => m.id === message.id);
     if (existing) {
       if (ownSend && !thread && (message.editedAt || 0) > (existing.editedAt || 0)) replace(message);
@@ -738,6 +755,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
       return loadPage();
     }
     saveDraft();
+    cancelFollowing();
     tray?.clear();
     resetTimeline();
     conv = next;
@@ -761,7 +779,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
     paintNotifyMode();
     const input = sheet.querySelector('textarea');
     if(store.verified)drafts=store.read(DRAFT_STORE,drafts);
-    input.value = drafts[convKey(conv)] || ''; input.placeholder = conv.kind === 'dm' ? `Сообщение для ${conv.title}` : conv.kind === 'group' ? `Сообщение в «${conv.title}»` : 'Сообщение в канал'; refreshDraftInput(input); context(); refreshSendingUi();
+    input.value = activeFlight()?followingDraft(drafts,convKey(conv)):drafts[convKey(conv)] || ''; input.placeholder = conv.kind === 'dm' ? `Сообщение для ${conv.title}` : conv.kind === 'group' ? `Сообщение в «${conv.title}»` : 'Сообщение в канал'; refreshDraftInput(input); context(); refreshSendingUi();
     renderList({stick: true});
     paint(); input.focus();
     return loadPage();
@@ -775,13 +793,20 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
   function openGroup(group) { return openConversation({kind: 'group', id: group.id, title: group.name, subtitle: group.subtitle || 'Беседа'}); }
   function setPending(p) { pending = p; }
   function openDm(friend) { return openConversation({kind: 'dm', id: friend.id, title: friend.name, subtitle: friend.subtitle || 'Личные сообщения'}); }
-  function close() { if(!sheet)return;cancelPanelRequest();undock?.(); undock = null; resetTimeline(); typing.forEach(t => clearTimeout(t.timer)); typing.clear(); saveDraft(); tray?.clear(); tray = null; sheet?.remove(); sheet = null; conv = null; historyChanges = null; historyRefreshPending = false; paint();listeners.forEach(fn=>fn('closed',{})); }
+  function close() { if(!sheet)return;cancelPanelRequest();undock?.(); undock = null; resetTimeline(); typing.forEach(t => clearTimeout(t.timer)); typing.clear(); saveDraft(); cancelFollowing(); tray?.clear(); tray = null; sheet?.remove(); sheet = null; conv = null; historyChanges = null; historyRefreshPending = false; paint();listeners.forEach(fn=>fn('closed',{})); }
   function saveDraft() {
     if (!conv || editing) return;
     const input = sheet.querySelector('textarea');
-    const name=convKey(conv),value=input.value.trim()?input.value:'';
+    const destination=convKey(conv);
+    const name=activeFlight()?followingKey(destination):destination;
+    const value=input.value.trim()?input.value:'';
     if((drafts[name]||'')===value)return;
     const latest=store.read(DRAFT_STORE,{});
+    if((latest[name]||'')!==(drafts[name]||'')&&(latest[name]||'')!==value){
+      drafts[name]=value;
+      toast('В другом окне уже есть черновик. Текущий текст остался в этом окне.','warn');
+      return;
+    }
     if(value)drafts[name]=latest[name]=value;
     else {delete drafts[name];delete latest[name];}
     if(!store.write(DRAFT_STORE,latest))toast('Черновик не помещается в хранилище устройства','warn');
@@ -801,23 +826,21 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
     return editState(editing,editedRow());
   }
   function refreshSendingUi() {
-    const sending = isSending();
-    sheet.querySelector('textarea').disabled = sending;
-    refreshPen(sheet.querySelector('textarea'));
-    const review=editConflict();
-    sheet.querySelector('.channel-send').disabled = sending||Boolean(review);
-    sheet.querySelectorAll('.channel-tools [data-attach],.channel-tools [data-emoji],.channel-tools [data-channel-poll]').forEach(b => b.disabled = sending);
-    const failure = !review&&failures.get(convKey(conv));
-    const status = sheet.querySelector('[data-send-state]');
-    status.hidden = !sending && !failure;
-    status.classList.toggle('is-error',!sending && Boolean(failure));
-    status.querySelector('span').textContent = sending ? 'Отправляем…' : failure?.reason || '';
-    const retry = status.querySelector('button');
-    retry.hidden = sending || !failure;
-    retry.textContent = failure?.attempt?.uncertain ? 'Проверить и повторить' : 'Повторить';
+    const sending=isSending(),flight=activeFlight(),input=sheet.querySelector('textarea');
+    const review=editConflict(),failure=!review&&failures.get(convKey(conv));
+    input.disabled=sending&&!flight;
+    const button=sheet.querySelector('.channel-send');
+    button.disabled=Boolean(review||flight?.failed||sending&&(!flight||flight.queued||!input.value.trim()));
+    button.setAttribute('aria-label',flight&&!flight.failed?'Отправить следом':'Отправить');
+    sheet.querySelectorAll('.channel-tools [data-attach],.channel-tools [data-channel-poll]').forEach(b => b.disabled=locked());
+    sheet.querySelector('.channel-tools [data-emoji]').disabled=input.disabled;
+    const following=!flight&&followingDraft(drafts,convKey(conv))||'';
+    renderFlight(sheet,{flight,sending,failure,following,
+      canOpen:!input.value&&!editing&&!replyTo&&!thread&&!tray?.count()});
+    refreshPen(input);
   }
   function startEdit(message, input) {
-    if (isSending()) return;
+    if (locked()) return;
     saveDraft();
     editing = message;
     replyTo = null;
@@ -834,7 +857,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
     refreshDraftInput(input);
   }
   function startReply(message, input) {
-    if (isSending()) return;
+    if (locked()) return;
     restoreNewDraft(input);
     replyTo = message;
     context();
@@ -879,7 +902,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
       else { context(); input.focus(); }
     });
   }
-  function setThread(id) { positioning='';timeline?.destroy(); timeline = null; thread = id; replyTo = null; renderList({stick: true}); context(); sheet?.querySelector('textarea')?.focus(); }
+  function setThread(id) { activeFlight()?.cancel(); positioning='';timeline?.destroy(); timeline = null; thread = id; replyTo = null; renderList({stick: true}); context(); sheet?.querySelector('textarea')?.focus(); }
   // «Предпросмотр» of a long or formatted message before it is sent.
   function togglePreview(force) {
     const pane = sheet.querySelector('.channel-preview'), input = sheet.querySelector('textarea'), button = sheet.querySelector('[data-preview]');
@@ -902,7 +925,9 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
         <div class="channel-list" role="region" aria-label="История сообщений" tabindex="0"></div>
         <span class="vn-sr" aria-live="polite" data-chat-announcer></span>
       </div>
-      <div data-send-state hidden role="status"><span></span><button type="button" data-send-again>Повторить</button></div>
+      <div data-send-state hidden role="status"><span data-send-label></span><bdi data-send-preview hidden></bdi>
+        <button type="button" data-send-disarm hidden>Отменить следующее</button><button type="button" data-send-again>Повторить</button></div>
+      <div data-next-draft hidden><span>Следующий черновик</span><bdi></bdi><button type="button" data-draft-open>Открыть</button><button type="button" data-draft-copy>Копировать</button></div>
       <div class="channel-typing" hidden aria-live="polite"></div>
       <div class="channel-context" hidden></div>
       <div class="channel-preview" hidden></div>
@@ -925,7 +950,8 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
       if(e.key!=='Escape'||e.defaultPrevented||e.isComposing||
           document.querySelector('.emoji-picker,.chat-lightbox,.vn-context,.conv-dialog'))return;
       e.stopPropagation();e.preventDefault();
-      if(panel){setPanel('');input.focus({preventScroll:true});}
+      if(activeFlight()?.queued){activeFlight().cancel();refreshSendingUi();input.focus({preventScroll:true});}
+      else if(panel){setPanel('');input.focus({preventScroll:true});}
       else if((replyTo||editing)&&!isSending())sheet.querySelector('[data-cancel]')?.click();
       else if(!sheet.querySelector('.channel-preview').hidden)togglePreview(false);
       else if(thread)setThread('');
@@ -935,11 +961,15 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
     attachSwipeReply(box, '[data-mid]', art => { const m = messages.find(x => x.id === art.dataset.mid); if (m) startReply(m, input); });
     input.addEventListener('input', () => {
       refreshDraftInput(input); saveDraft();
-      if (failures.has(convKey(conv))) {
+      if(activeFlight()){
+        activeFlight().cancel();
+        refreshSendingUi();
+      } else if (failures.has(convKey(conv))) {
         const failure = failures.get(convKey(conv));
         if (!failure.attempt?.uncertain) failures.delete(convKey(conv));
         refreshSendingUi();
       }
+      else if(followingDraft(drafts,convKey(conv)))refreshSendingUi();
       if (!editing&&input.value.trim() && Date.now() - lastTyping > 3000 && conv) { lastTyping = Date.now(); call(`${base()}/typing`).catch(() => {}); }
     });
     input.addEventListener('keydown', e => {
@@ -952,7 +982,45 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
       failures.set(convKey(conv),failure);
       refreshSendingUi();
     }
-    sheet.querySelector('[data-send-again]').onclick = () => form.requestSubmit();
+    // A rejected first POST must not splice its text into a second message
+    // being composed. Leave that text and the selection in place. The user
+    // can retry the first POST or reopen it for editing.
+    function reopenFirst(){
+      const flight=activeFlight();
+      if(!flight?.failed)return;
+      saveDraft();
+      flights.delete(flight.key);
+      input.value=flight.text;
+      refreshDraftInput(input);
+      refreshSendingUi();
+    }
+    sheet.querySelector('[data-send-again]').onclick=()=>{
+      if(isSending())return;
+      reopenFirst();
+      form.requestSubmit();
+    };
+    sheet.querySelector('[data-send-disarm]').onclick=()=>{
+      if(activeFlight()?.failed)reopenFirst();
+      else activeFlight()?.cancel();
+      refreshSendingUi();
+      input.focus({preventScroll:true});
+    };
+    sheet.querySelector('[data-draft-copy]').onclick=async()=>{
+      const text=followingDraft(drafts,convKey(conv));
+      if(text)toast(await copyText(text)?'Черновик скопирован':'Не удалось скопировать черновик','neutral');
+    };
+    sheet.querySelector('[data-draft-open]').onclick=()=>{
+      if(locked()||input.value||editing||replyTo||thread||tray.count())return;
+      const key=convKey(conv);
+      const result=advanceDraft(store,DRAFT_STORE,drafts,key,'');
+      if(result.reason==='conflict')return toast('Черновик уже изменён в другом окне','warn');
+      if(!result.ok)toast('Черновик не помещается в хранилище устройства','warn');
+      failures.delete(key);
+      input.value=result.value;
+      refreshDraftInput(input);
+      refreshSendingUi();
+      input.focus();
+    };
     sheet.querySelector('[data-history-retry]').onclick = refreshOpenHistory;
     sheet.querySelector('[data-latest]').onclick = () => {
       positioning='';
@@ -961,7 +1029,18 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
     };
     form.addEventListener('submit', async event => {
       event.preventDefault();
-      if (!conv || isSending()) return;
+      if(!conv)return;
+      const prior=activeFlight();
+      if(prior?.failed)return sheet.querySelector('[data-send-again]').focus();
+      if(isSending()){
+        if(prior&&input.value.trim()&&!prior.queued){
+          if(thread||tray.count()||!prior.arm(conv,input.value)){
+            toast('Дождись отправки первого сообщения','neutral');
+          }
+          refreshSendingUi();
+        }
+        return;
+      }
       if(editConflict())return sheet.querySelector('.vn-edit-review p')?.focus({preventScroll:true});
       const current = conv;
       const target = pathOf(current);
@@ -980,6 +1059,20 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
       saveDraft();
       if (!navigator.onLine) return sendError(offlineDraft, attempt);
       queue.add(destination);
+      // No optimistic server row. Keep the pending message visibly separate
+      // from history until it has an id from SSE or an HTTP receipt.
+      const ahead=historyReady&&!historyStale&&owner.verified&&!editId&&!files.length&&!replyTo&&!thread&&
+        owner.read(DRAFT_STORE,{})[destination]===draft;
+      const flight=ahead?beginFlight(destination,current,draft,attempt):null;
+      if(flight){
+        flights.set(destination,flight);
+        input.value=followingDraft(drafts,destination);
+        togglePreview(false);
+        refreshDraftInput(input);
+        lastTyping=0;
+        input.focus({preventScroll:true});
+      }
+      let confirmed=false;
       refreshSendingUi();
       try {
         let ack;
@@ -1037,6 +1130,7 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
             if(now&&(now===original||Number(ack.editedAt)>Number(now.editedAt)))replace(ack);
           } else arrive(ack,true);
         }
+        if(flight){confirmed=true;return;}
         if (current !== conv) {
           if (!editId && drafts[destination] === draft) {
             delete drafts[destination];
@@ -1070,30 +1164,52 @@ export function createChannels({mailbox,getName, getLocalFace=()=>"", icon, toas
         if (current !== conv) toast('Не удалось отправить в «'+current.title+'». '+reason,'warn');
       } finally {
         queue.delete(destination);
-        if (queue===pendingSends&&convKey(conv) === destination) {
+        const visible=queue===pendingSends&&convKey(conv)===destination;
+        let submitNext=false;
+        if(flight&&flights.get(destination)===flight){
+          const active=visible?sheet.querySelector('textarea'):null;
+          if(confirmed){
+            const result=advanceDraft(owner,DRAFT_STORE,drafts,destination,draft);
+            if(!result.ok)toast(result.reason==='conflict'?'Черновик изменён в другом окне. Проверь текст перед отправкой.':
+              'Не удалось сохранить следующий черновик на устройстве','warn');
+            submitNext=result.ok&&current===conv&&input===active&&!thread&&!editing&&!replyTo&&!tray.count()&&
+              !historyStale&&navigator.onLine&&input.value===result.value&&flight.consume(conv,result.value);
+          }else{
+            flight.cancel();
+            if(active&&active.value)flight.failed=true;
+            else if(active){active.value=draft;refreshDraftInput(active);}
+          }
+          if(!flight.failed)flights.delete(destination);
+        }
+        if(visible){
           if(current===conv&&editing)context();
           else refreshSendingUi();
           if (current === conv && document.activeElement === document.body) input.focus();
+          if(submitNext&&form.isConnected)form.requestSubmit();
         }
       }
     });
     const file = sheet.querySelector('input[type=file]');
     sheet.querySelector('[data-attach]').onclick = () => file.click();
-    file.onchange = () => { const picked = [...file.files]; file.value = ''; if (picked.length) tray.add(picked); };
-    input.addEventListener('paste', e => { const picked = [...(e.clipboardData?.files || [])]; if (picked.length) { e.preventDefault(); tray.add(picked); } });
+    function addAttachments(picked){
+      if(locked())return toast('Дождись отправки перед добавлением файла','neutral');
+      tray.add(picked);
+    }
+    file.onchange = () => { const picked = [...file.files]; file.value = ''; if (picked.length) addAttachments(picked); };
+    input.addEventListener('paste', e => { const picked = [...(e.clipboardData?.files || [])]; if (picked.length) { e.preventDefault(); addAttachments(picked); } });
     // Drag files onto the conversation.
     const drop = sheet.querySelector('.channel-drop'); let depth = 0;
     const hasFiles = e => [...(e.dataTransfer?.types || [])].includes('Files');
     sheet.addEventListener('dragenter', e => { if (!hasFiles(e)) return; e.preventDefault(); depth++; drop.hidden = false; });
     sheet.addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
     sheet.addEventListener('dragleave', e => { if (!hasFiles(e)) return; depth = Math.max(0, depth - 1); if (!depth) drop.hidden = true; });
-    sheet.addEventListener('drop', e => { if (!hasFiles(e)) return; e.preventDefault(); e.stopPropagation(); depth = 0; drop.hidden = true; tray.add([...e.dataTransfer.files]); input.focus(); });
+    sheet.addEventListener('drop', e => { if (!hasFiles(e)) return; e.preventDefault(); e.stopPropagation(); depth = 0; drop.hidden = true; addAttachments([...e.dataTransfer.files]); input.focus(); });
     const emoji=form.querySelector('[data-emoji]');
     emoji.onclick=()=>openEmojiPicker(emoji,{title:'Эмодзи в сообщение',keepOpen:true,avoid:form,
       onPick:em=>insertEmoji(input,em)});
     const poll=form.querySelector('[data-channel-poll]');
     poll.onclick=()=>{
-      if(!conv||isSending())return;
+      if(!conv||locked())return;
       const current=conv,target=pathOf(current),topic=thread||'';
       openPollComposer(poll,actionSender({
         current:()=>current===conv && (thread||'')===topic,

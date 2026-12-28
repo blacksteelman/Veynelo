@@ -88,14 +88,37 @@
   .channel-sheet :is(.vox-chat-reply-ref,.chat-file,.channel-thread-head) {color:var(--vn-detail)!important;background:var(--vn-panel)!important;border-color:var(--vn-edge)!important}
   :is(.channel-sheet,#voxChatList) :is(.chat-reaction,.channel-thread-link) {border:1px solid var(--vn-edge)!important;background:var(--vn-tint)!important;color:var(--vn-ink)!important;border-radius:var(--vn-inner)!important;padding:3px 9px!important;min-height:28px!important;font:510 var(--vn-sm)/1.3 var(--vn-ui)!important}
   :is(.channel-sheet,#voxChatList) :is(.chat-reaction.is-mine,.channel-thread-link) {color:var(--vn-action)!important;background:var(--vn-accent-bg)!important;border-color:color-mix(in srgb,var(--vn-accent) 42%,transparent)!important}
-  .channel-sheet :is([data-send-state],.channel-context,.channel-typing,.channel-preview,.channel-attachments,.channel-composer) {
+  .channel-sheet :is([data-next-draft],[data-send-state],.channel-context,.channel-typing,.channel-preview,.channel-attachments,.channel-composer) {
     flex:none!important;width:min(calc(100% - 32px),886px)!important;align-self:center!important;margin:0!important;padding:9px 12px!important;border:0!important;border-radius:var(--vn-inner)!important;color:var(--vn-detail)!important;
     background:var(--vn-panel)!important;font-size:var(--vn-sm)!important;
   }
-  .channel-sheet :is([data-send-state],.channel-context) {display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important}
+  .channel-sheet :is([data-next-draft],[data-send-state],.channel-context) {display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important}
   .channel-sheet .channel-typing {padding:4px 10px!important;color:var(--vn-muted)!important;background:none!important}
   .channel-sheet [data-send-state].is-error {color:var(--vn-danger)!important}
-  .channel-sheet [data-send-again] {border:0!important;flex:none!important;background:var(--vn-tint)!important;color:var(--vn-action)!important;border-radius:var(--vn-small)!important;padding:6px 9px!important;font:540 var(--vn-sm)/1.3 var(--vn-ui)!important}
+  .channel-sheet :is([data-send-again],[data-send-disarm],[data-next-draft] button) {border:0!important;flex:none!important;background:var(--vn-tint)!important;color:var(--vn-action)!important;border-radius:var(--vn-small)!important;padding:6px 9px!important;font:540 var(--vn-sm)/1.3 var(--vn-ui)!important}
+  .channel-sheet :is([data-next-draft],[data-send-state]) {
+    flex-wrap:wrap!important;gap:6px 9px!important;padding:6px 10px!important;line-height:1.35!important;
+    align-items:center!important;overflow-wrap:anywhere!important;
+  }
+  .channel-sheet :is([data-next-draft],[data-send-state]) bdi {
+    flex:1 1 75px;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    color:var(--vn-ink);text-align:start;user-select:text;font-weight:485;
+  }
+  .channel-sheet :is([data-next-draft],[data-send-state]) button {max-width:100%!important;white-space:normal!important;min-height:30px}
+  .channel-sheet :is([data-next-draft],[data-send-state]) button:hover {background:var(--vn-hover)!important}
+  .channel-sheet [data-send-state]:not(.is-error) [data-send-label],
+  .channel-sheet [data-next-draft] span {color:var(--vn-action);font-weight:585}
+  .channel-sheet [data-send-state]:not(.is-error) [data-send-label]::before {
+    content:"";display:inline-block;width:.6em;height:.6em;margin-inline-end:7px;
+    border:1.5px solid currentColor;border-radius:50%;vertical-align:.04em
+  }
+  .channel-sheet [data-send-state][data-queued] [data-send-label]::before {background:currentColor}
+  .channel-sheet [data-send-state].is-error [data-send-label] {flex:1 1 180px;min-width:0}
+  @container vn-reading (max-width:560px) {
+    .channel-sheet [data-send-state].is-error :is([data-send-label],[data-send-preview]) {flex:1 0 100%}
+    .channel-sheet [data-send-state].is-error button {flex:1 1 auto!important}
+    .channel-sheet [data-send-state][data-queued] [data-send-preview] {order:2;flex-basis:100%}
+  }
   .channel-sheet .channel-composer {
     display:flex!important;align-items:end!important;gap:4px!important;margin-block:12px max(16px,env(safe-area-inset-bottom))!important;
     padding:8px!important;border-radius:var(--vn-outer)!important;border:1px solid var(--vn-edge)!important;box-shadow:var(--vn-low)!important;background:var(--vn-panel)!important;

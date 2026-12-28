@@ -52,7 +52,7 @@ def enter(p,message):
     p.press('.channel-composer textarea','Enter')
 
 def sent(p):
-    until(p,"""()=>{const el=document.querySelector('.channel-composer textarea');return !el.disabled && !el.value}""")
+    until(p,"""()=>{const el=document.querySelector('.channel-composer textarea');return !el.disabled && !el.value && !el.form.hasAttribute("data-sending")}""")
 
 def record(out,name,result=True):
     out[name]=result
