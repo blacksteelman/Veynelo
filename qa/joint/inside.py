@@ -133,6 +133,13 @@ def exercise(server):
             check('refuse concurrent rollout','остановлено' in launch(ok=False) and clean())
     check('preflight preserves roots and produces no backup','проверена' in launch('--check') and clean() and roots()==initial)
     check('same sessions before update',room(one) and room(two))
+    if not fast:
+        fault=Path('/run/qa-service-fault')
+        for stage in ['before-worker','after-worker']:
+            fault.write_text(stage)
+            result=launch(ok=False)
+            check('automatic rollback on service check failure '+stage,
+                not fault.exists() and 'восстановлены' in result and roots()==initial and room(one) and room(two))
     check('installed without restart','Установлен VEYNELO' in launch())
     after=roots()
     check('changed three selectors only',all(after[x]!=initial[x] for x in controls) and site()==original_site)
@@ -163,6 +170,16 @@ def exercise(server):
         # must resume from the owned backup, never overwrite it with new bytes.
         worker.write_bytes((source/'public/sw.js').read_bytes())
         check('resume partial activation','Установлен' in launch() and roots()==after)
+        receipt=next(backup.iterdir())/'transaction.json'
+        old=receipt.read_bytes()
+        receipt.write_bytes(b'{}')
+        check('rollback refuses invalid receipt','резервной копии' in launch('--rollback',ok=False) and roots()==after)
+        receipt.write_bytes(old)
+        fault.write_text('restoring')
+        result=launch('--rollback',ok=False)
+        check('finish manual rollback even if service check fails',not fault.exists() and
+              'восстановлены' in result and roots()==initial and room(two))
+        check('resume from restored entry points','Установлен' in launch() and roots()==after)
     check('manual rollback and sessions','Восстановлен' in launch('--rollback') and roots()==initial and room(two))
     check('rollback idempotent','Уже работает' in launch('--rollback') and roots()==initial)
     check('active tabs still have original slot',(slots[0]/'app.js').is_file())

@@ -16,7 +16,24 @@ def hash_file(path):
 def run():
     assert sys.flags.isolated and Path('/proc/1/comm').read_text().strip()=='systemd'
     assert 'veynelo.qa=ram-only' in Path('/proc/cmdline').read_text() and Path('/etc/qa-guest').read_text()=='test'
-    assert [k.name for k in Path('/sys/class/net').iterdir()]==['lo']
+    interactive=Path('/etc/qa-bridge').is_file()
+    interfaces=lambda:sorted(k.name for k in Path('/sys/class/net').iterdir())
+    assert interfaces()==['lo']
+    if interactive:
+        for mod in ('failover','net_failover','virtio_net'):
+            call('insmod',f'/opt/modules/{mod}.ko')
+        assert interfaces()==['eth0','lo']
+        call('ip','link','set','eth0','up')
+        call('ip','addr','add','10.0.2.15/24','dev','eth0')
+        assert not call('ip','route','show','default').stdout.strip()
+        def meet(label):
+            import select
+            with Path('/dev/ttyS0').open('rb',buffering=0) as tty:
+                print('QA_WAIT '+label,flush=True)
+                assert select.select([tty],[],[],160)[0]
+                assert tty.readline(12).strip()==b'GO'
+    else:
+        def meet(label):pass
     print('GUEST systemd ready',flush=True)
     server=Path('/opt/voice')
     public=server/'public'
@@ -29,7 +46,7 @@ def run():
     checksum=Path('/etc/qa-sha').read_text().strip()
     assert hash_file(hot)==checksum and not key.exists() and not trusted.exists()
     report=dict(sha256=checksum,systemd=call('systemctl','--version').stdout.decode().splitlines()[0],
-        kernel=os.uname().release,account='veynelo',network=['lo'],modes=[])
+        kernel=os.uname().release,account='veynelo',network=interfaces(),modes=[])
     call('ip','link','set','lo','up')
     call(publisher,'keygen',key,trusted)
     key.chmod(0o600)
@@ -57,7 +74,10 @@ def run():
     save=[server/'veynelo-server',artifact,channel,public/'welcome.html',public/'download.html',trusted]
     before=[hash_file(p) for p in save]
     stock=read('/')
-    for mode in ['--check','install','install','--rollback','install']:
+    # The same immutable launcher runs in both fixtures.
+    modes=['install','--rollback','install'] if interactive else ['--check','install','install','--rollback','install']
+    for step,mode in enumerate(modes):
+        meet(str(step))
         command=['/bin/bash',hot,checksum]
         if mode!='install':command.append(mode)
         t=time.monotonic()
@@ -76,6 +96,7 @@ def run():
         report['modes'].append({'mode':mode,'exit':result.returncode,'wallMs':elapsed,
               'ui':'original' if current==stock else 'next'})
         print('GUEST verified',mode,elapsed,flush=True)
+    meet('done')
     call(publisher,'verify-artifact',trusted,channel,artifact)
     report.update(pidUnchanged=True,siteUnchanged=True,artifactUnchanged=True,signatureVerified=True,
                   serverSHA256=before[0],clientSHA256=before[1])

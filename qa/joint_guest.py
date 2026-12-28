@@ -37,7 +37,7 @@ class Initramfs:
     def close(self):
         self.entry('TRAILER!!!',mode=0)
         self.out.write(bytes(512-self.offset%512))
-def image(out,package,source):
+def image(out,package,source,*,loopback=None):
     root=Initramfs(out)
     add=root.entry
     for path in ['run','etc','sys','proc','tmp','var/tmp','var/lib','var/backups','etc/veynelo','opt/voice/data',
@@ -60,6 +60,17 @@ def image(out,package,source):
     add('usr/lib/os-release',Path('/usr/lib/os-release').read_bytes())
     programs=['/usr/bin/'+f for f in ('bash','env','mkdir','mount','python3.13','ip','openssl','systemctl','chmod','sleep','uname','sha256sum')]
     programs+=['/usr/lib/systemd/systemd'+suffix for suffix in ('','-executor','-shutdown')]
+    if loopback:
+        # In the interactive harness only, use the corresponding Debian
+        # kernel modules and kmod, with no guest route to the Internet.
+        import lzma
+        kmod,modules,relay=loopback
+        add('usr/bin/kmod',kmod.read_bytes(),0o100755)
+        add('usr/bin/insmod','kmod',0o120777)
+        add('etc/qa-bridge','playwright')
+        for mod in ('failover','net_failover','virtio_net'):
+            path,=modules.rglob(mod+'.ko.xz')
+            add('opt/modules/'+mod+'.ko',lzma.decompress(path.read_bytes()))
     for program in programs:root.executable(program)
     libraries=[]
     for path in Path('/usr/lib/python3.13').rglob('*'):
@@ -92,14 +103,20 @@ mount -t tmpfs tmpfs /run
 mkdir -p /run/lock
 exec /usr/lib/systemd/systemd --system --unit=joint.service --show-status=yes --log-target=console --log-level=notice
 """,0o100755)
-    add('etc/systemd/system/veynelo17.service',"""[Unit]
+    bind='127.0.0.1'
+    extra=''
+    if loopback:
+        bind='0.0.0.0'
+        extra=f'Environment="TURN_URLS=turn:127.0.0.1:{relay.port_turn}?transport=tcp" "TURN_SECRET={relay.secret}"'
+    add('etc/systemd/system/veynelo17.service',f"""[Unit]
 Description=Original VEYNELO 17
 DefaultDependencies=no
 [Service]
 User=veynelo
 Group=veynelo
 WorkingDirectory=/opt/voice
-Environment=HOST=127.0.0.1 PORT=19820 BUILTIN_STUN=0 BUILTIN_TURN=0
+Environment=HOST={bind} PORT=19820 BUILTIN_STUN=0 BUILTIN_TURN=0
+{extra}
 ExecStart=/opt/voice/veynelo-server
 NoNewPrivileges=true
 StandardOutput=null

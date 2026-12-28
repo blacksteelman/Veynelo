@@ -35,11 +35,12 @@ ENABLED = """()=>[...window.__qaPeers].find(x=>x.connectionState==='connected')?
 ON="()=>("+ENABLED+")()===true"
 OFF="()=>("+ENABLED+")()===false"
 
-def capture(pages,duration):
+def capture(pages,duration,*,during=None):
     for p in pages:until(p,"async()=>Boolean(await ("+SNAP+")())")
     begin_taps(pages)
     before=[p.evaluate(SNAP) for p in pages]
-    pages[0].wait_for_timeout(int(duration*1000))
+    if during:during()
+    if duration:pages[0].wait_for_timeout(int(duration*1000))
     after=[p.evaluate(SNAP) for p in pages]
     results=end_taps(pages)
     result=[]
