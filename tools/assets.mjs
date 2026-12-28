@@ -1,3 +1,4 @@
+import {renderWorker} from './worker.mjs';
 import {writeShell} from './shell.mjs';
 import {createHash} from 'node:crypto';
 import {writeLucide} from './lucide.mjs';
@@ -77,35 +78,6 @@ for (const dir of ['next','vendor/fonts','vendor/fluent','vendor/virtual']) {
     entries.add('/'+file.parentPath.slice(7).replaceAll('\\','/')+'/'+file.name);
   }
 }
-const files=[...entries].sort();
-const contents=JSON.stringify(files)+'\n';
-
-// An independent revision for the NEXT UI. API and native manifest versions
-// remain 17.0.41. Never hash/cache personal data, API calls or OTA payloads.
-const digest=bytes=>createHash('sha256').update(bytes).digest('base64');
-const integrity=bytes=>'sha256-'+digest(bytes);
-const hashes=[];
-for(const file of files){
-  if(!/^\/[a-zA-Z0-9_. /-]+(?:\?v=17\.0\.41)?$/.test(file) || file.includes('..') ||
-    /^\/(?:\/|api\/|i\/|updates\/|sw\.js)/.test(file))throw Error('Unexpected cached asset '+file);
-  const bytes=await readFile('public'+file.split('?')[0]);
-  if(file.split('?')[0].endsWith('.js')){
-    for(const match of bytes.toString().matchAll(/(?:from\s*|import\s*\(?\s*)['"](\.{0,2}\/[^'"]+\.js(?:\?v=\d+\.\d+\.\d+)?)['"]/g)){
-      const url=new URL(match[1],'https://check.invalid'+file);
-      if(!entries.has(url.pathname+url.search))throw Error(`Offline import missing in ${file} → ${match[1]}`);
-    }
-  }
-  hashes.push(integrity(bytes));
-}
-const worker=await readFile('public/sw.js','utf8');
-const block=/\/\* generated-shell \*\/[\s\S]*?\/\* end-shell \*\//;
-if(!block.test(worker))throw Error('Worker shell fence missing');
-const template=worker.replace(block,'');
-const revision=createHash('sha256').update(template).update(contents).update(hashes.join('')).digest('hex').slice(0,20);
-const generated=`/* generated-shell */
-const CACHE = 'voxora-v${version}-${revision}';
-const FILES_HASH = '${integrity(contents)}';
-const HASHES = ${JSON.stringify(hashes,null,2)};
-/* end-shell */`;
+const {contents,worker}=await renderWorker(entries,version,name=>readFile('public/'+name));
 await writeFile(manifest,contents);
-await writeFile('public/sw.js',worker.replace(block,generated));
+await writeFile('public/sw.js',worker);

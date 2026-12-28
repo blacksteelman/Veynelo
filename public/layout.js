@@ -58,6 +58,15 @@ if(outcome==='switching') {
   if (outcome==='failed' || outcome==='unavailable' || outcome==='deferred')
     document.documentElement.dataset.addressPending=outcome;
   try {
+    // The parser encounters the recovery panel before the app sheets.
+    // Keep the themed retry path available on a partially copied release.
+    // WebView can expose a non-null but unreadable CSSStyleSheet after
+    // a network or integrity error. All required sheets are same-origin.
+    const required=document.querySelectorAll('link[data-vn-required]');
+    if(!required.length||[...required].some(node=>{
+      if(node.hasAttribute('data-vn-failed'))return true;
+      try{return !node.sheet?.cssRules.length;}catch{return true;}
+    }))throw new Error('Incomplete VEYNELO stylesheets');
     await import(versioned('/app.js'));
   } catch(error) {
     window.dispatchEvent(new Event('vn-launch-error'));

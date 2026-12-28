@@ -19,7 +19,7 @@ export async function writeShell() {
   const original=['base','ui','glass','motion','themes','features','system','sound-draft','workspace-ui','support-report','veynelo-ds'];
   const scenes=['system','home','studio','dials','room','splitters','dock','shell','presence','field','people','chat','reading','composer','video','air','stereo','heritage','movement','surfaces','quick','preferences','identity','notices','contacts','personal','welcome','desktop','expression','watch','panels','directory'];
   const styles=[...original.map(name=>'/'+name+'.css?v=17.0.41'),...scenes.map(name=>'/next/'+name+'.css')];
-  const links=styles.map(file=>`<link rel="stylesheet" href="${file}">`).join('\n  ');
+  const links=styles.map(file=>`<link rel="stylesheet" data-vn-required href="${file}">`).join('\n  ');
   const ticks=Array.from({length:96},(_,i)=>{
     const theta=2*Math.PI*i/96,xy=r=>(64+Math.cos(theta)*r).toFixed(1)+' '+(64+Math.sin(theta)*r).toFixed(1);
     return 'M'+xy(i%8?55:51)+'L'+xy(58);

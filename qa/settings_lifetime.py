@@ -81,9 +81,12 @@ def shortcuts(p):
     return dict(restoreNested=True,restoreLauncher=True,searchNotRebound=True,
                 muteKeySaved=True,releaseOnCategoryChange=True,closeDuringCapture=True)
 
-def run(base,engine,mode,count,trace=None,exercise=False):
+def run(base,engine,mode,count,trace=None,exercise=False,desktop=False):
     p=client(engine)
+    if desktop:
+        p.add_init_script("window.voxoraDesktop={desktop:true,ownFrame:true,setFrame:async()=>{}}")
     open_lobby(p,base)
+    if desktop:p.wait_for_selector('#vxFrameDrag',state='attached')
     c=p.context.new_cdp_session(p)
     c.send('Performance.enable')
     p.evaluate(INIT)
@@ -94,7 +97,7 @@ def run(base,engine,mode,count,trace=None,exercise=False):
         p.wait_for_selector('#newRoomRail')
         p.evaluate(INIT)
     p.wait_for_timeout(1900)
-    result=dict(mode=p.evaluate('document.documentElement.dataset.motionEffective'),browser=engine.version,windows=count,history=[])
+    result=dict(ownFrame=desktop,mode=p.evaluate('document.documentElement.dataset.motionEffective'),browser=engine.version,windows=count,history=[])
     def capture(i):
         row=dict(closed=i,**inspect(c,p))
         print(row,flush=True)
@@ -122,9 +125,10 @@ if __name__=='__main__':
     cli.add_argument('--cycles',type=int,default=18)
     cli.add_argument('--mode',choices=['normal','disabled','full'],default='normal')
     cli.add_argument('--keyboard',action='store_true')
+    cli.add_argument('--desktop',action='store_true')
     a=cli.parse_args()
     with Fixture(public=a.public,turn=False) as f,browser(False) as app:
-        stats=run(f.origin,app,a.mode,a.cycles,exercise=a.keyboard)
+        stats=run(f.origin,app,a.mode,a.cycles,exercise=a.keyboard,desktop=a.desktop)
     a.out.write_text(json.dumps(stats,indent=2,ensure_ascii=False)+'\n')
     assert not stats['errors']
     assert all(x['open']==0 and x['retained']==0 for x in stats['history'])

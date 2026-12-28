@@ -19,15 +19,11 @@ PENDING="""async()=>Boolean((await navigator.serviceWorker.getRegistration())?.w
 RESOURCE="""async()=> (await (await fetch('/next/stereo.js')).text()).includes('QA next generation')"""
 
 def revision(target,marker=MUTATION):
-    # Rebuild the manifest and all SHA-256 integrity entries for that private
-    # copy only. Change an actual lazy module without changing its semantics.
+    # Refresh all SHA-256 entries for the same list of URLs after changing
+    # a real lazy module in this private copy, without changing its semantics.
     assets=target/'public'
     with (assets/'next/stereo.js').open('a') as file:file.write('\n// '+marker+'\n')
-    for name in ('media','node_modules'):
-        if not (target/name).is_symlink():(target/name).symlink_to(HERE/name,target_is_directory=True)
-    if not (target/'tools').exists():shutil.copytree(HERE/'tools',target/'tools')
-    shutil.copy2(HERE/'package.json',target/'package.json')
-    subprocess.run(['node','tools/assets.mjs'],cwd=target,stdout=subprocess.DEVNULL,check=True)
+    subprocess.run(['node',HERE/'qa/snapshot.mjs',assets,marker],cwd=target,check=True)
 
 def scenario(f,app,folder,case,before):
     p=client(app,worker=True,prefs={'voxora-name':'Татьяна'})

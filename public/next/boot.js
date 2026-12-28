@@ -30,7 +30,10 @@
   const events=new AbortController();
   addEventListener('error',event=>{
     const el=event.target;
-    if(el?.matches?.('script[src*="/layout.js"]'))fail();
+    if(el?.matches?.('link[data-vn-required]')){
+      el.setAttribute('data-vn-failed','');
+      fail();
+    }else if(el?.matches?.('script[src*="/layout.js"]'))fail();
   },{capture:true,signal:events.signal});
   addEventListener('vn-launch-error',fail,{signal:events.signal});
   function clear() {
@@ -55,6 +58,6 @@
     if(failed)fail();
     else progress();
   }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});
+  if(!document.getElementById('vnBoot')&&document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});
   else setup();
 })();

@@ -90,9 +90,17 @@ export async function inspectTree(root){
     assets.set(path,bytes);
   }
   for(const path of Object.keys(expected.immutable))if(!assets.has(path))throw Error('Missing original · '+path);
+  return packaged(assets,ui,protocol,Object.keys(expected.immutable).length);
+}
+
+export function packaged(assets,ui,protocol,unchanged,details={}){
+  for(const [name,value] of assets){
+    if(!staticName(name)||!Buffer.isBuffer(value))throw Error('Unexpected asset in final tree · '+name);
+    checkText(name,value);
+  }
   const offline=verifyWorker(assets,ui,protocol);
-  const report={kind:'veynelo-local-ui',ui,protocol,ota:false,assets:paths.length,
-    bytes:[...assets.values()].reduce((a,b)=>a+b.length,0),unchanged: Object.keys(expected.immutable).length,offline};
+  const report={kind:'veynelo-local-ui',ui,protocol,ota:false,assets:assets.size,
+    bytes:[...assets.values()].reduce((a,b)=>a+b.length,0),unchanged,offline,...details};
   const files=new Map([...assets].map(([name,bytes])=>['public/'+name,bytes]));
   files.set('VERSION',Buffer.from(protocol+'\n'));
   files.set('BUILD.json',Buffer.from(JSON.stringify(report,null,2)+'\n'));

@@ -15,7 +15,7 @@
   <link rel="preload" href="/vendor/fonts/golos-text-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/next/fonts.css">
   <link rel="modulepreload" href="/app.js?v=17.0.41">
-  <script src="/next/boot.js" defer></script>
+  <link rel="preload" href="/next/boot.js" as="script">
   <style>
     @layer vn-access, vn-responsive, vn-scenes, vn-dialog, vn-bridge;
     html,body {margin:0;min-height:100%}
@@ -36,51 +36,7 @@
     @keyframes vnSpin {to{transform:rotate(360deg)}}
     @media (prefers-reduced-motion:reduce){#vnBoot .vn-start-track{animation:none}}
   </style>
-  <!-- styles -->
-  <link rel="stylesheet" href="/base.css?v=17.0.41">
-  <link rel="stylesheet" href="/ui.css?v=17.0.41">
-  <link rel="stylesheet" href="/glass.css?v=17.0.41">
-  <link rel="stylesheet" href="/motion.css?v=17.0.41">
-  <link rel="stylesheet" href="/themes.css?v=17.0.41">
-  <link rel="stylesheet" href="/features.css?v=17.0.41">
-  <link rel="stylesheet" href="/system.css?v=17.0.41">
-  <link rel="stylesheet" href="/sound-draft.css?v=17.0.41">
-  <link rel="stylesheet" href="/workspace-ui.css?v=17.0.41">
-  <link rel="stylesheet" href="/support-report.css?v=17.0.41">
-  <link rel="stylesheet" href="/veynelo-ds.css?v=17.0.41">
-  <link rel="stylesheet" href="/next/system.css">
-  <link rel="stylesheet" href="/next/home.css">
-  <link rel="stylesheet" href="/next/studio.css">
-  <link rel="stylesheet" href="/next/dials.css">
-  <link rel="stylesheet" href="/next/room.css">
-  <link rel="stylesheet" href="/next/splitters.css">
-  <link rel="stylesheet" href="/next/dock.css">
-  <link rel="stylesheet" href="/next/shell.css">
-  <link rel="stylesheet" href="/next/presence.css">
-  <link rel="stylesheet" href="/next/field.css">
-  <link rel="stylesheet" href="/next/people.css">
-  <link rel="stylesheet" href="/next/chat.css">
-  <link rel="stylesheet" href="/next/reading.css">
-  <link rel="stylesheet" href="/next/composer.css">
-  <link rel="stylesheet" href="/next/video.css">
-  <link rel="stylesheet" href="/next/air.css">
-  <link rel="stylesheet" href="/next/stereo.css">
-  <link rel="stylesheet" href="/next/heritage.css">
-  <link rel="stylesheet" href="/next/movement.css">
-  <link rel="stylesheet" href="/next/surfaces.css">
-  <link rel="stylesheet" href="/next/quick.css">
-  <link rel="stylesheet" href="/next/preferences.css">
-  <link rel="stylesheet" href="/next/identity.css">
-  <link rel="stylesheet" href="/next/notices.css">
-  <link rel="stylesheet" href="/next/contacts.css">
-  <link rel="stylesheet" href="/next/personal.css">
-  <link rel="stylesheet" href="/next/welcome.css">
-  <link rel="stylesheet" href="/next/desktop.css">
-  <link rel="stylesheet" href="/next/expression.css">
-  <link rel="stylesheet" href="/next/watch.css">
-  <link rel="stylesheet" href="/next/panels.css">
-  <link rel="stylesheet" href="/next/directory.css">
-  <!-- end-styles -->
+
 </head>
 <body>
   <div id="app"><div id="vnBoot" class="vx-boot">
@@ -95,6 +51,52 @@
     <button id="vnBootRetry" type="button" hidden>Повторить</button>
     <noscript>Для работы VEYNELO включи JavaScript в этом окне.</noscript>
   </div></div>
+  <script src="/next/boot.js"></script>
+  <!-- styles -->
+  <link rel="stylesheet" data-vn-required href="/base.css?v=17.0.41">
+  <link rel="stylesheet" data-vn-required href="/ui.css?v=17.0.41">
+  <link rel="stylesheet" data-vn-required href="/glass.css?v=17.0.41">
+  <link rel="stylesheet" data-vn-required href="/motion.css?v=17.0.41">
+  <link rel="stylesheet" data-vn-required href="/themes.css?v=17.0.41">
+  <link rel="stylesheet" data-vn-required href="/features.css?v=17.0.41">
+  <link rel="stylesheet" data-vn-required href="/system.css?v=17.0.41">
+  <link rel="stylesheet" data-vn-required href="/sound-draft.css?v=17.0.41">
+  <link rel="stylesheet" data-vn-required href="/workspace-ui.css?v=17.0.41">
+  <link rel="stylesheet" data-vn-required href="/support-report.css?v=17.0.41">
+  <link rel="stylesheet" data-vn-required href="/veynelo-ds.css?v=17.0.41">
+  <link rel="stylesheet" data-vn-required href="/next/system.css">
+  <link rel="stylesheet" data-vn-required href="/next/home.css">
+  <link rel="stylesheet" data-vn-required href="/next/studio.css">
+  <link rel="stylesheet" data-vn-required href="/next/dials.css">
+  <link rel="stylesheet" data-vn-required href="/next/room.css">
+  <link rel="stylesheet" data-vn-required href="/next/splitters.css">
+  <link rel="stylesheet" data-vn-required href="/next/dock.css">
+  <link rel="stylesheet" data-vn-required href="/next/shell.css">
+  <link rel="stylesheet" data-vn-required href="/next/presence.css">
+  <link rel="stylesheet" data-vn-required href="/next/field.css">
+  <link rel="stylesheet" data-vn-required href="/next/people.css">
+  <link rel="stylesheet" data-vn-required href="/next/chat.css">
+  <link rel="stylesheet" data-vn-required href="/next/reading.css">
+  <link rel="stylesheet" data-vn-required href="/next/composer.css">
+  <link rel="stylesheet" data-vn-required href="/next/video.css">
+  <link rel="stylesheet" data-vn-required href="/next/air.css">
+  <link rel="stylesheet" data-vn-required href="/next/stereo.css">
+  <link rel="stylesheet" data-vn-required href="/next/heritage.css">
+  <link rel="stylesheet" data-vn-required href="/next/movement.css">
+  <link rel="stylesheet" data-vn-required href="/next/surfaces.css">
+  <link rel="stylesheet" data-vn-required href="/next/quick.css">
+  <link rel="stylesheet" data-vn-required href="/next/preferences.css">
+  <link rel="stylesheet" data-vn-required href="/next/identity.css">
+  <link rel="stylesheet" data-vn-required href="/next/notices.css">
+  <link rel="stylesheet" data-vn-required href="/next/contacts.css">
+  <link rel="stylesheet" data-vn-required href="/next/personal.css">
+  <link rel="stylesheet" data-vn-required href="/next/welcome.css">
+  <link rel="stylesheet" data-vn-required href="/next/desktop.css">
+  <link rel="stylesheet" data-vn-required href="/next/expression.css">
+  <link rel="stylesheet" data-vn-required href="/next/watch.css">
+  <link rel="stylesheet" data-vn-required href="/next/panels.css">
+  <link rel="stylesheet" data-vn-required href="/next/directory.css">
+  <!-- end-styles -->
   <script type="module" src="/layout.js?v=17.0.41"></script>
 </body>
 </html>
