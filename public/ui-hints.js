@@ -105,25 +105,40 @@ export function installDialogKeys(doc = document) {
   });
   // Keep nested focus scopes separate. Restore only if the component has
   // not already directed focus to another valid control on close.
+  // A keyboard shortcut or HTMLElement.click() need not focus the opener.
+  // A strong reference to the previous close button then keeps its whole
+  // detached tree, and potentially every preceding dialog, reachable.
   const openers=new WeakMap();
+  const weak=typeof WeakRef==='function';
+  const hold=node=>node&&weak?new WeakRef(node):node;
+  const read=ref=>weak?ref?.deref():ref;
   let last=null;
+  const valid=(bg,el)=>el?.isConnected&&el!==doc.body&&el!==doc.documentElement&&!bg.contains(el);
+  const remember=(bg,related)=>{
+    if(openers.has(bg))return;
+    const candidate=valid(bg,related)?related:read(last);
+    openers.set(bg,valid(bg,candidate)?hold(candidate):null);
+  };
   doc.addEventListener('focusin',event=>{
     const bg=event.target.closest?.('.modal-bg');
-    if(bg&&!openers.has(bg))openers.set(bg,event.relatedTarget||last);
-    if(event.target!==doc.body)last=event.target;
+    if(bg)remember(bg,event.relatedTarget);
+    if(event.target!==doc.body)last=hold(event.target);
   },true);
   new MutationObserver(records => {
+    if(!read(last)?.isConnected)last=null;
     for (const r of records) {
       for (const n of r.removedNodes) {
         if (!n.classList?.contains('modal-bg')||n.isConnected)continue;
-        const old=openers.get(n);
-        if (!old?.isConnected||old.disabled||old.closest?.('[inert]'))continue;
-        if (top()&&!top().contains(old))continue;
+        const old=read(openers.get(n));
+        openers.delete(n);
+        if (!old?.isConnected||old.disabled||old.closest?.('[inert],[hidden]'))continue;
+        const owner=top();
+        if(owner&&!owner.contains(old))continue;
         if (!doc.activeElement||doc.activeElement===doc.body)old.focus?.({preventScroll:true});
       }
       for (const n of r.addedNodes) {
         if (!n.classList?.contains('modal-bg')||!n.isConnected)continue;
-        if(!openers.has(n))openers.set(n,doc.activeElement===doc.body?last:doc.activeElement);
+        remember(n,doc.activeElement);
         if(n===top()&&!n.contains(doc.activeElement)){
           const first=n.querySelector('[autofocus]')||items(n).find(el=>!el.matches(CLOSERS))||items(n)[0];
           first?.focus({preventScroll:true});

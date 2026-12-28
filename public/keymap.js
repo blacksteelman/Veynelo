@@ -98,8 +98,22 @@ export function mountKeymapEditor(host, {toast = () => {}, onChange = () => {}} 
   const listen = on => document[on ? 'addEventListener' : 'removeEventListener']('keydown', onKey, true);
   const wait = id => { waiting = id; listen(Boolean(id)); draw(); };
   const commit = next => { map = next; saveKeymap(map); onChange(map); draw(); };
+  const stop = (paint = false) => {
+    if (!waiting) return;
+    waiting = '';
+    listen(false);
+    if (paint && host.isConnected) draw();
+  };
+  // Re-rendering the shortcut list moves focus in the same task. Stop
+  // capture only if the user really left for another tab or the search.
+  host.addEventListener('focusout', () => queueMicrotask(() => {
+    if (waiting && !host.contains(document.activeElement)) stop(true);
+  }));
   function onKey(e) {
-    if (!waiting || !host.isConnected) { listen(false); waiting = ''; return; }
+    if (!waiting || !host.isConnected || host.closest('[hidden],[inert]') || !host.contains(e.target)) {
+      stop(true);
+      return;
+    }
     e.preventDefault(); e.stopPropagation();
     if (e.key === 'Escape') return wait('');
     if (e.ctrlKey || e.altKey || e.metaKey) return;
@@ -115,5 +129,5 @@ export function mountKeymapEditor(host, {toast = () => {}, onChange = () => {}} 
     else if (e.target.closest('[data-keys-reset]')) { wait(''); commit(defaultKeymap()); toast('Клавиши возвращены к исходным', 'good'); }
   });
   draw();
-  return {stop: () => wait('')};
+  return {stop};
 }

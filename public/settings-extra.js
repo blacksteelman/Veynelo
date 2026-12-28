@@ -151,7 +151,12 @@ export function restructureSettings({wrap, setProgramVolume, content, signal, ic
   const keysSection = section('keys-settings', 'Клавиши', 'Работают, пока открыто окно VEYNELO и курсор не в поле ввода.',
     mountKeys ? '<p class="settings-note">Нажми на клавишу в списке, затем на новую. Если она занята — действия поменяются клавишами. Esc — отмена.</p><div class="settings-keys settings-keys-edit"></div>'
       : `<ul class="settings-keys">${keys.map(([title, code]) => `<li><span>${escHtml(title)}</span><kbd>${escHtml(keyLabel(code))}</kbd></li>`).join('')}</ul><div class="settings-actions"><button type="button" class="secondary-button" id="settingsEditKeys">Изменить клавиши</button></div>`);
-  if (mountKeys) mountKeys(keysSection.querySelector('.settings-keys-edit'));
+  if (mountKeys) {
+    const editor=mountKeys(keysSection.querySelector('.settings-keys-edit'));
+    // Closing preferences with the pointer while waiting for a shortcut
+    // must release the document key listener without requiring a keypress.
+    if(editor?.stop)signal?.addEventListener('abort',()=>editor.stop(),{once:true});
+  }
   else keysSection.querySelector('#settingsEditKeys').onclick = () => { close(); openKeys(); };
   // Вид
   // 14.0 Ж3: «Не беспокоить» по расписанию

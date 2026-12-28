@@ -19,22 +19,38 @@ export function shouldRedeliver({clicked = false, stillThere = true, moved = 0, 
 
 const PRESSABLE = 'button,[role=button],a[href],label,summary,[role=tab],[role=menuitem]';
 export function installClickGuard({doc = document, onRedeliver = () => {}} = {}) {
-  let down = null;
+  // A retained button also retains its detached panel, its listeners and
+  // any media previews. A press exists only until delivery or cancellation.
+  let down = null, expiry;
+  function release() {
+    if (!down) return;
+    clearTimeout(expiry);
+    down = null;
+  }
   doc.addEventListener('pointerdown', e => {
-    if (e.button !== 0 || !e.isPrimary) { down = null; return; }
+    release();
+    if (e.button !== 0 || !e.isPrimary) return;
     const el = e.target?.closest?.(PRESSABLE);
-    down = el ? {node: el, sig: buttonSignature(el), x: e.clientX, y: e.clientY, at: performance.now(), clicked: false} : null;
+    if (!el) return;
+    down = {node: el, pointer: e.pointerId, sig: buttonSignature(el), x: e.clientX, y: e.clientY, at: performance.now()};
+    expiry = setTimeout(release, 1501);
   }, true);
-  doc.addEventListener('click', () => { if (down) down.clicked = true; }, true);
+  doc.addEventListener('click', release, true);
+  doc.addEventListener('pointercancel', e => {
+    if (down && e.pointerId === down.pointer) release();
+  }, true);
+  doc.defaultView?.addEventListener('blur', release);
   doc.addEventListener('pointerup', e => {
-    const d = down; if (!d || e.button !== 0) return;
+    const d = down;
+    if (!d || e.pointerId !== d.pointer || e.button !== 0) return;
     const moved = Math.hypot(e.clientX - d.x, e.clientY - d.y), held = performance.now() - d.at, x = e.clientX, y = e.clientY;
     // The click event (if any) comes right after pointerup: look once it had its chance.
     setTimeout(() => {
       if (d !== down) return;
+      release();
       const now = doc.elementFromPoint(x, y)?.closest?.(PRESSABLE);
-      if (!shouldRedeliver({clicked: d.clicked, stillThere: d.node.isConnected, moved, held, sameButton: Boolean(now) && buttonSignature(now) === d.sig, disabled: Boolean(now?.disabled || now?.getAttribute?.('aria-disabled') === 'true')})) return;
-      down = null; onRedeliver(d.sig); now.click();
+      if (!shouldRedeliver({stillThere: d.node.isConnected, moved, held, sameButton: Boolean(now) && buttonSignature(now) === d.sig, disabled: Boolean(now?.disabled || now?.getAttribute?.('aria-disabled') === 'true')})) return;
+      onRedeliver(d.sig); now.click();
     }, 0);
   }, true);
   return {last: () => down};
