@@ -19,7 +19,7 @@
   }
   #app .vn-people .presence-heading button>svg {width:18px!important;height:18px!important;stroke-width:1.7!important}
   #app .vn-people [hidden] {display:none!important}
-  #app .vn-people .presence-heading button:hover {background:var(--vn-hover)!important;color:var(--vn-ink)!important}
+  #app .vn-people .presence-heading button:is(:hover,:focus-visible) {background:var(--vn-hover)!important;color:var(--vn-ink)!important}
   #app .vn-people .vn-people-search {
     display:flex!important;align-items:center!important;gap:8px!important;flex:none!important;margin:14px var(--vn-p-side) 6px!important;padding:0 10px!important;height:38px!important;
     border:1px solid var(--vn-edge)!important;background:var(--vn-field)!important;color:var(--vn-muted)!important;border-radius:var(--vn-inner)!important;
@@ -30,6 +30,12 @@
     padding:0!important;background:none!important;box-shadow:none!important;min-width:0!important;min-height:0!important;height:32px!important;flex:1!important;font:440 var(--vn-sm)/1.3 var(--vn-ui)!important;color:var(--vn-ink)!important;border:0!important;outline:0!important;
   }
   #app .vn-people .vn-people-search input::placeholder {color:var(--vn-muted)!important;opacity:1!important}
+}
+@layer vn-access {
+  #app .vn-people .vn-people-search input:focus-visible {outline:none!important}
+  #app .vn-people .vn-people-search:has(input:focus-visible) {outline:var(--vn-ring)!important;outline-offset:1px!important}
+}
+@layer vn-scenes {
   #app .vn-people .presence-tabs {position:relative!important;height:auto!important;padding:0!important;margin:0 var(--vn-p-side)!important;justify-content:flex-start!important;gap:clamp(8px,5cqw,24px)!important}
   #app .vn-people .presence-tabs button {
     display:flex!important;align-items:center!important;position:relative!important;justify-content:center!important;white-space:nowrap!important;min-width:0!important;flex:0 0 auto!important;gap:0!important;

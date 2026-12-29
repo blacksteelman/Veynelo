@@ -26,7 +26,7 @@
   .vn-catalogue-button[data-directory-refresh] {background:var(--vn-field)!important;border:1px solid var(--vn-edge)!important;width:var(--vn-control)!important;height:var(--vn-control)!important}
   .vn-catalogue-button[aria-busy=true] {pointer-events:none!important;color:var(--vn-accent)!important}
   .vn-catalogue-button[data-directory-fav] {align-self:start!important;margin-top:15px!important;width:32px!important;height:32px!important;margin-right:7px!important}
-  .vn-catalogue-button:hover {background:var(--vn-hover)!important;color:var(--vn-ink)!important}
+  .vn-catalogue-button:is(:hover,:focus-visible) {background:var(--vn-hover)!important;color:var(--vn-ink)!important}
   .vn-catalogue-button[aria-pressed=true] {color:var(--vn-action)!important}
   .vn-catalogue-button[aria-pressed=true] svg {fill:currentColor!important}
   .vn-catalogue-tabs {display:flex!important;gap:6px!important;align-items:stretch!important;justify-content:flex-start!important;flex-wrap:wrap!important;padding:0 3px!important}
@@ -36,7 +36,7 @@
   }
   .vn-catalogue-tabs button span {color:var(--vn-muted)!important;font:480 var(--vn-note)/1.25 var(--vn-mono)!important}
   .vn-catalogue-tabs button span:empty {display:none!important}
-  .vn-catalogue-tabs button:hover {background:var(--vn-hover)!important;color:var(--vn-ink)!important}
+  .vn-catalogue-tabs button:is(:hover,:focus-visible) {background:var(--vn-hover)!important;color:var(--vn-ink)!important}
   .vn-catalogue-tabs button[aria-pressed=true] {background:var(--vn-tint)!important;color:var(--vn-action)!important;font-weight:600!important}
   .vn-catalogue-tabs button[aria-pressed=true] span {color:inherit!important}
   .vn-catalogue [data-directory-list] {

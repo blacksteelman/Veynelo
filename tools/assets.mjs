@@ -75,7 +75,7 @@ const manifest = 'public/assets-v17.json';
 // Start with the shipped URLs, not yesterday's generated output. Local files
 // deleted between builds must not remain in the next service worker.
 const entries = new Set(JSON.parse(await readFile('tools/source/stock-assets.json','utf8')));
-for (const dir of ['next','vendor/fonts','vendor/fluent','vendor/virtual']) {
+for (const dir of ['next','vendor/fonts','vendor/fluent','vendor/virtual','vendor/three']) {
   for (const file of await readdir('public/'+dir,{recursive:true,withFileTypes:true})) {
     if (!file.isFile() || !/\.(?:js|css|svg|woff2|webp|json)$/.test(file.name)) continue;
     entries.add('/'+file.parentPath.slice(7).replaceAll('\\','/')+'/'+file.name);

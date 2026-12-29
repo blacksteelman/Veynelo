@@ -244,7 +244,8 @@ export function mountPreferences(ctx) {
     <div class="settings-actions"><button type="button" id="vnCheck" class="secondary-button">${icon('rotate')}Проверить версии</button>
     <button type="button" class="secondary-button" id="vnReleaseNotes">${icon('orbit')}Что нового</button>
     <button type="button" id="vnRefresh" class="primary" hidden>${icon('download')}Обновить интерфейс</button></div>
-    <p class="settings-note" data-in-call>Во время разговора обновление отложено. VEYNELO дождётся выхода из комнаты и завершения работы с сообщениями.</p>`);
+    <p class="settings-note" data-reopen-client>Если окно ещё показывает прежний клиент, выйди из разговора, закрой это окно и открой VEYNELO снова. Так пропадут паузы голоса старой версии.</p>
+    <p class="settings-note" data-in-call>Во время разговора обновление отложено. VEYNELO дождётся выхода из комнаты и завершения работы с сообщениями. После этого закрой и снова открой окно, если голос ещё идёт со старого клиента.</p>`);
   const updater=q('[data-app-updates-panel]');
   if(updater)web.append(updater);
   let published=null,checked=false;

@@ -26,6 +26,7 @@ export const records=[
   ['Интерфейс','Pattern Craft','MIT','notices/pattern-craft.txt'],
   ['Интерфейс','SmoothUI','MIT','notices/smoothui.txt'],
   ['Интерфейс','Spectral.js','MIT','notices/spectral.js.txt'],
+  ['Интерфейс','Three.js','MIT','three/LICENSE'],
   ['Интерфейс','ThreeUI','MIT','notices/threeui.txt'],
   ['Интерфейс','UI Layouts','MIT','notices/uilayouts.txt']
 ];

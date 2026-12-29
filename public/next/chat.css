@@ -140,13 +140,13 @@
   .channel-sheet .channel-search {padding:12px!important;gap:5px!important;border-bottom:1px solid var(--vn-border)!important;max-height:33vh!important;overflow:auto!important;background:var(--vn-panel)!important}
   .channel-sheet .channel-search input {height:var(--vn-control)!important;background:var(--vn-field)!important;border:1px solid var(--vn-edge)!important;color:var(--vn-ink)!important}
   .channel-sheet .channel-results button {background:none!important;color:var(--vn-ink)!important}
-  .channel-sheet .channel-results button:hover {background:var(--vn-hover)!important}
+  .channel-sheet .channel-results button:is(:hover,:focus-visible) {background:var(--vn-hover)!important}
   .channel-sheet .channel-results small {color:var(--vn-muted)!important}
   .channel-sheet [hidden] {display:none!important}
   .channel-sheet .vn-sr {position:absolute!important;clip-path:inset(50%)!important;width:1px!important;height:1px!important;overflow:hidden!important}
 }
 @layer vn-responsive {
-  @media (max-width:630px) {
+  @media (max-width:630px),(max-height:480px) {
     .channel-sheet {width:100vw!important;min-width:0!important;max-width:100vw!important}
     .channel-sheet .channel-top {gap:0!important;padding:6px 10px!important}
     .channel-sheet .channel-top button {width:32px!important;height:34px!important}

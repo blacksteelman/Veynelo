@@ -175,7 +175,11 @@
   }
   .vn-horizon-print img {
     position:absolute!important;right:9%!important;height:110%!important;width:auto!important;top:-4%!important;max-width:none!important;object-fit:contain!important;
-    filter:drop-shadow(0 6px 9px color-mix(in srgb,var(--vn-shadow) 34%,transparent))!important;
+    filter:drop-shadow(0 6px 9px color-mix(in srgb,var(--vn-shadow) 34%,transparent))!important;z-index:1!important;
+  }
+  .vn-lobby-scene {
+    position:absolute!important;inset:0 0 0 auto!important;width:68%!important;height:100%!important;
+    display:block!important;pointer-events:none!important;z-index:0!important;
   }
   .classic-lobby .lobby-intro {flex:none!important;display:flex!important;flex-flow:column!important;align-items:flex-start!important;gap:10px!important;text-align:left!important;min-width:0!important;width:auto!important;max-width:60%!important;margin:0!important;padding:0!important}
   .classic-lobby .lobby-intro :is(h1,.lobby-greet) {
@@ -357,7 +361,7 @@
     padding:0 12px 0 0!important;margin:0!important;gap:2px!important;flex:none!important;opacity:1!important;pointer-events:auto!important;
   }
   .classic-lobby .directory-entry .directory-entry-tools button {color:var(--vn-muted)!important;display:grid!important;place-items:center!important;border:0!important;background:none!important;border-radius:var(--vn-inner)!important;height:34px!important;width:34px!important}
-  .classic-lobby .directory-entry .directory-entry-tools button:hover {background:var(--vn-hover)!important;color:var(--vn-ink)!important}
+  .classic-lobby .directory-entry .directory-entry-tools button:is(:hover,:focus-visible) {background:var(--vn-hover)!important;color:var(--vn-ink)!important}
   .classic-lobby .directory-entry .directory-entry-tools button svg {color:currentColor!important;width:17px!important;height:17px!important}
   .classic-lobby .directory-entry-tools button[aria-pressed=true] svg {fill:var(--vn-action)!important;stroke:var(--vn-action)!important}
   .classic-lobby .is-room-drag .directory-group {outline:1px dashed var(--vn-edge)!important;outline-offset:5px!important;border-radius:var(--vn-inner)!important}
@@ -491,7 +495,7 @@
     html:not(.vx-classic-nav-open) .classic-lobby .v55-sidebar {display:none!important}
     html.vx-classic-nav-open .classic-lobby .v55-sidebar {display:flex!important}
   }
-  @media(max-width:760px) {
+  @media(max-width:760px),(max-height:480px) {
     .classic-lobby .v55-topbar .lobby-utility-group,.vn-find :is(span,kbd) {display:none!important}
     .classic-lobby .vn-find {max-width:var(--vn-control)!important;height:var(--vn-control)!important;margin:0!important;justify-content:center!important;padding:0!important;
       color:var(--vn-detail)!important;background:none!important;border:0!important;flex:none!important;width:var(--vn-control)!important}
@@ -586,9 +590,11 @@
     .classic-lobby .product-directory-tools .vn-sort-icon {display:grid!important;place-items:center!important;grid-area:sort!important;color:var(--vn-muted)!important;pointer-events:none!important;z-index:1!important}
     .classic-lobby .product-directory-tools .product-directory-search {padding-inline:7px!important;gap:5px!important}
     .classic-lobby .product-directory-tools input[data-lobby-directory-search] {font-size:13px!important}
-    .classic-lobby .directory-entry .directory-entry-open {grid-template-columns:auto minmax(0,1fr) auto!important;
-      grid-template-areas:"symbol name status"!important;gap:10px!important;padding:13px 6px 13px 11px!important}
-    .classic-lobby .directory-entry .directory-entry-action,.classic-lobby .directory-entry .directory-entry-foot {display:none!important}
+    .classic-lobby .directory-entry .directory-entry-open {grid-template-columns:auto minmax(0,1fr) auto auto!important;
+      grid-template-areas:"symbol name status join"!important;gap:8px!important;padding:13px 6px 13px 11px!important}
+    .classic-lobby .directory-entry .directory-entry-foot {display:none!important}
+    .classic-lobby .directory-entry .directory-entry-action {display:inline-flex!important;padding:6px 8px!important;font-size:var(--vn-note)!important}
+    .classic-lobby .directory-entry .directory-entry-action svg {display:none!important}
     .classic-lobby .directory-entry .directory-entry-tile .vx-room-tile {width:34px!important;height:34px!important}
     .classic-lobby .directory-entry .directory-entry-info b {font-size:var(--vn-type)!important}
     .classic-lobby .directory-entry .directory-entry-info small {font-size:var(--vn-note)!important}

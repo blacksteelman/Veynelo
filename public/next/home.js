@@ -3,6 +3,8 @@ import {icon} from './icons.js';
 import {action,disclosure,isExpanded,escapeText as esc} from './controls.js';
 import {landscape} from './landscape.js';
 import {studioBrand,roomTile} from '../brand.js';
+import {watchLobbyScene} from './lobby-scene.js';
+watchLobbyScene();
 
 export function serverLabel(state,local) {
   const copy=window.voxoraDesktop?.desktop

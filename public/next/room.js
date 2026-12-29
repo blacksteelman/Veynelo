@@ -48,9 +48,46 @@ export const roomChoices=[
   ['compact','Список','list','Компактный список участников']
 ];
 export const viewSwitch=current=>segments('vnViews','Вид комнаты',roomChoices,current);
+const ROOM_FOCUSABLE='a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+function roomFocusables(scope) {
+  return [...scope.querySelectorAll(ROOM_FOCUSABLE)].filter(el=>el.tabIndex>=0&&!el.closest('[inert],[hidden]')&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');
+}
+function overlayScope(root) {
+  if(root.classList.contains('chat-panel-open')&&matchMedia('(max-width:1050px)').matches)return root.querySelector('#workspaceChat');
+  if(root.classList.contains('mobile-members-open')&&matchMedia('(max-width:980px)').matches)return root.querySelector('#serverMembers');
+  if(root.classList.contains('mobile-channels-open')&&matchMedia('(max-width:900px)').matches)return root.querySelector('#workspaceChannels');
+  return null;
+}
+function installRoomKeys(root) {
+  if(!root.querySelector('.vn-skip')) {
+    const skip=document.createElement('a');
+    skip.className='vn-skip';
+    skip.href='#mute';
+    skip.textContent='К управлению разговором';
+    skip.addEventListener('click',event=>{
+      event.preventDefault();
+      root.querySelector('#mute')?.focus({preventScroll:true});
+    });
+    root.prepend(skip);
+  }
+  if(root.dataset.vnRoomKeys)return;
+  root.dataset.vnRoomKeys='1';
+  root.addEventListener('keydown',event=>{
+    if(event.key!=='Tab'||document.querySelector('.modal-bg'))return;
+    const scope=overlayScope(root);
+    if(!scope)return;
+    const list=roomFocusables(scope);
+    if(!list.length)return;
+    const first=list[0],last=list[list.length-1],at=document.activeElement;
+    if(!scope.contains(at)){event.preventDefault();(event.shiftKey?last:first).focus();}
+    else if(event.shiftKey&&at===first){event.preventDefault();last.focus();}
+    else if(!event.shiftKey&&at===last){event.preventDefault();first.focus();}
+  });
+}
 export function groupRoomNav(root,{openCommands,openPerson,ptt,view}) {
   const get=id=>root.querySelector('#'+id);
   bindSegments(get('vnViews'),view);
+  installRoomKeys(root);
   const rooms=foldBlock('rooms','Комнаты');
   const scroller=root.querySelector('.andu-channel-scroll');
   const current=get('mainVoiceChannel');

@@ -7,7 +7,8 @@ const CURRENT=[
   ['orbit','Круг в голосовой комнате','Выбери «Круг» в меню вида. По световому кольцу вокруг аватара видно, кто говорит.'],
   ['chat','Переписка','Вернись к непрочитанным сообщениям. Если отправить текст не удалось, его можно вернуть в редактор.'],
   ['screen','Демонстрация экрана','Выбирай профиль передачи и меняй источник, не закрывая показ. Качество подстраивается под соединение зрителя.'],
-  ['sliders','Настройки','Найди нужный параметр через поиск. Проверь левый и правый каналы наушников и выбери, сколько анимации оставить.']
+  ['sliders','Настройки','Найди нужный параметр через поиск. Проверь левый и правый каналы наушников и выбери, сколько анимации оставить.'],
+  ['mic','Голос без пауз','Если окно ещё на прежнем клиенте, выйди из разговора, закрой его и открой VEYNELO снова.']
 ];
 
 const RELEASES = {
@@ -110,17 +111,38 @@ const RELEASES = {
     ['spark', 'Быстрее и легче', 'Интерфейс почти не нагружает видеокарту в простое; на слабых ПК эффекты подстраиваются сами.'],
   ]},
 };
+
+export const UI_SEEN_KEY='voxora-seen-ui';
+
+// Native 17.0 still remembers major.minor. A later NEXT shell uses a
+// separate key, so an existing 17.0 profile can see the new notes once.
+export function noticePlan({version,seenRelease,seenMajor,seenUi,inCall,hasRooms,revision=UI_REVISION}={}){
+  const release=String(version||'').split('.').slice(0,2).join('.');
+  const last=seenRelease||(seenMajor?seenMajor+'.0':null);
+  const nativeDue=last!==release&&Boolean(RELEASES[release]);
+  const uiDue=seenUi!==revision;
+  const ready=!inCall&&Boolean(hasRooms);
+  return {release,nativeDue,uiDue,show:(nativeDue||uiDue)&&ready};
+}
+
 // Keep the remembered-major rule. A UI-only update must not force a new
 // dialog on every profile already using native 17.0.
-export function maybeShowWhatsNew({version, storage, ...options}){
-  const release=String(version).split('.').slice(0,2).join('.');
+export function maybeShowWhatsNew({version, storage, session, revision=UI_REVISION, ...options}){
   try{
     storage??=localStorage;
-    const last=storage.getItem('voxora-seen-release')||
-      (storage.getItem('voxora-seen-major')?storage.getItem('voxora-seen-major')+'.0':null);
-    storage.setItem('voxora-seen-release',release);
-    if(last===release||!RELEASES[release]||sessionStorage.getItem('voxora-session')||
-       !JSON.parse(storage.getItem('voxora-recent-rooms')||'[]')?.length)return false;
+    session??=sessionStorage;
+    const plan=noticePlan({
+      version,
+      seenRelease:storage.getItem('voxora-seen-release'),
+      seenMajor:storage.getItem('voxora-seen-major'),
+      seenUi:storage.getItem(UI_SEEN_KEY),
+      inCall:Boolean(session.getItem('voxora-session')),
+      hasRooms:Boolean(JSON.parse(storage.getItem('voxora-recent-rooms')||'[]')?.length),
+      revision
+    });
+    storage.setItem('voxora-seen-release',plan.release);
+    if(!plan.show)return false;
+    storage.setItem(UI_SEEN_KEY,revision);
   }catch{return false;}
   return showWhatsNew(options);
 }
