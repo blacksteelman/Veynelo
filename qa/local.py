@@ -12,7 +12,8 @@ CHROMIUM = os.getenv("CHROMIUM") or shutil.which("chromium")
 STORE = {
     'voxora-hints-12': '["palette","person","drop","pointer"]',
     'voxora-field-intro': '1', 'voxora-first-run-v2': '1',
-    'voxora-seen-release': '17.0.41'
+    'voxora-seen-release': '17.0.41',
+    'voxora-seen-ui': '17.0.41-next.1'
 }
 
 def validate(origin):

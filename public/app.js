@@ -825,7 +825,7 @@ function esc(text) {
 
 function versionMismatchBanner() {
   if (!state.versionMismatch) return '';
-  return `<div class="version-banner"><div><span>${icon('spark')}</span><div><b>Доступно обновление интерфейса</b><small>Сервер ${esc(state.serverVersion || 'новее')} · клиент ${CLIENT_VERSION}</small></div></div><button id="refreshClientBuild" type="button">Обновить</button></div>`;
+  return `<div class="version-banner"><div><span>${icon('spark')}</span><div><b>Доступно обновление интерфейса</b><small>Сервер ${esc(state.serverVersion || 'новее')} · клиент ${CLIENT_VERSION}. После выхода из разговора закрой и снова открой окно, если голос ещё прерывается.</small></div></div><button id="refreshClientBuild" type="button">Обновить</button></div>`;
 }
 function updateReason(){
   if(state.phase!=='lobby'||state.selfId||state.screenStream||currentJoinAttempt)return 'call';
@@ -838,7 +838,7 @@ function shellBusy(){
   return updateReason()||(document.querySelector('.modal-bg,.vn-edit-review')?'dialog':'');
 }
 function updateHoldText(reason){
-  if(reason==='call')return 'Интерфейс обновится после разговора';
+  if(reason==='call')return 'Интерфейс обновится после разговора. Затем закрой и снова открой окно, если голос ещё идёт со старого клиента';
   if(reason==='join')return 'Интерфейс обновится после выхода из настройки комнаты';
   if(reason==='chat')return 'Интерфейс обновится, когда ты закончишь сообщение';
   return 'Интерфейс обновится после закрытия окна настроек или формы';

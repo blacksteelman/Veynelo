@@ -80,7 +80,7 @@
     color:var(--vn-ol-engrave)!important;background:color-mix(in srgb,var(--vn-ol-engrave) 7%,var(--vn-ol-plate))!important;
     border-color:color-mix(in srgb,var(--vn-ol-engrave) 27%,var(--vn-ol-plate))!important;
   }
-  [data-design=olive] #app .classic-lobby #lobbyJoinByAddress:hover {background:var(--vn-ol-plate)!important}
+  [data-design=olive] #app .classic-lobby #lobbyJoinByAddress:is(:hover,:focus-visible) {background:var(--vn-ol-plate)!important}
   [data-design=olive] #app .classic-lobby .vn-olive-keys {
     width:100%!important;display:flex!important;flex-flow:row wrap!important;align-items:center!important;padding:4px!important;gap:4px!important;
     background:var(--vn-panel)!important;border:1px solid!important;border-color:var(--ol-hi) var(--ol-lo) var(--ol-lo) var(--ol-hi)!important;border-radius:var(--vn-small)!important;
@@ -103,12 +103,7 @@
   [data-design=olive] #app .classic-lobby .lobby-return:is(:hover,:focus-visible) {color:var(--vn-ink)!important}
   @container vn-browser (max-width:570px){
     [data-design=olive] #app .classic-lobby .lobby-header-main .lobby-primary-actions {align-self:flex-start!important}
-  [data-design=olive][data-color-scheme=light] .vn-horizon-print {
-    --vn-panel:var(--vn-ol-plate);--vn-canvas:color-mix(in srgb,var(--vn-ol-plate) 74%,var(--vn-ol-secondary));
-    --vn-accent:var(--vn-ol-secondary);--vn-ink:var(--vn-ol-engrave);
-    --vn-signal-end:var(--vn-ol-secondary);--vn-signal-echo:var(--vn-ol-secondary);
-  }
-  [data-design=olive] #app .classic-lobby .lobby-intro::before {display:none!important}
+    [data-design=olive] #app .classic-lobby .lobby-intro::before {display:none!important}
     [data-design=olive] #app .classic-lobby .product-directory-tools,[data-design=olive] #app .classic-lobby .directory-group {padding:6px!important}
     [data-design=olive] #app .classic-lobby .vn-olive-keys button {padding:6px 8px!important}
   }
@@ -193,7 +188,7 @@
   [data-design=olive] #app .classic-lobby .vn-quiet button {
     color:var(--vn-ink)!important;background:var(--vn-canvas)!important;border:1px solid var(--vn-edge)!important
   }
-  [data-design=olive] #app .classic-lobby .vn-quiet button:hover {background:var(--vn-accent)!important;color:var(--design-on-accent)!important}
+  [data-design=olive] #app .classic-lobby .vn-quiet button:is(:hover,:focus-visible) {background:var(--vn-accent)!important;color:var(--design-on-accent)!important}
   [data-design=olive] #app .classic-lobby.connect-open .vn-olive-keys {display:none!important}
 }
 

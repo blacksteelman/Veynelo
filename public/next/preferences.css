@@ -81,7 +81,7 @@
     transition:color var(--vn-hover-ms),background-color var(--vn-hover-ms)!important;
   }
   .vn-preferences .vn-categories [data-settings-tab]:before,.vn-preferences .vn-categories [data-settings-tab]:after {display:none!important}
-  .vn-preferences .settings-tabs .vn-categories button[data-settings-tab]:hover {color:var(--vn-ink)!important;background:var(--vn-hover)!important}
+  .vn-preferences .settings-tabs .vn-categories button[data-settings-tab]:is(:hover,:focus-visible) {color:var(--vn-ink)!important;background:var(--vn-hover)!important}
   .vn-preferences .settings-tabs .vn-categories button[data-settings-tab][aria-current=page]:not([hidden]) {
     background:var(--vn-accent-bg)!important;color:var(--vn-action)!important;font-weight:590!important;
   }
@@ -400,7 +400,7 @@
   .vn-preferences [data-build-status][data-tone=good] {--release-marker:var(--vn-success)}
   .vn-preferences [data-build-status][data-tone=available] {--release-marker:var(--vn-action)}
   .vn-preferences [data-build-status][data-tone=error] {--release-marker:var(--vn-danger)}
-  @media(max-width:860px){
+  @media(max-width:860px),(max-height:480px){
     .vn-preferences .vn-update-title {padding:14px!important;gap:9px!important}
     .vn-preferences .vn-update-title::after {left:60%;opacity:.48}
     .vn-preferences .vn-update-title>.vx-mark {width:38px!important;height:38px!important}
@@ -470,7 +470,7 @@
   .vn-release-notes h2 {margin:0!important;color:var(--vn-ink)!important;font:675 var(--vn-display)/1.21 var(--vn-ui)!important;letter-spacing:-.045em!important}
   .vn-release-notes>header small {font:490 var(--vn-note)/1.55 var(--vn-mono);color:var(--vn-detail)}
   .vn-release-notes [data-notes-dismiss] {position:absolute!important;top:10px!important;right:10px!important;background-color:var(--vn-panel)!important;color:var(--vn-detail)!important}
-  .vn-release-notes [data-notes-dismiss]:hover {color:var(--vn-ink)!important;background-color:var(--vn-raised)!important}
+  .vn-release-notes [data-notes-dismiss]:is(:hover,:focus-visible) {color:var(--vn-ink)!important;background-color:var(--vn-raised)!important}
   .vn-release-body {min-height:0;overflow:auto;overscroll-behavior:contain;scroll-padding:12px;padding:8px var(--pad) 13px}
   .vn-release-body:focus-visible {outline-offset:-3px!important}
   .vn-release-body ul {margin:0;padding:0;list-style:none}

@@ -46,7 +46,8 @@ def run(pw,profile,origin,info,phase,next_ui,user,dest=None,*,worker=True,offlin
         p.set_default_timeout(24000)
         if start:
             prefs={**STORE,**values,'voxora-name':user.name,'voxora-member-key':user.key,
-                   'voxora-design-v1':json.dumps(skin),'voxora-seen-release':'17.0'}
+                   'voxora-design-v1':json.dumps(skin),'voxora-seen-release':'17.0',
+                   'voxora-seen-ui':'17.0.41-next.1'}
             p.add_init_script(script="""if(location.hostname==='127.0.0.1'&&!localStorage.getItem('voxora-member-key'))
                 for(const [key,value] of Object.entries(%s))localStorage.setItem(key,value);"""%json.dumps(prefs))
         if offline:ctx.set_offline(True)
