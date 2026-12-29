@@ -346,12 +346,12 @@
   @media(max-width:1050px) {
     .room-shell.chat-panel-open {--vn-context:0px!important}
     .room-shell.chat-panel-open #workspaceChat {
-      display:flex!important;position:absolute!important;inset:0 0 0 auto!important;width:min(480px,96vw)!important;background:var(--vn-panel)!important;
+      display:flex!important;position:absolute!important;inset:0 0 var(--vn-dock) auto!important;width:min(480px,96vw)!important;height:auto!important;max-height:none!important;background:var(--vn-panel)!important;
       box-shadow:var(--vn-high)!important;z-index:45!important;
     }
     .room-shell #chatResizeHandle {display:none!important}
     .room-shell.chat-panel-open #anduMobileBackdrop {
-      display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;background:var(--vn-backdrop)!important;z-index:44!important;border-radius:0!important;border:none!important;
+      display:block!important;position:absolute!important;inset:0 0 var(--vn-dock) 0!important;width:100%!important;height:auto!important;background:var(--vn-backdrop)!important;z-index:44!important;border-radius:0!important;border:none!important;
     }
   }
   @media(max-width:980px) {
@@ -359,11 +359,11 @@
     .room-shell .room-header #mobileMembersToggle {display:inline-flex!important}
     .room-shell .room-header #roomPresenceToggle,.room-shell:not(.mobile-members-open) #serverMembers {display:none!important}
     .room-shell.mobile-members-open #serverMembers {
-      position:absolute!important;display:flex!important;inset:0 0 0 auto!important;z-index:45!important;width:min(340px,92vw)!important;
+      position:absolute!important;display:flex!important;inset:0 0 var(--vn-dock) auto!important;z-index:45!important;width:min(340px,92vw)!important;
       background:var(--vn-panel)!important;box-shadow:var(--vn-high)!important;
     }
     .room-shell.mobile-members-open #anduMobileBackdrop,.room-shell.mobile-channels-open #anduMobileBackdrop {
-      display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;background:var(--vn-backdrop)!important;z-index:44!important;border-radius:0!important;border:none!important;
+      display:block!important;position:absolute!important;inset:0 0 var(--vn-dock) 0!important;width:100%!important;height:auto!important;background:var(--vn-backdrop)!important;z-index:44!important;border-radius:0!important;border:none!important;
     }
     .room-shell :is(#closeMobileMembers,#closeMobileChannels) {
       display:inline-flex!important;align-self:flex-end!important;flex:none!important;justify-content:center!important;align-items:center!important;position:static!important;inset:auto!important;
@@ -377,7 +377,7 @@
     .room-shell .room-header #workspaceNavigation,.room-shell:not(.mobile-channels-open) #workspaceChannels {display:none!important}
     .room-shell .room-header #mobileChannelsToggle {display:inline-flex!important}
     .room-shell.mobile-channels-open #workspaceChannels {
-      display:flex!important;position:absolute!important;inset:0 auto 0 0!important;z-index:45!important;width:min(330px,92vw)!important;background:var(--vn-panel)!important;box-shadow:var(--vn-high)!important;
+      display:flex!important;position:absolute!important;inset:0 auto var(--vn-dock) 0!important;z-index:45!important;width:min(330px,92vw)!important;background:var(--vn-panel)!important;box-shadow:var(--vn-high)!important;
     }
     .room-shell #closeMobileChannels {align-self:center!important}
   }
@@ -434,6 +434,7 @@
     .control-dock .vn-sound-line {flex:none!important;width:12cqw!important}
     .vn-sound-line #vnPTT {height:30px!important;padding-inline:4px!important;width:100%!important}
     .control-dock .main-controls .round-control>svg,.control-dock #leave>svg {scale:1!important;translate:0!important;width:20px!important;height:20px!important}
+    .control-dock .main-controls .round-control:active>svg,.control-dock #leave:active>svg {scale:.92!important;translate:0!important}
   }
   @media(max-height:520px) {
     .room-shell {--vn-dock:58px!important;--vn-bar:48px!important}
@@ -443,5 +444,44 @@
     .control-dock .vn-sound-line {display:flex!important;gap:4px!important;flex-direction:column!important;max-width:12cqw!important}
     .room-shell .room-app .room-header {padding-block:4px!important}
     .room-shell .room-content .v6-stage-heading {padding-block:5px!important}
+  }
+}
+
+/* Occasional overlays enter from the edge they occupy. The dock stays still.
+   Reduced motion and the in-app motion switch already set animation:none. */
+@layer vn-responsive {
+  @keyframes vn-drawer-from-right {
+    from {translate:18px 0;opacity:.62}
+    to {translate:0 0;opacity:1}
+  }
+  @keyframes vn-drawer-from-left {
+    from {translate:-18px 0;opacity:.62}
+    to {translate:0 0;opacity:1}
+  }
+  @keyframes vn-drawer-backdrop {
+    from {opacity:0}
+    to {opacity:1}
+  }
+  @media(max-width:1050px) {
+    .room-shell.chat-panel-open #workspaceChat {
+      animation:vn-drawer-from-right var(--vn-panel-ms) var(--vn-enter)!important;
+    }
+    .room-shell.chat-panel-open #anduMobileBackdrop {
+      animation:vn-drawer-backdrop var(--vn-menu-ms) var(--vn-ease);
+    }
+  }
+  @media(max-width:980px) {
+    .room-shell.mobile-members-open #serverMembers {
+      animation:vn-drawer-from-right var(--vn-panel-ms) var(--vn-enter);
+    }
+    .room-shell.mobile-members-open #anduMobileBackdrop,
+    .room-shell.mobile-channels-open #anduMobileBackdrop {
+      animation:vn-drawer-backdrop var(--vn-menu-ms) var(--vn-ease);
+    }
+  }
+  @media(max-width:900px) {
+    .room-shell.mobile-channels-open #workspaceChannels {
+      animation:vn-drawer-from-left var(--vn-panel-ms) var(--vn-enter);
+    }
   }
 }

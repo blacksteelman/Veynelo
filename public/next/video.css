@@ -233,6 +233,8 @@
     .vn-screen-check .vn-capture-readout>div {font-size:var(--vn-note)!important}
   }
   @media(max-height:480px) {
+    .modal-bg:has(>.screen-options-modal) {padding:8px 8px calc(var(--vn-dock,58px) + 8px)!important;align-items:stretch!important}
+    .modal.screen-options-modal:has(.vn-projection) {max-height:calc(100dvh - var(--vn-dock,58px) - 16px)!important}
     .screen-options-modal:has(.vn-projection)>header {padding:10px 15px 8px!important}
     .screen-options-modal:has(.vn-projection)>header p {font-size:var(--vn-note)!important;line-height:1.26!important}
     .screen-options-modal:has(.vn-projection)>header h3 {font-size:var(--vn-type)!important}

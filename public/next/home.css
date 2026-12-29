@@ -586,9 +586,11 @@
     .classic-lobby .product-directory-tools .vn-sort-icon {display:grid!important;place-items:center!important;grid-area:sort!important;color:var(--vn-muted)!important;pointer-events:none!important;z-index:1!important}
     .classic-lobby .product-directory-tools .product-directory-search {padding-inline:7px!important;gap:5px!important}
     .classic-lobby .product-directory-tools input[data-lobby-directory-search] {font-size:13px!important}
-    .classic-lobby .directory-entry .directory-entry-open {grid-template-columns:auto minmax(0,1fr) auto!important;
-      grid-template-areas:"symbol name status"!important;gap:10px!important;padding:13px 6px 13px 11px!important}
-    .classic-lobby .directory-entry .directory-entry-action,.classic-lobby .directory-entry .directory-entry-foot {display:none!important}
+    .classic-lobby .directory-entry .directory-entry-open {grid-template-columns:auto minmax(0,1fr) auto auto!important;
+      grid-template-areas:"symbol name status join"!important;gap:8px!important;padding:13px 6px 13px 11px!important}
+    .classic-lobby .directory-entry .directory-entry-foot {display:none!important}
+    .classic-lobby .directory-entry .directory-entry-action {display:inline-flex!important;padding:6px 8px!important;font-size:var(--vn-note)!important}
+    .classic-lobby .directory-entry .directory-entry-action svg {display:none!important}
     .classic-lobby .directory-entry .directory-entry-tile .vx-room-tile {width:34px!important;height:34px!important}
     .classic-lobby .directory-entry .directory-entry-info b {font-size:var(--vn-type)!important}
     .classic-lobby .directory-entry .directory-entry-info small {font-size:var(--vn-note)!important}

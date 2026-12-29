@@ -207,3 +207,20 @@
     html[data-design=zone].vx-pda-strip #app {height:100dvh!important}
   }
 }
+
+@layer vn-responsive {
+  .vx-case-hint {
+    top:78px!important;bottom:auto!important;left:auto!important;right:28px!important;translate:none!important;
+    max-width:min(360px,calc(100vw - 56px))!important;z-index:40!important;
+  }
+  body:has(#leave) .vx-case-hint {top:248px!important}
+  body:has(.modal-bg) .vx-case-hint,body:has(.profile-studio-bg) .vx-case-hint {display:none!important}
+  .vx-case-hint button:focus-visible {outline:2px solid currentColor!important;outline-offset:2px!important}
+  @media (min-width:1000px) and (min-height:560px) {
+    html[data-design=zone] .vx-case-hint {right:112px!important;max-width:min(360px,calc(100vw - 180px))!important}
+  }
+  @media(max-height:480px) {
+    .vx-case-hint {top:52px!important;right:12px!important}
+    body:has(#leave) .vx-case-hint {top:108px!important}
+  }
+}
