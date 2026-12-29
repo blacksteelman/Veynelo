@@ -1,7 +1,7 @@
 """Fit 12 actual members into short, narrow and high-DPI rooms.
 One Chromium frontend, eleven REST listings. No measurements of media here.
 """
-import json,argparse
+import json,argparse,time
 from pathlib import Path
 from fixture import Fixture,HERE
 from local import browser,client,open_lobby,create,until
@@ -86,23 +86,34 @@ def run(f,b,where,dpi,brief,before):
         if brief:sizes=sizes[:3]
         if dpi>1:sizes=[(1280,720),(1536,864),(1920,1080),(960,540),(390,740)]
         types=[14] if brief else [14,18,12]
+        # These are real HTTP peers, without an EventSource reader to keep
+        # them alive. The long DPI matrix can exceed the server idle limit.
+        # Refresh each existing membership. A reconnect or missing id fails.
+        refreshed=time.monotonic()
+        renewals=0
         for text in types:
             if text!=14:page.evaluate("""async textSize=>{
                 const lib=await import((document.documentElement.dataset.nextSlot?'/'+document.documentElement.dataset.nextSlot:'')+'/design.js');lib.applyDesign({...lib.DESIGN_PRESETS.glass,textSize})
             }""",text)
             for width,height in sizes:
+                if time.monotonic()-refreshed>9:
+                    for peer in others:
+                        state=peer.room('/api/resume')
+                        assert state['peer']['id']==peer.room_auth['peerId']
+                    refreshed=time.monotonic()
+                    renewals+=1
                 page.set_viewport_size({'width':width,'height':height})
                 page.wait_for_timeout(390)
                 state=page.evaluate(BOUNDS)
                 detail=page.evaluate(DETAIL)
-                state.update(wrapped=page.locator('.field-person.vn-two-lines').count(),dpr=dpi,type=text,covered=[e['i'] for e in detail if not e['hit']])
+                state.update(renewals=renewals,wrapped=page.locator('.field-person.vn-two-lines').count(),dpr=dpi,type=text,covered=[e['i'] for e in detail if not e['hit']])
                 if state['hidden'] or state['ellipsis'] or state['issues'] or state['covered']:
                     state['details']=detail if before else [e for e in detail if e['phone'] or e['i'] in state['ellipsis']]
                 if not before and page.is_visible('#vnMix'):
                     state['cutInMixer']=page.evaluate('''()=>[...document.querySelectorAll('.vn-mix-name b')].filter(
                        el=>el.offsetWidth&&(el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1)).length''')
                 rows.append(state)
-                print(width,height,text,state['hidden'],state['ellipsis'],state['issues'],state['covered'],flush=True)
+                print(width,height,text,state['hidden'],state['ellipsis'],state['issues'],state['covered'],'members',state['count'],flush=True)
                 if (width in (320,390,667,3840) and text==14 and dpi==1 or width==960 and text==18 and dpi>1 or width==1366 and text==18 and dpi==1):
                     save(page,where,'circle-labels-'+str(width)+'-'+str(dpi),55)
                 if not before and text==14 and state['ellipsis'] and (dpi==1 and width in (320,390,667) or dpi==2 and width==390):
