@@ -1,0 +1,246 @@
+{
+  "sha256": "2ca6d5425d1b90ba83c0cc5162f6c3d9557028a40aadea38584657f6efdcc714",
+  "serviceAdapter": "systemctl show, read only",
+  "privateNetwork": true,
+  "checks": [
+    "both client digests match 17.0.41 NativeReview.json",
+    "original server ready",
+    "two live clients and chat",
+    "signed loopback download 17.0.39",
+    "NEXT stops on an active 17.0.39 channel without modifying files",
+    "signed loopback download 17.0.41",
+    "same key, room and chat across disposable publisher 17.0.39 to 17.0.41",
+    "prior client remains downloadable",
+    "normal executable",
+    "noninteractive launch requires explicit checksum",
+    "interactive prompt rejects empty checksum",
+    "one file verify",
+    "reject unknown mode",
+    "reject wrong independently supplied digest",
+    "reject truncation",
+    "reject inconsistent inner payload",
+    "refuse unsafe signing key permissions",
+    "refuse absent key",
+    "refuse mismatched pinned key",
+    "reject damaged Ed25519 manifest",
+    "reject changed Windows executable",
+    "reject independent UI edits",
+    "refuse root selector symlink",
+    "refuse concurrent rollout",
+    "preflight preserves roots and produces no backup",
+    "same sessions before update",
+    "automatic rollback on service check failure before-worker",
+    "automatic rollback on service check failure after-worker",
+    "installed without restart",
+    "changed three selectors only",
+    "one immutable slot",
+    "stock executable, signature and owner key intact",
+    "same room and history",
+    "other client receives post-switch chat",
+    "same authenticated users",
+    "browser routes activate same HTML",
+    "verified rollback files",
+    "idempotent second invocation",
+    "rollback preserves later edits",
+    "detect unexpected slot modification",
+    "resume partial activation",
+    "rollback refuses invalid receipt",
+    "finish manual rollback even if service check fails",
+    "resume from restored entry points",
+    "manual rollback and sessions",
+    "rollback idempotent",
+    "active tabs still have original slot",
+    "reapply after rollback",
+    "unchanged data, site and signed channel",
+    "test process never restarted",
+    "temporary approval state removed"
+  ],
+  "native": "17.0.41",
+  "operations": [
+    {
+      "mode": "--check",
+      "expected": false,
+      "code": 1,
+      "ms": 712
+    },
+    {
+      "mode": "--verify",
+      "expected": true,
+      "code": 0,
+      "ms": 570
+    },
+    {
+      "mode": "--replace",
+      "expected": false,
+      "code": 2,
+      "ms": 3
+    },
+    {
+      "mode": "install",
+      "expected": false,
+      "code": 1,
+      "ms": 105
+    },
+    {
+      "mode": "install",
+      "expected": false,
+      "code": 1,
+      "ms": 133
+    },
+    {
+      "mode": "--verify",
+      "expected": false,
+      "code": 1,
+      "ms": 122
+    },
+    {
+      "mode": "install",
+      "expected": false,
+      "code": 1,
+      "ms": 99
+    },
+    {
+      "mode": "install",
+      "expected": false,
+      "code": 1,
+      "ms": 122
+    },
+    {
+      "mode": "install",
+      "expected": false,
+      "code": 1,
+      "ms": 116
+    },
+    {
+      "mode": "install",
+      "expected": false,
+      "code": 1,
+      "ms": 749
+    },
+    {
+      "mode": "install",
+      "expected": false,
+      "code": 1,
+      "ms": 771
+    },
+    {
+      "mode": "install",
+      "expected": false,
+      "code": 1,
+      "ms": 873
+    },
+    {
+      "mode": "install",
+      "expected": false,
+      "code": 1,
+      "ms": 680
+    },
+    {
+      "mode": "install",
+      "expected": false,
+      "code": 1,
+      "ms": 512
+    },
+    {
+      "mode": "--check",
+      "expected": true,
+      "code": 0,
+      "ms": 1021
+    },
+    {
+      "mode": "install",
+      "expected": false,
+      "code": 1,
+      "ms": 1433
+    },
+    {
+      "mode": "install",
+      "expected": false,
+      "code": 1,
+      "ms": 2073
+    },
+    {
+      "mode": "install",
+      "expected": true,
+      "code": 0,
+      "ms": 1638
+    },
+    {
+      "mode": "install",
+      "expected": true,
+      "code": 0,
+      "ms": 1162
+    },
+    {
+      "mode": "--rollback",
+      "expected": false,
+      "code": 1,
+      "ms": 792
+    },
+    {
+      "mode": "--check",
+      "expected": false,
+      "code": 1,
+      "ms": 741
+    },
+    {
+      "mode": "install",
+      "expected": true,
+      "code": 0,
+      "ms": 1796
+    },
+    {
+      "mode": "--rollback",
+      "expected": false,
+      "code": 1,
+      "ms": 841
+    },
+    {
+      "mode": "--rollback",
+      "expected": false,
+      "code": 1,
+      "ms": 1115
+    },
+    {
+      "mode": "install",
+      "expected": true,
+      "code": 0,
+      "ms": 1926
+    },
+    {
+      "mode": "--rollback",
+      "expected": true,
+      "code": 0,
+      "ms": 1175
+    },
+    {
+      "mode": "--rollback",
+      "expected": true,
+      "code": 0,
+      "ms": 889
+    },
+    {
+      "mode": "install",
+      "expected": true,
+      "code": 0,
+      "ms": 2218
+    }
+  ],
+  "previousClient": {
+    "version": "17.0.39",
+    "sha256": "4a114ed8a434e9b382e85486c1ceda08523c8c74f977ce7d5bbec016bd27bd83",
+    "bytes": 5515264,
+    "target": "17.0.41",
+    "targetSha256": "49b1718ff66f5cc77aa465633135ff2ec82f34d4d7e09e9b5fa2d98c194681da",
+    "targetBytes": 5385216,
+    "channel": "isolated .41 publisher with a temporary Ed25519 key",
+    "serverVersionUnchanged": "17.0.41",
+    "windowsExecuted": false
+  },
+  "slot": "vnext-56bd4c5ceba93686ce2d",
+  "roots": {
+    "assets-v17.json": "fe7f65c1b0ac2be06399f8dc653ae7b0eb8cd03cf2737af54dc476b990c00edd",
+    "index.html": "ca1b3da46a17e65afb367d41456ab7773e786fea416aeac3e08df63cb93e6fec",
+    "sw.js": "731c02f56c7e3c4a412dd9cf110440a19b2d715e2d6c89013858e718461c2882"
+  }
+}

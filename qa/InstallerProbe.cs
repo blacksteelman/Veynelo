@@ -67,7 +67,49 @@ internal class InstallerProbe {
         Assert(after.SequenceEqual(File.ReadAllBytes(file)) && logs.Count==0);
         Console.WriteLine("AddressBridge OK");
     }
+    // Only the .39 application file is from the previous release. Use the
+    // supplied .41 companions for the rest, omitting the new address helper.
+    static void PreviousTest() {
+        string install=Folder();
+        string client=Path.Combine(install,"VEYNELO.exe");
+        var names=new[]{"VEYNELO.exe","Voxora.ProcessAudio.exe","WebView2Loader.dll",
+                        "update-public-key.txt","veynelo-address.exe"};
+        File.Copy(Path.Combine(Root,"previous-verified.bin"),client);
+        foreach(string name in names.Skip(1).Take(3))
+            File.Copy(Path.Combine(Root,name),Path.Combine(install,name));
+        Assert(!File.ReadAllBytes(client).SequenceEqual(File.ReadAllBytes(Path.Combine(Root,names[0]))));
+        string profile=Directory.CreateDirectory(Path.Combine(install,"profile")).FullName;
+        string connection=Path.Combine(profile,"connection.json");
+        string settings=Path.Combine(profile,"settings.json");
+        File.WriteAllText(connection,"{\"url\":\"https://settings.example:4443\"}");
+        File.WriteAllText(settings,"{\"name\":\"Алина\",\"muted\":true}");
+        var before=Directory.GetFiles(install,"*",SearchOption.AllDirectories)
+                            .ToDictionary(path=>path,path=>File.ReadAllBytes(path));
+        for (int attempt=0;attempt<2;attempt++) {
+            string stage=Folder();
+            var changed=new List<Tuple<string,string>>();
+            LegacySetup.PrepareVerifiedStage(stage,install);
+            LegacySetup.CommitPayload(stage,client,changed);
+            Assert(changed.Count==names.Length);
+            foreach (string name in names)
+                Assert(File.ReadAllBytes(Path.Combine(install,name)).SequenceEqual(File.ReadAllBytes(Path.Combine(Root,name))));
+            Assert(before[connection].SequenceEqual(File.ReadAllBytes(connection)) &&
+                   before[settings].SequenceEqual(File.ReadAllBytes(settings)));
+            if (attempt==0) {
+                var failures=new List<string>();
+                Assert(LegacySetup.RestoreFiles(changed,failures.Add) && failures.Count==0);
+                Assert(Directory.GetFiles(install,"*",SearchOption.AllDirectories).Length==before.Count);
+                foreach (var pair in before)
+                    Assert(File.ReadAllBytes(pair.Key).SequenceEqual(pair.Value));
+            }
+        }
+        Console.WriteLine("Previous client replacement, rollback and reapply OK");
+    }
     static void Main(string[] args) {
+        if (args.Length>0 && args[0]=="--previous") {
+            PreviousTest();
+            args=args.Skip(1).ToArray();
+        }
         if (args.Length>0) BridgeTest(args[0],args.Length==2 && args[1]=="--verify-official");
         string origin = Path.Combine(Root, "update-public-key.txt");
         string expected = File.ReadAllText(origin);

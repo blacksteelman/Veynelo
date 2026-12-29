@@ -13,6 +13,24 @@ release=(root/'VERSION').read_text().strip()
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
+def stage_previous(options, probe_dir, target):
+    # Review and prior EXE are input fixtures for the file-operation probe
+    # only. Neither is an NSIS input or an executable test command.
+    review=options.native_review.read_bytes()
+    if hashlib.sha256(review).hexdigest()!='e89cb57b94c88eebfb7a717c033b81d88f92f5c42117710107ef9dadf93b7aaa':
+        raise ValueError('Expected NativeReview.json from the supplied single-file 17.0.41')
+    review=json.loads(review,object_pairs_hook=old.unique_json_object)
+    previous='17.0.39'
+    client=probe_dir/'previous-verified.bin'
+    shutil.copyfile(options.previous_client,client)
+    if digest(client)!=review['previousClients'][previous]:
+        raise ValueError('Expected reviewed 17.0.39 client')
+    old.check_windows_binary_version(client,previous)
+    old.require_pre_authenticode(client.read_bytes())
+    current=old.verify_existing_channel_report(review,release,previous,target.read_bytes())
+    return dict(version=previous,sha256=digest(client),bytes=client.stat().st_size,
+                target=release,targetSha256=current,targetBytes=target.stat().st_size)
+
 def run(options):
     hashes={p:h for h,p in (line.split() for line in (root/'original/binaries.sha256').read_text().splitlines())}
     src=options.bundle.resolve()
@@ -71,6 +89,9 @@ def run(options):
         probe_dir.mkdir()
         for raw in ('CLIENT_FILE','ADDRESS_HELPER_FILE','AUDIO_HELPER_FILE','WEBVIEW_LOADER_FILE','UPDATE_KEY_FILE'):
             shutil.copyfile(defs[raw],probe_dir/defs[raw].name)
+        if options.previous_client:
+            previous=stage_previous(options,probe_dir,probe_dir/'VEYNELO.exe')
+            probe_args.insert(0,'--previous')
         probe=probe_dir/'InstallerProbe.exe'
         sp.run(compiler+['/nologo','/target:exe','/platform:x64','/main:InstallerProbe','/out:'+str(probe),
             '/reference:System.Windows.Forms.dll','/reference:Microsoft.CSharp.dll',str(code),str(root/'qa/InstallerProbe.cs')],
@@ -84,6 +105,8 @@ def run(options):
         files=[p for p in unpack.rglob('*') if p.is_file() and p.name in expected]
         if len(files)!=len(expected) or any(digest(p)!=expected[p.name] for p in files):
             raise RuntimeError('NSIS extraction mismatch')
+        if options.previous_client and any(digest(p)==previous['sha256'] for p in unpack.rglob('*') if p.is_file()):
+            raise RuntimeError('Prior test client must not enter the NSIS payload')
         # NSIS and Rust encode a different VS_FIXEDFILEINFO structure
         # revision. Read the installer resource via the PE resource directory,
         # keeping the supplied Rust client verifier untouched.
@@ -108,6 +131,11 @@ def run(options):
                 'fresh install and update place all five files','address utility identical after install',
                 'rollback restores all five previous files or removes them on a fresh install'],
         }
+        if options.previous_client:
+            report['previousClient']=dict(previous,
+                fixture='Reviewed .39 EXE with .41 audio and WebView2 files, test key and synthetic local settings',
+                upgradeRollbackReapply=True,profileSentinelsPreserved=True,
+                previousInNSIS=False,clientProcessStarted=False)
         if options.check_bridge:
             report['install_handshake']={
                 'runtime':report['preflight_test_runtime'],'rust_helper':digest(host_helper),
@@ -131,12 +159,16 @@ if __name__=='__main__':
     cli.add_argument('bundle',type=Path)
     cli.add_argument('--log',type=Path)
     cli.add_argument('--public-key',type=Path)
+    cli.add_argument('--previous-client',type=Path,help='Exercise file replacement and rollback with the reviewed 17.0.39 EXE')
+    cli.add_argument('--native-review',type=Path,help='NativeReview.json from the original 17.0.41 single-file release')
     cli.add_argument('--out',type=Path)
     cli.add_argument('--check-bridge',action='store_true',
                      help='Exercise the installer acknowledgement with a native helper on a temporary profile')
     cli.add_argument('--verify-official',action='store_true',
                      help='Also use credential-free TLS GET /api/ready before switching the temporary profile')
     opts=cli.parse_args()
+    if bool(opts.previous_client)!=bool(opts.native_review):
+        cli.error('--previous-client and --native-review must be supplied together')
     if opts.verify_official and not opts.check_bridge:
         cli.error('--verify-official requires --check-bridge')
     if opts.out and not opts.public_key:

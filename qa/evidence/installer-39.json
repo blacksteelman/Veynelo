@@ -1,0 +1,63 @@
+{
+  "host_version": "17.0.41",
+  "size": 3198863,
+  "installer_sha256": "fa57a789c26259cb6503fc571a4eec671ba898a1ab2cdd98b5cfe2ee07e1c967",
+  "entries_verified": [
+    "InstallClient.exe",
+    "VEYNELO.exe",
+    "Voxora.ProcessAudio.exe",
+    "WebView2Loader.dll",
+    "update-public-key.txt",
+    "veynelo-address.exe"
+  ],
+  "rust_helper_sha256": "d80ee5f0649c080aecd8c1f98952bb54c706746ae0dd58c34c660916b95ff81a",
+  "test_key": true,
+  "authenticode": "NotSigned",
+  "signed_release": false,
+  "windows_executed": false,
+  "installer_kept": false,
+  "preflight_test_runtime": "Mono (Linux)",
+  "checked_preflight": [
+    "valid new installation",
+    "same public key",
+    "other installed public key rejected",
+    "different public key rejected before first installation",
+    "4 altered payloads rejected",
+    "changed staged binary before commit rejected",
+    "changed key while waiting rejected"
+  ],
+  "checked_file_recovery": [
+    "replace",
+    "remove new file",
+    "restore missing file",
+    "keep backup on incomplete recovery",
+    "fresh install and update place all five files",
+    "address utility identical after install",
+    "rollback restores all five previous files or removes them on a fresh install"
+  ],
+  "previousClient": {
+    "version": "17.0.39",
+    "sha256": "4a114ed8a434e9b382e85486c1ceda08523c8c74f977ce7d5bbec016bd27bd83",
+    "bytes": 5515264,
+    "target": "17.0.41",
+    "targetSha256": "49b1718ff66f5cc77aa465633135ff2ec82f34d4d7e09e9b5fa2d98c194681da",
+    "targetBytes": 5385216,
+    "fixture": "Reviewed .39 EXE with .41 audio and WebView2 files, test key and synthetic local settings",
+    "upgradeRollbackReapply": true,
+    "profileSentinelsPreserved": true,
+    "previousInNSIS": false,
+    "clientProcessStarted": false
+  },
+  "install_handshake": {
+    "runtime": "Mono (Linux)",
+    "rust_helper": "be8f66e19b14208f72e96a68d3036af491cde87817defc05367d97982902121a",
+    "emptyProfile": true,
+    "malformedDeferred": true,
+    "launchErrorReported": true,
+    "priorStateIntact": true,
+    "readOnlyOfficialReady": false,
+    "rollbackAfterVerifiedSwitch": false,
+    "commitAfterVerifiedSwitch": false,
+    "clientProcessStarted": false
+  }
+}

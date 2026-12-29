@@ -1,5 +1,5 @@
 """Executed inside a private bubblewrap instance. No network except loopback."""
-import contextlib,copy,hashlib,json,os,secrets,shutil,subprocess,sys,time,urllib.request,fcntl
+import hashlib,json,os,pty,secrets,shutil,subprocess,sys,time,urllib.request,fcntl
 from pathlib import Path
 
 host=Path('/opt/voice')
@@ -14,6 +14,8 @@ publisher=source/'Linux/publish_update_linux'
 digest=sys.argv[1]
 fast='--fast' in sys.argv
 version='17.0.41'
+previous='17.0.39'
+seed=Path('/seed-39/VEYNELO.exe')
 origin='http://127.0.0.1:19820'
 file=Path('/file with spaces.sh')
 controls=['assets-v17.json','index.html','sw.js']
@@ -59,6 +61,59 @@ def room(auth):
     response=request('/api/resume',auth)
     return response['peer']['id']==auth['peerId'] and any(m.get('text')=='До переключения' for m in response['chat'])
 
+def publish(number,exe):
+    # Test fixture only. All channel bytes and the new key are confined to
+    # the private namespace. The release itself must never publish here.
+    run(publisher,'publish',secret,number,exe,updates,'Disposable channel')
+    run(publisher,'verify-artifact',trusted,updates/'v17/latest.json',updates/'v17'/number/'VEYNELO.exe')
+
+def download(number,exe):
+    # Validate the HTTP responses themselves, not only the disk fixture.
+    route='/updates/v17/'+number+'/VEYNELO.exe'
+    manifest=request('/updates/v17/latest.json')
+    pe=Path('/tmp')/number/'VEYNELO.exe'
+    pe.parent.mkdir()
+    pe.write_bytes(request(route))
+    metadata=pe.parent/'latest.json'
+    metadata.write_text(json.dumps(manifest))
+    run(publisher,'verify-artifact',trusted,metadata,pe)
+    check('signed loopback download '+number,
+          manifest==json.loads((updates/'v17/latest.json').read_bytes()) and
+          manifest['version']==number and manifest['size']==pe.stat().st_size and
+          manifest['sha256']==sha(pe)==sha(exe))
+    return pe
+
+def transition(one,two):
+    old=download(previous,seed)
+    start,contents,key=roots(),published(),sha(trusted)
+    error=launch('--check',ok=False)
+    check('NEXT stops on an active 17.0.39 channel without modifying files',
+          'Канал Windows не совпадает' in error and published()==contents and clean() and roots()==start)
+    publish(version,source/'Windows/VEYNELO.exe')
+    new=download(version,source/'Windows/VEYNELO.exe')
+    check('same key, room and chat across disposable publisher 17.0.39 to 17.0.41',
+          key==sha(trusted) and room(one) and room(two) and roots()==start and clean())
+    check('prior client remains downloadable',
+          request('/updates/v17/'+previous+'/VEYNELO.exe')==old.read_bytes())
+    report['previousClient']=dict(version=previous,sha256=sha(old),bytes=old.stat().st_size,
+        target=version,targetSha256=sha(new),targetBytes=new.stat().st_size,
+        channel='isolated .41 publisher with a temporary Ed25519 key',
+        serverVersionUnchanged=version,windowsExecuted=False)
+
+def no_digest():
+    missing=subprocess.run(['bash',file],stdin=subprocess.DEVNULL,capture_output=True,timeout=10)
+    check('noninteractive launch requires explicit checksum',
+          missing.returncode==2 and b'SHA-256' in missing.stderr and clean())
+    master,slave=pty.openpty()
+    try:
+        os.write(master,b'\n')
+        empty=subprocess.run(['bash',file],stdin=slave,capture_output=True,timeout=10)
+        check('interactive prompt rejects empty checksum',
+              empty.returncode==2 and 'Вставьте SHA-256' in empty.stderr.decode() and clean())
+    finally:
+        os.close(slave)
+        os.close(master)
+
 def exercise(server):
     for _ in range(80):
         if server.poll() is not None:raise RuntimeError('Test service exited')
@@ -84,10 +139,12 @@ def exercise(server):
     (public/'operator-custom.txt').write_text('ЭТО САЙТ')
     (public/'welcome.html').write_bytes((public/'welcome.html').read_bytes()+b'\n<!-- local website -->\n')
     original_site=site()
+    if seed.exists():transition(one,two)
     channel=published()
     native=sha(host/'veynelo-server')
     pub=sha(trusted)
     check('normal executable',native==sha(source/'Linux/veynelo-server'))
+    no_digest()
     check('one file verify','SHA-256' in launch('--verify') and clean())
     check('reject unknown mode','режим' in launch('--replace',ok=False) and clean())
     check('reject wrong independently supplied digest','SHA-256' in launch(ok=False,approved='1'*64) and clean())
@@ -198,8 +255,14 @@ def main():
     shutil.copy2(source/'Linux/veynelo-server',host/'veynelo-server')
     run(publisher,'keygen',secret,trusted)
     secret.chmod(0o600)
-    run(publisher,'publish',secret,version,source/'Windows/VEYNELO.exe',updates,'Disposable channel')
-    run(publisher,'verify-artifact',trusted,updates/'v17/latest.json',updates/'v17'/version/'VEYNELO.exe')
+    if seed.exists():
+        review=json.loads((source/'NativeReview.json').read_bytes())
+        check('both client digests match 17.0.41 NativeReview.json',
+              review['previousClients'][previous]==sha(seed) and
+              review['clientSha256']==sha(source/'Windows/VEYNELO.exe'))
+        publish(previous,seed)
+    else:
+        publish(version,source/'Windows/VEYNELO.exe')
     env={'HOST':'127.0.0.1','PORT':'19820','BUILTIN_STUN':'0','BUILTIN_TURN':'0','HOME':'/tmp','PATH':'/usr/bin:/bin'}
     with subprocess.Popen([host/'veynelo-server'],cwd=host,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL) as service:
         Path('/run/test.pid').write_text(str(service.pid))
