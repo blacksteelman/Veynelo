@@ -3,7 +3,7 @@ import {SCHEMES,DESIGN_PRESETS,normalizeDesign,saveDesign} from '../design.js';
 import {icon} from './icons.js';
 import {escapeText as esc,paintSlider} from './controls.js';
 import {portrait} from './portrait.js';
-import {motionLabels,motionHints,reveal,scrolling} from './move.js';
+import {motionLabels,motionHints,reveal,scrolling,milliseconds,move} from './move.js';
 import {UI_REVISION} from './revision.js';
 import {markSvg} from '../brand.js';
 import {publishedInterface} from './release-state.js';
@@ -60,6 +60,27 @@ export function mountPreferences(ctx) {
   const header=root.querySelector(':scope>header');
   const list=Array.from(nav.querySelectorAll('[data-settings-tab]'));
   wrap.classList.add('vn-preferences');
+  reveal(wrap,'menu');
+  reveal(root,'dialog');
+  let leaving=false;
+  const finishClose=()=>{leaving=true;close();};
+  const leave=event=>{
+    if(leaving||wrap.dataset.vnLeaving==='done')return;
+    const duration=milliseconds('dialog');
+    if(!duration)return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    wrap.dataset.vnLeaving='1';
+    move(wrap,'settings-fade',[{opacity:1},{opacity:0}],{kind:'menu'});
+    const job=move(root,'settings-leave',[{opacity:1,translate:'0px 0px',scale:'1'},{opacity:0,translate:'0px 8px',scale:'.985'}],{kind:'dialog',done:()=>{
+      wrap.dataset.vnLeaving='done';
+      finishClose();
+    }});
+    if(!job)finishClose();
+  };
+  wrap.addEventListener('keydown',event=>{if(event.key==='Escape')leave(event);},{capture:true,signal});
+  wrap.addEventListener('mousedown',event=>{if(event.target===wrap)leave(event);},{capture:true,signal});
+  q('#closeModal')?.addEventListener('click',leave,{capture:true,signal});
   installNotices(q('[data-vn-licenses]'),signal);
   const brand=document.createElement('div');
   brand.className='vn-settings-label';brand.innerHTML=icon('settings');
@@ -82,6 +103,10 @@ export function mountPreferences(ctx) {
     button.setAttribute('aria-controls','vnPrefContent');
     shelf.append(button);
   }
+  shelf.addEventListener('click',event=>{
+    if(!event.target.closest('[data-settings-tab]'))return;
+    requestAnimationFrame(()=>reveal(content,'panel'));
+  });
   shelf.addEventListener('keydown',event=>{
     const at=list.indexOf(event.target);if(at<0)return;
     const next={ArrowUp:at-1,ArrowDown:at+1,Home:0,End:list.length-1}[event.key];

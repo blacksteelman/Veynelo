@@ -2,6 +2,7 @@ import {disclosure,isExpanded,escapeText,meter} from './controls.js';
 import {portrait} from './portrait.js';
 import {segments,bindSegments} from './segments.js';
 import {icon} from './icons.js';
+import {milliseconds,reveal} from './move.js';
 
 export function callSummary(ptt) {
   return `<div class="vn-sound-line">
@@ -88,6 +89,7 @@ export function groupRoomNav(root,{openCommands,openPerson,ptt,view}) {
   const get=id=>root.querySelector('#'+id);
   bindSegments(get('vnViews'),view);
   installRoomKeys(root);
+  watchDrawers(root);
   const rooms=foldBlock('rooms','Комнаты');
   const scroller=root.querySelector('.andu-channel-scroll');
   const current=get('mainVoiceChannel');
@@ -148,6 +150,7 @@ export function groupRoomNav(root,{openCommands,openPerson,ptt,view}) {
     if(actions.classList.contains('vn-pop-visible'))return close();
     tools.setAttribute('aria-expanded','true');
     actions.classList.add('vn-pop-visible');
+    reveal(actions,'menu','top');
     actions.querySelector('button').focus({preventScroll:true});
   };
   actions.addEventListener('click',e=>{if(e.target.closest('button'))close();});
@@ -209,6 +212,37 @@ function dockRoomTools(root,close){
   observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-density']});
   adapt();
   return ()=>{observer.disconnect();media.removeEventListener('change',adapt);};
+}
+
+const DRAWERS=[
+  ['chat-panel-open','chat-leaving','(max-width:1050px)'],
+  ['mobile-members-open','members-leaving','(max-width:980px)'],
+  ['mobile-channels-open','channels-leaving','(max-width:900px)']
+];
+function watchDrawers(root){
+  if(root.dataset.vnDrawers)return;
+  root.dataset.vnDrawers='1';
+  let previous=DRAWERS.map(([open])=>root.classList.contains(open));
+  const timers=new Map();
+  const observer=new MutationObserver(()=>{
+    DRAWERS.forEach(([open,leaving,query],index)=>{
+      const now=root.classList.contains(open);
+      const was=previous[index];
+      previous[index]=now;
+      if(now){
+        if(root.classList.contains(leaving))root.classList.remove(leaving);
+        clearTimeout(timers.get(leaving));
+        return;
+      }
+      if(!was||!matchMedia(query).matches)return;
+      const duration=milliseconds('panel');
+      if(!duration)return;
+      if(!root.classList.contains(leaving))root.classList.add(leaving);
+      clearTimeout(timers.get(leaving));
+      timers.set(leaving,setTimeout(()=>{if(root.classList.contains(leaving))root.classList.remove(leaving);},duration));
+    });
+  });
+  observer.observe(root,{attributes:true,attributeFilter:['class']});
 }
 
 export function roomOptions() {

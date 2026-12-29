@@ -97,13 +97,19 @@
     display:flex!important;align-items:center!important;justify-content:center!important;flex-flow:column nowrap!important;gap:5px!important;max-width:94%!important;
     position:absolute!important;inset:auto 0 8%!important;margin:auto!important;min-height:0!important;transform:none!important;translate:none!important;
     background:none!important;box-shadow:none!important;border:0!important;padding:0!important;backdrop-filter:none!important;z-index:4!important;
+    opacity:1!important;animation:vn-invite-in var(--vn-panel-ms) var(--vn-enter) both!important;
+  }
+  @keyframes vn-invite-in {
+    from {opacity:0;translate:0 8px}
+    to {opacity:1;translate:0 0}
   }
   .live-field .field-invite b {color:var(--vn-ink)!important;font-size:var(--vn-type)!important;font-weight:590!important}
   .live-field .field-invite span {color:var(--vn-muted)!important;font-size:var(--vn-sm)!important}
   .live-field .field-invite button {margin-top:6px!important}
   .live-field.is-alone .field-hint {display:none!important}
   .live-field.is-low .field-invite {bottom:4%!important}
-  .live-field.is-low .field-invite :is(b,span) {display:none!important}
+  .live-field.is-low:not(.is-alone) .field-invite :is(b,span) {display:none!important}
+  .live-field.is-alone.is-low .field-invite span {display:none!important}
   .live-field.is-low .field-hint {bottom:6px!important;max-width:96%!important;font-size:var(--vn-note)!important}
   .live-field.is-compact .field-person .field-name,.live-field.is-tight .field-person .field-name {font-size:var(--vn-sm)!important;padding:1px 4px!important}
   @media (prefers-reduced-motion:reduce) {
@@ -185,10 +191,23 @@
 @layer vn-scenes {
   .live-field.is-alone .vn-acoustic-rim {mask-image:linear-gradient(to bottom,currentColor 56%,transparent 94%)!important}
   .live-field.is-alone .field-invite {
-    isolation:isolate!important;background:var(--vn-canvas)!important;border-radius:var(--vn-outer)!important;width:max-content!important;
-    padding:12px 20px 14px!important;max-width:calc(100% - 36px)!important;bottom:6%!important;text-align:center!important
+    isolation:isolate!important;background:var(--vn-raised)!important;border:1px solid var(--vn-border)!important;border-radius:var(--vn-outer)!important;width:max-content!important;
+    padding:12px 20px 14px!important;max-width:calc(100% - 36px)!important;bottom:6%!important;text-align:center!important;box-shadow:var(--vn-mid)!important;
+    opacity:1!important
   }
+  .live-field.is-alone .field-invite b {font:620 calc(var(--vn-type) + 1px)/1.25 var(--vn-ui)!important;letter-spacing:-.02em!important}
+  .live-field.is-alone .field-invite span {color:var(--vn-detail)!important}
   .live-field.is-alone.is-low .field-invite {bottom:7px!important;padding:4px 12px!important}
+  @media (max-width:760px),(max-height:480px) {
+    .live-field.is-alone .field-invite {bottom:78px!important}
+    .live-field.is-alone.is-low .field-invite {bottom:64px!important}
+  }
+  [data-design=terminal] .live-field.is-alone .field-invite {
+    display:flex!important;border-radius:0!important;border-color:var(--vn-focus)!important;
+    background:color-mix(in srgb,var(--vn-panel) 88%,var(--vn-accent))!important
+  }
+  [data-design=terminal] .live-field.is-alone .field-invite b,
+  [data-design=terminal] .live-field.is-alone .field-invite span {font-family:var(--vn-mono)!important;color:var(--vn-ink)!important}
   .live-field .field-person .avatar-media {inset:5%!important;height:90%!important;width:90%!important}
   .live-field .field-person [data-animated] {object-fit:cover!important}
   .live-field.is-alone .field-person .field-caption {background:var(--vn-canvas)!important}

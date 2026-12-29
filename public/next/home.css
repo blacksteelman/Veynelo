@@ -178,8 +178,14 @@
     filter:drop-shadow(0 6px 9px color-mix(in srgb,var(--vn-shadow) 34%,transparent))!important;z-index:1!important;
   }
   .vn-lobby-scene {
-    position:absolute!important;inset:0 0 0 auto!important;width:68%!important;height:100%!important;
-    display:block!important;pointer-events:none!important;z-index:0!important;
+    position:absolute!important;inset:0 0 0 auto!important;width:72%!important;height:100%!important;
+    display:block!important;pointer-events:none!important;z-index:0!important;opacity:.96!important;
+  }
+  html:not([data-design=olive],[data-design=terminal],[data-design=zone]) .classic-lobby .lobby-header-main {
+    background:
+      radial-gradient(ellipse 46% 88% at 62% 48%,color-mix(in srgb,var(--vn-accent) 16%,transparent),transparent 70%),
+      radial-gradient(ellipse 58% 140% at 94% 18%,color-mix(in srgb,var(--vn-signal-echo) 19%,transparent),transparent),
+      linear-gradient(114deg,var(--vn-raised),var(--vn-panel) 48%,var(--vn-sidebar))!important;
   }
   .classic-lobby .lobby-intro {flex:none!important;display:flex!important;flex-flow:column!important;align-items:flex-start!important;gap:10px!important;text-align:left!important;min-width:0!important;width:auto!important;max-width:60%!important;margin:0!important;padding:0!important}
   .classic-lobby .lobby-intro :is(h1,.lobby-greet) {
@@ -578,7 +584,8 @@
     .classic-lobby .lobby-primary-group {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;width:100%!important;gap:7px!important}
     .classic-lobby .lobby-primary-group>button {min-width:0!important;white-space:normal!important;line-height:1.3!important;height:100%!important;padding:7px!important;min-height:42px!important}
     .classic-lobby .lobby-primary-group #lobbyJoinByAddress {background:var(--vn-raised)!important}
-    .classic-lobby .vn-horizon-print {mask-image:linear-gradient(to right,transparent 26%,currentColor 72%)!important;bottom:35px!important}
+    .classic-lobby .vn-horizon-print {mask-image:linear-gradient(to right,transparent 18%,currentColor 58%)!important;bottom:35px!important}
+    .classic-lobby .vn-lobby-scene {width:78%!important}
     .classic-lobby .vn-horizon-print svg.vn-horizon {width:100%!important;opacity:.54!important}
     .classic-lobby .vn-horizon-print img {right:0!important;top:2%!important;height:85%!important;width:37%!important}
     .classic-lobby .product-directory-tools {grid-template-columns:minmax(0,1fr) 38px 38px 38px!important;gap:6px!important}
@@ -833,6 +840,33 @@
 }
 
 @layer vn-responsive {
+  @keyframes vn-nav-from-left {
+    from {translate:-18px 0;opacity:.62}
+    to {translate:0 0;opacity:1}
+  }
+  @keyframes vn-nav-to-left {
+    from {translate:0 0;opacity:1}
+    to {translate:-18px 0;opacity:.62}
+  }
+  @media(max-width:900px) {
+    html.vx-classic-nav-open .classic-lobby .v55-sidebar {
+      animation:vn-nav-from-left var(--vn-panel-ms) var(--vn-enter)!important;
+    }
+    html.vn-nav-leaving .classic-lobby .v55-sidebar {
+      display:flex!important;pointer-events:none!important;
+      animation:vn-nav-to-left var(--vn-panel-ms) var(--vn-enter)!important;
+    }
+  }
+  .classic-lobby #classicNavToggle svg {transition:scale var(--vn-press-ms) var(--vn-enter),rotate var(--vn-menu-ms) var(--vn-ease)!important}
+  html.vx-classic-nav-open .classic-lobby #classicNavToggle svg {rotate:90deg!important}
+  .classic-lobby .directory-entry .directory-entry-info>b {
+    font-family:var(--vn-ui)!important;letter-spacing:-.022em!important;
+  }
+  .classic-lobby .directory-filters [data-filter-count],
+  .classic-lobby [data-lobby-status] {
+    font-variant-numeric:tabular-nums!important;
+  }
+  .classic-lobby .directory-filters [data-filter-count] {font-family:var(--vn-mono)!important}
   .classic-lobby.connect-open .lobby-discovery-panel:has(#serverRoomDirectory>.vn-before-room) {display:none!important}
   #lobbyConnectCard .connect-form-heading #roomPreviewCaption {
     white-space:normal!important;max-height:none!important;text-overflow:clip!important;overflow:visible!important;overflow-wrap:anywhere!important
