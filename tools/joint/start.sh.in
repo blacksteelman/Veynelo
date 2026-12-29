@@ -20,6 +20,13 @@ case "${1:-}" in
           'Версия Rust 17.0.41 сохраняется. На сервере 17.0.41 служба не перезапускается.'
         exit 0;;
 esac
+# Keep the original interactive entry point. Never derive approval by
+# hashing the local file or accepting an unchecked empty argument.
+if [[ $# -eq 0 && -t 0 ]]; then
+    printf '%s' 'Вставьте SHA-256 из сообщения о выпуске @@UI@@ и нажмите Enter. ' >&2
+    IFS= read -r approved || exit 2
+    set -- "$approved"
+fi
 [[ $# -ge 1 && $# -le 2 && "${1:-}" =~ ^[a-f0-9]{64}$ ]] ||
     { echo 'Нужна полная команда с SHA-256 из сообщения выпуска. Изменений нет.' >&2; exit 2; }
 case "${2:-}" in

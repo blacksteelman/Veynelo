@@ -40,17 +40,43 @@ def digest_file(path, limit=LIMIT):
     info = path.lstat()
     require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and info.st_size <= limit,
             f'Нужен обычный файл допустимого размера без ссылок: {path.name}')
+    digest = hashlib.sha256()
+    length = 0
     with path.open('rb') as source:
-        return sha(source.read(limit + 1))
+        for part in iter(lambda: source.read(256 * 1024), b''):
+            length += len(part)
+            require(length <= info.st_size, 'Файл изменился при чтении: ' + path.name)
+            digest.update(part)
+        require(length == info.st_size, 'Неполный файл: ' + path.name)
+    return digest.hexdigest()
 
-def unpack(body, root):
-    lines = body.split(b'\n', PAYLOAD_LINE - 1)
-    require(len(lines) == PAYLOAD_LINE, 'Не найден архив.')
-    payload = base64.b64decode(lines[-1].replace(b'\n', b''), validate=True)
-    require(len(payload) == PAYLOAD_SIZE and sha(payload) == PAYLOAD_SHA, 'Нарушена целостность архива.')
+def decode_archive(body):
+    # Use the very bytes that passed the owner check. Avoid a second file
+    # read and simultaneous full copies of the encoded and decoded payload.
+    start = 0
+    for _ in range(PAYLOAD_LINE - 1):
+        start = body.find(b'\n', start) + 1
+        require(start > 0, 'Не найден архив.')
+    # encodebytes() emits 76 Base64 characters plus LF per 57 bytes.
+    length = ((PAYLOAD_SIZE + 2) // 3) * 4 + (PAYLOAD_SIZE + 56) // 57
+    require(len(body) - start == length, 'Неполный архив.')
+    stride = 77 * 4096
+    payload = io.BytesIO()
+    check = hashlib.sha256()
+    for pos in range(start, len(body), stride):
+        block = body[pos:pos + stride].replace(b'\n', b'')
+        decoded = base64.b64decode(block, validate=True)
+        check.update(decoded)
+        payload.write(decoded)
+    require(payload.tell() == PAYLOAD_SIZE and check.hexdigest() == PAYLOAD_SHA,
+            'Нарушена целостность архива.')
+    payload.seek(0)
+    return payload
+
+def unpack(payload, root):
     root.mkdir(mode=0o700)
     total = 0
-    with tarfile.open(fileobj=io.BytesIO(payload), mode='r:gz') as archive:
+    with payload, tarfile.open(fileobj=payload, mode='r:gz') as archive:
         for index, member in enumerate(archive):
             path = PurePosixPath(member.name)
             total += member.size
@@ -332,6 +358,7 @@ def recover(update, public, source, expected, other):
 
 def apply(update, root, doc, approved, mode):
     paths, pid = context(update)
+    print(f'Служба veynelo17 активна (PID {pid}). Проверяю файлы и канал обновлений.',flush=True)
     binary, public, _, updates, origin = paths
     live = roots(update,public)
     before = {name:digest_file(root/'public'/name) for name in HEAD}
@@ -342,9 +369,9 @@ def apply(update, root, doc, approved, mode):
             'Обнаружена другая ревизия или ручная правка. Ничего не перезаписано.')
     if live != before:
         require(backup.is_dir(), 'Файлы отличаются от исходных, но нет копии этой установки.')
+    update.ensure_managed(public/'layout.js')
     require(digest_file(public/'layout.js') == digest_file(root/'public/layout.js'),
             'Исходный загрузчик отличается от 17.0.41.')
-    update.ensure_managed(public/'layout.js')
     served_roots(update,origin,public)
     update.verify_server_binary(root/'Linux/veynelo-server', binary, VERSION)
     manifest = channel(update,root,paths,update.TRUSTED_PUBLIC)
@@ -432,11 +459,14 @@ def launch(arguments):
             public=owner_signature(body,VERSION,approved,stage)
             write_private(stage/'trusted.txt',public.hex().encode('ascii'))
         root=stage/'bundle'
-        update=unpack(body,root)
+        payload=decode_archive(body)
+        del body
+        update=unpack(payload,root)
         doc=inventory(root)
         if mode=='--verify':
             print(f'Комплект {UI}: SHA-256 и состав проверены. Канал, служба и данные не открывались.')
             return
+        print(f'Проверен комплект VEYNELO {UI} для Linux x64 и Windows v17.',flush=True)
         update.OWNER_APPROVED_DIGEST=approved
         update.TRUSTED_PUBLIC=stage/'trusted.txt'
         update.HTTP=urllib.request.build_opener(urllib.request.ProxyHandler({}),LocalOnly())

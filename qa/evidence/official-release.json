@@ -1,0 +1,62 @@
+{
+  "readAtUTC": "2026-12-28T06:38:53.356795+00:00",
+  "origin": "https://veynelo.ru",
+  "method": "Public HTTPS GET only",
+  "verifiedUsingSystemTrust": true,
+  "tlsPeerScope": "Environment network may use a trusted intermediary. Not a direct certificate chain inspection.",
+  "version": "17.0.41",
+  "ready": true,
+  "preferredOrigin": "https://veynelo.ru",
+  "manifestAndWindowsFileMatch": true,
+  "ed25519Scope": "The installer verifies the actual channel against the server key on the host, not here.",
+  "initialFileMatches": {
+    "assets-v17.json": true,
+    "sw.js": true,
+    "layout.js": true,
+    "index.html": true
+  },
+  "responses": [
+    {
+      "path": "/api/ready",
+      "status": 200,
+      "bytes": 96,
+      "sha256": "5ca033fb768624d3b28bc7b3007a580bcf4782beb4e4eba088c449deaae14da6"
+    },
+    {
+      "path": "/updates/v17/latest.json",
+      "status": 200,
+      "bytes": 789,
+      "sha256": "d01c8f0638ec8951c039a995378e6fee1374ef86468fdf79db2d50be51bfc27c"
+    },
+    {
+      "path": "/updates/v17/17.0.41/VEYNELO.exe",
+      "status": 200,
+      "bytes": 5385216,
+      "sha256": "49b1718ff66f5cc77aa465633135ff2ec82f34d4d7e09e9b5fa2d98c194681da"
+    },
+    {
+      "path": "/assets-v17.json",
+      "status": 200,
+      "bytes": 2810,
+      "sha256": "c8e5fa5e6a37fe51cc3242dd826a5f31f5d242f563be9b627fe15f805ffa0417"
+    },
+    {
+      "path": "/sw.js",
+      "status": 200,
+      "bytes": 3613,
+      "sha256": "6a4441fa5e31261766cf0f6007f9e399fe8493fda5db24f688cff2f2ee57b8ee"
+    },
+    {
+      "path": "/layout.js?v=17.0.41",
+      "status": 200,
+      "bytes": 3036,
+      "sha256": "d302a7c9952d9f38f171d72d89acd724e87f8bece9c4bbf307c2bf3607cab37d"
+    },
+    {
+      "path": "/",
+      "status": 200,
+      "bytes": 2509,
+      "sha256": "0bd2b8bd8b11669f73b868a99419505c349e1d7e7681714df3496341eee434e6"
+    }
+  ]
+}
