@@ -164,7 +164,7 @@ def run(f,b,where=None,surfaces=()):
         open_lobby(page,f.origin)
     report={'method':'1440×900. Values [contrast, text fill sRGB, median background in range, nearest glyph max channel delta, range]. Local WAV microphones, TURN on loopback. No proof for arbitrary backgrounds.'}
     rooms(p,q,r)
-    presets=p.evaluate("""async()=>Object.entries((await import('/design.js')).DESIGN_PRESETS).map(([key,p])=>[key,p.surface])""")
+    presets=p.evaluate("""async()=>Object.entries((await import((document.documentElement.dataset.nextSlot?'/'+document.documentElement.dataset.nextSlot:'')+'/design.js')).DESIGN_PRESETS).map(([key,p])=>[key,p.surface])""")
     assert len(presets)==len(set(item[1] for item in presets))==13
     for phase in ['themes','circles']:
         if phase=='circles':

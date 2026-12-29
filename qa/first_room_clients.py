@@ -144,14 +144,14 @@ def run(f,b,where):
     record(out,'reduced')
     p.click('#vnBeforeListen')
     for scheme in ('dark','light'):
-        names=p.evaluate("async()=>Object.keys((await import('/design.js')).DESIGN_PRESETS)")
+        names=p.evaluate("async()=>Object.keys((await import((document.documentElement.dataset.nextSlot?'/'+document.documentElement.dataset.nextSlot:'')+'/design.js')).DESIGN_PRESETS)")
         for i,key in enumerate(names):
             w,h=((320,610),(390,710),(830,650),(1440,900))[i%4]
             set_size(w,h)
             for choice in ('compact','stage','grid','field'):
                 p.locator(layout(choice)).evaluate('b=>b.click()')
                 expected=p.evaluate("""async ([key,mode])=>{
-                  const {DESIGN_PRESETS,applyDesign}=await import('/design.js');
+                  const {DESIGN_PRESETS,applyDesign}=await import((document.documentElement.dataset.nextSlot?'/'+document.documentElement.dataset.nextSlot:'')+'/design.js');
                   applyDesign({...DESIGN_PRESETS[key],mode,textSize:18});
                   return DESIGN_PRESETS[key].surface;
                 }""",[key,scheme])

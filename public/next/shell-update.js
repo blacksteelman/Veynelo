@@ -65,3 +65,30 @@ export function coordinateShell(reg,{busy,tell,service=navigator.serviceWorker})
     window.removeEventListener('pageshow',wake);
   };
 }
+
+// Only an attested match from the actual incoming controller suppresses
+// a reload. A stock worker (rollback) is unaware of this request.
+export function controlsDocument(controller,slot,limit=750){
+  if(!controller||typeof slot!=='string'||!/^vnext-[a-f0-9]{20}$/.test(slot)||
+     typeof MessageChannel!=='function')return Promise.resolve(false);
+  return new Promise(resolve=>{
+    let channel,timeout,done=false;
+    const finish=same=>{
+      if(done)return;
+      done=true;
+      clearTimeout(timeout);
+      channel?.port1.close();
+      resolve(same);
+    };
+    try{
+      channel=new MessageChannel();
+      timeout=setTimeout(()=>finish(false),limit);
+      channel.port1.onmessage=e=>finish(e.data===slot);
+      channel.port1.onmessageerror=()=>finish(false);
+      controller.postMessage({type:'veynelo:current-slot'},[channel.port2]);
+    }catch{
+      channel?.port2.close();
+      finish(false);
+    }
+  });
+}

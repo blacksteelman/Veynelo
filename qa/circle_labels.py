@@ -88,19 +88,22 @@ def run(f,b,where,dpi,brief,before):
         types=[14] if brief else [14,18,12]
         for text in types:
             if text!=14:page.evaluate("""async textSize=>{
-                const lib=await import('/design.js');lib.applyDesign({...lib.DESIGN_PRESETS.glass,textSize})
+                const lib=await import((document.documentElement.dataset.nextSlot?'/'+document.documentElement.dataset.nextSlot:'')+'/design.js');lib.applyDesign({...lib.DESIGN_PRESETS.glass,textSize})
             }""",text)
             for width,height in sizes:
                 page.set_viewport_size({'width':width,'height':height})
                 page.wait_for_timeout(390)
                 state=page.evaluate(BOUNDS)
                 detail=page.evaluate(DETAIL)
-                state.update(dpr=dpi,type=text,covered=[e['i'] for e in detail if not e['hit']])
+                state.update(wrapped=page.locator('.field-person.vn-two-lines').count(),dpr=dpi,type=text,covered=[e['i'] for e in detail if not e['hit']])
                 if state['hidden'] or state['ellipsis'] or state['issues'] or state['covered']:
                     state['details']=detail if before else [e for e in detail if e['phone'] or e['i'] in state['ellipsis']]
+                if not before and page.is_visible('#vnMix'):
+                    state['cutInMixer']=page.evaluate('''()=>[...document.querySelectorAll('.vn-mix-name b')].filter(
+                       el=>el.offsetWidth&&(el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1)).length''')
                 rows.append(state)
                 print(width,height,text,state['hidden'],state['ellipsis'],state['issues'],state['covered'],flush=True)
-                if (width in (320,390,667,3840) and text==14 and dpi==1 or width==960 and text==18 and dpi>1):
+                if (width in (320,390,667,3840) and text==14 and dpi==1 or width==960 and text==18 and dpi>1 or width==1366 and text==18 and dpi==1):
                     save(page,where,'circle-labels-'+str(width)+'-'+str(dpi),55)
                 if not before and text==14 and state['ellipsis'] and (dpi==1 and width in (320,390,667) or dpi==2 and width==390):
                     state['accessibleFullName']=full_name(page,detail[state['ellipsis'][0]],where,width==320)
@@ -130,3 +133,6 @@ if __name__=='__main__':
         assert not [r for r in rows if r['issues'] or r['covered'] or r['count']!=12]
         assert all(not r['ellipsis'] and not r['hidden'] for r in rows if r['width']>=1024)
         assert all(not r['hidden'] for r in rows if r['type']==14)
+        assert not any(r.get('cutInMixer') for r in rows)
+        if not args.brief:
+            assert any('cutInMixer' in r for r in rows if r['width']==1366 and r['type']==18)

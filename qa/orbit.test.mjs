@@ -116,3 +116,42 @@ test('a focused full name can move out of a neighbour’s seat without crossing 
   assert.ok(!intersects({left:free.x,top:free.y,right:free.x+220,bottom:free.y+34},covered));
   assert.deepEqual(clearCaptionTip(20,25,120,34,320,280,[covered]),{x:20,y:25});
 });
+
+test('a long Cyrillic label fits at every guest position on the 1366 × 768 ring at type 18',()=>{
+  for(const [w,h] of [[709,583],[774,461],[849,661],[1030,510],[1196,870]]){
+    const {geo:g,self,peer}=orbitMetrics(w,h,0,12);
+    for(let offset=0;offset<11;offset++){
+      const sizes=[70,86,66,210,70,85,58,94,108,102,80];
+      const seats=[{self:true,x:g.cx,y:g.cy,r:self/2,label:48,line:30,height:30}];
+      sizes.forEach((label,k)=>{
+        const a=-Math.PI/2+tau*(offset+k)/11;
+        seats.push({x:g.cx+Math.cos(a)*g.inner,y:g.cy+Math.sin(a)*g.inner,r:peer/2,line:30,label,height:30});
+      });
+      const plan=captionPlan(seats,w,h);
+      const taken=seats.map(({x,y,r})=>({left:x-r,top:y-r,right:x+r,bottom:y+r}));
+      for(const [i,{box:b,w:width,focusOnly}] of plan.entries()){
+        assert(!focusOnly&&width>=seats[i].label,[w,h,offset,i].join('/'));
+        assert(b.left>=0&&b.right<=w&&b.top>=0&&b.bottom<=h);
+        assert(!taken.some(a=>intersects(a,b)));
+        taken.push(b);
+      }
+    }
+  }
+});
+
+test('a two-word name takes the nearby outer side before it can sit under the listener',()=>{
+  const {geo:g,self,peer}=orbitMetrics(709,583,0,12);
+  const seats=[{self:true,x:g.cx,y:g.cy,r:self/2,label:48,line:30,height:30}];
+  for(let i=0;i<11;i++){
+    const angle=-Math.PI/2+i*tau/11;
+    seats.push({x:g.cx+Math.cos(angle)*g.inner,y:g.cy+Math.sin(angle)*g.inner,r:peer/2,
+      line:30,label:i===3?210:80,height:30,wrapWidth:i===3?124:0,extraLine:24});
+  }
+  const plan=captionPlan(seats,709,583);
+  assert.equal(plan[4].dir,'right');
+  assert.equal(plan[4].wrapped,true);
+  assert.equal(plan[4].w,124);
+  assert(plan[4].box.left>seats[4].x+peer/2);
+  assert.equal(plan[0].dir,'down');
+  for(const [i,entry] of plan.entries())assert(!plan.some((other,j)=>i!==j&&intersects(entry.box,other.box)));
+});

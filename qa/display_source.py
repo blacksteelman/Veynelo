@@ -7,6 +7,8 @@ from pathlib import Path
 from local import CHROMIUM,make_speech
 
 BASE=Path(__file__).resolve().parents[1]
+# Capture tabs are independent of the bundle and never served by the app.
+BASE=Path(os.environ.get('VEYNELO_CAPTURE_FIXTURES', BASE))
 VIEW=BASE/'media/inspection'
 def prepare():
     subprocess.run(['node','build.mjs'],cwd=VIEW,check=True)

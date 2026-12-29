@@ -47,7 +47,7 @@ LEVEL=r"""async()=>{
    for(const c of channels)c.scope.disconnect();
  }
 }"""
-CTXS="async()=> (await import('/voice-playback.js')).voiceContexts()"
+CTXS="async()=> (await import((document.documentElement.dataset.nextSlot?'/'+document.documentElement.dataset.nextSlot:'')+'/voice-playback.js')).voiceContexts()"
 ORIGINAL="""()=>window.__renderer?.srcObject?.getAudioTracks()[0]===__original&&
                !__renderer.paused&&__original.readyState==='live'"""
 def fresh(page):

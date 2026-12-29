@@ -1,0 +1,200 @@
+{
+  "source": "2 separate Chromium contexts, virtual input and output devices. Rust host and local TURN TCP. No physical USB devices.",
+  "layouts": [
+    {
+      "width": 1440,
+      "callWidth": 780,
+      "buttons": 9,
+      "errors": []
+    },
+    {
+      "width": 3840,
+      "callWidth": 3126,
+      "buttons": 9,
+      "errors": []
+    },
+    {
+      "width": 2560,
+      "callWidth": 1846,
+      "buttons": 9,
+      "errors": []
+    },
+    {
+      "width": 1920,
+      "callWidth": 1206,
+      "buttons": 9,
+      "errors": []
+    },
+    {
+      "width": 1540,
+      "callWidth": 862,
+      "buttons": 9,
+      "errors": []
+    },
+    {
+      "width": 1280,
+      "callWidth": 700,
+      "buttons": 9,
+      "errors": []
+    },
+    {
+      "width": 1100,
+      "callWidth": 520,
+      "buttons": 7,
+      "errors": []
+    },
+    {
+      "width": 1051,
+      "callWidth": 471,
+      "buttons": 7,
+      "errors": []
+    },
+    {
+      "width": 1024,
+      "callWidth": 784,
+      "buttons": 9,
+      "errors": []
+    },
+    {
+      "width": 920,
+      "callWidth": 680,
+      "buttons": 9,
+      "errors": []
+    },
+    {
+      "width": 767,
+      "callWidth": 767,
+      "buttons": 9,
+      "errors": []
+    },
+    {
+      "width": 642,
+      "callWidth": 642,
+      "buttons": 9,
+      "errors": []
+    },
+    {
+      "width": 545,
+      "callWidth": 545,
+      "buttons": 9,
+      "errors": []
+    },
+    {
+      "width": 512,
+      "callWidth": 512,
+      "buttons": 7,
+      "errors": []
+    },
+    {
+      "width": 390,
+      "callWidth": 390,
+      "buttons": 7,
+      "errors": []
+    },
+    {
+      "width": 320,
+      "callWidth": 320,
+      "buttons": 7,
+      "errors": []
+    }
+  ],
+  "input": {
+    "options": 3,
+    "selected": true,
+    "focusRestored": true,
+    "afterReload": true
+  },
+  "output": {
+    "options": 3,
+    "selected": true,
+    "focusRestored": true,
+    "afterReload": true
+  },
+  "rtpAfterSwitch": [
+    {
+      "voiceEnabled": true,
+      "rate": 48000,
+      "noiseSuppression": true,
+      "agc": true,
+      "aec": true,
+      "sendCodec": "audio/opus",
+      "recvCodec": "audio/opus",
+      "fec": true,
+      "route": "relay",
+      "sendCeiling": 80000,
+      "target": 20,
+      "packetsSent": 161,
+      "packetsReceived": 162,
+      "packetsLost": 0,
+      "energy": 0.04819913,
+      "concealed": 0,
+      "silentConcealed": 0,
+      "samples": 155040,
+      "concealmentEvents": 0,
+      "seconds": 3.23,
+      "inserted": 1614,
+      "removed": 0,
+      "intervalSec": 3.23,
+      "sentKbps": 61.6,
+      "receivedKbps": 50.8,
+      "jitterMs": 1.0,
+      "rttMs": 1.0,
+      "jitterBufferMs": 41.31,
+      "jitterBufferTargetMs": 60.0,
+      "playback": {
+        "duration": 3226,
+        "reads": 81,
+        "paused": 0,
+        "muted": 0,
+        "missing": 0,
+        "longestPlayCheckMs": 50,
+        "signal": 47,
+        "rms": 0.0493073
+      }
+    },
+    {
+      "voiceEnabled": true,
+      "rate": 48000,
+      "noiseSuppression": true,
+      "agc": true,
+      "aec": true,
+      "sendCodec": "audio/opus",
+      "recvCodec": "audio/opus",
+      "fec": true,
+      "route": "relay",
+      "sendCeiling": 80000,
+      "target": 20,
+      "packetsSent": 161,
+      "packetsReceived": 161,
+      "packetsLost": 0,
+      "energy": 0.06496225,
+      "concealed": 0,
+      "silentConcealed": 0,
+      "samples": 154560,
+      "concealmentEvents": 0,
+      "seconds": 3.22,
+      "inserted": 594,
+      "removed": 0,
+      "intervalSec": 3.23,
+      "sentKbps": 50.3,
+      "receivedKbps": 61.6,
+      "jitterMs": 3.0,
+      "rttMs": 1.0,
+      "jitterBufferMs": 48.88,
+      "jitterBufferTargetMs": 50.06,
+      "playback": {
+        "duration": 3224,
+        "reads": 81,
+        "paused": 0,
+        "muted": 0,
+        "missing": 0,
+        "longestPlayCheckMs": 54,
+        "signal": 56,
+        "rms": 0.0653634
+      }
+    }
+  ],
+  "muteAndDeafen": true,
+  "contextMenuNarrow": true,
+  "errors": []
+}

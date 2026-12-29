@@ -74,7 +74,7 @@ function localAudioRow(peer,self) {
   const id=esc(peer.id),name=esc(peer.name);
   return `<div class="vn-mix-person" data-mix-user="${id}">
     <button class="vn-mix-portrait" type="button" data-mix-profile title="${self?'Настроить профиль':'Профиль и действия'}" aria-label="Профиль · ${name}"></button>
-    <div class="vn-mix-name"><b></b><small></small></div>
+    <div class="vn-mix-name"><b dir="auto"></b><small></small></div>
     ${self?`<button class="vn-button vn-icon" title="Профиль" type="button" data-mix-profile aria-label="Настроить профиль">${icon('more')}</button>`:
     `<button class="vn-button vn-icon" type="button" data-mix-solo aria-label="Слушать только ${name}" title="Слушать только этого участника">${icon('headphones')}</button>
     <button class="vn-button vn-icon" type="button" data-mix-silence aria-label="Отключить у себя · ${name}" title="Отключить у себя">${icon('volume')}</button>

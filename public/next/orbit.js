@@ -87,8 +87,10 @@ export function captionPlan(seats,width,height,{inset=0,avoid=[]}={}){
   const result=[];
   const compact=height-inset<440||width<520;
   const sorted=seats.map((s,i)=>({...s,i})).sort((a,b)=>{
-    // Positions near a corner have fewer usable options.
-    const priority=s=>s.self?-Infinity:Math.min(s.x,width-s.x,s.y-inset,height-s.y);
+    // A wide name needs first choice of the space beside the centre
+    // portrait. The very short self label can move to another side.
+    const priority=s=>!compact&&seats.length>=7&&s.label>145?-s.label:
+      s.self?-1:Math.min(s.x,width-s.x,s.y-inset,height-s.y);
     return priority(a)-priority(b);
   });
   for(const s of sorted){
@@ -100,31 +102,45 @@ export function captionPlan(seats,width,height,{inset=0,avoid=[]}={}){
     // Long names need the same space as the actual scaled font. On narrow
     // windows slide a label along a side, keeping its own seat above/below it.
     const wanted=clamp(Math.ceil(s.label),32,Math.min(312,Math.max(128,width*.5)));
-    const widths=[...new Set([wanted,...[190,145,108,90,74,63,55,47,40,34].filter(v=>v<wanted)])];
+    const stacked=s.wrapWidth>0&&s.wrapWidth<wanted;
+    const widths=[wanted,...[190,145,108,90,74,63,55,47,40,34].filter(v=>v<wanted)];
     const distance=r+(compact?9:11);
+    const options=[...new Set(dirs)];
     for(const details of [true,false]){
-      const h=details?s.height:s.line;
-      for(const w of widths){
-        for(const dir of new Set(dirs)){
-          const side=dir==='left'||dir==='right';
-          const left=dir==='left'?x-distance-w:dir==='right'?x+distance:x-w*.5;
-          const top=dir==='down'?y+distance:dir==='up'?y-distance-h:y-h*.5;
-          const low=side?inset+2-top:2-left,high=side?height-2-top-h:width-2-left-w;
-          const span=side?Math.min(h*.48,r*.75):w*.5-4;
-          if(low>span||high< -span||high<low)continue;
-          const offset=clamp(0,low,high);
-          // A touching edge is the nearest available gap after a collision.
-          // Check it in both directions before falling back to an ellipsis.
-          const variants=[offset];
-          for(let i=0;i<variants.length;i++){
-            const delta=variants[i],dx=side?0:delta,dy=side?delta:0;
-            const box={left:left+dx,top:top+dy,right:left+dx+w,bottom:top+dy+h};
-            if(box.left<1.9||box.top<inset+1.9||box.right>width-1.9||box.bottom>height-1.9)continue;
-            const hit=taken.find(t=>intersects(box,t));
-            if(!hit){choice={dir,w,box,details,dx,dy};break;}
-            if(i===0)for(const next of (side?[hit.top-top-h-2,hit.bottom-top+2]:[hit.left-left-w-2,hit.right-left+2])){
-              if(Math.abs(next)<=span&&next>=low&&next<=high)variants.push(next);
+      for(const target of widths){
+        // Prefer a natural break beside the outer edge over a long tag
+        // pointing at the listener in the middle of the room.
+        const candidates=target===wanted&&stacked?
+          [[target,false,[side,edge]],[s.wrapWidth,true,[side,edge]],[target,false,options],[s.wrapWidth,true,options]]:
+          [[target,false,options]];
+        for(const [w,wrapped,edges] of candidates){
+          const h=(details?s.height:s.line)+(wrapped?(s.extraLine||s.line):0);
+          for(const dir of edges){
+            const side=dir==='left'||dir==='right';
+            const left=dir==='left'?x-distance-w:dir==='right'?x+distance:x-w*.5;
+            const top=dir==='down'?y+distance:dir==='up'?y-distance-h:y-h*.5;
+            const low=side?inset+2-top:2-left,high=side?height-2-top-h:width-2-left-w;
+            // On a large ring a long name may fit in the gap just above
+            // or below the centre portrait. Keep its near corner level with
+            // the avatar so that the attachment stays visually unambiguous.
+            const reach=!compact&&w>145?r+h*.5-4:Math.min(h*.48,r*.75);
+            const span=side?reach:w*.5-4;
+            if(low>span||high< -span||high<low)continue;
+            const offset=clamp(0,low,high);
+            // A touching edge is the nearest available gap after a collision.
+            // Check it in both directions before falling back to an ellipsis.
+            const variants=[offset];
+            for(let i=0;i<variants.length;i++){
+              const delta=variants[i],dx=side?0:delta,dy=side?delta:0;
+              const box={left:left+dx,top:top+dy,right:left+dx+w,bottom:top+dy+h};
+              if(box.left<1.9||box.top<inset+1.9||box.right>width-1.9||box.bottom>height-1.9)continue;
+              const hit=taken.find(t=>intersects(box,t));
+              if(!hit){choice={dir,w,box,details,dx,dy,wrapped};break;}
+              if(i===0)for(const next of (side?[hit.top-top-h-2,hit.bottom-top+2]:[hit.left-left-w-2,hit.right-left+2])){
+                if(Math.abs(next)<=span&&next>=low&&next<=high)variants.push(next);
+              }
             }
+            if(choice)break;
           }
           if(choice)break;
         }

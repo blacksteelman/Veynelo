@@ -144,7 +144,10 @@
 }
 .vn-mix-name {display:grid;min-width:0;gap:1px;grid-area:name;padding-inline:4px}
 .vn-mix-name b,.vn-mix-name small {min-width:0;max-width:100%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
-.vn-mix-name b {font-size:var(--vn-type);font-weight:560;color:var(--vn-ink)}
+.vn-mix-name b {
+  font-size:var(--vn-type);font-weight:560;color:var(--vn-ink);
+  white-space:normal;overflow-wrap:anywhere;line-height:1.32;
+}
 .vn-mix-name small {font-size:var(--vn-note);color:var(--vn-muted)}
 .vn-mix-portrait {display:grid;place-items:center;border:none;grid-area:face;border-radius:50%;padding:0;background:none}
 .vn-mix-portrait .vn-portrait {overflow:hidden}

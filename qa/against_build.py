@@ -13,6 +13,7 @@ import tempfile
 
 from fixture import HERE
 from check_suite import digest
+import os
 
 def validate(root):
     original=root/'SHA256SUMS'
@@ -54,7 +55,8 @@ def main():
         for name in ('qa/evidence/contracts.json','package.json','tools/worker.mjs','native/veynelo-lab/turn.sha256'):
             (stage/name).parent.mkdir(exist_ok=True,parents=True)
             shutil.copyfile(HERE/name,stage/name)
-        process=subprocess.run([sys.executable,stage/'qa/check_suite.py',out,*sys.argv[3:]])
+        process=subprocess.run([sys.executable,stage/'qa/check_suite.py',out,*sys.argv[3:]],
+            env=dict(os.environ, VEYNELO_CAPTURE_FIXTURES=str(HERE)))
         results=out/'results.json'
         if results.is_file():
             data=json.loads(results.read_text())

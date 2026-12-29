@@ -2,12 +2,12 @@
 // partial copy or a mixed deployment. Trust still comes from HTTPS and the
 // original native update channel, not from a checksum in a JavaScript file.
 /* generated-shell */
-const CACHE = 'voxora-v17.0.41-next.1-d6aa9a2d5bb989b9c317';
+const CACHE = 'voxora-v17.0.41-next.1-75306bef506640b3f08d';
 const FILES_HASH = 'sha256-qnLQW/Ifqh0zWJmZGARKb2qaskexsOzbWyI77CABIVA=';
 const HASHES = [
   "sha256-jgaGcr5ya+AyeweMFLzp5iXxHykLHFwEp7Tr0/Vw8Vg=",
   "sha256-CDgbwjmI/BX9EhnZAlhwMfci2u8NL11Cb4EYKcdlqCc=",
-  "sha256-CqX8X4wtPbFBllZLz5XBBgCNnftHYCK2/2Pt/aPbBS0=",
+  "sha256-/ZHIwAZgwEwdXmtt0ZVFwdzKrHoy23O344yN5UeD6Uc=",
   "sha256-ISxX1npxpxBSIAd1R56kLqPw4fUALBTJAPwogvH/qnI=",
   "sha256-704W/oQHQTrGV3281xlKTF52m8UTOE3VCaPb2ri+WLI=",
   "sha256-QVEn/PX2cYZJkvfVByWdW5aYkI8zPOCrXXF7PKJghtA=",
@@ -51,7 +51,7 @@ const HASHES = [
   "sha256-797ztzY3uBnQz1fGmXaQfzqnoXGr7NjccoC7eVLOyPM=",
   "sha256-GSOZtwQXnpaXt2Iff8aCBouYmm+da/TBRKD7+ncfDk0=",
   "sha256-yTbu1dJnKGOJblQMG6UDVG22hUYohA8p51gN5Hx2taE=",
-  "sha256-ApujUYRjWYWWJXvS+dSbmijNOTOsgxg2wzGwYccr4ps=",
+  "sha256-4WsdRgg6ZUvXTHR7sFX9Vo6vYorOhRoprADQUteX5dc=",
   "sha256-qvdwNOV9P4kU/G1Fr4bBNdsrPtRPEd2hlxaUtXXKwBo=",
   "sha256-dXccPbpaoy3z2kxK1PDI1g2kShOl034Qga8JTCOpIpo=",
   "sha256-gfn5rXqWJjESvNPmLtDPeIFqH8qIHMmRInHuWKpKlXM=",
@@ -78,7 +78,7 @@ const HASHES = [
   "sha256-8nthUaFH0S1w5xBEKcbXbIHYwovnyx9ViEO/kUeb630=",
   "sha256-dUa3WNNy0mCSb7MmGUNALLpayDkDsiNXWumOSQyQHnI=",
   "sha256-XeDAw/HgtgXQgBiy/2hDyL8GjP85XNYupU7/efQSyLg=",
-  "sha256-6vcKXgCjPNOVkJEu5wA+YYR4Hmhzru3Puc+ppljigUM=",
+  "sha256-wtaT01BNeOlw9Ju+66apBTgH5HqoMwWs9RbbSGE1Vug=",
   "sha256-PlBKRSBZWQLVyWsjkPt3z74EZSBDqfUza8aioQFhUcQ=",
   "sha256-Kuwf0WYU0CJ9S/pUswxnkeO2n8VRLX966MECn9jTN24=",
   "sha256-B8pHLsbGsYH1Q4kDd1zQuCexpx32QfOKzahaeDDqn2I=",
@@ -103,7 +103,7 @@ const HASHES = [
   "sha256-7OB8IQXeMYtVNiMPB3oG9Fu7uIFVgFSecUibPq1oCM4=",
   "sha256-0/yGKjWXBCueUCrSEDKecG0ZNNG1PjNIaNWU1FLNZyA=",
   "sha256-dfbzw7e0uRCqywTMFjwc/NVQQ7S0G4jvTV3DlGvVnio=",
-  "sha256-RBPpanHyj+n4M8L9ICIP3/biI5IZZ0enmssX+QrsSz8=",
+  "sha256-3z4hzIHnKxc+zQTvErlrDVu8HVrV+YVt3DTzNTQ21HE=",
   "sha256-vXu1Nk7r/exWxwrKBFxomNcT0ykI7iPAZ5VZ+QQ1ghU=",
   "sha256-vWUKlRIh3IwLjbwJuBgBUrqmWzqsLxBI/09sy5gaqiE=",
   "sha256-z6zDF7AR29yedOm6Q2sJyU7hGyaoW4HcCmOK4CGttdY=",
@@ -139,7 +139,7 @@ const HASHES = [
   "sha256-fGDkTcYQIdohME9c50W/K2LHaJPrpKJv2YYsfCzeqZw=",
   "sha256-5hfcr8b27+c2c04Yn0xSEsDHV2dUeTYeMJjD0vTx1B0=",
   "sha256-DJJBCSf/uxbDjSL8uQ19Gydhd70XBHM3fA1KEPtU13I=",
-  "sha256-iOqbmO0Ai23uL/JGnMmynzVJGfmZplTDmUbC+woiV5s=",
+  "sha256-z909RODeyGU8UroCNdaDAH5YdQnELzADMlusB8WSghQ=",
   "sha256-YfUHYwHPQpvHNxxgdybq0YLDn1/sSH4l51jCEn2TLEM=",
   "sha256-rqqL5ySpV3HLIx4ZZg8qmQyIgDu5lWR7qF6D5zqaPvQ=",
   "sha256-LejAmqrEEB6qmZUaqm1FrMw8+i0C4DPGQBtvyHXioQ8=",
@@ -179,14 +179,14 @@ const HASHES = [
   "sha256-W3RzEwoCJF3Xz+2oJ/ySGFg/tgf/Xh6tZ9HuoKDH+jg=",
   "sha256-MplwBlZjVME7epQ0UtDOaRU9unC1CBUCpbIKAyV18tE=",
   "sha256-n5Icm40xj44PJIFFnSbQwaw9cy04gh5QUpatODSfkAc=",
-  "sha256-1oF7boGrOge/3CfPWdCKGMn2AIcwsmk5HbfNumXX7sI=",
+  "sha256-15Tpvy2OAv7abAM1ABvgEjbx4wMPlrnPmpjVtyf/Q3s=",
   "sha256-Xd6O3MsV/JofO586wyZvH2kL8xnLMxAX3mX8d6XxjdY=",
   "sha256-z+m2pyIez97mMRkhqBmOZTbyekex5Mg8zGxAMoHRoYI=",
   "sha256-NotoKy4Zp76vKRnxeBIL02td/zSKhhBOatuCXvKtjHU=",
   "sha256-Zb3mED1cpoEBBWlKivGSgtgbpS99L31AbYPZm7EF2zI=",
   "sha256-FXyjTE+vaSWrXu3wl4gCWpYYNvBPNOet+2BeVWlZf3Y=",
   "sha256-AY7uYHdpChNQh2jDgQLmFwKxyAByO4orftuTlBXbq7g=",
-  "sha256-tSjrl8/ub2Cw85WD6YHHZ5AB8xt7wjgIDbywTQ9KwkM=",
+  "sha256-kSJppr10LqJ33pk8HxEVAmH9C+lscn/yo3dR0wTe1SI=",
   "sha256-hCeX59QSostOKzsgCZ252x6t+0zUbKmCYMUIRHRgilY=",
   "sha256-9dfqbcduKIYciendrGOFqYsQNnr+wE2xxhgzDdp5FA8=",
   "sha256-QM5bNEFmEKChhbvL6txvOn6EA5lr0BXDVVBTAwgqkNc=",
@@ -479,8 +479,17 @@ async function promoteIdle(){
   await self.skipWaiting();
 }
 self.addEventListener('message',event=>{
-  if(event.data?.type!=='veynelo:request-promotion'||event.source?.type!=='window'||
-      !appWindow(event.source))return;
+  if(event.source?.type!=='window'||!appWindow(event.source))return;
+  if(event.data?.type==='veynelo:current-slot'){
+    const port=event.ports?.[0];
+    if(port){
+      // Derived from this worker's build, never from the requesting document.
+      try{port.postMessage(splitLayout?layoutEntry.split('/')[1]:'');}
+      finally{port.close();}
+    }
+    return;
+  }
+  if(event.data?.type!=='veynelo:request-promotion')return;
   collecting??=promoteIdle().finally(()=>collecting=null);
   event.waitUntil(collecting);
 });

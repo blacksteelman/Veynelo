@@ -1,7 +1,7 @@
 import {talkGate,talkShortcut,bindTalkButton,watchReleases} from './next/talk-gate.js';
 import {watchSurfaces} from './next/surfaces.js';
 import {roomTasks,ageVoiceReports} from './next/room-tasks.js';
-import {coordinateShell} from './next/shell-update.js';
+import {coordinateShell,controlsDocument} from './next/shell-update.js';
 import {editState,paintReview} from './next/edit-review.js';
 import {showReaction} from './next/reaction-motion.js';
 import {continuesRun,dayHeading,dayKey,timeLabel,updateTailButton,reachedLatest,atLiveEdge,watchReading,enterRow} from './next/reading.js';
@@ -7213,9 +7213,14 @@ async function bootstrap() {
   if ('serviceWorker' in navigator && (window.isSecureContext || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
     let hadController = Boolean(navigator.serviceWorker.controller);
     let reloadingForUpdate = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
+    navigator.serviceWorker.addEventListener('controllerchange', async () => {
+      const controller=navigator.serviceWorker.controller;
       if (!hadController) {hadController=true;return;}
-      if (reloadingForUpdate || !navigator.serviceWorker.controller) return;
+      if (reloadingForUpdate || !controller) return;
+      // On cold start .41 may already have supplied the new HTML from the
+      // network. Skip a disruptive second navigation only on a positive match.
+      const same=await controlsDocument(controller,document.documentElement.dataset.nextSlot);
+      if(same||reloadingForUpdate||controller!==navigator.serviceWorker.controller)return;
       reloadingForUpdate = true;
       showToast(shellBusy()?updateHoldText(shellBusy()):'Новая версия интерфейса готова', 'good');
       reloadWhenFree();

@@ -5,7 +5,7 @@ from pathlib import Path
 import json,sys
 
 probe="""async enabled=>{
-  const {captureProcessed}=await import('/noise-processing.js');
+  const {captureProcessed}=await import((document.documentElement.dataset.nextSlot?'/'+document.documentElement.dataset.nextSlot:'')+'/noise-processing.js?v=17.0.41');
   const stream=await captureProcessed({noiseSuppression:enabled,channelCount:1});
   const audio=stream.voxoraProcessing.raw;
   const g=stream.voxoraProcessing, track=stream.getAudioTracks()[0];

@@ -209,8 +209,20 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
       const node=nodes.get(p.id),[x,y]=positionOf(p),self=p.id===state.selfId;
       const music=!!p.music?.title;
       const gain=!self&&(!crowded&&!compact||volumeOf(p)!==100||node.dragRadius!=null);
-      const label=Math.max(music?124:gain?58:32,measure.measureText(self?'Ты':p.name).width+padding);
-      return {x,y,r:node.radius,node,self,line,label,height:line+(music?Math.max(line,22):0)+(gain?Math.max(line,21):0)};
+      const minimum=music?124:gain?58:32;
+      const label=Math.max(minimum,measure.measureText(self?'Ты':p.name).width+padding);
+      let wrapWidth=0;
+      if(!self&&!compact&&label>145&&p.name.includes(' ')){
+        let best=Infinity;
+        for(let i=1;i<p.name.length-1;i++){
+          if(p.name[i]!==' ')continue;
+          const left=measure.measureText(p.name.slice(0,i)).width;
+          const right=measure.measureText(p.name.slice(i+1)).width;
+          best=Math.min(best,Math.max(left,right));
+        }
+        if(Number.isFinite(best))wrapWidth=Math.max(minimum,Math.ceil(best+padding+2));
+      }
+      return {x,y,r:node.radius,node,self,line,label,wrapWidth,extraLine:Math.ceil(size*1.3),height:line+(music?Math.max(line,22):0)+(gain?Math.max(line,21):0)};
     });
     const avoid=[];
     if(hint&&people.length>1&&!crowded&&!compact)avoid.push({left:W/2-280,right:W/2+280,top:H-72,bottom:H});
@@ -229,7 +241,8 @@ export function createLiveField({state,esc,avatarMarkup,speakingNow,setVolume,to
         node.el.style.setProperty('--field-name-limit',w+'px');
         node.labelLimit=w;
       }
-      node.condensed=focusOnly||w<seat.label;
+      node.el.classList.toggle('vn-two-lines',Boolean(plan[i].wrapped));
+      node.condensed=focusOnly||(!plan[i].wrapped&&w<seat.label);
       if(!node.condensed&&captionTip?.node===node)hideCaption();
       node.el.classList.toggle('vn-label-on-focus',focusOnly);
       node.el.classList.toggle('vn-name-only',!details);

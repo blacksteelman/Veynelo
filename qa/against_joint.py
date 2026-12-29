@@ -6,6 +6,7 @@ import base64,hashlib,io,json,re,shutil,subprocess,sys,tarfile,tempfile
 from pathlib import Path,PurePosixPath
 from fixture import HERE
 from check_suite import digest
+import os
 
 def expand(package,digest_expected,directory):
     if not __debug__ or not re.fullmatch('[a-f0-9]{64}',digest_expected):
@@ -61,7 +62,8 @@ def main():
         for name in ('qa/evidence/contracts.json','package.json','tools/worker.mjs','native/veynelo-lab/turn.sha256'):
             (stage/name).parent.mkdir(exist_ok=True,parents=True)
             shutil.copyfile(HERE/name,stage/name)
-        process=subprocess.run([sys.executable,stage/'qa/check_suite.py',out,*sys.argv[4:]])
+        process=subprocess.run([sys.executable,stage/'qa/check_suite.py',out,*sys.argv[4:]],
+            env=dict(os.environ, VEYNELO_CAPTURE_FIXTURES=str(HERE)))
         results=out/'results.json'
         if results.is_file():
             data=json.loads(results.read_text())
