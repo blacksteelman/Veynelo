@@ -5,6 +5,9 @@ from pathlib import Path
 import hashlib, secrets, tempfile, subprocess, os, shutil, time, socket, urllib.request
 
 HERE=Path(__file__).resolve().parents[1]
+# Origin has no baseline-17.0.41 tag. This commit imported the stock 17.0.41
+# public/ tree d447b00b50ab3985efd3f740243f9d241e40b209. 985d9fb has the same tree.
+BASELINE_17='f0485b30f728e7ad52b7d23d8d0d636ab3a2fe61'
 def free_tcp():
     with socket.socket() as s:
         s.bind(('127.0.0.1',0))

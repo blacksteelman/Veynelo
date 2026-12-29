@@ -4,7 +4,7 @@ No updates to Windows or production. File replacement confined to a temp dir.
 import json,sys,shutil,tempfile,subprocess,io,tarfile
 from pathlib import Path
 from local import browser,open_lobby,join,create,wait_audio,until
-from fixture import Fixture,HERE
+from fixture import Fixture,HERE,BASELINE_17
 from video_clients import instrumented
 from voice_checks import observe,audible
 from contacts_clients import register,connect
@@ -43,7 +43,7 @@ def execute(path,baseline=None,overlay=None):
         if next_pair:shutil.copytree(HERE/'public',folder)
         elif baseline:shutil.copytree(baseline,folder)
         else:
-            data=subprocess.check_output(['git','archive','baseline-17.0.41','public'],cwd=HERE)
+            data=subprocess.check_output(['git','archive',BASELINE_17,'public'],cwd=HERE)
             with tarfile.open(fileobj=io.BytesIO(data)) as f:f.extractall(tmp,filter='data')
         with Fixture(public=folder) as f,browser() as app:
             first,second=[register(f.origin,name) for name in ('Алексей','Юлия')]
