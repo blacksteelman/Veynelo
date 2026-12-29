@@ -1,0 +1,96 @@
+   Compiling veynelo-address v0.1.0 (/workspace/VEYNELO-ui/native/address-migration)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.75s
+     Running unittests src/lib.rs (/workspace/VEYNELO-next/native/target/debug/build/veynelo-address/9f04565b0530e739/out/veynelo_address-9f04565b0530e739)
+
+running 19 tests
+test tests::carry_forward_read_positions_and_custom_server_names ... ok
+test tests::connectivity_failure_defers_the_switch_but_not_the_install ... ok
+test tests::domain_proof_must_match ... ok
+test tests::continue_after_interrupted_write ... ok
+test tests::failed_verification_cannot_touch_profile ... ok
+test tests::concurrent_save_or_restore_cannot_overwrite_edits ... ok
+test tests::commit_after_first_launch_and_recover_without_a_new_probe ... ok
+test tests::ipv4_literal_in_name_does_not_redirect_an_independent_server ... ok
+test tests::no_partial_migration_of_damaged_profiles ... ok
+test tests::interrupted_installer_or_no_ack_restores_before_images ... ok
+test tests::failed_client_start_only_undoes_this_installation ... ok
+test tests::reject_ambiguous_profiles_or_readiness ... ok
+test tests::seen_accepts_root_slash_without_losing_unfamiliar_values ... ok
+test tests::shared_endpoint_contract ... ok
+test tests::skip_links ... ok
+test tests::per_server_api_signal_and_update_urls_follow_the_same_rules ... ok
+test tests::one_verification_per_startup_with_no_implicit_retries ... ok
+test tests::first_launch_edits_survive_a_failed_installation ... ok
+test tests::upgrades_mixed_profiles_then_restores_exact_bytes ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running unittests src/main.rs (/workspace/VEYNELO-next/native/target/debug/build/veynelo-address/5ba962806c820e6b/out/veynelo_address-5ba962806c820e6b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (/workspace/VEYNELO-next/native/target/debug/build/veynelo-lab/22af8835bc09b614/out/veynelo_lab-22af8835bc09b614)
+
+running 18 tests
+test linux::guard::tests::drops_forwarding_fields_preserves_origin_and_response_protection ... ok
+test linux::cli::tests::strict_options_and_loopback_only ... ok
+test linux::guard::tests::rejects_remote_targets_and_header_substitution ... ok
+test linux::host::tests::child_policy_denies_outgoing_even_on_loopback ... ok
+test linux::host::tests::policy_compiles_and_hash_matches_release_metadata ... ok
+test linux::host::tests::rejects_an_unverified_executable ... ok
+test linux::profile::tests::racing_destination_is_kept ... ok
+test linux::receipts::tests::accepts_only_positive_acknowledgements ... ok
+test linux::profile::tests::refuses_existing_unmanaged_and_locked_directories ... ok
+test linux::receipts::tests::binds_exact_body_to_caller_path_and_operation ... ok
+test linux::receipts::tests::idle_expiry_preserves_an_in_flight_request ... ok
+test linux::receipts::tests::joins_one_writer_and_does_not_cache_errors ... ok
+test linux::receipts::tests::only_known_send_routes_and_version_four_operations ... ok
+test linux::relay::tests::private_one_run_secret_and_bound_relay ... ok
+{"files":0,"bytes":0,"verified":true,"event":"snapshot","unixMs":1798523236414}
+test linux::backup::tests::rejects_links_and_injected_paths ... ok
+test linux::transport::tests::re_bound_port_does_not_receive_request_bytes ... ok
+{"files":1,"bytes":2,"verified":true,"event":"snapshot","unixMs":1798523236454}
+{"files":1,"bytes":2,"verified":true,"event":"restore","unixMs":1798523236457}
+test linux::receipts::tests::bounded_storage_never_evicts_an_unexpired_receipt ... ok
+test linux::backup::tests::offline_roundtrip_and_corruption ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+   Doc-tests veynelo_address
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling veynelo-desktop-lab v0.1.0 (/workspace/VEYNELO-ui/native/desktop-lab)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.93s
+     Running unittests src/lib.rs (/workspace/lab/desktop-target/debug/build/veynelo-desktop-lab/89fa677dee5f07cb/out/veynelo_desktop_lab-89fa677dee5f07cb)
+
+running 10 tests
+test tests::debug_build_with_missing_identity_refuses_to_connect ... ok
+test tests::bridge_scoped_to_this_port ... ok
+test tests::holds_and_muted_playback_block_tray_unmute ... ok
+test tests::invalid_dimensions_never_overflow_or_save_unreachable_positions ... ok
+test tests::ipc_has_no_freeform_strings_paths_or_executable_commands ... ok
+test tests::lab_only_allows_own_numeric_ipv4_port_and_documents ... ok
+test tests::restore_negative_monitors_and_higher_scale ... ok
+test tests::unplug_and_small_work_area ... ok
+test tests::health_incompatible_or_redirect_or_missing_refused ... ok
+test tests::both_pins_and_two_live_checks_must_match ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running unittests src/main.rs (/workspace/lab/desktop-target/debug/build/veynelo-desktop-lab/15db040e73aedea9/out/veynelo_desktop_lab-15db040e73aedea9)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests veynelo_desktop_lab
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
