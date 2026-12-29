@@ -1,4 +1,4 @@
-"""Only the ephemeral guest image assembled by qa/joint_guest.py runs this.
+"""Only disposable VMs from qa/joint_guest.py or qa/joint_ubuntu.py run this.
 It contains a private signing channel generated in RAM, never host credentials.
 """
 import hashlib,json,os,re,time,subprocess,urllib.request,sys
@@ -26,7 +26,15 @@ def hash_file(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 def run():
     assert sys.flags.isolated and __debug__ and os.geteuid()==0 and Path('/proc/1/comm').read_text().strip()=='systemd'
-    assert 'veynelo.qa=ram-only' in Path('/proc/cmdline').read_text() and Path('/etc/qa-guest').read_text()=='test'
+    marker=Path('/etc/qa-guest').read_text()
+    ubuntu=marker=='ubuntu-qemu-26-test'
+    if ubuntu:
+        assert Path('/sys/class/dmi/id/product_name').read_text().strip()=='VEYNELO-QA-NOCLOUD'
+        assert os.uname().machine=='x86_64'
+        assert 'VERSION_ID="26.04"' in Path('/etc/os-release').read_text()
+        assert call('systemd-detect-virt','--vm').stdout.strip()==b'qemu'
+    else:
+        assert 'veynelo.qa=ram-only' in Path('/proc/cmdline').read_text() and marker=='test'
     interactive=Path('/etc/qa-bridge').is_file()
     interfaces=lambda:sorted(k.name for k in Path('/sys/class/net').iterdir())
     assert interfaces()==['lo']
@@ -60,6 +68,15 @@ def run():
     report=dict(sha256=checksum,systemd=call('systemctl','--version').stdout.decode().splitlines()[0],
         kernel=os.uname().release,account='veynelo',network=interfaces(),modes=[])
     call('ip','link','set','lo','up')
+    if ubuntu:
+        version_line=lambda *args:call(*args).stdout.decode().splitlines()[0]
+        report.update(os=version_line('lsb_release','-ds') if Path('/usr/bin/lsb_release').exists()
+                      else dict(line.split('=',1) for line in Path('/etc/os-release').read_text().splitlines()
+                                if '=' in line)['PRETTY_NAME'].strip('"'),
+                      sha256sum=version_line('sha256sum','--version'),bash=version_line('bash','--version'),
+                      python=sys.version.split()[0],openssl=version_line('openssl','version'),
+                      sudo=version_line('sudo','--version'),architecture=os.uname().machine)
+        print('Ubuntu guest',report['os'],report['openssl'],report['sha256sum'],report['python'],flush=True)
     call(publisher,'keygen',key,trusted)
     key.chmod(0o600)
     for node in [Path('/'),Path('/etc'),key.parent,key,trusted]:
@@ -118,6 +135,18 @@ def run():
         report['modes'].append({'mode':mode,'exit':result.returncode,'wallMs':elapsed,
               'checkedBeforeExecution':True,'ui':'original' if current==stock else 'next'})
         print('GUEST verified',mode,elapsed,flush=True)
+    if ubuntu:
+        # Test the exact alternative for a normal cloud administrator under
+        # their original NOPASSWD sudo policy. The fixture never changes it.
+        assert call('id','-u','ubuntu').stdout.strip()!=b'0'
+        user_cmd=operator_command(checksum).replace('&& bash ', '&& sudo bash ')
+        def as_admin(flags):
+            return subprocess.run(['runuser','-u','ubuntu','--','/bin/bash','-c',user_cmd+flags],
+                                  cwd=hot.parent,check=True,timeout=150,capture_output=True)
+        assert b': OK' in as_admin(' --check').stdout
+        assert 'Уже установлен' in as_admin('').stdout.decode()
+        assert pid()==original and instance()==initial and [hash_file(p) for p in save]==before
+        report.update(sudoCheckAndRepeat=True,sudoCommand=user_cmd)
     meet('done')
     call(publisher,'verify-artifact',trusted,channel,artifact)
     assert not call('ip','route','show','default').stdout.strip(), 'IPv4 route after tests'

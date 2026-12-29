@@ -1,0 +1,73 @@
+{
+  "sha256": "438e6e2e39f008ed56460ec43f1d2faf568df47f1727b0acf1b5719590ded83a",
+  "systemd": "systemd 259 (259.9-0ubuntu0.1)",
+  "kernel": "7.0.0-48-generic",
+  "account": "veynelo",
+  "network": [
+    "lo"
+  ],
+  "modes": [
+    {
+      "mode": "--check",
+      "exit": 0,
+      "wallMs": 12225,
+      "checkedBeforeExecution": true,
+      "ui": "original"
+    },
+    {
+      "mode": "install",
+      "exit": 0,
+      "wallMs": 20350,
+      "checkedBeforeExecution": true,
+      "ui": "next"
+    },
+    {
+      "mode": "install",
+      "exit": 0,
+      "wallMs": 17884,
+      "checkedBeforeExecution": true,
+      "ui": "next"
+    },
+    {
+      "mode": "--rollback",
+      "exit": 0,
+      "wallMs": 13129,
+      "checkedBeforeExecution": true,
+      "ui": "original"
+    },
+    {
+      "mode": "install",
+      "exit": 0,
+      "wallMs": 33398,
+      "checkedBeforeExecution": true,
+      "ui": "next"
+    }
+  ],
+  "os": "Ubuntu 26.04.1 LTS",
+  "sha256sum": "sha256sum (uutils coreutils) 0.10.0",
+  "bash": "GNU bash, version 5.3.9(1)-release (x86_64-pc-linux-gnu)",
+  "python": "3.14.4",
+  "openssl": "OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)",
+  "sudo": "sudo-rs 0.2.13-0ubuntu1.3",
+  "architecture": "x86_64",
+  "installCommand": "F=VEYNELO-17.0.41-NEXT.1.sh && H=438e6e2e39f008ed56460ec43f1d2faf568df47f1727b0acf1b5719590ded83a && printf '%s  %s\\n' \"$H\" \"$F\" | sha256sum -c - && bash \"./$F\" \"$H\"",
+  "badHashStoppedBeforeBash": true,
+  "uid": 0,
+  "sudoCheckAndRepeat": true,
+  "sudoCommand": "F=VEYNELO-17.0.41-NEXT.1.sh && H=438e6e2e39f008ed56460ec43f1d2faf568df47f1727b0acf1b5719590ded83a && printf '%s  %s\\n' \"$H\" \"$F\" | sha256sum -c - && sudo bash \"./$F\" \"$H\"",
+  "pidUnchanged": true,
+  "invocationUnchanged": true,
+  "noDefaultRoute": true,
+  "siteUnchanged": true,
+  "artifactUnchanged": true,
+  "signatureVerified": true,
+  "serverSHA256": "7d11225107a8b74d47e85cdaea2a5482abd52b495b1857e9a352b5e3564e6f90",
+  "clientSHA256": "49b1718ff66f5cc77aa465633135ff2ec82f34d4d7e09e9b5fa2d98c194681da",
+  "imageSHA256": "3deac6366b7ab3a2f0c60e96292362ec707ea245c8a5d3cbdff02f5afaa6f1c0",
+  "image": "ubuntu-26.04-server-cloudimg-amd64.img",
+  "variant": "server",
+  "isolatedSnapshot": true,
+  "biosSHA256": "fc6d2ea888862e6b26d53fb877ab712324726eb8f44eb6baf076c64a31f1c3fb",
+  "qemuSHA256": "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067",
+  "imageUnmodified": true
+}
