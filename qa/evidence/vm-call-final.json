@@ -1,0 +1,797 @@
+{
+  "browser": "156.0.8078.79",
+  "steps": [
+    {
+      "action": "install",
+      "voice": [
+        {
+          "voiceEnabled": true,
+          "rate": 48000,
+          "noiseSuppression": true,
+          "agc": true,
+          "aec": true,
+          "sendCodec": "audio/opus",
+          "recvCodec": "audio/opus",
+          "fec": true,
+          "route": "relay",
+          "sendCeiling": null,
+          "target": 20,
+          "packetsSent": 1975,
+          "packetsReceived": 1992,
+          "packetsLost": 0,
+          "energy": 1.49140754,
+          "concealed": 4991,
+          "silentConcealed": 600,
+          "samples": 1933440,
+          "concealmentEvents": 7,
+          "seconds": 40.28,
+          "inserted": 17759,
+          "removed": 0,
+          "intervalSec": 45.38,
+          "sentKbps": 56.3,
+          "receivedKbps": 56.6,
+          "jitterMs": 8.0,
+          "rttMs": 4.0,
+          "jitterBufferMs": 80.88,
+          "jitterBufferTargetMs": 112.58,
+          "playback": {
+            "duration": 45609,
+            "reads": 507,
+            "paused": 0,
+            "muted": 0,
+            "missing": 0,
+            "longestPlayCheckMs": 543,
+            "signal": 373,
+            "rms": 0.0845143
+          }
+        },
+        {
+          "voiceEnabled": true,
+          "rate": 48000,
+          "noiseSuppression": true,
+          "agc": true,
+          "aec": true,
+          "sendCodec": "audio/opus",
+          "recvCodec": "audio/opus",
+          "fec": true,
+          "route": "relay",
+          "sendCeiling": 80000,
+          "target": 20,
+          "packetsSent": 1993,
+          "packetsReceived": 1976,
+          "packetsLost": 0,
+          "energy": 1.48637762,
+          "concealed": 5658,
+          "silentConcealed": 240,
+          "samples": 1933920,
+          "concealmentEvents": 4,
+          "seconds": 40.29,
+          "inserted": 33895,
+          "removed": 0,
+          "intervalSec": 45.4,
+          "sentKbps": 56.6,
+          "receivedKbps": 56.3,
+          "jitterMs": 6.0,
+          "rttMs": 1.0,
+          "jitterBufferMs": 66.28,
+          "jitterBufferTargetMs": 116.56,
+          "playback": {
+            "duration": 45561,
+            "reads": 520,
+            "paused": 0,
+            "muted": 0,
+            "missing": 0,
+            "longestPlayCheckMs": 579,
+            "signal": 388,
+            "rms": 0.0863449
+          }
+        }
+      ],
+      "voiceAfterWorker": [
+        {
+          "voiceEnabled": true,
+          "rate": 48000,
+          "noiseSuppression": true,
+          "agc": true,
+          "aec": true,
+          "sendCodec": "audio/opus",
+          "recvCodec": "audio/opus",
+          "fec": true,
+          "route": "relay",
+          "sendCeiling": null,
+          "target": 20,
+          "packetsSent": 176,
+          "packetsReceived": 180,
+          "packetsLost": 0,
+          "energy": 0.16951046,
+          "concealed": 0,
+          "silentConcealed": 0,
+          "samples": 173760,
+          "concealmentEvents": 0,
+          "seconds": 3.62,
+          "inserted": 0,
+          "removed": 0,
+          "intervalSec": 3.94,
+          "sentKbps": 47.5,
+          "receivedKbps": 73.3,
+          "jitterMs": 6.0,
+          "rttMs": 1.0,
+          "jitterBufferMs": 133.37,
+          "jitterBufferTargetMs": 100.0,
+          "playback": {
+            "duration": 4290,
+            "reads": 41,
+            "paused": 0,
+            "muted": 0,
+            "missing": 0,
+            "longestPlayCheckMs": 301,
+            "signal": 39,
+            "rms": 0.0827733
+          }
+        },
+        {
+          "voiceEnabled": true,
+          "rate": 48000,
+          "noiseSuppression": true,
+          "agc": true,
+          "aec": true,
+          "sendCodec": "audio/opus",
+          "recvCodec": "audio/opus",
+          "fec": true,
+          "route": "relay",
+          "sendCeiling": 80000,
+          "target": 20,
+          "packetsSent": 179,
+          "packetsReceived": 175,
+          "packetsLost": 0,
+          "energy": 0.13047272,
+          "concealed": 0,
+          "silentConcealed": 0,
+          "samples": 173760,
+          "concealmentEvents": 0,
+          "seconds": 3.62,
+          "inserted": 1307,
+          "removed": 0,
+          "intervalSec": 3.94,
+          "sentKbps": 72.9,
+          "receivedKbps": 47.1,
+          "jitterMs": 6.0,
+          "rttMs": 1.0,
+          "jitterBufferMs": 85.25,
+          "jitterBufferTargetMs": 120.0,
+          "playback": {
+            "duration": 4210,
+            "reads": 48,
+            "paused": 0,
+            "muted": 0,
+            "missing": 0,
+            "longestPlayCheckMs": 274,
+            "signal": 33,
+            "rms": 0.0928873
+          }
+        }
+      ],
+      "controller": "activated",
+      "workerCheck": {
+        "requested": true,
+        "events": [
+          [
+            "installing",
+            46055
+          ],
+          [
+            "installed",
+            53970
+          ],
+          [
+            "activating",
+            54100
+          ],
+          [
+            "activated",
+            55158
+          ]
+        ],
+        "beforeLeave": "activated",
+        "pending": [
+          {
+            "group": "/api/",
+            "type": "eventsource",
+            "serviceWorker": false,
+            "elapsed": 69.6
+          },
+          {
+            "group": "/api/",
+            "type": "eventsource",
+            "serviceWorker": false,
+            "elapsed": 67.4
+          },
+          {
+            "group": "/api/",
+            "type": "eventsource",
+            "serviceWorker": false,
+            "elapsed": 65.1
+          }
+        ]
+      },
+      "cache": [
+        {
+          "key": "voxora-v17.0.41-next.1-6e5cab1726dcb41e32f7",
+          "count": 119,
+          "privateData": false
+        }
+      ],
+      "release": "17.0.41-next.1",
+      "reloadDeferred": true,
+      "peerStayed": true,
+      "account": true,
+      "settings": true,
+      "DMVerified": true
+    },
+    {
+      "action": "rollback",
+      "voice": [
+        {
+          "voiceEnabled": true,
+          "rate": 48000,
+          "noiseSuppression": true,
+          "agc": true,
+          "aec": true,
+          "sendCodec": "audio/opus",
+          "recvCodec": "audio/opus",
+          "fec": true,
+          "route": "relay",
+          "sendCeiling": 80000,
+          "target": 20,
+          "packetsSent": 1771,
+          "packetsReceived": 1802,
+          "packetsLost": 0,
+          "energy": 1.38321177,
+          "concealed": 2020,
+          "silentConcealed": 0,
+          "samples": 1728960,
+          "concealmentEvents": 2,
+          "seconds": 36.02,
+          "inserted": 4465,
+          "removed": 5208,
+          "intervalSec": 41.34,
+          "sentKbps": 55.0,
+          "receivedKbps": 57.4,
+          "jitterMs": 7.0,
+          "rttMs": 3.0,
+          "jitterBufferMs": 109.74,
+          "jitterBufferTargetMs": 102.46,
+          "playback": {
+            "duration": 41590,
+            "reads": 929,
+            "paused": 0,
+            "muted": 0,
+            "missing": 0,
+            "longestPlayCheckMs": 312,
+            "signal": 704,
+            "rms": 0.0858027
+          }
+        },
+        {
+          "voiceEnabled": true,
+          "rate": 48000,
+          "noiseSuppression": true,
+          "agc": true,
+          "aec": true,
+          "sendCodec": "audio/opus",
+          "recvCodec": "audio/opus",
+          "fec": true,
+          "route": "relay",
+          "sendCeiling": 80000,
+          "target": 20,
+          "packetsSent": 1800,
+          "packetsReceived": 1769,
+          "packetsLost": 0,
+          "energy": 1.34300879,
+          "concealed": 3727,
+          "silentConcealed": 0,
+          "samples": 1727040,
+          "concealmentEvents": 5,
+          "seconds": 35.98,
+          "inserted": 28641,
+          "removed": 0,
+          "intervalSec": 41.29,
+          "sentKbps": 57.4,
+          "receivedKbps": 55.0,
+          "jitterMs": 5.0,
+          "rttMs": 16.0,
+          "jitterBufferMs": 75.07,
+          "jitterBufferTargetMs": 123.25,
+          "playback": {
+            "duration": 41427,
+            "reads": 478,
+            "paused": 0,
+            "muted": 0,
+            "missing": 0,
+            "longestPlayCheckMs": 544,
+            "signal": 315,
+            "rms": 0.0809024
+          }
+        }
+      ],
+      "voiceAfterWorker": [
+        {
+          "voiceEnabled": true,
+          "rate": 48000,
+          "noiseSuppression": true,
+          "agc": true,
+          "aec": true,
+          "sendCodec": "audio/opus",
+          "recvCodec": "audio/opus",
+          "fec": true,
+          "route": "relay",
+          "sendCeiling": 80000,
+          "target": 20,
+          "packetsSent": 168,
+          "packetsReceived": 169,
+          "packetsLost": 0,
+          "energy": 0.09723379,
+          "concealed": 0,
+          "silentConcealed": 0,
+          "samples": 162720,
+          "concealmentEvents": 0,
+          "seconds": 3.39,
+          "inserted": 0,
+          "removed": 600,
+          "intervalSec": 3.54,
+          "sentKbps": 50.6,
+          "receivedKbps": 50.9,
+          "jitterMs": 4.0,
+          "rttMs": 13.0,
+          "jitterBufferMs": 115.82,
+          "jitterBufferTargetMs": 90.82,
+          "playback": {
+            "duration": 3628,
+            "reads": 83,
+            "paused": 0,
+            "muted": 0,
+            "missing": 0,
+            "longestPlayCheckMs": 230,
+            "signal": 46,
+            "rms": 0.0798298
+          }
+        },
+        {
+          "voiceEnabled": true,
+          "rate": 48000,
+          "noiseSuppression": true,
+          "agc": true,
+          "aec": true,
+          "sendCodec": "audio/opus",
+          "recvCodec": "audio/opus",
+          "fec": true,
+          "route": "relay",
+          "sendCeiling": 80000,
+          "target": 20,
+          "packetsSent": 170,
+          "packetsReceived": 168,
+          "packetsLost": 0,
+          "energy": 0.09950699,
+          "concealed": 0,
+          "silentConcealed": 0,
+          "samples": 163200,
+          "concealmentEvents": 0,
+          "seconds": 3.4,
+          "inserted": 2261,
+          "removed": 0,
+          "intervalSec": 3.55,
+          "sentKbps": 51.2,
+          "receivedKbps": 50.5,
+          "jitterMs": 7.0,
+          "rttMs": 4.0,
+          "jitterBufferMs": 115.42,
+          "jitterBufferTargetMs": 140.0,
+          "playback": {
+            "duration": 3586,
+            "reads": 75,
+            "paused": 0,
+            "muted": 0,
+            "missing": 0,
+            "longestPlayCheckMs": 184,
+            "signal": 39,
+            "rms": 0.0776341
+          }
+        }
+      ],
+      "controller": "activated",
+      "workerCheck": {
+        "requested": true,
+        "events": [
+          [
+            "installing",
+            42276
+          ],
+          [
+            "installed",
+            46177
+          ],
+          [
+            "activating",
+            46201
+          ],
+          [
+            "activated",
+            47207
+          ]
+        ],
+        "beforeLeave": "activated",
+        "pending": [
+          {
+            "group": "/api/",
+            "type": "eventsource",
+            "serviceWorker": false,
+            "elapsed": 133.09
+          },
+          {
+            "group": "/api/",
+            "type": "eventsource",
+            "serviceWorker": false,
+            "elapsed": 130.89
+          },
+          {
+            "group": "/api/",
+            "type": "fetch",
+            "serviceWorker": false,
+            "elapsed": 57.36
+          },
+          {
+            "group": "/api/",
+            "type": "eventsource",
+            "serviceWorker": false,
+            "elapsed": 54.84
+          },
+          {
+            "group": "/api/",
+            "type": "eventsource",
+            "serviceWorker": false,
+            "elapsed": 52.44
+          },
+          {
+            "group": "/api/",
+            "type": "eventsource",
+            "serviceWorker": false,
+            "elapsed": 50.82
+          }
+        ]
+      },
+      "cache": [
+        {
+          "key": "voxora-v17.0.41-1",
+          "count": 132,
+          "privateData": false
+        }
+      ],
+      "release": "stock",
+      "reloadDeferred": true,
+      "peerStayed": true,
+      "account": true,
+      "settings": true,
+      "DMVerified": false
+    },
+    {
+      "action": "reapply",
+      "voice": [
+        {
+          "voiceEnabled": true,
+          "rate": 48000,
+          "noiseSuppression": true,
+          "agc": true,
+          "aec": true,
+          "sendCodec": "audio/opus",
+          "recvCodec": "audio/opus",
+          "fec": true,
+          "route": "relay",
+          "sendCeiling": 80000,
+          "target": 20,
+          "packetsSent": 1705,
+          "packetsReceived": 1724,
+          "packetsLost": 0,
+          "energy": 1.26099903,
+          "concealed": 2108,
+          "silentConcealed": 0,
+          "samples": 1666560,
+          "concealmentEvents": 3,
+          "seconds": 34.72,
+          "inserted": 10825,
+          "removed": 0,
+          "intervalSec": 38.27,
+          "sentKbps": 57.4,
+          "receivedKbps": 58.2,
+          "jitterMs": 4.0,
+          "rttMs": 5.0,
+          "jitterBufferMs": 60.79,
+          "jitterBufferTargetMs": 84.37,
+          "playback": {
+            "duration": 38428,
+            "reads": 551,
+            "paused": 0,
+            "muted": 0,
+            "missing": 0,
+            "longestPlayCheckMs": 460,
+            "signal": 405,
+            "rms": 0.0861924
+          }
+        },
+        {
+          "voiceEnabled": true,
+          "rate": 48000,
+          "noiseSuppression": true,
+          "agc": true,
+          "aec": true,
+          "sendCodec": "audio/opus",
+          "recvCodec": "audio/opus",
+          "fec": true,
+          "route": "relay",
+          "sendCeiling": 80000,
+          "target": 20,
+          "packetsSent": 1726,
+          "packetsReceived": 1707,
+          "packetsLost": 0,
+          "energy": 1.29405903,
+          "concealed": 7317,
+          "silentConcealed": 840,
+          "samples": 1668000,
+          "concealmentEvents": 7,
+          "seconds": 34.75,
+          "inserted": 22109,
+          "removed": 0,
+          "intervalSec": 38.31,
+          "sentKbps": 58.2,
+          "receivedKbps": 57.5,
+          "jitterMs": 3.0,
+          "rttMs": 9.0,
+          "jitterBufferMs": 71.83,
+          "jitterBufferTargetMs": 114.94,
+          "playback": {
+            "duration": 38391,
+            "reads": 529,
+            "paused": 0,
+            "muted": 0,
+            "missing": 0,
+            "longestPlayCheckMs": 713,
+            "signal": 394,
+            "rms": 0.0854199
+          }
+        }
+      ],
+      "voiceAfterWorker": [
+        {
+          "voiceEnabled": true,
+          "rate": 48000,
+          "noiseSuppression": true,
+          "agc": true,
+          "aec": true,
+          "sendCodec": "audio/opus",
+          "recvCodec": "audio/opus",
+          "fec": true,
+          "route": "relay",
+          "sendCeiling": 80000,
+          "target": 20,
+          "packetsSent": 169,
+          "packetsReceived": 171,
+          "packetsLost": 0,
+          "energy": 0.12488996,
+          "concealed": 0,
+          "silentConcealed": 0,
+          "samples": 167040,
+          "concealmentEvents": 0,
+          "seconds": 3.48,
+          "inserted": 0,
+          "removed": 0,
+          "intervalSec": 3.58,
+          "sentKbps": 75.8,
+          "receivedKbps": 57.9,
+          "jitterMs": 7.0,
+          "rttMs": 4.0,
+          "jitterBufferMs": 86.9,
+          "jitterBufferTargetMs": 80.0,
+          "playback": {
+            "duration": 3658,
+            "reads": 51,
+            "paused": 0,
+            "muted": 0,
+            "missing": 0,
+            "longestPlayCheckMs": 365,
+            "signal": 32,
+            "rms": 0.0779507
+          }
+        },
+        {
+          "voiceEnabled": true,
+          "rate": 48000,
+          "noiseSuppression": true,
+          "agc": true,
+          "aec": true,
+          "sendCodec": "audio/opus",
+          "recvCodec": "audio/opus",
+          "fec": true,
+          "route": "relay",
+          "sendCeiling": 80000,
+          "target": 20,
+          "packetsSent": 175,
+          "packetsReceived": 173,
+          "packetsLost": 0,
+          "energy": 0.15281162,
+          "concealed": 0,
+          "silentConcealed": 0,
+          "samples": 170400,
+          "concealmentEvents": 0,
+          "seconds": 3.55,
+          "inserted": 2369,
+          "removed": 0,
+          "intervalSec": 3.65,
+          "sentKbps": 59.3,
+          "receivedKbps": 76.2,
+          "jitterMs": 7.0,
+          "rttMs": 1.0,
+          "jitterBufferMs": 58.86,
+          "jitterBufferTargetMs": 100.0,
+          "playback": {
+            "duration": 3666,
+            "reads": 62,
+            "paused": 0,
+            "muted": 0,
+            "missing": 0,
+            "longestPlayCheckMs": 171,
+            "signal": 57,
+            "rms": 0.0895423
+          }
+        }
+      ],
+      "controller": "activated",
+      "workerCheck": {
+        "requested": true,
+        "events": [
+          [
+            "installing",
+            38864
+          ],
+          [
+            "installed",
+            42499
+          ],
+          [
+            "activating",
+            42532
+          ],
+          [
+            "activated",
+            43555
+          ]
+        ],
+        "beforeLeave": "activated",
+        "pending": [
+          {
+            "group": "/api/",
+            "type": "eventsource",
+            "serviceWorker": false,
+            "elapsed": 187.32
+          },
+          {
+            "group": "/api/",
+            "type": "eventsource",
+            "serviceWorker": false,
+            "elapsed": 185.12
+          },
+          {
+            "group": "/api/",
+            "type": "fetch",
+            "serviceWorker": false,
+            "elapsed": 111.58
+          },
+          {
+            "group": "/api/",
+            "type": "eventsource",
+            "serviceWorker": false,
+            "elapsed": 109.07
+          },
+          {
+            "group": "/api/",
+            "type": "eventsource",
+            "serviceWorker": false,
+            "elapsed": 106.67
+          },
+          {
+            "group": "/api/",
+            "type": "fetch",
+            "serviceWorker": false,
+            "elapsed": 50.42
+          },
+          {
+            "group": "/api/",
+            "type": "eventsource",
+            "serviceWorker": false,
+            "elapsed": 48.58
+          },
+          {
+            "group": "/api/",
+            "type": "eventsource",
+            "serviceWorker": false,
+            "elapsed": 47.86
+          },
+          {
+            "group": "/api/",
+            "type": "eventsource",
+            "serviceWorker": false,
+            "elapsed": 46.23
+          }
+        ]
+      },
+      "cache": [
+        {
+          "key": "voxora-v17.0.41-next.1-6e5cab1726dcb41e32f7",
+          "count": 119,
+          "privateData": false
+        }
+      ],
+      "release": "17.0.41-next.1",
+      "reloadDeferred": true,
+      "peerStayed": true,
+      "account": true,
+      "settings": true,
+      "DMVerified": true
+    }
+  ],
+  "stock": [
+    {
+      "key": "voxora-v17.0.41-1",
+      "count": 132,
+      "privateData": false
+    }
+  ],
+  "turn": "3181c56954e659eb01fc88dd4d7f72dd50deeea3179a64eb4b7abd62831c9a5f",
+  "input": "Chromium virtual microphones, 48 kHz mono speech from flite",
+  "errors": [],
+  "guest": {
+    "sha256": "438e6e2e39f008ed56460ec43f1d2faf568df47f1727b0acf1b5719590ded83a",
+    "systemd": "systemd 257 (257.13-1~deb13u1)",
+    "kernel": "6.12.117+deb13-cloud-amd64",
+    "account": "veynelo",
+    "network": [
+      "eth0",
+      "lo"
+    ],
+    "modes": [
+      {
+        "mode": "install",
+        "exit": 0,
+        "wallMs": 43790,
+        "checkedBeforeExecution": true,
+        "ui": "next"
+      },
+      {
+        "mode": "--rollback",
+        "exit": 0,
+        "wallMs": 40602,
+        "checkedBeforeExecution": true,
+        "ui": "original"
+      },
+      {
+        "mode": "install",
+        "exit": 0,
+        "wallMs": 37290,
+        "checkedBeforeExecution": true,
+        "ui": "next"
+      }
+    ],
+    "installCommand": "F=VEYNELO-17.0.41-NEXT.1.sh && H=438e6e2e39f008ed56460ec43f1d2faf568df47f1727b0acf1b5719590ded83a && printf '%s  %s\\n' \"$H\" \"$F\" | sha256sum -c - && bash \"./$F\" \"$H\"",
+    "badHashStoppedBeforeBash": true,
+    "uid": 0,
+    "pidUnchanged": true,
+    "invocationUnchanged": true,
+    "noDefaultRoute": true,
+    "siteUnchanged": true,
+    "artifactUnchanged": true,
+    "signatureVerified": true,
+    "serverSHA256": "7d11225107a8b74d47e85cdaea2a5482abd52b495b1857e9a352b5e3564e6f90",
+    "clientSHA256": "49b1718ff66f5cc77aa465633135ff2ec82f34d4d7e09e9b5fa2d98c194681da"
+  },
+  "kernelSHA256": "ed8f0dbdbefe3994093937f5ee934818ae902b88cb0b6bc423811c10d55b87b0",
+  "qemuSHA256": "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067",
+  "biosSHA256": "fc6d2ea888862e6b26d53fb877ab712324726eb8f44eb6baf076c64a31f1c3fb"
+}

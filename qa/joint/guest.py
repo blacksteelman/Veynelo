@@ -1,7 +1,7 @@
 """Only the ephemeral guest image assembled by qa/joint_guest.py runs this.
 It contains a private signing channel generated in RAM, never host credentials.
 """
-import hashlib,json,secrets,os,time,subprocess,urllib.request,sys
+import hashlib,json,os,re,time,subprocess,urllib.request,sys
 from pathlib import Path
 
 def read(path):
@@ -11,10 +11,21 @@ def call(*args):
     return subprocess.run(args,check=True,timeout=150,capture_output=True)
 def pid():
     return int(call('systemctl','show','veynelo17.service','-p','MainPID','--value').stdout)
+def instance():
+    value=call('systemctl','show','veynelo17.service','-p','InvocationID','--value').stdout.strip()
+    assert re.fullmatch(rb'[a-f0-9]{32}',value)
+    return value
+def operator_command(checksum,mode='install'):
+    # Only a fixed filename and a validated hex literal may enter this shell.
+    assert re.fullmatch(r'[a-f0-9]{64}',checksum)
+    assert mode in ('install','--check','--rollback')
+    line=(f'F=VEYNELO-17.0.41-NEXT.1.sh && H={checksum} && '
+          r"""printf '%s  %s\n' "$H" "$F" | sha256sum -c - && bash "./$F" "$H" """.rstrip())
+    return line if mode=='install' else line+' '+mode
 def hash_file(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 def run():
-    assert sys.flags.isolated and Path('/proc/1/comm').read_text().strip()=='systemd'
+    assert sys.flags.isolated and __debug__ and os.geteuid()==0 and Path('/proc/1/comm').read_text().strip()=='systemd'
     assert 'veynelo.qa=ram-only' in Path('/proc/cmdline').read_text() and Path('/etc/qa-guest').read_text()=='test'
     interactive=Path('/etc/qa-bridge').is_file()
     interfaces=lambda:sorted(k.name for k in Path('/sys/class/net').iterdir())
@@ -25,7 +36,8 @@ def run():
         assert interfaces()==['eth0','lo']
         call('ip','link','set','eth0','up')
         call('ip','addr','add','10.0.2.15/24','dev','eth0')
-        assert not call('ip','route','show','default').stdout.strip()
+        assert not call('ip','route','show','default').stdout.strip(), 'IPv4 route before tests'
+        assert not call('ip','-6','route','show','default').stdout.strip(), 'IPv6 route before tests'
         def meet(label):
             import select
             with Path('/dev/ttyS0').open('rb',buffering=0) as tty:
@@ -37,7 +49,7 @@ def run():
     print('GUEST systemd ready',flush=True)
     server=Path('/opt/voice')
     public=server/'public'
-    hot=Path('/opt/deploy/next.sh')
+    hot=Path('/opt/deploy/VEYNELO-17.0.41-NEXT.1.sh')
     key=Path('/etc/veynelo/update-signing.pk8')
     trusted=key.with_name('update-public-key.txt')
     publisher=Path('/opt/seeds/publish_update_linux')
@@ -63,6 +75,7 @@ def run():
     os.chown(server/'data',1001,1001)
     call('systemctl','start','veynelo17.service')
     original=pid()
+    initial=instance()
     assert original>1
     for _ in range(100):
         try:
@@ -74,14 +87,23 @@ def run():
     save=[server/'veynelo-server',artifact,channel,public/'welcome.html',public/'download.html',trusted]
     before=[hash_file(p) for p in save]
     stock=read('/')
+    # A mismatched copy must fail in sha256sum before Bash opens the installer.
+    wrong=('0' if checksum[0]!='0' else '1')+checksum[1:]
+    rejected=subprocess.run(['/bin/bash','-xc',operator_command(wrong)],
+        cwd=hot.parent,capture_output=True,timeout=60)
+    assert rejected.returncode==1 and hot.name.encode()+b': FAILED' in rejected.stdout
+    assert b'+ sha256sum -c -' in rejected.stderr and b'+ bash ' not in rejected.stderr
+    assert stock==read('/') and pid()==original and instance()==initial
+    assert [hash_file(p) for p in save]==before
+    report.update(installCommand=operator_command(checksum),badHashStoppedBeforeBash=True,uid=os.geteuid())
     # The same immutable launcher runs in both fixtures.
     modes=['install','--rollback','install'] if interactive else ['--check','install','install','--rollback','install']
     for step,mode in enumerate(modes):
         meet(str(step))
-        command=['/bin/bash',hot,checksum]
-        if mode!='install':command.append(mode)
         t=time.monotonic()
-        result=call(*command)
+        result=subprocess.run(['/bin/bash','-c',operator_command(checksum,mode)],
+            cwd=hot.parent,check=True,timeout=150,capture_output=True)
+        assert result.stdout.splitlines()[0]==hot.name.encode()+b': OK'
         elapsed=round((time.monotonic()-t)*1000)
         current=read('/')
         if mode in ('--check','--rollback'):
@@ -92,17 +114,27 @@ def run():
             entries=json.loads(read('/assets-v17.json'))
             assert len(entries)>70
             assert 'Круг'.encode() in read(next(url for url in entries if url.endswith('/app.js?v=17.0.41')))
-        assert pid()==original and [hash_file(p) for p in save]==before
+        assert pid()==original and instance()==initial and [hash_file(p) for p in save]==before
         report['modes'].append({'mode':mode,'exit':result.returncode,'wallMs':elapsed,
-              'ui':'original' if current==stock else 'next'})
+              'checkedBeforeExecution':True,'ui':'original' if current==stock else 'next'})
         print('GUEST verified',mode,elapsed,flush=True)
     meet('done')
     call(publisher,'verify-artifact',trusted,channel,artifact)
-    report.update(pidUnchanged=True,siteUnchanged=True,artifactUnchanged=True,signatureVerified=True,
+    assert not call('ip','route','show','default').stdout.strip(), 'IPv4 route after tests'
+    assert not call('ip','-6','route','show','default').stdout.strip(), 'IPv6 route after tests'
+    report.update(pidUnchanged=True,invocationUnchanged=True,noDefaultRoute=True,
+                  siteUnchanged=True,artifactUnchanged=True,signatureVerified=True,
                   serverSHA256=before[0],clientSHA256=before[1])
     print('VEYNELO_GUEST_RESULT='+json.dumps(report,separators=(',',':')),flush=True)
 if __name__=='__main__':
     try:run()
     except subprocess.CalledProcessError as problem:
         print('GUEST rejected',problem.returncode,str(problem.stderr.decode(errors='ignore')[-700:]),flush=True)
+        sys.exit(1)
+    except Exception as problem:
+        # Only exception type and locations reach the external harness. No
+        # process arguments, account identifiers, response data or secrets.
+        import traceback
+        trace=traceback.extract_tb(problem.__traceback__)
+        print('GUEST error',type(problem).__name__,[(f.name,f.lineno) for f in trace],flush=True)
         sys.exit(1)

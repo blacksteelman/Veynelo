@@ -81,7 +81,7 @@ def image(out,package,source,*,loopback=None):
     result=subprocess.check_output(['ldd',*programs,*libraries],env=clean_env,text=True)
     for dependency in sorted(set(re.findall(r'(?:=>\s*|^\s+)(/[^ \n]+) \(',result,re.M))):
         root.library(dependency)
-    add('opt/deploy/next.sh',package.read_bytes())
+    add('opt/deploy/VEYNELO-17.0.41-NEXT.1.sh',package.read_bytes())
     add('opt/voice/veynelo-server',(source/'Linux/veynelo-server').read_bytes(),0o100755)
     add('opt/seeds/publish_update_linux',(source/'Linux/publish_update_linux').read_bytes(),0o100755)
     add('opt/seeds/VEYNELO.exe',(source/'Windows/VEYNELO.exe').read_bytes())
@@ -168,7 +168,7 @@ def main():
                 print(line[:380],flush=True)
                 if 'VEYNELO_GUEST_RESULT=' in line:
                     record=json.loads(line.split('VEYNELO_GUEST_RESULT=',1)[1])
-            guest.wait()
+            if guest.wait()!=0:raise SystemExit('Guest did not shut down cleanly')
         if not record or record['sha256']!=sha(opt.package):raise SystemExit('No valid guest result')
         record.update(kernelSHA256=sha(opt.kernel),biosSHA256=sha(opt.bios),qemuSHA256=sha(opt.qemu))
         opt.out.write_text(json.dumps(record,indent=2)+'\n')

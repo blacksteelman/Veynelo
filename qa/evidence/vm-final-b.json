@@ -1,0 +1,60 @@
+{
+  "sha256": "2ca6d5425d1b90ba83c0cc5162f6c3d9557028a40aadea38584657f6efdcc714",
+  "systemd": "systemd 257 (257.13-1~deb13u1)",
+  "kernel": "6.12.117+deb13-cloud-amd64",
+  "account": "veynelo",
+  "network": [
+    "lo"
+  ],
+  "modes": [
+    {
+      "mode": "--check",
+      "exit": 0,
+      "wallMs": 12840,
+      "checkedBeforeExecution": true,
+      "ui": "original"
+    },
+    {
+      "mode": "install",
+      "exit": 0,
+      "wallMs": 17940,
+      "checkedBeforeExecution": true,
+      "ui": "next"
+    },
+    {
+      "mode": "install",
+      "exit": 0,
+      "wallMs": 13379,
+      "checkedBeforeExecution": true,
+      "ui": "next"
+    },
+    {
+      "mode": "--rollback",
+      "exit": 0,
+      "wallMs": 12629,
+      "checkedBeforeExecution": true,
+      "ui": "original"
+    },
+    {
+      "mode": "install",
+      "exit": 0,
+      "wallMs": 19430,
+      "checkedBeforeExecution": true,
+      "ui": "next"
+    }
+  ],
+  "installCommand": "F=VEYNELO-17.0.41-NEXT.1.sh && H=2ca6d5425d1b90ba83c0cc5162f6c3d9557028a40aadea38584657f6efdcc714 && printf '%s  %s\\n' \"$H\" \"$F\" | sha256sum -c - && bash \"./$F\" \"$H\"",
+  "badHashStoppedBeforeBash": true,
+  "uid": 0,
+  "pidUnchanged": true,
+  "invocationUnchanged": true,
+  "noDefaultRoute": true,
+  "siteUnchanged": true,
+  "artifactUnchanged": true,
+  "signatureVerified": true,
+  "serverSHA256": "7d11225107a8b74d47e85cdaea2a5482abd52b495b1857e9a352b5e3564e6f90",
+  "clientSHA256": "49b1718ff66f5cc77aa465633135ff2ec82f34d4d7e09e9b5fa2d98c194681da",
+  "kernelSHA256": "ed8f0dbdbefe3994093937f5ee934818ae902b88cb0b6bc423811c10d55b87b0",
+  "biosSHA256": "fc6d2ea888862e6b26d53fb877ab712324726eb8f44eb6baf076c64a31f1c3fb",
+  "qemuSHA256": "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067"
+}
