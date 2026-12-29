@@ -1,5 +1,7 @@
 # VEYNELO NEXT · 17.0.41-next.1
 
+Рабочая ветка — `next-17.0.41`. Ветка `main` по-прежнему содержит поставку 16.0.0.
+
 Один файл `VEYNELO-17.0.41-NEXT.1.sh` устанавливает клиентский интерфейс на работающий сервер 17.0.41. Эту операцию выполняет администратор на Linux x64. Участники получают изменения с сервера через приложение. Архивы разработки для установки не нужны.
 
 **Перед запуском**. Нужны действующий `veynelo17.service`, штатный каталог приложения и открытый для локальной проверки HTTP-адрес, рабочий подписанный Windows-канал v17 с подлинным 17.0.41, исходная клиентская часть, ключи владельца на самом сервере, systemd, Bash, sha256sum (uutils или GNU), Python 3.9+ и OpenSSL 3. Сохраните обычную резервную копию сервера. Встроенный откат покрывает только файлы, переключаемые командой.
@@ -31,8 +33,9 @@ F=VEYNELO-17.0.41-NEXT.1.sh && H=438e6e2e39f008ed56460ec43f1d2faf568df47f1727b0a
 
 - [Описание установки и восстановления](docs/JOINT_RELEASE.md), [границы совместимости](COMPATIBILITY_REPORT.md), [17.0.39](docs/UPGRADE39.md), [миграция с IP](docs/MIGRATION.md).
 - [Список изменений](CHANGELOG.md), [интерфейс и визуальная проверка](UI_OVERHAUL_REPORT.md), [ресурсы из GitHub и лицензии](DESIGN_RESOURCES.md), [проверка инструкций](docs/SKILLS_APPLIED.md), [WebRTC и нативные проекты](docs/EXTERNAL_TOOLS.md).
-- [Тесты](REGRESSION_TEST_REPORT.md), [сообщения](CHAT_TEST_REPORT.md), [голос и видео](MEDIA_QUALITY_REPORT.md), [производительность](PERFORMANCE_REPORT.md).
+- [Тесты](REGRESSION_TEST_REPORT.md), [сообщения](CHAT_TEST_REPORT.md), [голос и видео](MEDIA_QUALITY_REPORT.md). Отдельного файла `PERFORMANCE_REPORT.md` в репозитории нет; замеры голоса и видео собраны в отчёте о качестве медиа.
 - [Исходная версия](docs/BASELINE.md), [сборка интерфейса](docs/DELIVERY.md), [локальный Linux-комплект](tools/local/README_RU.md), [изолированный стенд Windows](docs/DESKTOP_LAB.md), [лабораторный сервер](docs/SERVER_LAB.md).
-- В Git `baseline-17.0.41` указывает на исходный интерфейс. `joint-roll-back-check` содержит финальный установщик и опись. Разработка в `feature/visual-overhaul`, `feature/server-reliability` и `qa/original-visual` объединена в `integration/next`. Последовательность проверок приведена в [журнале](UI_AGENT_PROGRESS.md).
+- На `origin` сейчас есть ветки `main` и `next-17.0.41`, тегов нет. Исходный интерфейс 17.0.41 — дерево `public/` `d447b00b50ab3985efd3f740243f9d241e40b209`. Его содержат коммиты `f0485b30f728e7ad52b7d23d8d0d636ab3a2fe61` и `985d9fb97032c3416c6d7c8da2abf06ec62cffee`. Прежние имена `baseline-17.0.41`, `joint-roll-back-check`, `feature/visual-overhaul`, `feature/server-reliability`, `qa/original-visual` и `integration/next` на `origin` отсутствуют. Последовательность проверок приведена в [журнале](UI_AGENT_PROGRESS.md).
+- В корне нет файла `LICENSE`. Лицензии сторонних компонентов перечислены в [DESIGN_RESOURCES.md](DESIGN_RESOURCES.md). Лицензия самого VEYNELO в репозитории не названа.
 
 Для самостоятельной пересборки однофайлового выпуска понадобится ваш оригинальный `VEYNELO-17.0.41.sh` с SHA-256 `0cdf92da489f9a3fc828374fff0e59b760074b24eeec2df522fcd1fe44f83858`. Сначала выполните [сборку](docs/DELIVERY.md), затем передайте выведенный путь `dist/…` в `python3 tools/joint/package.py /путь/VEYNELO-17.0.41.sh dist/… /новый/каталог`. Ключи или соединение с рабочим сервером для этого не требуются.

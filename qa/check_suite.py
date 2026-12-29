@@ -16,7 +16,7 @@ import tarfile
 import tempfile
 import time
 
-from fixture import Fixture, HERE
+from fixture import Fixture, HERE, BASELINE_17
 from seed_chat import populate
 
 GROUPS = {
@@ -55,7 +55,7 @@ class FullHistory(Fixture):
 
 def baseline(root, folder):
     if not root:
-        archive = subprocess.check_output(['git','archive','baseline-17.0.41','public'], cwd=HERE)
+        archive = subprocess.check_output(['git','archive',BASELINE_17,'public'], cwd=HERE)
         with tarfile.open(fileobj=io.BytesIO(archive)) as src:
             src.extractall(folder, filter='data')
         root = Path(folder) / 'public'

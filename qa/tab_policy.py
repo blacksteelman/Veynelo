@@ -13,11 +13,11 @@ import sys
 import tarfile
 import tempfile
 
-from fixture import HERE
+from fixture import HERE, BASELINE_17
 from tab_capture import launch, run, Impaired
 
 REFERENCE='3be7848493f51e2a08f0cd88d512ef5c3b50be67'
-ORIGINAL='baseline-17.0.41'
+ORIGINAL=BASELINE_17
 LOW="""      if (link.screenAudioSender) {
         const program=link.screenAudioSender;
         if (program.track!==audio) await program.replaceTrack(audio);

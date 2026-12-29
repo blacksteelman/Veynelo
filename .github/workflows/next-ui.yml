@@ -1,0 +1,32 @@
+name: NEXT UI
+
+on:
+  push:
+    branches:
+      - next-17.0.41
+      - 'cursor/**'
+  pull_request:
+    branches:
+      - next-17.0.41
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: npm test and build --check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+      - name: Unit tests
+        run: npm test
+      - name: Check client build
+        run: node tools/build.mjs --check
