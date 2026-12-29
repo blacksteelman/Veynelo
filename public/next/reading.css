@@ -39,14 +39,10 @@
   }
   #voxChatList .vox-chat-empty {min-height:100%!important}
   :is(#voxChatList,.channel-list) :is(.channel-empty,.vox-chat-empty)>span {
-    display:grid!important;place-items:center!important;width:64px!important;height:64px!important;border-radius:50%!important;
-    background:
-      radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--vn-accent) 22%,var(--vn-panel)),var(--vn-accent-bg) 72%)!important;
-    box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--vn-accent) 34%,transparent),0 0 0 8px color-mix(in srgb,var(--vn-accent) 8%,transparent)!important;
-    color:var(--vn-action)!important;margin-bottom:10px!important;
+    display:grid!important;place-items:center!important;width:52px!important;height:52px!important;border-radius:50%!important;background:var(--vn-accent-bg)!important;box-shadow:none!important;color:var(--vn-action)!important;margin-bottom:6px!important;
   }
   :is(#voxChatList,.channel-list) :is(.channel-empty,.vox-chat-empty) svg {width:24px!important;height:24px!important}
-  :is(#voxChatList,.channel-list) :is(.channel-empty,.vox-chat-empty)>b {color:var(--vn-ink)!important;font:620 calc(var(--vn-type) + 4px)/1.25 var(--vn-ui)!important;letter-spacing:-.03em!important}
+  :is(#voxChatList,.channel-list) :is(.channel-empty,.vox-chat-empty)>b {color:var(--vn-ink)!important;font:605 calc(var(--vn-type) + 2px)/1.3 var(--vn-ui)!important;letter-spacing:-.015em!important}
   :is(#voxChatList,.channel-list) :is(.channel-empty,.vox-chat-empty)>:is(p,small) {margin:0!important;max-width:33ch!important;line-height:1.46!important;font-size:var(--vn-sm)!important;color:var(--vn-muted)!important}
   :is(#voxChatList,.channel-list) article.vox-chat-message {
     display:grid!important;position:relative!important;grid-template-columns:36px minmax(0,1fr)!important;grid-auto-rows:max-content!important;align-items:start!important;

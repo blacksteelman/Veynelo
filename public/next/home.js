@@ -4,47 +4,7 @@ import {action,disclosure,isExpanded,escapeText as esc} from './controls.js';
 import {landscape} from './landscape.js';
 import {studioBrand,roomTile} from '../brand.js';
 import {watchLobbyScene} from './lobby-scene.js';
-import {milliseconds,reveal} from './move.js';
 watchLobbyScene();
-watchLobbyNav();
-document.addEventListener('click',event=>{
-  if(event.target.closest?.('#classicNavToggle')){
-    requestAnimationFrame(()=>{
-      const toggle=document.querySelector('#classicNavToggle');
-      if(toggle)toggle.innerHTML=icon(document.documentElement.classList.contains('vx-classic-nav-open')?'close':'menu');
-    });
-  }
-  if(!event.target.closest?.('.classic-lobby .directory-filters button'))return;
-  requestAnimationFrame(()=>reveal(document.querySelector('.classic-lobby #serverRoomDirectory'),'panel'));
-});
-function watchLobbyNav(){
-  const root=document.documentElement;
-  let open=root.classList.contains('vx-classic-nav-open');
-  let timer=0;
-  const paint=now=>{
-    const toggle=document.querySelector('#classicNavToggle');
-    if(toggle)toggle.innerHTML=icon(now?'close':'menu');
-  };
-  paint(open);
-  new MutationObserver(()=>{
-    const now=root.classList.contains('vx-classic-nav-open');
-    if(now===open)return;
-    const was=open;
-    open=now;
-    paint(now);
-    if(now){
-      if(root.classList.contains('vn-nav-leaving'))root.classList.remove('vn-nav-leaving');
-      clearTimeout(timer);
-      return;
-    }
-    if(!was||!matchMedia('(max-width:900px)').matches)return;
-    const duration=milliseconds('panel');
-    if(!duration)return;
-    if(!root.classList.contains('vn-nav-leaving'))root.classList.add('vn-nav-leaving');
-    clearTimeout(timer);
-    timer=setTimeout(()=>{if(root.classList.contains('vn-nav-leaving'))root.classList.remove('vn-nav-leaving');},duration);
-  }).observe(root,{attributes:true,attributeFilter:['class']});
-}
 
 export function serverLabel(state,local) {
   const copy=window.voxoraDesktop?.desktop

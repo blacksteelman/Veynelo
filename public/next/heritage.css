@@ -216,23 +216,6 @@
   body:has(#leave) .vx-case-hint {top:248px!important}
   body:has(.modal-bg) .vx-case-hint,body:has(.profile-studio-bg) .vx-case-hint {display:none!important}
   .vx-case-hint button:focus-visible {outline:2px solid currentColor!important;outline-offset:2px!important}
-  :is([data-design=terminal],[data-design=zone],[data-design=olive]) .vn-preferences .vn-pref-head small,
-  :is([data-design=terminal],[data-design=zone],[data-design=olive]) .vn-preferences .audio-device-field .audio-fader,
-  :is([data-design=terminal],[data-design=zone],[data-design=olive]) .vn-preferences .settings-section :is(.settings-note,.toggle-row div>span,.setting-heading>div>span) {
-    color:var(--vn-ink)!important;
-  }
-  :is([data-design=olive],[data-design=zone]) .live-field.is-alone .field-invite {
-    background:var(--vn-raised)!important;border:1px solid var(--vn-edge)!important;color:var(--vn-ink)!important;
-  }
-  :is([data-design=olive],[data-design=zone]) .live-field.is-alone .field-invite :is(b,span) {color:var(--vn-ink)!important}
-  [data-design=terminal] .vn-device-model img {filter:grayscale(.72) sepia(.4) hue-rotate(68deg) saturate(1.15)!important}
-  [data-design=olive] .vn-device-model img {filter:sepia(.42) saturate(.72)!important}
-  [data-design=zone] .vn-device-model img {filter:grayscale(.25) sepia(.18)!important}
-  [data-design=terminal] #app .live-field .vx-mascot-say {display:none!important}
-  [data-design=terminal] .vn-preferences .settings-tabs [aria-current=page] {
-    background:color-mix(in srgb,var(--vn-accent) 16%,var(--vn-panel))!important;color:var(--vn-ink)!important;
-  }
-  body:has(.modal-bg.vn-preferences) #voxoraToasts.toast-host {top:12px!important;bottom:auto!important}
   @media (min-width:1000px) and (min-height:560px) {
     html[data-design=zone] .vx-case-hint {right:112px!important;max-width:min(360px,calc(100vw - 180px))!important}
   }
