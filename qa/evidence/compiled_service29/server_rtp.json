@@ -1,0 +1,207 @@
+{
+  "browser": "156.0.8078.79",
+  "serverVersion": "17.0.41",
+  "fixture": "Guarded HTTP/SSE, loopback TURN/TCP, Chromium virtual devices, flite 48 kHz",
+  "joinToTwoWayMs": 2381,
+  "before": [
+    {
+      "voiceEnabled": true,
+      "rate": 48000,
+      "noiseSuppression": true,
+      "agc": true,
+      "aec": true,
+      "sendCodec": "audio/opus",
+      "recvCodec": "audio/opus",
+      "fec": true,
+      "route": "relay",
+      "sendCeiling": 80000,
+      "target": 20,
+      "packetsSent": 300,
+      "packetsReceived": 301,
+      "packetsLost": 0,
+      "energy": 0.3887742,
+      "concealed": 0,
+      "silentConcealed": 0,
+      "samples": 288480,
+      "concealmentEvents": 0,
+      "seconds": 6.02,
+      "inserted": 1284,
+      "removed": 2659,
+      "intervalSec": 6.02,
+      "sentKbps": 64.1,
+      "receivedKbps": 64.4,
+      "jitterMs": 2.0,
+      "rttMs": 3.0,
+      "jitterBufferMs": 37.45,
+      "jitterBufferTargetMs": 28.94,
+      "playback": {
+        "duration": 6037,
+        "reads": 151,
+        "paused": 0,
+        "muted": 0,
+        "missing": 0,
+        "longestPlayCheckMs": 47,
+        "signal": 112,
+        "rms": 0.1121788
+      }
+    },
+    {
+      "voiceEnabled": true,
+      "rate": 48000,
+      "noiseSuppression": true,
+      "agc": true,
+      "aec": true,
+      "sendCodec": "audio/opus",
+      "recvCodec": "audio/opus",
+      "fec": true,
+      "route": "relay",
+      "sendCeiling": 80000,
+      "target": 20,
+      "packetsSent": 300,
+      "packetsReceived": 301,
+      "packetsLost": 0,
+      "energy": 0.40609114,
+      "concealed": 0,
+      "silentConcealed": 0,
+      "samples": 288960,
+      "concealmentEvents": 0,
+      "seconds": 6.02,
+      "inserted": 611,
+      "removed": 1431,
+      "intervalSec": 6.02,
+      "sentKbps": 64.1,
+      "receivedKbps": 64.4,
+      "jitterMs": 2.0,
+      "rttMs": 1.0,
+      "jitterBufferMs": 40.03,
+      "jitterBufferTargetMs": 35.88,
+      "playback": {
+        "duration": 6042,
+        "reads": 151,
+        "paused": 0,
+        "muted": 0,
+        "missing": 0,
+        "longestPlayCheckMs": 50,
+        "signal": 116,
+        "rms": 0.1093231
+      }
+    }
+  ],
+  "crashToReadyMs": 307,
+  "crashToTwoSessionsMs": 1658,
+  "signaling": [
+    [
+      [
+        "/api/resume",
+        401
+      ],
+      [
+        "/api/join",
+        200
+      ]
+    ],
+    [
+      [
+        "/api/resume",
+        401
+      ],
+      [
+        "/api/join",
+        200
+      ]
+    ]
+  ],
+  "transport": [
+    "rebuild",
+    "rebuild"
+  ],
+  "after": [
+    {
+      "voiceEnabled": true,
+      "rate": 48000,
+      "noiseSuppression": true,
+      "agc": true,
+      "aec": true,
+      "sendCodec": "audio/opus",
+      "recvCodec": "audio/opus",
+      "fec": true,
+      "route": "relay",
+      "sendCeiling": 80000,
+      "target": 20,
+      "packetsSent": 303,
+      "packetsReceived": 303,
+      "packetsLost": 0,
+      "energy": 0.06899234,
+      "concealed": 0,
+      "silentConcealed": 0,
+      "samples": 290880,
+      "concealmentEvents": 0,
+      "seconds": 6.06,
+      "inserted": 926,
+      "removed": 1824,
+      "intervalSec": 6.06,
+      "sentKbps": 64.6,
+      "receivedKbps": 64.6,
+      "jitterMs": 4.0,
+      "rttMs": 6.0,
+      "jitterBufferMs": 40.46,
+      "jitterBufferTargetMs": 38.28,
+      "playback": {
+        "duration": 6036,
+        "reads": 151,
+        "paused": 0,
+        "muted": 0,
+        "missing": 0,
+        "longestPlayCheckMs": 57,
+        "signal": 113,
+        "rms": 0.0961457
+      }
+    },
+    {
+      "voiceEnabled": true,
+      "rate": 48000,
+      "noiseSuppression": true,
+      "agc": true,
+      "aec": true,
+      "sendCodec": "audio/opus",
+      "recvCodec": "audio/opus",
+      "fec": true,
+      "route": "relay",
+      "sendCeiling": 80000,
+      "target": 20,
+      "packetsSent": 303,
+      "packetsReceived": 303,
+      "packetsLost": 0,
+      "energy": 0.19089168,
+      "concealed": 0,
+      "silentConcealed": 0,
+      "samples": 291360,
+      "concealmentEvents": 0,
+      "seconds": 6.07,
+      "inserted": 1985,
+      "removed": 1550,
+      "intervalSec": 6.06,
+      "sentKbps": 64.5,
+      "receivedKbps": 64.5,
+      "jitterMs": 2.0,
+      "rttMs": 2.0,
+      "jitterBufferMs": 40.99,
+      "jitterBufferTargetMs": 38.21,
+      "playback": {
+        "duration": 6035,
+        "reads": 150,
+        "paused": 0,
+        "muted": 0,
+        "missing": 0,
+        "longestPlayCheckMs": 107,
+        "signal": 112,
+        "rms": 0.07791
+      }
+    }
+  ],
+  "pageErrors": [
+    0,
+    0
+  ],
+  "cleanShutdown": true
+}
