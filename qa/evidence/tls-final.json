@@ -1,0 +1,81 @@
+{
+  "package": {
+    "schema": 1,
+    "slot": "vnext-56bd4c5ceba93686ce2d",
+    "version": "17.0.41-next.1",
+    "protocol": "17.0.41",
+    "source": "05927ca54b91c05e4479d1d99e234846beefebc99c0a824201c72cfee933a8c4",
+    "cache": "voxora-v17.0.41-next.1-6e5cab1726dcb41e32f7",
+    "offline": 119,
+    "jointSHA256": "438e6e2e39f008ed56460ec43f1d2faf568df47f1727b0acf1b5719590ded83a",
+    "stockCount": 151,
+    "slotCount": 144,
+    "servedWorker": "731c02f56c7e3c4a412dd9cf110440a19b2d715e2d6c89013858e718461c2882"
+  },
+  "browser": "156.0.8078.79",
+  "cases": [
+    {
+      "start": "http://5.16.20.122",
+      "certificate": "mismatch",
+      "refused": true,
+      "reason": "ERR_CERT_COMMON_NAME_INVALID"
+    },
+    {
+      "start": "http://5.16.20.122",
+      "certificate": "unsigned",
+      "refused": true,
+      "reason": "ERR_CERT_AUTHORITY_INVALID"
+    },
+    {
+      "start": "http://5.16.20.122",
+      "certificate": "proper",
+      "navigation": [
+        "http://5.16.20.122/",
+        "https://veynelo.ru/"
+      ],
+      "origin": "https://veynelo.ru",
+      "privateInputsRemoved": true,
+      "sameOriginKeyRetained": true,
+      "authenticatedName": true,
+      "priorKeyNotSentToDomain": true,
+      "secure": true,
+      "serviceWorker": true
+    },
+    {
+      "start": "https://5.16.20.122",
+      "certificate": "proper",
+      "navigation": [
+        "https://5.16.20.122/",
+        "https://veynelo.ru/"
+      ],
+      "origin": "https://veynelo.ru",
+      "privateInputsRemoved": true,
+      "sameOriginKeyRetained": true,
+      "authenticatedName": true,
+      "priorKeyNotSentToDomain": true,
+      "secure": true,
+      "serviceWorker": true
+    },
+    {
+      "start": "https://5.16.20.122:8443",
+      "certificate": "proper",
+      "navigation": [
+        "https://5.16.20.122:8443/"
+      ],
+      "origin": "https://5.16.20.122:8443",
+      "privateInputsRemoved": false,
+      "sameOriginKeyRetained": true,
+      "authenticatedName": true,
+      "priorKeyNotSentToDomain": true,
+      "secure": true,
+      "serviceWorker": true
+    }
+  ],
+  "slot": "vnext-56bd4c5ceba93686ce2d",
+  "onlyLoopback": true,
+  "fixtureCA": "NSS temporary user trust, removed with namespace",
+  "publicNetwork": false,
+  "realCertificateChecked": false,
+  "localRustHost": "17.0.41",
+  "interceptedRequests": false
+}

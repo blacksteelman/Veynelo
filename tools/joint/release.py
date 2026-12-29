@@ -230,6 +230,28 @@ def served_roots(update, origin, public):
         serving(update, origin, '/' + name, public / name)
     serving(update, origin, '/', public / DOCUMENT)
 
+def stock_dependencies(update, root, public, origin):
+    # Only the stock application is eligible for a rollback. Read names from
+    # the trusted embedded manifest, never from the live server. Site pages,
+    # site styling and unrelated public files are outside this transaction.
+    stock = root / 'public'
+    entries = json.loads((stock / HEAD[0]).read_bytes())
+    names = {item.split('?', 1)[0].removeprefix('/') for item in entries}
+    required = {'app.js', 'layout.js', 'base.css', 'vendor/noise/dist/rnnoise.wasm'}
+    require(required <= names, 'Не найден реестр ресурсов возврата к 17.0.41.')
+    for name in sorted(names):
+        if name in HEAD or name in ('site.css', 'sitemap.xml', 'robots.txt') or name.endswith('.html'):
+            continue
+        require(re.fullmatch(r'[A-Za-z0-9_./-]+', name) and
+                all(x not in ('', '.', '..') for x in name.split('/')), 'Некорректная запись реестра.')
+        path = public / name
+        require(path.is_file(), 'Нет ресурса для отката 17.0.41: ' + name)
+        update.ensure_managed(path, within=public)
+        require(digest_file(path) == digest_file(stock/name),
+                'Изменён ресурс для отката 17.0.41: ' + name)
+        if name in required:
+            serving(update, origin, '/' + name, path)
+
 def check_slot(update, folder, doc, origin=None):
     allowed = {name: data for name, data in doc['files'].items() if name not in HEAD}
     require(folder.is_dir() and folder.name == doc['slot'], 'Нет папки интерфейса.')
@@ -369,9 +391,7 @@ def apply(update, root, doc, approved, mode):
             'Обнаружена другая ревизия или ручная правка. Ничего не перезаписано.')
     if live != before:
         require(backup.is_dir(), 'Файлы отличаются от исходных, но нет копии этой установки.')
-    update.ensure_managed(public/'layout.js')
-    require(digest_file(public/'layout.js') == digest_file(root/'public/layout.js'),
-            'Исходный загрузчик отличается от 17.0.41.')
+    stock_dependencies(update, root, public, origin)
     served_roots(update,origin,public)
     update.verify_server_binary(root/'Linux/veynelo-server', binary, VERSION)
     manifest = channel(update,root,paths,update.TRUSTED_PUBLIC)

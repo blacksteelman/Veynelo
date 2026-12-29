@@ -176,6 +176,12 @@ def exercise(server):
         client.write_bytes(exe[:-1]+bytes([exe[-1]^1]))
         check('reject changed Windows executable','Другой EXE' in launch(ok=False) and clean())
         client.write_bytes(exe)
+        css=public/'base.css'
+        stylesheet=css.read_bytes()
+        css.write_bytes(stylesheet+b'/* operator patch */')
+        check('preflight detects altered stock styles without writes',
+              'Изменён ресурс для отката' in launch('--check',ok=False) and clean() and roots()==initial)
+        css.write_bytes(stylesheet)
         original=public/'sw.js'
         body=original.read_bytes()
         original.write_bytes(body+b'\n')
@@ -213,6 +219,13 @@ def exercise(server):
     check('verified rollback files',len(list(backup.iterdir()))==1 and all(sha(next(backup.iterdir())/name)==initial[name] for name in controls))
     check('idempotent second invocation','Уже установлен' in launch() and roots()==after and len(list(backup.iterdir()))==1)
     if not fast:
+        for rel in ('app.js','vendor/noise/dist/rnnoise.wasm'):
+            previous=public/rel
+            snapshot=previous.read_bytes()
+            previous.unlink()
+            check('block rollback to missing '+rel,'Нет ресурса для отката' in launch('--rollback',ok=False)
+                  and not previous.exists() and roots()==after and room(one))
+            previous.write_bytes(snapshot)
         worker=public/'sw.js'
         current=worker.read_bytes()
         worker.write_bytes(current+b'// later operator edit')
