@@ -8,7 +8,7 @@ test('bundled component notices match all shipped sources and original sounds',a
   const data=await readFile('public/next/credits.json');
   const list=await readNotices(new Response(data));
   assert.deepEqual(list,await compileNotices());
-  assert.equal(list.length,23);
+  assert.equal(list.length,24);
   assert.equal(list.find(row=>row.name==='Записи животных').text.match(/\.og[ag]`/g).length,8);
   assert.ok(JSON.parse(await readFile('public/assets-v17.json')).includes('/next/credits.json'));
 });
